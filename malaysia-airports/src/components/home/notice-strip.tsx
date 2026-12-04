@@ -61,10 +61,21 @@ export function NoticeStrip({ notices, status, className }: { notices: readonly 
   const mode = MODE_LINK[effectiveMode];
   const klia = !airport || airport.terminals.length > 1;
 
+  // Verification round nine: from lg the two link columns have a floor just under their own width
+  // (English 227.5 and 208.3 px, Malay 256.8 and 203.8 px), so the notice column is as wide at the
+  // first paint as it will be. On a slow CPU the browser can paint the strip before its links are
+  // parsed; with plain `auto` columns the notice then took the whole width on one line and wrapped
+  // when the links arrived, moving the strip (CLS 0.01 to 0.03 at 1024 to 1440 px; the closing
+  // fix's open item 1). A longer link label (a chosen airport or journey mode) still widens its
+  // column, as before.
   return (
     <section
       aria-label={t('home.strip.label')}
-      className={cn('glass-dark on-media grid overflow-hidden rounded-2xl text-ink lg:grid-cols-[minmax(0,1fr)_auto_auto]', className)}
+      className={cn(
+        'glass-dark on-media grid overflow-hidden rounded-2xl text-ink',
+        'lg:grid-cols-[minmax(0,1fr)_minmax(14.2rem,auto)_minmax(13rem,auto)] lg:[&:lang(ms)]:grid-cols-[minmax(0,1fr)_minmax(16rem,auto)_minmax(12.7rem,auto)]',
+        className,
+      )}
     >
       {notice ? (
         <div data-severity={notice.severity} className="flex min-w-0 items-center gap-3 px-3 py-2 sm:px-4 sm:py-2.5">

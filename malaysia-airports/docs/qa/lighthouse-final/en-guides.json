@@ -1,0 +1,261 @@
+{
+ "key": "en-guides",
+ "url": "http://localhost:3100/en/guides",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-11-23T17:28:08.559Z",
+ "median": {
+  "performance": 95,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1371,
+  "lcp_ms": 2810,
+  "tbt_ms": 87,
+  "cls": 0,
+  "si_ms": 1371,
+  "totalBytes": 573375,
+  "requests": 46
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/guides",
+   "runtimeError": null,
+   "performance": 92,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1371,
+   "lcp_ms": 3181,
+   "tbt_ms": 101,
+   "cls": 0,
+   "si_ms": 1371,
+   "totalBytes": 573377,
+   "requests": 46,
+   "benchmarkIndex": 1695.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/guides",
+   "runtimeError": null,
+   "performance": 95,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1366,
+   "lcp_ms": 2799,
+   "tbt_ms": 87,
+   "cls": 0,
+   "si_ms": 1366,
+   "totalBytes": 573375,
+   "requests": 46,
+   "benchmarkIndex": 2075,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/guides",
+   "runtimeError": null,
+   "performance": 95,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1374,
+   "lcp_ms": 2810,
+   "tbt_ms": 78,
+   "cls": 0,
+   "si_ms": 1374,
+   "totalBytes": 573375,
+   "requests": 46,
+   "benchmarkIndex": 1965.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 206,
+   "lcp": 206,
+   "dcl": 339,
+   "load": 339
+  },
+  "lcpElement": {
+   "selector": "main#main > header.relative > div.absolute > img.object-cover",
+   "label": "White branching columns under the timber-lined roof above the C gates at KLIA T…"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 14,
+   "resourceLoadDelay": 32,
+   "resourceLoadDuration": 36,
+   "elementRenderDelay": 124
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "bytes": 36563,
+    "ms": 458
+   },
+   {
+    "url": "/_next/static/chunks/416av_omt2lgt.css",
+    "bytes": 2572,
+    "ms": 158
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 3932,
+    "dur": 192
+   },
+   {
+    "url": "/en/guides",
+    "start": 1060,
+    "dur": 112
+   },
+   {
+    "url": "Unattributable",
+    "start": 908,
+    "dur": 101
+   },
+   {
+    "url": "_lighthouse-eval.js",
+    "start": 2891,
+    "dur": 66
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/guides",
+    "total": 686,
+    "scripting": 75
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 657,
+    "scripting": 545
+   },
+   {
+    "url": "Unattributable",
+    "total": 453,
+    "scripting": 12
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 108,
+    "scripting": 79
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 830,
+   "other": 609,
+   "styleLayout": 315,
+   "parseHTML": 140,
+   "scriptParseCompile": 130,
+   "paintCompositeRender": 71,
+   "garbageCollection": 35
+  },
+  "resources": {
+   "total": {
+    "n": 41,
+    "bytes": 573375
+   },
+   "script": {
+    "n": 23,
+    "bytes": 342348
+   },
+   "image": {
+    "n": 4,
+    "bytes": 57569
+   },
+   "document": {
+    "n": 1,
+    "bytes": 51563
+   },
+   "other": {
+    "n": 9,
+    "bytes": 42292
+   },
+   "font": {
+    "n": 2,
+    "bytes": 40468
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 39135
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/guides",
+    "type": "Document",
+    "transfer": 51563
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "type": "Stylesheet",
+    "transfer": 36563
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/0-iz3bebgkpiu.js",
+    "type": "Script",
+    "transfer": 29476
+   },
+   {
+    "url": "/_next/image?url=%2Fimages%2Frail%2Fklia-ekspres.jpg&w=750&q=60",
+    "type": "Image",
+    "transfer": 21183
+   },
+   {
+    "url": "/_next/static/chunks/0d0t-4gzbsp9w.js",
+    "type": "Script",
+    "transfer": 18671
+   },
+   {
+    "url": "/_next/static/chunks/0tawepy8ew2-e.js",
+    "type": "Script",
+    "transfer": 16992
+   },
+   {
+    "url": "/_next/static/chunks/19obm51aqul1_.js",
+    "type": "Script",
+    "transfer": 14686
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/fraunces_wordmark_520-s.p.01133lvcr6pw1.woff2",
+    "transfer": 3963
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}
