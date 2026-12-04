@@ -32,7 +32,7 @@ export default async function build(ctx) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w * 1.6, h, 16, 1, true), beamMat(col));
     m.geometry.translate(0, h / 2, 0);
     m.position.copy(p); scene.add(m);
-    const base = glowSprite(col, kind === 'hub' ? 3.5 : 1.4, 0); base.position.copy(p); scene.add(base);
+    const base = glowSprite(col, kind === 'hub' ? 1.6 : 0.8, 0); base.position.copy(p); scene.add(base);
     return { m, base, t0: 0.4 + (kind === 'hub' ? 0 : 0.25 + i * 0.05) };
   });
   const motes = dust(600, [50, 18, 30], '#ffd2a0', 0.05, 121); motes.position.y = 5; scene.add(motes);

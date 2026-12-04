@@ -32,21 +32,12 @@ export default async function globe(ctx) {
 
   const earth = new THREE.Group(); scene.add(earth);
   earth.add(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshPhysicalMaterial({ color: '#03102a', roughness: 0.7, metalness: 0.0, clearcoat: 0.25, clearcoatRoughness: 0.5, envMapIntensity: 0.08 })));
-  // fresnel rim + outer atmosphere
-  const rimMat = new THREE.ShaderMaterial({
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    uniforms: { c: { value: new THREE.Color('#3d9bff') } },
+  // thin neutral edge so the globe's silhouette reads against space (no blue glow)
+  earth.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.003, 96, 64), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
     vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform vec3 c; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1. - max(dot(vN, vV),0.), 5.0); gl_FragColor = vec4(c*f*0.55, f); }`,
-  });
-  earth.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.003, 96, 64), rimMat));
-  const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.16, 96, 64), new THREE.ShaderMaterial({
-    side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    uniforms: { c: { value: new THREE.Color('#2f7dff') } },
-    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform vec3 c; varying vec3 vN; varying vec3 vV; void main(){ float d = dot(-vN, vV); float f = pow(smoothstep(0.0, 0.52, d), 7.0); gl_FragColor = vec4(c*f*0.7, f); }`,
-  }));
-  earth.add(atmo);
+    fragmentShader: `varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1. - max(dot(vN, vV),0.), 6.0); gl_FragColor = vec4(vec3(0.62,0.68,0.78)*0.35, f*0.45); }`,
+  })));
 
   // land dots
   const dots = await loadJSON('assets/globe_dots.json');

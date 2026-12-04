@@ -138,7 +138,7 @@ export default async function hero(ctx) {
   const numGroup = new THREE.Group();
   scene.add(numGroup);
   const mirror = new THREE.Group(); mirror.scale.y = -1; mirror.renderOrder = 0; scene.add(mirror);
-  const R = 3.1;
+  const R = 3.9;
   const COLW = { d: SIZE * 0.66, '.': SIZE * 0.32, m: SIZE * 1.02 };
   function mkDrum(target) {
     const g = new THREE.Group();
@@ -256,7 +256,7 @@ export default async function hero(ctx) {
     mirror.position.set(numGroup.position.x, -numGroup.position.y, 0);
     mirror.scale.set(numGroup.scale.x, -numGroup.scale.y, numGroup.scale.z);
     mirror.rotation.y = numGroup.rotation.y;
-    const hw = SIZE * 0.43 * numGroup.scale.y;
+    const hw = SIZE * 0.555 * numGroup.scale.y;
     winMain[0].constant = numGroup.position.y + hw; winMain[1].constant = -(numGroup.position.y - hw);
     winMirror[0].constant = mirror.position.y + hw; winMirror[1].constant = -(mirror.position.y - hw);
     heroHalo.material.opacity = 0.1 * appear;

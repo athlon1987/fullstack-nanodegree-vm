@@ -2,8 +2,9 @@
 
 An 80-second, 1920×1080, 24 fps redesign of the *Malaysia Airports Advertising Tender Briefing Film*.
 Every figure and footnote is kept from the original film, re-staged as real-time 3D (Three.js) and rendered frame
-by frame in headless Chromium with motion blur. The soundtrack is an original 128 BPM festival-house track
-synthesised in code (`tools/music.py`); the film's cuts land on its bar lines.
+by frame in headless Chromium with motion blur. The soundtrack is an original futuristic cinematic score
+(sequencer bass, FM-bell arpeggios, braams, half-time hybrid drums at 128 BPM), synthesised in code
+(`tools/music.py`); the film's cuts land on its bar lines.
 
 ## Sequence
 
@@ -12,7 +13,7 @@ synthesised in code (`tools/music.py`); the film's cuts land on its bar lines.
 | 0:00 | 104.5m journeys / 135m by 2030 | Chrome odometer drums roll up behind a window over a runway at sunset; approach lights, streams of light |
 | 0:07 | Connecting Malaysia to the world | Dot-matrix globe; flight arcs from KLIA to 14 cities; aircraft flying the routes; stat bar |
 | 0:15 | KLIA, Terminal 1 and Terminal 2 | Procedural KLIA canopy (hyperbolic roof umbrellas on conical columns) at blue hour; glass stat cards |
-| 0:21 | Beyond KLIA | Flat dot-matrix map of Malaysia with a glowing coastline; 21 airports as bubbles sized by passengers; network arcs |
+| 0:21 | Beyond KLIA | Flat dot-matrix map of Malaysia with a glowing coastline; 21 airports as glowing pins; network arcs |
 | 0:29 | Growing | Glass capacity bars extend into orange on a mirrored floor; the music riser pushes the camera in |
 | 0:35 | ARRIVE | Night approach road: palms, light trails, LED gantry, roadside spectaculars, kerbside lightboxes |
 | 0:42 | WAIT | The three KLIA photos float as glass cards; digital screens pop out of them in 3D; dwell-time clock |

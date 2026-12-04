@@ -1,4 +1,4 @@
-// 0:21 – 0:30  Beyond KLIA: a flat dot-matrix map of Malaysia, 21 airports as glowing bubbles.
+// 0:21 – 0:30  Beyond KLIA: a flat dot-matrix map of Malaysia, 21 airports as glowing pins.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, toScreen, ease, ep, range, sstep, lerp, clamp, loadJSON, dust } from '../lib.js';
 import { layer, mk, setFade, revealWords, splitWords, place, footnote, callout } from '../ui.js';
@@ -98,15 +98,15 @@ export default async function beyond(ctx) {
   const kp = proj(AIRPORTS[0][1], AIRPORTS[0][2], map.userData.depth);
   const items = AIRPORTS.map(([name, la, lo, pax, kind], i) => {
     const base = proj(la, lo, map.userData.depth + 0.02);
-    const r = kind === 'hub' ? 0.62 : kind === 'gw' ? 0.16 + Math.sqrt(pax) * 0.085 : 0.1;
+    const r = kind === 'hub' ? 0.16 : kind === 'gw' ? 0.1 : 0.06;
     const col = kind === 'hub' ? '#ffb03a' : kind === 'gw' ? '#7fd0ff' : '#3a9bff';
     const grp = new THREE.Group(); grp.position.copy(base); scene.add(grp);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), bubbleMaterial(col, kind === 'hub' ? '#fff3c8' : '#ffffff'));
-    const h = r + (kind === 'hub' ? 0.5 : 0.35);
-    ball.position.y = h; grp.add(ball);
-    const halo = glowSprite(col, r * 5, 0.5); halo.position.y = h; grp.add(halo);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, h, 6, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2), transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
-    beam.position.y = h / 2; grp.add(beam);
+    // small flat pin: bright core dot + soft glow (no 3D bubble)
+    const ball = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(kind === 'hub' ? '#ffd9a0' : '#e8f6ff').multiplyScalar(2.2), transparent: true, depthWrite: false }));
+    ball.rotation.x = -Math.PI / 2;
+    const h = 0.04;
+    ball.position.y = h; ball.renderOrder = 5; grp.add(ball);
+    const halo = glowSprite(col, r * 6, 0.5); halo.position.y = h; grp.add(halo);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2), transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; grp.add(ring);
     const t0 = kind === 'hub' ? 0.45 : kind === 'gw' ? 1.0 + ['Penang', 'Langkawi', 'Kota Kinabalu', 'Kuching'].indexOf(name) * 0.22 : 2.0 + (i - 5) * 0.06;
@@ -126,7 +126,7 @@ export default async function beyond(ctx) {
       arc = { mesh: new THREE.Mesh(new THREE.TubeGeometry(curve, 48, kind === 'gw' ? 0.018 : 0.01, 5, false), mat), mat };
       scene.add(arc.mesh);
     }
-    return { name, pax, kind, grp, ball, halo, beam, ring, h, r, t0, arc, base };
+    return { name, pax, kind, grp, ball, halo, ring, h, r, t0, arc, base };
   });
 
   // ---------- UI
@@ -138,7 +138,7 @@ export default async function beyond(ctx) {
     it.lab = mk(L, 'label', `<b>${it.name}</b> <i>${it.pax.toFixed(1)}m</i>`, { font: it.kind === 'hub' ? '600 26px Inter' : '600 20px Inter' });
   });
   const co = callout(L, 'Four international gateways · Sixteen domestic airports', 'Twenty-one airports, every state', 'Penang, Kota Kinabalu, Kuching and Langkawi: gateways in their own right', { style: { bottom: '120px' } });
-  const foot = footnote(L, 'Schematic map. Bubble size = passenger movements, 2025.');
+  const foot = footnote(L, 'Schematic map. Passenger movements, 2025.');
 
   const look = new THREE.Vector3();
   function update(lt, t) {
@@ -161,17 +161,16 @@ export default async function beyond(ctx) {
       const a = ease.outBack(range(lt, it.t0, it.t0 + 0.55));
       const s = Math.max(0.0001, a);
       it.ball.scale.setScalar(s);
-      it.ball.position.y = it.h + Math.sin(t * 1.6 + it.base.x) * 0.05;
+      it.ball.position.y = it.h;
       it.halo.position.y = it.ball.position.y;
       it.halo.material.opacity = 0.45 * clamp(a);
-      it.beam.scale.y = Math.max(0.001, clamp(a)); it.beam.position.y = it.h * clamp(a) / 2;
       const rp = (lt - it.t0) * 0.6 % 1;
-      it.ring.scale.setScalar(0.1 + rp * (it.kind === 'hub' ? 1.7 : 0.9));
+      it.ring.scale.setScalar(0.1 + rp * (it.kind === 'hub' ? 0.9 : it.kind === 'gw' ? 0.5 : 0.3));
       it.ring.material.opacity = lt > it.t0 ? (1 - rp) * 0.8 : 0;
       if (it.arc) { it.arc.mat.uniforms.uProg.value = ease.inOutCubic(range(lt, it.t0 - 0.1, it.t0 + 0.7)); it.arc.mat.uniforms.uTime.value = lt; }
       if (it.lab) {
         const sp = toScreen(it.grp.position.clone().add(new THREE.Vector3(0, it.ball.position.y, 0)), camera);
-        const off = it.kind === 'hub' ? 70 : 28;
+        const off = it.kind === 'hub' ? 30 : 20;
         if (it.name === 'Langkawi' || it.name === 'Penang') place(it.lab, sp.x - off * 0.6, sp.y - (it.name === 'Langkawi' ? 26 : -8), 'right');
         else place(it.lab, sp.x + off, sp.y, 'left');
         setFade(it.lab, lt, it.t0 + 0.3, 8.2, { dy: 8, blur: 4 });
