@@ -114,7 +114,7 @@ export default async function move(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
-  const co = callout(L, 'Move', 'The Aerotrain, The Aerobridges, The Walkways', 'Space that was never sold before: now in scope');
+  const co = callout(L, 'Move', 'The Aerotrain, The Aerobridges, The Walkways', '');
 
   const look = new THREE.Vector3();
   function update(lt, t) {
