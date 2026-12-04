@@ -1,7 +1,10 @@
-// 0:21 – 0:30  Beyond KLIA: an extruded glass map of Malaysia, 21 airports as glowing bubbles.
+// 0:21 – 0:30  Beyond KLIA: a flat dot-matrix map of Malaysia, 21 airports as glowing bubbles.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, toScreen, ease, ep, range, sstep, lerp, clamp, loadJSON, dust } from '../lib.js';
 import { layer, mk, setFade, revealWords, splitWords, place, footnote, callout } from '../ui.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 
 export const AIRPORTS = [
   // name, lat, lon, pax (m), kind
@@ -15,25 +18,36 @@ export const AIRPORTS = [
 export const LON0 = 109.2, LAT0 = 4.0, K = 1.0;
 export const proj = (lat, lon, y = 0) => new THREE.Vector3((lon - LON0) * K, y, -(lat - LAT0) * K);
 
+// Flat map: dot-matrix land with a luminous coastline (no extrusion)
 export async function buildMap(opts = {}) {
   const rings = await loadJSON('assets/malaysia.json');
   const g = new THREE.Group();
+  const y = 0.02;
   const shapes = rings.map(r => new THREE.Shape(r.map(([lo, la]) => new THREE.Vector2((lo - LON0) * K, (la - LAT0) * K))));
-  const depth = opts.depth ?? 0.32;
-  const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2, curveSegments: 4 });
-  geo.rotateX(-Math.PI / 2);
-  const top = new THREE.MeshPhysicalMaterial({ color: opts.top ?? '#0d2a62', emissive: '#0a2563', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.65, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.45, transparent: true });
-  const side = new THREE.MeshStandardMaterial({ color: '#2f8bff', emissive: '#2a86ff', emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.2, transparent: true });
-  const mesh = new THREE.Mesh(geo, [top, side]);
-  g.add(mesh);
-  // glowing coast outline
-  const lineMat = new THREE.LineBasicMaterial({ color: new THREE.Color('#8fd3ff').multiplyScalar(2.2), transparent: true });
+  const geo = new THREE.ShapeGeometry(shapes, 6);
+  geo.rotateX(-Math.PI / 2); geo.translate(0, y, 0);
+  const fill = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uA: { value: 1 }, cBase: { value: new THREE.Color(opts.base ?? '#0a2a66') }, cDot: { value: new THREE.Color(opts.dot ?? '#58b2ff') } },
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uA; uniform vec3 cBase, cDot; varying vec2 vP;
+      void main(){ vec2 q = vP / 0.17; vec2 f = fract(q) - 0.5; float d = length(f);
+        float w = fwidth(d) * 1.2; float dotm = 1. - smoothstep(0.2 - w, 0.2 + w, d);
+        float shade = 0.75 + 0.25 * sin(vP.x * 0.35 + 1.3);
+        vec3 c = cBase * 0.9 + cDot * dotm * 1.15 * shade;
+        gl_FragColor = vec4(c, uA * (0.55 + 0.45 * dotm)); }`,
+  });
+  const land = new THREE.Mesh(geo, fill); land.renderOrder = 2; g.add(land);
+  // coastline: a crisp line plus a wide soft glow
+  const res = new THREE.Vector2(1920, 1080);
+  const crisp = new LineMaterial({ color: new THREE.Color('#9fdcff').multiplyScalar(1.8), linewidth: 2.2, transparent: true, depthWrite: false, resolution: res });
+  const soft = new LineMaterial({ color: new THREE.Color('#2f8bff').multiplyScalar(1.4), linewidth: 9, transparent: true, opacity: 0.35, depthWrite: false, resolution: res });
   for (const r of rings) {
-    const pts = r.map(([lo, la]) => proj(la, lo, depth + 0.06));
-    const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), lineMat);
-    g.add(l);
+    const pts = []; for (const [lo, la] of [...r, r[0]]) { const v = proj(la, lo, y + 0.01); pts.push(v.x, v.y, v.z); }
+    for (const m of [soft, crisp]) { const lg = new LineGeometry(); lg.setPositions(pts); const l = new Line2(lg, m); l.renderOrder = 3; g.add(l); }
   }
-  g.userData = { top, side, lineMat, depth };
+  const setOpacity = a => { fill.uniforms.uA.value = a; crisp.opacity = a; soft.opacity = 0.35 * a; };
+  g.userData = { depth: y, setOpacity };
   return g;
 }
 
@@ -140,7 +154,7 @@ export default async function beyond(ctx) {
     camera.lookAt(look);
     camera.updateMatrixWorld();
     const mapIn = ep(lt, 0, 1.0);
-    map.userData.top.opacity = mapIn; map.userData.side.opacity = mapIn; map.userData.lineMat.opacity = mapIn;
+    map.userData.setOpacity(mapIn);
     sea.material.uniforms.uA.value = mapIn;
 
     items.forEach(it => {

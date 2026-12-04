@@ -13,7 +13,7 @@ export default async function build(ctx) {
   scene.add(new THREE.HemisphereLight('#8cbcff', '#020611', 0.4));
   const key = new THREE.DirectionalLight('#ffffff', 0.8); key.position.set(-8, 14, 10); scene.add(key);
 
-  const map = await buildMap({ depth: 0.25 });
+  const map = await buildMap();
   scene.add(map);
   const sea = seaGrid(140, '#2a6cff'); sea.position.y = -0.02; scene.add(sea);
 
@@ -25,7 +25,7 @@ export default async function build(ctx) {
       gl_FragColor = vec4(c*2.4*f*pulse*uA, f*uA); }`,
   });
   const beams = AIRPORTS.map(([name, la, lo, pax, kind], i) => {
-    const p = proj(la, lo, 0.27);
+    const p = proj(la, lo, map.userData.depth + 0.01);
     const h = kind === 'hub' ? 8 : kind === 'gw' ? 5.5 : 3.5;
     const w = kind === 'hub' ? 0.13 : kind === 'gw' ? 0.08 : 0.05;
     const col = kind === 'hub' ? '#ffb03a' : kind === 'gw' ? '#8fd3ff' : '#3a9bff';

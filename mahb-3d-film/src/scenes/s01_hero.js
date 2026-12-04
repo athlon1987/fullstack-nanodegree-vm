@@ -8,23 +8,42 @@ export default async function hero(ctx) {
   const start = 0, end = 8.0;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
-  scene.fog = new THREE.FogExp2('#071a3f', 0.0075);
-  scene.add(backdrop('#0a2452', '#01040c', '#ff7a3a', new THREE.Vector3(0, -0.01, -1), 0.55, 40));
+  scene.fog = new THREE.FogExp2('#2a1206', 0.0075);
+  // sunset sky: molten orange at the horizon, amber, then dusk navy overhead (no pink midtones)
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position = p.xyww; }`,
+    fragmentShader: `varying vec3 vDir;
+      void main(){ vec3 d = normalize(vDir); float h = d.y;
+        vec3 hor = vec3(1.0, 0.36, 0.06), amber = vec3(0.42, 0.13, 0.02), dusk = vec3(0.025, 0.05, 0.11), top = vec3(0.006, 0.014, 0.04);
+        vec3 c = mix(hor, amber, smoothstep(-0.01, 0.07, h));
+        c = mix(c, dusk * 0.6, smoothstep(0.05, 0.26, h));
+        c = mix(c, top, smoothstep(0.25, 0.7, h));
+        float sun = max(dot(d, normalize(vec3(0., -0.004, -1.))), 0.);
+        c += vec3(1.0, 0.45, 0.08) * pow(sun, 60.) * 0.8 + vec3(1., 0.72, 0.38) * pow(sun, 1500.) * 1.6;
+        c += vec3(0.9, 0.3, 0.04) * pow(sun, 8.) * 0.22 * smoothstep(0.3, 0.0, h);
+        c = mix(c, vec3(0.012, 0.01, 0.012), smoothstep(-0.01, -0.06, h));
+        gl_FragColor = vec4(c, 1.); }`,
+  }));
+  sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+  // sun disc sitting on the horizon behind the runway
+  const sunDisc = glowSprite('#ff8a2c', 60, 0.3); sunDisc.position.set(0, -2, -380); scene.add(sunDisc);
   const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 900);
 
   // ---------- lights
-  scene.add(new THREE.HemisphereLight('#7fb2ff', '#1a0f08', 0.25));
-  const key = new THREE.DirectionalLight('#ffd2a8', 2.2); key.position.set(-6, 8, 10); scene.add(key);
-  const rim = new THREE.DirectionalLight('#5fb6ff', 2.0); rim.position.set(8, 10, -6); scene.add(rim);
+  scene.add(new THREE.HemisphereLight('#7f9cc8', '#2a1206', 0.3));
+  const key = new THREE.DirectionalLight('#ffe2c4', 2.0); key.position.set(-6, 8, 10); scene.add(key);
+  const rim = new THREE.DirectionalLight('#ff8a33', 3.2); rim.position.set(4, 3, -12); scene.add(rim);
+  const rim2 = new THREE.DirectionalLight('#5f8fd8', 0.8); rim2.position.set(-8, 12, -4); scene.add(rim2);
 
   // ---------- runway
   const asphalt = noiseTexture(512, [16, 19, 26], 18, 11);
   asphalt.repeat.set(6, 200);
-  const floorMat = new THREE.MeshLambertMaterial({ color: '#1a2130', map: asphalt, transparent: true, opacity: 0.92 });
+  const floorMat = new THREE.MeshLambertMaterial({ color: '#2a2220', map: asphalt, transparent: true, opacity: 0.92 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 900), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.z = -300; floor.renderOrder = 1;
   scene.add(floor);
-  const paint = new THREE.MeshBasicMaterial({ color: '#c9d4e8', transparent: true, opacity: 0.55, fog: true });
+  const paint = new THREE.MeshBasicMaterial({ color: '#f0d6bc', transparent: true, opacity: 0.55, fog: true });
   const paintG = new THREE.Group(); paintG.renderOrder = 2; scene.add(paintG);
   // centreline dashes, edge lines, piano keys
   for (let z = 20; z > -420; z -= 9) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 4.5), paint); d.rotation.x = -Math.PI / 2; d.position.set(0, 0.01, z); paintG.add(d); }
@@ -109,8 +128,12 @@ export default async function hero(ctx) {
     return g;
   };
   for (const c of '0123456789.m') digitGeo[c] = mkGeo(c);
-  const faceMat = () => new THREE.MeshPhysicalMaterial({ color: '#e6eeff', emissive: '#cfe0ff', emissiveIntensity: 0.1, metalness: 0.35, roughness: 0.28, clearcoat: 1, transparent: true });
-  const sideMat = () => new THREE.MeshPhysicalMaterial({ color: '#9fb6ea', metalness: 1, roughness: 0.2, clearcoat: 1, envMapIntensity: 1.2, transparent: true });
+  // each drum rolls behind a window: digits slide in and out of it instead of popping
+  const winMain = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)];
+  const winMirror = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)];
+  let curWin = winMain;
+  const faceMat = () => new THREE.MeshPhysicalMaterial({ color: '#f4f0ec', emissive: '#ffe6cf', emissiveIntensity: 0.08, metalness: 0.35, roughness: 0.28, clearcoat: 1, transparent: true, clippingPlanes: curWin });
+  const sideMat = () => new THREE.MeshPhysicalMaterial({ color: '#c9b6a6', metalness: 1, roughness: 0.2, clearcoat: 1, envMapIntensity: 1.2, transparent: true, clippingPlanes: curWin });
 
   const numGroup = new THREE.Group();
   scene.add(numGroup);
@@ -141,6 +164,7 @@ export default async function hero(ctx) {
   }
   const cols = [], mcols = [];
   for (const [kind, target, arr] of [[0, numGroup, cols], [1, mirror, mcols]]) {
+    curWin = kind ? winMirror : winMain;
     arr.push({ type: 'd', place: 100, ...mkDrum(target) });
     arr.push({ type: 'd', place: 10, ...mkDrum(target) });
     arr.push({ type: 'd', place: 1, ...mkDrum(target) });
@@ -162,8 +186,10 @@ export default async function hero(ctx) {
   const heroHalo = glowSprite('#5aa8ff', 16, 0.0); heroHalo.position.set(0, 3, -3); scene.add(heroHalo);
 
   // value curve (matches the original count: 1.0m → 104.5m in ~3s)
-  const value = lt => { const x = range(lt, 0.35, 3.1); return 1 + 103.5 * (1 - Math.pow(1 - x, 1.5)); };
+  const countEase = lt => { const x = range(lt, 0.3, 3.4); return (1 - Math.pow(1 - x, 3)) * sstep(0, 0.1, x); };
+  const value = lt => 1 + 103.5 * countEase(lt);
 
+  let prog = 0;
   function layoutNumber(arr, lt, v, facing) {
     // which columns are visible
     const showH = sstep(99.0, 101, v), showT = sstep(9.0, 11, v);
@@ -180,12 +206,12 @@ export default async function hero(ctx) {
       // odometer rotation
       const xv = v / c.place;
       let rot;
-      if (c.place === 0.1) rot = Math.round(xv * 1000) / 1000; else { const fl = Math.floor(xv + 1e-6); rot = fl + sstep(0.82, 1.0, xv - fl); }
+      if (c.place <= 1) { const travel = c.place === 1 ? 33 : 25; rot = (c.place === 1 ? 1 : 0) + travel * prog; } else { const fl = Math.floor(xv + 1e-6); rot = fl + sstep(0.55, 1.0, xv - fl); }
       const th = rot * (Math.PI * 2) / 10;
       c.g.rotation.x = th;
       c.items.forEach(it => {
         const f = Math.cos(it.a - th);
-        const o = sstep(0.93, 0.995, f) * vis * facing;
+        const o = sstep(0.2, 0.5, f) * vis * facing;
         it.fm.opacity = o; it.sm.opacity = o;
         it.mesh.visible = o > 0.004;
       });
@@ -216,7 +242,7 @@ export default async function hero(ctx) {
     camera.rotation.z += Math.sin(lt * 0.4) * 0.012 - k * 0.01;
     camera.fov = lerp(34, 31, k); camera.updateProjectionMatrix();
 
-    const v = value(lt);
+    const v = value(lt); prog = countEase(lt);
     const appear = ep(lt, 0.0, 0.9);
     const facing = appear;
     // after 3.4s slide hero left to make room for 135m
@@ -230,6 +256,9 @@ export default async function hero(ctx) {
     mirror.position.set(numGroup.position.x, -numGroup.position.y, 0);
     mirror.scale.set(numGroup.scale.x, -numGroup.scale.y, numGroup.scale.z);
     mirror.rotation.y = numGroup.rotation.y;
+    const hw = SIZE * 0.43 * numGroup.scale.y;
+    winMain[0].constant = numGroup.position.y + hw; winMain[1].constant = -(numGroup.position.y - hw);
+    winMirror[0].constant = mirror.position.y + hw; winMirror[1].constant = -(mirror.position.y - hw);
     heroHalo.material.opacity = 0.1 * appear;
 
     const a135 = ep(lt, 3.55, 4.5, ease.outBack);
@@ -244,10 +273,10 @@ export default async function hero(ctx) {
     camera.updateMatrixWorld();
     const p1 = toScreen(tmp.set(numGroup.position.x, numGroup.position.y - SIZE * 0.72 * s, 0), camera);
     place(lab1, p1.x, p1.y + 14, 'top');
-    setFade(lab1, lt, 1.0, 7.1, { dy: 12, blur: 6 });
+    setFade(lab1, lt, 1.0, 6.1, { dy: 12, blur: 6 });
     const p2 = toScreen(tmp.set(g135.position.x, g135.position.y - SIZE * 0.55 * 0.62, 0.2), camera);
     place(lab2, p2.x, p2.y + 12, 'top');
-    setFade(lab2, lt, 4.2, 7.1, { dy: 12, blur: 6 });
+    setFade(lab2, lt, 4.2, 6.1, { dy: 12, blur: 6 });
     revealWords(line, lt, 4.75, 7.1);
     foot.update(lt, 1.2, 7.1);
   }

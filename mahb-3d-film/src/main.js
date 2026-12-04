@@ -20,11 +20,13 @@ renderer.setSize(W, H);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
 stage.insertBefore(renderer.domElement, stage.firstChild);
 
 const rtOpts = { type: THREE.HalfFloatType, samples: 4, colorSpace: THREE.LinearSRGBColorSpace };
-const rtA = new THREE.WebGLRenderTarget(W, H, rtOpts);
-const rtB = new THREE.WebGLRenderTarget(W, H, rtOpts);
+const accOpts = { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace };
+const rtA = new THREE.WebGLRenderTarget(W, H, accOpts);
+const rtB = new THREE.WebGLRenderTarget(W, H, accOpts);
 
 class MixPass extends Pass {
   constructor() {
@@ -106,6 +108,8 @@ const ACCENTS = [
   { t: 50.0, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
   { t: 53.6, flash: 0.3, zoom: 0.24, pre: 0.25, post: 0.4 },
   { t: 57.0, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
+  { t: 63.0, flash: 0.2, zoom: 0.08, pre: 0.15, post: 0.5 },
+  { t: 74.5, flash: 0.55, zoom: 0.12, pre: 0.25, post: 0.6 },
 ];
 function accent(t) {
   let f = 0, z = 0;
@@ -145,17 +149,59 @@ async function init() {
   window.FILM_READY = true;
 }
 
-function renderAt(t) {
+// The soundtrack is 128 BPM (bar = 1.875 s). The film is authored in "film time"; this map nudges
+// it onto the music so every cut and accent lands on a bar line. Pairs are [film t, music t].
+const SYNC = [[0, 0], [15, 15], [35, 35.625], [42, 43.125], [50, 50.625], [53.6, 54.375], [57, 58.125], [63, 63.75], [74.5, 75], [80, 80]];
+function filmTime(T) {
+  if (T <= 0) return T;
+  for (let i = 1; i < SYNC.length; i++) {
+    const [f0, m0] = SYNC[i - 1], [f1, m1] = SYNC[i];
+    if (T <= m1) return f0 + (T - m0) * (f1 - f0) / (m1 - m0);
+  }
+  return T;
+}
+
+// Motion blur: each frame averages several sub-frames across a 180° shutter
+const rtOne = new THREE.WebGLRenderTarget(W, H, rtOpts);
+const blit = new FullScreenQuad(new THREE.ShaderMaterial({
+  uniforms: { t: { value: null }, w: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.,1.); }`,
+  fragmentShader: `uniform sampler2D t; uniform float w; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb*w, 1.); }`,
+  blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true,
+}));
+let MB = parseInt(new URLSearchParams(location.search).get('mb') || '6');
+function samplesAt(t) { return t > 0.15 && t < 4.0 ? Math.max(MB, 12) : MB; }
+
+function renderScene(S, target, T, tc, N) {
+  renderer.autoClear = false;
+  renderer.setRenderTarget(target); renderer.clear();
+  const shutter = 0.5 / 24;
+  for (let i = 0; i < N; i++) {
+    const ti = N === 1 ? tc : filmTime(T + ((i + 0.5) / N - 0.5) * shutter);
+    S.update(ti - S.start, ti);
+    renderer.setRenderTarget(rtOne); renderer.clear(); renderer.render(S.scene, S.camera);
+    renderer.setRenderTarget(target);
+    blit.material.uniforms.t.value = rtOne.texture; blit.material.uniforms.w.value = 1 / N;
+    blit.render(renderer);
+  }
+  S.update(tc - S.start, tc); // leave the HTML overlay at the frame's centre time
+  renderer.autoClear = true;
+}
+
+// T is video (music) time in seconds
+function renderAt(T) {
   if (!ready) return false;
+  const t = filmTime(T);
+  const N = samplesAt(t);
   const active = scenes.filter(s => t >= s.start && t < s.end);
   for (const s of scenes) if (!active.includes(s)) s.layer.style.display = 'none';
   let A = active[0], B = active[1];
   if (!A) A = scenes[scenes.length - 1];
-  for (const s of active) { s.layer.style.display = 'block'; s.update(t - s.start, t); }
-  renderer.setRenderTarget(rtA); renderer.clear(); renderer.render(A.scene, A.camera);
+  for (const s of active) s.layer.style.display = 'block';
+  renderScene(A, rtA, T, t, N);
   let mix = 0;
   if (B) {
-    renderer.setRenderTarget(rtB); renderer.clear(); renderer.render(B.scene, B.camera);
+    renderScene(B, rtB, T, t, N);
     mix = range(t, B.start, A.end);
     A.layer.style.opacity = (1 - sstep(0.0, 0.6, mix)).toFixed(3);
     B.layer.style.opacity = sstep(0.4, 1.0, mix).toFixed(3);
@@ -170,15 +216,17 @@ function renderAt(t) {
   bloom.threshold = lerp(bA[2], bB[2], mix);
   const ac = accent(t);
   const u = grade.uniforms;
-  u.uTime.value = t;
+  u.uTime.value = T;
   u.uFlash.value = ac.f;
   u.uZoom.value = ac.z;
   // gentle fade in at the head and out at the very tail
-  u.uFade.value = Math.max(1 - range(t, 0, 0.6), range(t, 79.55, 80));
+  u.uFade.value = Math.max(1 - range(T, 0, 0.6), range(T, 79.55, 80));
   composer.render();
   return true;
 }
-
+// render a still at film time (for review tools)
+window.renderFilm = t => { let lo = 0, hi = 80; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (filmTime(m) < t) lo = m; else hi = m; } return renderAt((lo + hi) / 2); };
+window.setMB = n => { MB = n; };
 window.renderAt = renderAt;
 window.FILM_DURATION = DURATION;
 
@@ -188,7 +236,7 @@ init().catch(e => { console.error('INIT FAILED', e && e.stack || e); window.FILM
 const qs = new URLSearchParams(location.search);
 if (qs.has('t')) {
   const t = parseFloat(qs.get('t'));
-  const iv = setInterval(() => { if (ready) { clearInterval(iv); renderAt(t); } }, 50);
+  const iv = setInterval(() => { if (ready) { clearInterval(iv); window.renderFilm(t); } }, 50);
 }
 if (qs.has('play')) {
   const audio = new Audio('assets/soundtrack.m4a');

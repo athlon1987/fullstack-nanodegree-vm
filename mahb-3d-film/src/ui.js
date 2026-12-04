@@ -85,22 +85,28 @@ export function place(el, x, y, anchor = 'center') {
   el.style.translate = `${tx} ${ty}`;
 }
 
-// Callout block used by section scenes: orange kicker, white headline, grey subline, orange rule at left
+// Callout block used by section scenes: an airport-signage tag (plane glyph + kicker), white headline, grey subline
+const PLANE = '<svg viewBox="0 0 24 24"><path fill="#ff8a3d" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
 export function callout(parent, kicker, head, sub, opts = {}) {
   const c = mk(parent, 'callout', '', opts.style || {});
-  const bar = mk(c, 'cbar');
-  const k = mk(c, 'kicker', kicker);
+  const tag = mk(c, 'tag');
+  const ico = mk(tag, 'ico', PLANE);
+  const k = mk(tag, 'kicker', kicker);
   const h = mk(c, 'chead', head);
   const s = sub ? mk(c, 'csub', sub) : null;
   splitWords(h);
   c.update = (t, tIn, tOut = 1e9) => {
     const vis = t > tIn - 0.05 && t < tOut + 0.05;
     c.style.visibility = vis ? 'visible' : 'hidden';
-    const g = ease.outExpo(range(t, tIn, tIn + 0.9));
-    const go = ease.inCubic(range(t, tOut - 0.5, tOut));
-    bar.style.transform = `scaleY(${(g * (1 - go)).toFixed(3)})`;
-    setFade(k, t, tIn + 0.05, tOut, { dy: 10, blur: 4 });
-    k.style.letterSpacing = `${(0.32 - 0.14 * ease.outCubic(range(t, tIn, tIn + 1.2))).toFixed(3)}em`;
+    const g = ease.outExpo(range(t, tIn, tIn + 0.8));
+    const go = ease.inCubic(range(t, tOut - 0.45, tOut));
+    // the tag unrolls from its icon like a departure-board flag
+    tag.style.clipPath = `inset(0 ${((1 - g) * 100).toFixed(2)}% 0 0 round 23px)`;
+    tag.style.opacity = (Math.min(1, g * 3) * (1 - go)).toFixed(3);
+    tag.style.transform = `translate3d(${((1 - g) * -14).toFixed(2)}px,0,0)`;
+    ico.style.transform = `rotate(${((1 - ease.outCubic(range(t, tIn, tIn + 0.9))) * -90).toFixed(1)}deg)`;
+    setFade(k, t, tIn + 0.2, tOut, { dy: 0, blur: 3, din: 0.5 });
+    k.style.letterSpacing = `${(0.26 - 0.1 * ease.outCubic(range(t, tIn, tIn + 1.2))).toFixed(3)}em`;
     revealWords(h, t, tIn + 0.15, tOut);
     if (s) setFade(s, t, tIn + 0.55, tOut, { dy: 14, blur: 6 });
   };

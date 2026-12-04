@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
   if (err) { console.log('FILM_ERROR', err); await b.close(); process.exit(1); }
   for (const t of times) {
     const t0 = Date.now();
-    await p.evaluate(t => window.renderAt(t), parseFloat(t));
+    await p.evaluate(t => (window.renderFilm || window.renderAt)(t), parseFloat(t));
     await p.screenshot({ path: `${outDir}/t${String(t).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 85 });
     console.log('t', t, Date.now() - t0, 'ms');
   }
