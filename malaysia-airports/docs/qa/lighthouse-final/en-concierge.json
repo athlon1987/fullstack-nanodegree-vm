@@ -5,18 +5,18 @@
  "profile": null,
  "runs": 3,
  "validRuns": 3,
- "measured": "2026-11-23T17:28:49.831Z",
+ "measured": "2026-12-04T16:40:36.871Z",
  "median": {
-  "performance": 98,
+  "performance": 96,
   "accessibility": 100,
   "bestPractices": 96,
   "seo": 66,
-  "fcp_ms": 1371,
-  "lcp_ms": 1371,
-  "tbt_ms": 145,
+  "fcp_ms": 1373,
+  "lcp_ms": 1373,
+  "tbt_ms": 206,
   "cls": 0,
-  "si_ms": 1371,
-  "totalBytes": 530950,
+  "si_ms": 1373,
+  "totalBytes": 531026,
   "requests": 39
  },
  "a11yFailures": [],
@@ -24,150 +24,150 @@
   {
    "finalUrl": "/en/concierge",
    "runtimeError": null,
-   "performance": 98,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 66,
-   "fcp_ms": 1372,
-   "lcp_ms": 1372,
-   "tbt_ms": 145,
-   "cls": 0,
-   "si_ms": 1372,
-   "totalBytes": 530952,
-   "requests": 39,
-   "benchmarkIndex": 1960.5,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/concierge",
-   "runtimeError": null,
-   "performance": 99,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 66,
-   "fcp_ms": 1371,
-   "lcp_ms": 1371,
-   "tbt_ms": 119,
-   "cls": 0,
-   "si_ms": 1371,
-   "totalBytes": 530950,
-   "requests": 39,
-   "benchmarkIndex": 1833.5,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/concierge",
-   "runtimeError": null,
    "performance": 96,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 66,
-   "fcp_ms": 1371,
-   "lcp_ms": 1371,
-   "tbt_ms": 203,
+   "fcp_ms": 1377,
+   "lcp_ms": 1377,
+   "tbt_ms": 206,
    "cls": 0,
-   "si_ms": 1371,
-   "totalBytes": 530950,
+   "si_ms": 1377,
+   "totalBytes": 531028,
    "requests": 39,
-   "benchmarkIndex": 1737.5,
+   "benchmarkIndex": 2298.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/concierge",
+   "runtimeError": null,
+   "performance": 90,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 66,
+   "fcp_ms": 1370,
+   "lcp_ms": 1370,
+   "tbt_ms": 393,
+   "cls": 0,
+   "si_ms": 1370,
+   "totalBytes": 531026,
+   "requests": 39,
+   "benchmarkIndex": 1952,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/concierge",
+   "runtimeError": null,
+   "performance": 98,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 66,
+   "fcp_ms": 1373,
+   "lcp_ms": 1373,
+   "tbt_ms": 167,
+   "cls": 0,
+   "si_ms": 1373,
+   "totalBytes": 531026,
+   "requests": 39,
+   "benchmarkIndex": 1871.5,
    "a11yFailures": []
   }
  ],
  "medianRunIndex": 0,
  "diagnostics": {
   "observed": {
-   "fcp": 232,
-   "lcp": 232,
-   "dcl": 326,
-   "load": 328
+   "fcp": 260,
+   "lcp": 260,
+   "dcl": 366,
+   "load": 373
   },
   "lcpElement": {
    "selector": "div.flex > div.flex > div.flex > p.type-body-sm",
    "label": "Answers come from our verified content and are put together on this device. Not…"
   },
   "lcpPhases": {
-   "timeToFirstByte": 24,
-   "elementRenderDelay": 209
+   "timeToFirstByte": 25,
+   "elementRenderDelay": 235
   },
   "renderBlocking": [
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
-    "bytes": 36563,
-    "ms": 461
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
+    "bytes": 36624,
+    "ms": 464
    },
    {
     "url": "/_next/static/chunks/416av_omt2lgt.css",
     "bytes": 2572,
-    "ms": 161
+    "ms": 164
    }
   ],
   "longTasks": [
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "start": 3783,
-    "dur": 176
+    "start": 3791,
+    "dur": 245
    },
    {
-    "url": "Unattributable",
-    "start": 911,
-    "dur": 86
-   },
-   {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4019,
+    "url": "/en/concierge",
+    "start": 1028,
     "dur": 77
    },
    {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4087,
+    "dur": 71
+   },
+   {
+    "url": "Unattributable",
+    "start": 914,
+    "dur": 65
+   },
+   {
     "url": "/en/concierge",
-    "start": 1046,
-    "dur": 63
+    "start": 1220,
+    "dur": 56
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 3959,
-    "dur": 60
-   },
-   {
-    "url": "/en/concierge",
-    "start": 1242,
-    "dur": 50
+    "start": 4036,
+    "dur": 51
    }
   ],
   "bootup": [
    {
     "url": "/en/concierge",
-    "total": 566,
-    "scripting": 55
+    "total": 634,
+    "scripting": 47
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "total": 564,
-    "scripting": 472
-   },
-   {
-    "url": "Unattributable",
-    "total": 355,
-    "scripting": 8
+    "total": 548,
+    "scripting": 456
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "total": 272,
-    "scripting": 231
+    "total": 349,
+    "scripting": 301
+   },
+   {
+    "url": "Unattributable",
+    "total": 299,
+    "scripting": 9
    }
   ],
   "mainThread": {
-   "scriptEvaluation": 867,
-   "other": 544,
-   "styleLayout": 187,
-   "parseHTML": 128,
-   "scriptParseCompile": 124,
-   "paintCompositeRender": 63,
-   "garbageCollection": 32
+   "scriptEvaluation": 913,
+   "other": 569,
+   "styleLayout": 207,
+   "scriptParseCompile": 179,
+   "parseHTML": 123,
+   "paintCompositeRender": 44,
+   "garbageCollection": 29
   },
   "resources": {
    "total": {
     "n": 39,
-    "bytes": 530952
+    "bytes": 531028
    },
    "script": {
     "n": 25,
@@ -175,11 +175,11 @@
    },
    "document": {
     "n": 1,
-    "bytes": 46613
+    "bytes": 46618
    },
    "other": {
     "n": 9,
-    "bytes": 42292
+    "bytes": 42302
    },
    "font": {
     "n": 2,
@@ -187,7 +187,7 @@
    },
    "stylesheet": {
     "n": 2,
-    "bytes": 39135
+    "bytes": 39196
    },
    "image": {
     "n": 0,
@@ -216,12 +216,12 @@
    {
     "url": "/en/concierge",
     "type": "Document",
-    "transfer": 46613
+    "transfer": 46618
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
     "type": "Stylesheet",
-    "transfer": 36563
+    "transfer": 36624
    },
    {
     "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",

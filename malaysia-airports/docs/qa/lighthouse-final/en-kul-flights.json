@@ -5,22 +5,39 @@
  "profile": null,
  "runs": 3,
  "validRuns": 3,
- "measured": "2026-11-23T17:30:17.288Z",
+ "measured": "2026-12-04T16:42:09.524Z",
  "median": {
-  "performance": 97,
+  "performance": 95,
   "accessibility": 100,
   "bestPractices": 96,
   "seo": 66,
-  "fcp_ms": 1225,
-  "lcp_ms": 1225,
-  "tbt_ms": 198,
-  "cls": 0.004,
-  "si_ms": 1450,
-  "totalBytes": 572363,
+  "fcp_ms": 1222,
+  "lcp_ms": 1222,
+  "tbt_ms": 266,
+  "cls": 0.005,
+  "si_ms": 1225,
+  "totalBytes": 572509,
   "requests": 43
  },
  "a11yFailures": [],
  "rows": [
+  {
+   "finalUrl": "/en/kul/flights",
+   "runtimeError": null,
+   "performance": 90,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 66,
+   "fcp_ms": 1222,
+   "lcp_ms": 1222,
+   "tbt_ms": 398,
+   "cls": 0.005,
+   "si_ms": 1335,
+   "totalBytes": 572503,
+   "requests": 43,
+   "benchmarkIndex": 1600,
+   "a11yFailures": []
+  },
   {
    "finalUrl": "/en/kul/flights",
    "runtimeError": null,
@@ -30,151 +47,134 @@
    "seo": 66,
    "fcp_ms": 1225,
    "lcp_ms": 1225,
-   "tbt_ms": 273,
-   "cls": 0.004,
-   "si_ms": 1462,
-   "totalBytes": 572363,
+   "tbt_ms": 261,
+   "cls": 0.005,
+   "si_ms": 1225,
+   "totalBytes": 572509,
    "requests": 43,
-   "benchmarkIndex": 2040,
+   "benchmarkIndex": 2123.5,
    "a11yFailures": []
   },
   {
    "finalUrl": "/en/kul/flights",
    "runtimeError": null,
-   "performance": 97,
+   "performance": 95,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 66,
    "fcp_ms": 1220,
    "lcp_ms": 1220,
-   "tbt_ms": 183,
-   "cls": 0.005,
-   "si_ms": 1229,
-   "totalBytes": 572361,
-   "requests": 43,
-   "benchmarkIndex": 2247.5,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/kul/flights",
-   "runtimeError": null,
-   "performance": 97,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 66,
-   "fcp_ms": 1225,
-   "lcp_ms": 1225,
-   "tbt_ms": 198,
+   "tbt_ms": 266,
    "cls": 0.001,
-   "si_ms": 1450,
-   "totalBytes": 572375,
+   "si_ms": 1220,
+   "totalBytes": 572509,
    "requests": 43,
-   "benchmarkIndex": 2009.5,
+   "benchmarkIndex": 1616,
    "a11yFailures": []
   }
  ],
  "medianRunIndex": 1,
  "diagnostics": {
   "observed": {
-   "fcp": 182,
-   "lcp": 182,
-   "dcl": 256,
-   "load": 259
+   "fcp": 192,
+   "lcp": 192,
+   "dcl": 378,
+   "load": 380
   },
   "lcpElement": null,
   "lcpPhases": {
-   "timeToFirstByte": 13,
-   "elementRenderDelay": 169
+   "timeToFirstByte": 14,
+   "elementRenderDelay": 177
   },
   "renderBlocking": [
    {
-    "url": "/_next/static/chunks/416av_omt2lgt.css",
-    "bytes": 2572,
-    "ms": 160
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
+    "bytes": 36624,
+    "ms": 462
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
-    "bytes": 36563,
-    "ms": 460
+    "url": "/_next/static/chunks/416av_omt2lgt.css",
+    "bytes": 2572,
+    "ms": 162
    }
   ],
   "longTasks": [
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 3789,
-    "dur": 151
-   },
-   {
-    "url": "Unattributable",
-    "start": 760,
-    "dur": 117
+    "start": 3799,
+    "dur": 263
    },
    {
     "url": "/en/kul/flights",
-    "start": 923,
-    "dur": 97
+    "start": 885,
+    "dur": 146
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4181,
-    "dur": 94
+    "start": 4117,
+    "dur": 100
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4048,
-    "dur": 89
+    "start": 4217,
+    "dur": 74
    },
    {
-    "url": "_lighthouse-eval.js",
-    "start": 2759,
-    "dur": 78
+    "url": "Unattributable",
+    "start": 762,
+    "dur": 74
    },
    {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 3940,
-    "dur": 67
+    "url": "Unattributable",
+    "start": 1272,
+    "dur": 58
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "start": 2889,
-    "dur": 54
+    "start": 3049,
+    "dur": 57
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4062,
+    "dur": 55
    }
   ],
   "bootup": [
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "total": 1211,
-    "scripting": 1019
+    "total": 1161,
+    "scripting": 953
    },
    {
     "url": "/en/kul/flights",
-    "total": 643,
-    "scripting": 35
+    "total": 845,
+    "scripting": 43
    },
    {
     "url": "Unattributable",
-    "total": 416,
-    "scripting": 12
+    "total": 525,
+    "scripting": 10
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "total": 111,
-    "scripting": 88
+    "total": 117,
+    "scripting": 61
    }
   ],
   "mainThread": {
-   "scriptEvaluation": 1280,
-   "other": 659,
-   "styleLayout": 368,
-   "scriptParseCompile": 131,
-   "parseHTML": 87,
-   "paintCompositeRender": 56,
-   "garbageCollection": 36
+   "scriptEvaluation": 1156,
+   "other": 719,
+   "styleLayout": 518,
+   "scriptParseCompile": 191,
+   "parseHTML": 132,
+   "garbageCollection": 72,
+   "paintCompositeRender": 65
   },
   "resources": {
    "total": {
     "n": 42,
-    "bytes": 572361
+    "bytes": 572509
    },
    "script": {
     "n": 25,
@@ -182,7 +182,7 @@
    },
    "other": {
     "n": 11,
-    "bytes": 70331
+    "bytes": 70413
    },
    "font": {
     "n": 3,
@@ -190,11 +190,11 @@
    },
    "document": {
     "n": 1,
-    "bytes": 41465
+    "bytes": 41470
    },
    "stylesheet": {
     "n": 2,
-    "bytes": 39135
+    "bytes": 39196
    },
    "image": {
     "n": 0,
@@ -223,12 +223,12 @@
    {
     "url": "/en/kul/flights",
     "type": "Document",
-    "transfer": 41465
+    "transfer": 41470
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
     "type": "Stylesheet",
-    "transfer": 36563
+    "transfer": 36624
    },
    {
     "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",

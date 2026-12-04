@@ -5,18 +5,18 @@
  "profile": null,
  "runs": 3,
  "validRuns": 3,
- "measured": "2026-11-23T17:28:08.559Z",
+ "measured": "2026-12-04T16:39:52.816Z",
  "median": {
-  "performance": 95,
+  "performance": 93,
   "accessibility": 100,
   "bestPractices": 96,
   "seo": 69,
   "fcp_ms": 1371,
-  "lcp_ms": 2810,
-  "tbt_ms": 87,
+  "lcp_ms": 2893,
+  "tbt_ms": 167,
   "cls": 0,
   "si_ms": 1371,
-  "totalBytes": 573375,
+  "totalBytes": 573450,
   "requests": 46
  },
  "a11yFailures": [],
@@ -24,142 +24,147 @@
   {
    "finalUrl": "/en/guides",
    "runtimeError": null,
-   "performance": 92,
+   "performance": 93,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1372,
+   "lcp_ms": 2809,
+   "tbt_ms": 172,
+   "cls": 0,
+   "si_ms": 1372,
+   "totalBytes": 573452,
+   "requests": 46,
+   "benchmarkIndex": 2374,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/guides",
+   "runtimeError": null,
+   "performance": 91,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1365,
+   "lcp_ms": 3097,
+   "tbt_ms": 167,
+   "cls": 0,
+   "si_ms": 1365,
+   "totalBytes": 573450,
+   "requests": 46,
+   "benchmarkIndex": 1447,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/guides",
+   "runtimeError": null,
+   "performance": 94,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 69,
    "fcp_ms": 1371,
-   "lcp_ms": 3181,
-   "tbt_ms": 101,
+   "lcp_ms": 2893,
+   "tbt_ms": 137,
    "cls": 0,
    "si_ms": 1371,
-   "totalBytes": 573377,
+   "totalBytes": 573450,
    "requests": 46,
-   "benchmarkIndex": 1695.5,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/guides",
-   "runtimeError": null,
-   "performance": 95,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 69,
-   "fcp_ms": 1366,
-   "lcp_ms": 2799,
-   "tbt_ms": 87,
-   "cls": 0,
-   "si_ms": 1366,
-   "totalBytes": 573375,
-   "requests": 46,
-   "benchmarkIndex": 2075,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/guides",
-   "runtimeError": null,
-   "performance": 95,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 69,
-   "fcp_ms": 1374,
-   "lcp_ms": 2810,
-   "tbt_ms": 78,
-   "cls": 0,
-   "si_ms": 1374,
-   "totalBytes": 573375,
-   "requests": 46,
-   "benchmarkIndex": 1965.5,
+   "benchmarkIndex": 1596,
    "a11yFailures": []
   }
  ],
- "medianRunIndex": 1,
+ "medianRunIndex": 0,
  "diagnostics": {
   "observed": {
-   "fcp": 206,
-   "lcp": 206,
-   "dcl": 339,
-   "load": 339
+   "fcp": 287,
+   "lcp": 287,
+   "dcl": 426,
+   "load": 427
   },
   "lcpElement": {
    "selector": "main#main > header.relative > div.absolute > img.object-cover",
    "label": "White branching columns under the timber-lined roof above the C gates at KLIA T…"
   },
   "lcpPhases": {
-   "timeToFirstByte": 14,
-   "resourceLoadDelay": 32,
-   "resourceLoadDuration": 36,
-   "elementRenderDelay": 124
+   "timeToFirstByte": 29,
+   "resourceLoadDelay": 39,
+   "resourceLoadDuration": 75,
+   "elementRenderDelay": 143
   },
   "renderBlocking": [
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
-    "bytes": 36563,
-    "ms": 458
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
+    "bytes": 36624,
+    "ms": 461
    },
    {
     "url": "/_next/static/chunks/416av_omt2lgt.css",
     "bytes": 2572,
-    "ms": 158
+    "ms": 161
    }
   ],
   "longTasks": [
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 3932,
-    "dur": 192
+    "start": 3634,
+    "dur": 186
    },
    {
     "url": "/en/guides",
-    "start": 1060,
-    "dur": 112
+    "start": 1073,
+    "dur": 115
    },
    {
     "url": "Unattributable",
-    "start": 908,
-    "dur": 101
+    "start": 911,
+    "dur": 110
    },
    {
-    "url": "_lighthouse-eval.js",
-    "start": 2891,
-    "dur": 66
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 3103,
+    "dur": 74
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 3820,
+    "dur": 73
    }
   ],
   "bootup": [
    {
     "url": "/en/guides",
-    "total": 686,
-    "scripting": 75
+    "total": 737,
+    "scripting": 57
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "total": 657,
-    "scripting": 545
+    "total": 694,
+    "scripting": 624
    },
    {
     "url": "Unattributable",
-    "total": 453,
-    "scripting": 12
+    "total": 434,
+    "scripting": 8
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "total": 108,
-    "scripting": 79
+    "total": 188,
+    "scripting": 147
    }
   ],
   "mainThread": {
-   "scriptEvaluation": 830,
-   "other": 609,
-   "styleLayout": 315,
-   "parseHTML": 140,
-   "scriptParseCompile": 130,
-   "paintCompositeRender": 71,
-   "garbageCollection": 35
+   "scriptEvaluation": 936,
+   "other": 610,
+   "styleLayout": 326,
+   "scriptParseCompile": 160,
+   "parseHTML": 143,
+   "paintCompositeRender": 76,
+   "garbageCollection": 22
   },
   "resources": {
    "total": {
     "n": 41,
-    "bytes": 573375
+    "bytes": 573452
    },
    "script": {
     "n": 23,
@@ -171,11 +176,11 @@
    },
    "document": {
     "n": 1,
-    "bytes": 51563
+    "bytes": 51569
    },
    "other": {
     "n": 9,
-    "bytes": 42292
+    "bytes": 42302
    },
    "font": {
     "n": 2,
@@ -183,7 +188,7 @@
    },
    "stylesheet": {
     "n": 2,
-    "bytes": 39135
+    "bytes": 39196
    },
    "media": {
     "n": 0,
@@ -203,7 +208,7 @@
    {
     "url": "/en/guides",
     "type": "Document",
-    "transfer": 51563
+    "transfer": 51569
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
@@ -211,9 +216,9 @@
     "transfer": 47608
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
     "type": "Stylesheet",
-    "transfer": 36563
+    "transfer": 36624
    },
    {
     "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",

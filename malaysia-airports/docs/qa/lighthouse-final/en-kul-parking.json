@@ -5,18 +5,18 @@
  "profile": null,
  "runs": 3,
  "validRuns": 3,
- "measured": "2026-11-23T17:27:22.222Z",
+ "measured": "2026-12-04T16:39:03.696Z",
  "median": {
-  "performance": 89,
+  "performance": 88,
   "accessibility": 100,
   "bestPractices": 96,
   "seo": 69,
-  "fcp_ms": 1370,
-  "lcp_ms": 3039,
-  "tbt_ms": 241,
-  "cls": 0,
-  "si_ms": 1370,
-  "totalBytes": 606334,
+  "fcp_ms": 1365,
+  "lcp_ms": 3331,
+  "tbt_ms": 198,
+  "cls": 0.004,
+  "si_ms": 1365,
+  "totalBytes": 606412,
   "requests": 47
  },
  "a11yFailures": [],
@@ -24,162 +24,167 @@
   {
    "finalUrl": "/en/kul/parking",
    "runtimeError": null,
-   "performance": 86,
+   "performance": 91,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 69,
-   "fcp_ms": 1370,
-   "lcp_ms": 3341,
-   "tbt_ms": 288,
+   "fcp_ms": 1383,
+   "lcp_ms": 3066,
+   "tbt_ms": 198,
    "cls": 0,
-   "si_ms": 1370,
-   "totalBytes": 606336,
+   "si_ms": 1383,
+   "totalBytes": 606414,
    "requests": 47,
-   "benchmarkIndex": 2170.5,
+   "benchmarkIndex": 1374.5,
    "a11yFailures": []
   },
   {
    "finalUrl": "/en/kul/parking",
    "runtimeError": null,
-   "performance": 89,
+   "performance": 88,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 69,
-   "fcp_ms": 1368,
-   "lcp_ms": 3036,
-   "tbt_ms": 241,
+   "fcp_ms": 1363,
+   "lcp_ms": 3476,
+   "tbt_ms": 174,
    "cls": 0.004,
-   "si_ms": 1368,
-   "totalBytes": 606334,
+   "si_ms": 1363,
+   "totalBytes": 606412,
    "requests": 47,
-   "benchmarkIndex": 1752,
+   "benchmarkIndex": 2198.5,
    "a11yFailures": []
   },
   {
    "finalUrl": "/en/kul/parking",
    "runtimeError": null,
-   "performance": 93,
+   "performance": 87,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 69,
-   "fcp_ms": 1370,
-   "lcp_ms": 3039,
-   "tbt_ms": 119,
-   "cls": 0,
-   "si_ms": 1370,
-   "totalBytes": 606334,
+   "fcp_ms": 1365,
+   "lcp_ms": 3331,
+   "tbt_ms": 249,
+   "cls": 0.004,
+   "si_ms": 1365,
+   "totalBytes": 606412,
    "requests": 47,
-   "benchmarkIndex": 2114,
+   "benchmarkIndex": 1498.5,
    "a11yFailures": []
   }
  ],
  "medianRunIndex": 1,
  "diagnostics": {
   "observed": {
-   "fcp": 251,
-   "lcp": 251,
-   "dcl": 564,
-   "load": 567
+   "fcp": 241,
+   "lcp": 241,
+   "dcl": 415,
+   "load": 434
   },
   "lcpElement": {
    "selector": "div.mx-auto > div.flex > div.relative > img.-z-10",
    "label": "div.mx-auto > div.flex > div.relative > img.-z-10"
   },
   "lcpPhases": {
-   "timeToFirstByte": 12,
-   "resourceLoadDelay": 33,
-   "resourceLoadDuration": 58,
-   "elementRenderDelay": 148
+   "timeToFirstByte": 14,
+   "resourceLoadDelay": 32,
+   "resourceLoadDuration": 32,
+   "elementRenderDelay": 163
   },
   "renderBlocking": [
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
-    "bytes": 36563,
-    "ms": 459
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
+    "bytes": 36624,
+    "ms": 456
    },
    {
     "url": "/_next/static/chunks/416av_omt2lgt.css",
     "bytes": 2572,
-    "ms": 159
+    "ms": 156
    }
   ],
   "longTasks": [
    {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 3945,
-    "dur": 236
+    "url": "/en/kul/parking",
+    "start": 1054,
+    "dur": 195
    },
    {
-    "url": "/en/kul/parking",
-    "start": 1063,
-    "dur": 194
+    "url": "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+    "start": 3932,
+    "dur": 168
    },
    {
     "url": "Unattributable",
-    "start": 909,
-    "dur": 102
+    "start": 906,
+    "dur": 95
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4201,
+    "dur": 79
    },
    {
     "url": "_lighthouse-eval.js",
-    "start": 3054,
-    "dur": 83
-   },
-   {
-    "url": "/en/kul/parking",
-    "start": 1333,
-    "dur": 67
+    "start": 3039,
+    "dur": 75
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4216,
-    "dur": 65
+    "start": 4280,
+    "dur": 69
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4429,
-    "dur": 58
+    "start": 4138,
+    "dur": 63
    },
    {
-    "url": "/en/kul/parking",
-    "start": 1491,
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 3377,
     "dur": 57
    }
   ],
   "bootup": [
    {
     "url": "/en/kul/parking",
-    "total": 1595,
-    "scripting": 100
+    "total": 1292,
+    "scripting": 64
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "total": 1093,
-    "scripting": 950
+    "total": 874,
+    "scripting": 722
    },
    {
     "url": "Unattributable",
-    "total": 446,
-    "scripting": 12
+    "total": 385,
+    "scripting": 8
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "total": 139,
-    "scripting": 110
+    "total": 175,
+    "scripting": 134
+   },
+   {
+    "url": "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+    "total": 164,
+    "scripting": 158
    }
   ],
   "mainThread": {
-   "scriptEvaluation": 1317,
-   "styleLayout": 868,
-   "other": 721,
-   "parseHTML": 218,
-   "scriptParseCompile": 190,
-   "paintCompositeRender": 186,
-   "garbageCollection": 44
+   "scriptEvaluation": 1202,
+   "styleLayout": 695,
+   "other": 674,
+   "scriptParseCompile": 184,
+   "paintCompositeRender": 181,
+   "parseHTML": 160,
+   "garbageCollection": 50
   },
   "resources": {
    "total": {
     "n": 43,
-    "bytes": 606334
+    "bytes": 606412
    },
    "script": {
     "n": 27,
@@ -187,7 +192,7 @@
    },
    "document": {
     "n": 1,
-    "bytes": 63247
+    "bytes": 63252
    },
    "font": {
     "n": 3,
@@ -195,11 +200,11 @@
    },
    "other": {
     "n": 9,
-    "bytes": 41961
+    "bytes": 41973
    },
    "stylesheet": {
     "n": 2,
-    "bytes": 39135
+    "bytes": 39196
    },
    "image": {
     "n": 1,
@@ -223,7 +228,7 @@
    {
     "url": "/en/kul/parking",
     "type": "Document",
-    "transfer": 63247
+    "transfer": 63252
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
@@ -231,9 +236,9 @@
     "transfer": 47608
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
     "type": "Stylesheet",
-    "transfer": 36563
+    "transfer": 36624
    },
    {
     "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",

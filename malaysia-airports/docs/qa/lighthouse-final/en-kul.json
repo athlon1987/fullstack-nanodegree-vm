@@ -5,18 +5,18 @@
  "profile": null,
  "runs": 3,
  "validRuns": 3,
- "measured": "2026-11-23T17:25:01.767Z",
+ "measured": "2026-12-04T16:36:34.764Z",
  "median": {
   "performance": 87,
   "accessibility": 100,
   "bestPractices": 96,
   "seo": 66,
-  "fcp_ms": 1372,
-  "lcp_ms": 3344,
-  "tbt_ms": 228,
+  "fcp_ms": 1364,
+  "lcp_ms": 3352,
+  "tbt_ms": 265,
   "cls": 0.004,
-  "si_ms": 1372,
-  "totalBytes": 630780,
+  "si_ms": 1364,
+  "totalBytes": 630885,
   "requests": 50
  },
  "a11yFailures": [],
@@ -28,170 +28,170 @@
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 66,
-   "fcp_ms": 1373,
-   "lcp_ms": 3645,
-   "tbt_ms": 182,
+   "fcp_ms": 1376,
+   "lcp_ms": 3352,
+   "tbt_ms": 252,
    "cls": 0.004,
-   "si_ms": 1373,
-   "totalBytes": 630778,
+   "si_ms": 1538,
+   "totalBytes": 630888,
    "requests": 50,
-   "benchmarkIndex": 1756,
+   "benchmarkIndex": 1528.5,
    "a11yFailures": []
   },
   {
    "finalUrl": "/en/kul",
    "runtimeError": null,
-   "performance": 88,
+   "performance": 89,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 66,
-   "fcp_ms": 1372,
-   "lcp_ms": 3344,
-   "tbt_ms": 228,
-   "cls": 0,
-   "si_ms": 1372,
-   "totalBytes": 630780,
+   "fcp_ms": 1364,
+   "lcp_ms": 3028,
+   "tbt_ms": 265,
+   "cls": 0.004,
+   "si_ms": 1364,
+   "totalBytes": 630885,
    "requests": 50,
-   "benchmarkIndex": 1689,
+   "benchmarkIndex": 1983,
    "a11yFailures": []
   },
   {
    "finalUrl": "/en/kul",
    "runtimeError": null,
-   "performance": 87,
+   "performance": 81,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 66,
-   "fcp_ms": 1368,
-   "lcp_ms": 2753,
-   "tbt_ms": 377,
+   "fcp_ms": 1364,
+   "lcp_ms": 3628,
+   "tbt_ms": 371,
    "cls": 0.004,
-   "si_ms": 1368,
-   "totalBytes": 630780,
+   "si_ms": 1364,
+   "totalBytes": 630885,
    "requests": 50,
-   "benchmarkIndex": 1934.5,
+   "benchmarkIndex": 1657.5,
    "a11yFailures": []
   }
  ],
- "medianRunIndex": 2,
+ "medianRunIndex": 0,
  "diagnostics": {
   "observed": {
-   "fcp": 231,
-   "lcp": 231,
-   "dcl": 566,
-   "load": 568
+   "fcp": 366,
+   "lcp": 366,
+   "dcl": 634,
+   "load": 643
   },
   "lcpElement": {
    "selector": "div.contents > div.relative > div.on-media > img.object-cover",
    "label": "div.contents > div.relative > div.on-media > img.object-cover"
   },
   "lcpPhases": {
-   "timeToFirstByte": 11,
-   "resourceLoadDelay": 35,
-   "resourceLoadDuration": 40,
-   "elementRenderDelay": 145
+   "timeToFirstByte": 29,
+   "resourceLoadDelay": 49,
+   "resourceLoadDuration": 100,
+   "elementRenderDelay": 188
   },
   "renderBlocking": [
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
-    "bytes": 36563,
-    "ms": 459
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
+    "bytes": 36624,
+    "ms": 463
    },
    {
     "url": "/_next/static/chunks/416av_omt2lgt.css",
     "bytes": 2572,
-    "ms": 159
+    "ms": 163
    }
   ],
   "longTasks": [
    {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4094,
-    "dur": 302
+    "url": "Unattributable",
+    "start": 913,
+    "dur": 174
    },
    {
     "url": "/en/kul",
-    "start": 1046,
-    "dur": 168
+    "start": 1466,
+    "dur": 156
    },
    {
     "url": "_lighthouse-eval.js",
-    "start": 3053,
-    "dur": 102
-   },
-   {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4574,
-    "dur": 92
+    "start": 3077,
+    "dur": 117
    },
    {
     "url": "/en/kul",
-    "start": 1511,
-    "dur": 82
-   },
-   {
-    "url": "Unattributable",
-    "start": 909,
-    "dur": 77
-   },
-   {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4773,
-    "dur": 70
+    "start": 1158,
+    "dur": 89
    },
    {
     "url": "/en/kul",
-    "start": 1334,
-    "dur": 64
+    "start": 1893,
+    "dur": 84
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4114,
+    "dur": 78
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4422,
+    "dur": 72
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4351,
+    "dur": 71
    }
   ],
   "bootup": [
    {
     "url": "/en/kul",
-    "total": 1630,
-    "scripting": 102
+    "total": 1633,
+    "scripting": 261
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "total": 1484,
-    "scripting": 1283
+    "total": 1094,
+    "scripting": 882
    },
    {
     "url": "Unattributable",
-    "total": 466,
-    "scripting": 12
+    "total": 602,
+    "scripting": 10
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "total": 176,
-    "scripting": 123
+    "total": 203,
+    "scripting": 119
    }
   ],
   "mainThread": {
-   "scriptEvaluation": 1709,
-   "other": 852,
-   "styleLayout": 849,
-   "scriptParseCompile": 243,
-   "parseHTML": 233,
-   "paintCompositeRender": 201,
-   "garbageCollection": 35
+   "scriptEvaluation": 1433,
+   "other": 1034,
+   "styleLayout": 740,
+   "parseHTML": 254,
+   "scriptParseCompile": 215,
+   "paintCompositeRender": 151,
+   "garbageCollection": 28
   },
   "resources": {
    "total": {
     "n": 45,
-    "bytes": 630780
+    "bytes": 630888
    },
    "script": {
     "n": 28,
-    "bytes": 394819
+    "bytes": 394830
    },
    "document": {
     "n": 1,
-    "bytes": 62606
+    "bytes": 62611
    },
    "other": {
     "n": 10,
-    "bytes": 61309
+    "bytes": 61340
    },
    "font": {
     "n": 3,
@@ -199,7 +199,7 @@
    },
    "stylesheet": {
     "n": 2,
-    "bytes": 39135
+    "bytes": 39196
    },
    "image": {
     "n": 1,
@@ -223,7 +223,7 @@
    {
     "url": "/en/kul",
     "type": "Document",
-    "transfer": 62606
+    "transfer": 62611
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
@@ -231,9 +231,9 @@
     "transfer": 47608
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
     "type": "Stylesheet",
-    "transfer": 36563
+    "transfer": 36624
    },
    {
     "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",

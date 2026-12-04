@@ -5,18 +5,18 @@
  "profile": null,
  "runs": 3,
  "validRuns": 3,
- "measured": "2026-11-23T17:26:33.872Z",
+ "measured": "2026-12-04T16:38:12.876Z",
  "median": {
-  "performance": 89,
+  "performance": 90,
   "accessibility": 100,
   "bestPractices": 96,
   "seo": 69,
-  "fcp_ms": 1373,
-  "lcp_ms": 3346,
-  "tbt_ms": 187,
+  "fcp_ms": 1367,
+  "lcp_ms": 3042,
+  "tbt_ms": 226,
   "cls": 0,
-  "si_ms": 1373,
-  "totalBytes": 612552,
+  "si_ms": 1367,
+  "totalBytes": 612629,
   "requests": 45
  },
  "a11yFailures": [],
@@ -24,62 +24,62 @@
   {
    "finalUrl": "/en/kul/transport",
    "runtimeError": null,
-   "performance": 87,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 69,
-   "fcp_ms": 1383,
-   "lcp_ms": 3555,
-   "tbt_ms": 211,
-   "cls": 0,
-   "si_ms": 1471,
-   "totalBytes": 612554,
-   "requests": 45,
-   "benchmarkIndex": 1885.5,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/kul/transport",
-   "runtimeError": null,
    "performance": 89,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 69,
-   "fcp_ms": 1369,
-   "lcp_ms": 3338,
-   "tbt_ms": 184,
-   "cls": 0,
-   "si_ms": 1369,
-   "totalBytes": 612552,
-   "requests": 45,
-   "benchmarkIndex": 1861.5,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/kul/transport",
-   "runtimeError": null,
-   "performance": 89,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 69,
-   "fcp_ms": 1373,
-   "lcp_ms": 3346,
-   "tbt_ms": 187,
+   "fcp_ms": 1367,
+   "lcp_ms": 3042,
+   "tbt_ms": 262,
    "cls": 0.004,
-   "si_ms": 1373,
-   "totalBytes": 612552,
+   "si_ms": 1367,
+   "totalBytes": 612631,
    "requests": 45,
-   "benchmarkIndex": 1827,
+   "benchmarkIndex": 1413,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/transport",
+   "runtimeError": null,
+   "performance": 90,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1365,
+   "lcp_ms": 3037,
+   "tbt_ms": 226,
+   "cls": 0,
+   "si_ms": 1365,
+   "totalBytes": 612629,
+   "requests": 45,
+   "benchmarkIndex": 1765,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/transport",
+   "runtimeError": null,
+   "performance": 92,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1370,
+   "lcp_ms": 3049,
+   "tbt_ms": 153,
+   "cls": 0,
+   "si_ms": 1370,
+   "totalBytes": 612629,
+   "requests": 45,
+   "benchmarkIndex": 1883,
    "a11yFailures": []
   }
  ],
  "medianRunIndex": 1,
  "diagnostics": {
   "observed": {
-   "fcp": 226,
-   "lcp": 226,
-   "dcl": 402,
-   "load": 404
+   "fcp": 239,
+   "lcp": 239,
+   "dcl": 526,
+   "load": 528
   },
   "lcpElement": {
    "selector": "div.mx-auto > div.flex > div.relative > img.-z-10",
@@ -87,84 +87,99 @@
   },
   "lcpPhases": {
    "timeToFirstByte": 12,
-   "resourceLoadDelay": 31,
-   "resourceLoadDuration": 24,
-   "elementRenderDelay": 158
+   "resourceLoadDelay": 40,
+   "resourceLoadDuration": 31,
+   "elementRenderDelay": 157
   },
   "renderBlocking": [
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
-    "bytes": 36563,
-    "ms": 459
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
+    "bytes": 36624,
+    "ms": 457
    },
    {
     "url": "/_next/static/chunks/416av_omt2lgt.css",
     "bytes": 2572,
-    "ms": 159
+    "ms": 157
    }
   ],
   "longTasks": [
    {
-    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "start": 4097,
-    "dur": 190
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4087,
+    "dur": 268
    },
    {
     "url": "/en/kul/transport",
-    "start": 1046,
-    "dur": 165
-   },
-   {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4408,
-    "dur": 137
+    "start": 1075,
+    "dur": 184
    },
    {
     "url": "Unattributable",
-    "start": 909,
-    "dur": 89
+    "start": 907,
+    "dur": 112
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4507,
+    "dur": 100
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4355,
+    "dur": 75
    },
    {
     "url": "/en/kul/transport",
-    "start": 1281,
-    "dur": 53
+    "start": 1331,
+    "dur": 64
+   },
+   {
+    "url": "/en/kul/transport",
+    "start": 1813,
+    "dur": 52
+   },
+   {
+    "url": "_lighthouse-eval.js",
+    "start": 3044,
+    "dur": 51
    }
   ],
   "bootup": [
    {
     "url": "/en/kul/transport",
-    "total": 1148,
-    "scripting": 56
+    "total": 1449,
+    "scripting": 70
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "total": 1018,
-    "scripting": 694
+    "total": 1204,
+    "scripting": 964
    },
    {
     "url": "Unattributable",
-    "total": 407,
+    "total": 468,
     "scripting": 11
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "total": 295,
-    "scripting": 264
+    "total": 149,
+    "scripting": 112
    }
   ],
   "mainThread": {
-   "scriptEvaluation": 1117,
-   "styleLayout": 788,
-   "other": 651,
-   "paintCompositeRender": 167,
-   "parseHTML": 163,
-   "scriptParseCompile": 148,
+   "scriptEvaluation": 1281,
+   "styleLayout": 909,
+   "other": 718,
+   "scriptParseCompile": 225,
+   "parseHTML": 204,
+   "paintCompositeRender": 176,
    "garbageCollection": 31
   },
   "resources": {
    "total": {
     "n": 43,
-    "bytes": 612552
+    "bytes": 612629
    },
    "script": {
     "n": 28,
@@ -172,7 +187,7 @@
    },
    "document": {
     "n": 1,
-    "bytes": 65829
+    "bytes": 65833
    },
    "font": {
     "n": 3,
@@ -180,11 +195,11 @@
    },
    "other": {
     "n": 8,
-    "bytes": 40194
+    "bytes": 40206
    },
    "stylesheet": {
     "n": 2,
-    "bytes": 39135
+    "bytes": 39196
    },
    "image": {
     "n": 1,
@@ -208,7 +223,7 @@
    {
     "url": "/en/kul/transport",
     "type": "Document",
-    "transfer": 65829
+    "transfer": 65833
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
@@ -216,9 +231,9 @@
     "transfer": 47608
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
     "type": "Stylesheet",
-    "transfer": 36563
+    "transfer": 36624
    },
    {
     "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",

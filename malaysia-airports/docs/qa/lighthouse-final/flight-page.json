@@ -1,183 +1,183 @@
 {
  "key": "flight-page",
- "url": "http://localhost:3100/en/kul/flights/ak6336-20261124-d",
+ "url": "http://localhost:3100/en/kul/flights/ak6336-20261204-d",
  "preset": "mobile (Lighthouse default)",
  "profile": null,
  "runs": 3,
  "validRuns": 3,
- "measured": "2026-11-23T17:31:01.408Z",
+ "measured": "2026-12-04T16:42:57.314Z",
  "median": {
-  "performance": 89,
+  "performance": 87,
   "accessibility": 100,
   "bestPractices": 96,
   "seo": 66,
-  "fcp_ms": 1516,
-  "lcp_ms": 1518,
-  "tbt_ms": 298,
-  "cls": 0.003,
-  "si_ms": 1516,
-  "totalBytes": 672518,
-  "requests": 50
+  "fcp_ms": 1514,
+  "lcp_ms": 1514,
+  "tbt_ms": 500,
+  "cls": 0.001,
+  "si_ms": 1514,
+  "totalBytes": 683676,
+  "requests": 51
  },
  "a11yFailures": [],
  "rows": [
   {
-   "finalUrl": "/en/kul/flights/ak6336-20261124-d",
+   "finalUrl": "/en/kul/flights/ak6336-20261204-d",
    "runtimeError": null,
-   "performance": 97,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 66,
-   "fcp_ms": 1518,
-   "lcp_ms": 1518,
-   "tbt_ms": 186,
-   "cls": 0.003,
-   "si_ms": 1518,
-   "totalBytes": 672516,
-   "requests": 50,
-   "benchmarkIndex": 2119,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/kul/flights/ak6336-20261124-d",
-   "runtimeError": null,
-   "performance": 87,
-   "accessibility": 100,
-   "bestPractices": 96,
-   "seo": 66,
-   "fcp_ms": 1512,
-   "lcp_ms": 3174,
-   "tbt_ms": 298,
-   "cls": 0.004,
-   "si_ms": 1512,
-   "totalBytes": 672518,
-   "requests": 50,
-   "benchmarkIndex": 1996,
-   "a11yFailures": []
-  },
-  {
-   "finalUrl": "/en/kul/flights/ak6336-20261124-d",
-   "runtimeError": null,
-   "performance": 89,
+   "performance": 92,
    "accessibility": 100,
    "bestPractices": 96,
    "seo": 66,
    "fcp_ms": 1516,
    "lcp_ms": 1516,
-   "tbt_ms": 441,
+   "tbt_ms": 342,
    "cls": 0,
    "si_ms": 1516,
-   "totalBytes": 672523,
-   "requests": 50,
-   "benchmarkIndex": 2104,
+   "totalBytes": 683670,
+   "requests": 51,
+   "benchmarkIndex": 2082,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/flights/ak6336-20261204-d",
+   "runtimeError": null,
+   "performance": 87,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 66,
+   "fcp_ms": 1513,
+   "lcp_ms": 1513,
+   "tbt_ms": 500,
+   "cls": 0.001,
+   "si_ms": 1513,
+   "totalBytes": 683676,
+   "requests": 51,
+   "benchmarkIndex": 2057,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/flights/ak6336-20261204-d",
+   "runtimeError": null,
+   "performance": 85,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 66,
+   "fcp_ms": 1514,
+   "lcp_ms": 1514,
+   "tbt_ms": 598,
+   "cls": 0.001,
+   "si_ms": 1514,
+   "totalBytes": 683678,
+   "requests": 51,
+   "benchmarkIndex": 2201.5,
    "a11yFailures": []
   }
  ],
- "medianRunIndex": 2,
+ "medianRunIndex": 1,
  "diagnostics": {
   "observed": {
-   "fcp": 242,
-   "lcp": 242,
-   "dcl": 380,
-   "load": 380
+   "fcp": 278,
+   "lcp": 278,
+   "dcl": 448,
+   "load": 448
   },
   "lcpElement": {
    "selector": "div.on-media > div.mx-auto > div.min-w-0 > h1.type-display-md",
    "label": "AK 6336 to Penang"
   },
   "lcpPhases": {
-   "timeToFirstByte": 14,
-   "elementRenderDelay": 228
+   "timeToFirstByte": 11,
+   "elementRenderDelay": 267
   },
   "renderBlocking": [
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
-    "bytes": 36563,
-    "ms": 458
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
+    "bytes": 36624,
+    "ms": 456
    },
    {
     "url": "/_next/static/chunks/416av_omt2lgt.css",
     "bytes": 2572,
-    "ms": 158
+    "ms": 156
    }
   ],
   "longTasks": [
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "start": 4081,
-    "dur": 235
+    "start": 4075,
+    "dur": 322
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4644,
-    "dur": 152
+    "start": 4684,
+    "dur": 189
    },
    {
-    "url": "/en/kul/flights/ak6336-20261124-d",
-    "start": 1231,
-    "dur": 132
+    "url": "/en/kul/flights/ak6336-20261204-d",
+    "start": 1211,
+    "dur": 142
    },
    {
     "url": "_lighthouse-eval.js",
-    "start": 3047,
-    "dur": 121
-   },
-   {
-    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "start": 3386,
-    "dur": 119
+    "start": 3038,
+    "dur": 102
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "start": 4553,
-    "dur": 91
+    "start": 4873,
+    "dur": 94
    },
    {
-    "url": "/en/kul/flights/ak6336-20261124-d",
-    "start": 1463,
-    "dur": 77
+    "url": "Unattributable",
+    "start": 1056,
+    "dur": 81
    },
    {
-    "url": "/en/kul/flights/ak6336-20261124-d",
-    "start": 1540,
-    "dur": 73
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4487,
+    "dur": 80
+   },
+   {
+    "url": "/en/kul/flights/ak6336-20261204-d",
+    "start": 1410,
+    "dur": 74
    }
   ],
   "bootup": [
    {
-    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
-    "total": 1136,
-    "scripting": 941
+    "url": "/en/kul/flights/ak6336-20261204-d",
+    "total": 1341,
+    "scripting": 45
    },
    {
-    "url": "/en/kul/flights/ak6336-20261124-d",
-    "total": 850,
-    "scripting": 59
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 1315,
+    "scripting": 1080
    },
    {
     "url": "Unattributable",
-    "total": 502,
-    "scripting": 11
+    "total": 551,
+    "scripting": 13
    },
    {
     "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
-    "total": 443,
-    "scripting": 405
+    "total": 468,
+    "scripting": 395
    }
   ],
   "mainThread": {
-   "scriptEvaluation": 1664,
-   "other": 738,
-   "styleLayout": 487,
-   "scriptParseCompile": 180,
-   "parseHTML": 143,
-   "paintCompositeRender": 66,
-   "garbageCollection": 48
+   "scriptEvaluation": 1761,
+   "other": 1125,
+   "styleLayout": 604,
+   "scriptParseCompile": 242,
+   "paintCompositeRender": 178,
+   "parseHTML": 120,
+   "garbageCollection": 33
   },
   "resources": {
    "total": {
-    "n": 49,
-    "bytes": 672523
+    "n": 50,
+    "bytes": 683676
    },
    "script": {
     "n": 33,
@@ -185,19 +185,19 @@
    },
    "document": {
     "n": 1,
-    "bytes": 103182
+    "bytes": 103190
+   },
+   "other": {
+    "n": 11,
+    "bytes": 63136
    },
    "font": {
     "n": 3,
     "bytes": 56685
    },
-   "other": {
-    "n": 10,
-    "bytes": 52052
-   },
    "stylesheet": {
     "n": 2,
-    "bytes": 39135
+    "bytes": 39196
    },
    "image": {
     "n": 0,
@@ -214,9 +214,9 @@
   },
   "topRequests": [
    {
-    "url": "/en/kul/flights/ak6336-20261124-d",
+    "url": "/en/kul/flights/ak6336-20261204-d",
     "type": "Document",
-    "transfer": 103182
+    "transfer": 103190
    },
    {
     "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
@@ -229,9 +229,9 @@
     "transfer": 47608
    },
    {
-    "url": "/_next/static/chunks/35cxfqtoy0pge.css",
+    "url": "/_next/static/chunks/0w4et4mdr3qg_.css",
     "type": "Stylesheet",
-    "transfer": 36563
+    "transfer": 36624
    },
    {
     "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
