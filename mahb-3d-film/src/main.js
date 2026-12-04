@@ -11,7 +11,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { W, H, lerp, sstep, range, clamp } from './lib.js';
 
 
-export const DURATION = 80;
+export const DURATION = 87.5;
 
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -104,12 +104,13 @@ async function loadFont(url) {
 const ACCENTS = [
   { t: 15.0, flash: 0.9, zoom: 0.18, pre: 0.25, post: 0.55 },
   { t: 35.0, flash: 1.5, zoom: 0.3, pre: 0.5, post: 0.6 },
-  { t: 42.0, flash: 0.45, zoom: 0.16, pre: 0.2, post: 0.45 },
-  { t: 50.0, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
-  { t: 53.6, flash: 0.3, zoom: 0.24, pre: 0.25, post: 0.4 },
-  { t: 57.0, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
-  { t: 63.0, flash: 0.2, zoom: 0.08, pre: 0.15, post: 0.5 },
-  { t: 74.5, flash: 0.55, zoom: 0.12, pre: 0.25, post: 0.6 },
+  { t: 42.5, flash: 0.9, zoom: 0.22, pre: 0.3, post: 0.55 },
+  { t: 49.5, flash: 0.45, zoom: 0.16, pre: 0.2, post: 0.45 },
+  { t: 57.5, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
+  { t: 61.1, flash: 0.3, zoom: 0.24, pre: 0.25, post: 0.4 },
+  { t: 64.5, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
+  { t: 70.5, flash: 0.2, zoom: 0.08, pre: 0.15, post: 0.5 },
+  { t: 82.0, flash: 0.55, zoom: 0.12, pre: 0.25, post: 0.6 },
 ];
 function accent(t) {
   let f = 0, z = 0;
@@ -134,7 +135,7 @@ async function init() {
     xbold: await loadFont('assets/InterDisplay-ExtraBold.otf'),
   };
   const ctx = { renderer, envMap, fonts };
-  const names = ['s01_hero', 's02_globe', 's03_klia', 's04_beyond', 's05_growing', 's06_arrive', 's07_wait', 's08_move', 's09_network', 's11_partner', 's12_build'];
+  const names = ['s01_hero', 's02_globe', 's03_klia', 's04_beyond', 's05_growing', 's05b_penang', 's06_arrive', 's07_wait', 's08_move', 's09_network', 's11_partner', 's12_build'];
   const only = new URLSearchParams(location.search).get('only');
   scenes = [];
   for (const n of names) {
@@ -151,7 +152,7 @@ async function init() {
 
 // The soundtrack is 128 BPM (bar = 1.875 s). The film is authored in "film time"; this map nudges
 // it onto the music so every cut and accent lands on a bar line. Pairs are [film t, music t].
-const SYNC = [[0, 0], [15, 15], [35, 35.625], [42, 43.125], [50, 50.625], [53.6, 54.375], [57, 58.125], [63, 63.75], [74.5, 75], [80, 80]];
+const SYNC = [[0, 0], [15, 15], [35, 35.625], [42.5, 43.125], [49.5, 50.625], [57.5, 58.125], [61.1, 61.875], [64.5, 65.625], [70.5, 71.25], [82, 82.5], [87.5, 87.5]];
 function filmTime(T) {
   if (T <= 0) return T;
   for (let i = 1; i < SYNC.length; i++) {
@@ -220,12 +221,12 @@ function renderAt(T) {
   u.uFlash.value = ac.f;
   u.uZoom.value = ac.z;
   // gentle fade in at the head and out at the very tail
-  u.uFade.value = Math.max(1 - range(T, 0, 0.6), range(T, 79.55, 80));
+  u.uFade.value = Math.max(1 - range(T, 0, 0.6), range(T, DURATION - 0.45, DURATION));
   composer.render();
   return true;
 }
 // render a still at film time (for review tools)
-window.renderFilm = t => { let lo = 0, hi = 80; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (filmTime(m) < t) lo = m; else hi = m; } return renderAt((lo + hi) / 2); };
+window.renderFilm = t => { let lo = 0, hi = DURATION; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (filmTime(m) < t) lo = m; else hi = m; } return renderAt((lo + hi) / 2); };
 window.setMB = n => { MB = n; };
 window.renderAt = renderAt;
 window.FILM_DURATION = DURATION;

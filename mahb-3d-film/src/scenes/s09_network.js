@@ -10,7 +10,7 @@ import { adScreen, mirrorFloor } from '../props.js';
 const COLS = 26, ROWS = 10, TW = 0.95, TH = 0.56, GX = 1.06, GY = 0.67, RAD = 24, Y0 = 3.6;
 
 export default async function network(ctx) {
-  const start = 57.0, end = 68.8;
+  const start = 64.5, end = 76.3;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#051534', '#01040b', '#1f5fd6', new THREE.Vector3(0, 0.2, -1), 0.14, 3));

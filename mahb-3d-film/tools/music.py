@@ -3,7 +3,7 @@
 # python3 tools/music.py soundtrack.wav [--stats]
 #
 # Bar = 1.875 s. Structure (bars):  0-3 opening (counter) | 4-7 sequencer enters (globe) |
-# 8-14 half-time pulse | 15-18 build | 19-26 drop A | 27-33 drop B + motif |
+# 8-14 half-time pulse | 15-18 build | 19-26 drop A (bars 19-22 repeated once after bar 22 for Penang) | 27-33 drop B + motif |
 # 34-39 breakdown + build | 40-41 finale | 42 final chord.
 # The film's cuts are mapped onto these bar lines in src/main.js (SYNC).
 import sys
@@ -557,7 +557,17 @@ gain = np.minimum(1, ceil / np.maximum(peak, 1e-6))
 gain = signal.lfilter([1 - 0.9995], [1, -0.9995], gain - 1) + 1
 gain = np.minimum(gain, ceil / np.maximum(peak, 1e-6))
 mix *= gain[:, None]
-mix = mix[: int(DUR * SR)]
+# Penang insert: repeat one full 4-bar chord cycle of drop A (bars 19-22) so the new Penang scene gets
+# its own drop at bar 19 and the ARRIVE cut lands on the repeated drop downbeat (new bar 23).
+INSERT_BARS = 4
+ia, ib = int(round(bt(19) * SR)), int(round(bt(23) * SR))
+rep = mix[ia:ib].copy()
+xf = int(0.012 * SR)
+ramp = np.linspace(0, 1, xf)[:, None]
+rep[:xf] = rep[:xf] * ramp + mix[ib:ib + xf] * (1 - ramp)  # hide the seam where bar 22 meets the repeated bar 19
+mix = np.concatenate([mix[:ib], rep, mix[ib:]], 0)
+DUR_OUT = DUR + INSERT_BARS * BAR
+mix = mix[: int(DUR_OUT * SR)]
 fade = np.ones(len(mix))
 fo = int(0.45 * SR)
 fade[-fo:] = np.linspace(1, 0, fo) ** 2

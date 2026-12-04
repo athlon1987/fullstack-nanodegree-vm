@@ -24,13 +24,13 @@ export default async function growing(ctx) {
   const rimL = new THREE.PointLight('#ff8a3d', 12, 30, 2); rimL.position.set(7, 3, -3); scene.add(rimL);
 
   const mirror = new Reflector(new THREE.PlaneGeometry(80, 80), { textureWidth: W / 2, textureHeight: H / 2, color: '#7f8899' });
-  mirror.rotation.x = -Math.PI / 2; mirror.position.y = -0.62; scene.add(mirror);
+  mirror.rotation.x = -Math.PI / 2; mirror.position.y = -0.62; // reflection removed
   const dim = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `varying vec3 vP; void main(){ float d = length(vP.xy*vec2(0.08,0.14)); gl_FragColor = vec4(0.006,0.016,0.04, clamp(0.78 + d*0.25, 0., 1.)); }`,
   }));
-  dim.rotation.x = -Math.PI / 2; dim.position.y = -0.6; scene.add(dim);
+  dim.rotation.x = -Math.PI / 2; dim.position.y = -0.6; scene.add(dim); dim.material.uniforms = {}; dim.material.fragmentShader = `varying vec3 vP; void main(){ gl_FragColor = vec4(0.006,0.016,0.04, 1.); }`;
   // grid lines on the floor
   const grid = new THREE.GridHelper(80, 80, '#1b4fa8', '#0d2a5c'); grid.position.y = -0.59; grid.material.transparent = true; grid.material.opacity = 0.35; scene.add(grid);
 
@@ -69,7 +69,7 @@ export default async function growing(ctx) {
     r.labV = mk(L, 'label', '', { font: "700 34px 'Inter Display'" });
     r.labNote = mk(L, 'label', r.note, { font: '400 20px Inter', color: '#9fb3d8' });
   });
-  const big = mk(L, '', '<span class="orange rm">RM11bn+</span> invested in the airports you will sell', { left: '0', width: '1920px', top: '824px', textAlign: 'center', font: "700 60px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const big = mk(L, '', '<span class="orange rm">RM10bn+</span> invested in the airports you will sell', { left: '0', width: '1920px', top: '824px', textAlign: 'center', font: "700 60px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   const rm = big.querySelector('.rm');
 
   const look = new THREE.Vector3(), v3 = new THREE.Vector3();
@@ -114,7 +114,7 @@ export default async function growing(ctx) {
     });
     revealWords(title, lt, 0.2, 5.6);
     setFade(big, lt, 3.0, 5.6, { dy: 24, blur: 10 });
-    rm.textContent = `RM${Math.round(11 * ease.outCubic(range(lt, 3.0, 4.0)))}bn+`;
+    rm.textContent = `RM${Math.round(10 * ease.outCubic(range(lt, 3.0, 4.0)))}bn+`;
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.7, 0.5, 0.82] };

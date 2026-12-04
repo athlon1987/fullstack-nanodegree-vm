@@ -5,12 +5,12 @@ import { backdrop, glowSprite, rng, ease, range, sstep, lerp, noiseTexture, canv
 import { layer, mk, callout } from '../ui.js';
 import { adScreen } from '../props.js';
 import { makeAd, screenMaterial } from '../ads.js';
-import { tailFin } from '../klia.js';
+import { airliner } from '../klia.js';
 
 const SPLIT = 3.6; // seconds into the scene where we cut from train to aerobridge
 
 export default async function move(ctx) {
-  const start = 50.0, end = 57.0;
+  const start = 57.5, end = 64.5;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#061633', '#010309', '#ff7a3a', new THREE.Vector3(0, -0.03, -1), 0.4, 30));
@@ -94,7 +94,16 @@ export default async function move(ctx) {
   const doorGlow = glowSprite('#ffd7a8', 10, 0.6); doorGlow.position.copy(door.position); B.add(doorGlow);
   // apron outside: aircraft tails and lights
   const r = rng(2);
-  for (let i = 0; i < 6; i++) { const f = tailFin(); f.position.set((i % 2 ? 1 : -1) * (22 + r() * 30), 0, -10 - i * 18); f.rotation.y = Math.PI / 2; B.add(f); }
+  // aircraft parked nose-in at the neighbouring gates, either side of the bridge
+  const planes = [];
+  for (const [side, z, ac] of [[-1, -16, '#ff7a2e'], [1, -34, '#2fb4ff'], [-1, -54, '#ffb03a'], [1, -76, '#ff7a2e']]) {
+    const a = airliner({ tail: '#14306b', accent: ac, cabin: 0.4 });
+    a.position.set(side * 27, -4, z);
+    a.rotation.y = side < 0 ? 0 : Math.PI; // nose points toward the bridge
+    // night apron: tame the studio environment reflections so the white paint doesn't bloom
+    a.traverse(o => { if (o.isMesh && o.material && 'envMapIntensity' in o.material) { o.material = o.material.clone(); o.material.envMapIntensity *= 0.35; if (o.material.color) o.material.color.multiplyScalar(0.62); if ('clearcoat' in o.material) { o.material.clearcoat = 0.15; o.material.clearcoatRoughness = 0.5; } o.material.roughness = Math.max(o.material.roughness, 0.5); } });
+    B.add(a); planes.push(a);
+  }
   const ap = [];
   for (let i = 0; i < 260; i++) ap.push(new THREE.Vector3((r() < 0.5 ? -1 : 1) * (8 + r() * 120), -2 + r() * 4, 20 - r() * 200));
   B.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(ap), new THREE.PointsMaterial({ color: '#ffc68a', size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
@@ -105,7 +114,7 @@ export default async function move(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
-  const co = callout(L, 'Move', 'The Aerotrain, the aerobridges, the walkways', 'Space that was never sold before: now in scope');
+  const co = callout(L, 'Move', 'The Aerotrain, The Aerobridges, The Walkways', 'Space that was never sold before: now in scope');
 
   const look = new THREE.Vector3();
   function update(lt, t) {
@@ -114,6 +123,7 @@ export default async function move(ctx) {
     wraps.forEach(w => (w.uniforms.uTime.value = t));
     tunnelScreens.forEach(s => s.update(t));
     bridgeScreens.forEach(s => s.update(t));
+    planes.forEach((p, i) => p.userData.beacons.forEach((b, j) => (b.material.opacity = Math.pow(Math.max(0, Math.sin(t * 5.5 + i * 1.7 + j * 2.1)), 6))));
     const partA = lt < SPLIT;
     A.visible = partA; B.visible = !partA;
     if (partA) {
@@ -142,5 +152,5 @@ export default async function move(ctx) {
     co.update(lt, 0.5, 6.75);
   }
 
-  return { start, end, scene, camera, layer: L, update, bloom: [0.75, 0.5, 0.85] };
+  return { start, end, scene, camera, layer: L, update, bloom: [0.75, 0.5, 1.35] };
 }

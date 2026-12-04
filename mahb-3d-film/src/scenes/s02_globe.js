@@ -120,18 +120,18 @@ export default async function globe(ctx) {
 
   // ---------- UI
   const L = layer();
-  const title = mk(L, 'title', 'Connecting Malaysia to the world');
+  const title = mk(L, 'title', 'Connecting Malaysia to the World');
   splitWords(title);
   const kl = mk(L, 'label', '<b>KLIA</b>', { font: '700 26px Inter', color: '#ffb27a' });
   const labels = arcs.map(a => mk(L, 'label', a.name, { font: '500 22px Inter', color: '#dbe8ff' }));
-  const bar = mk(L, 'glass', '', { left: '190px', width: '1540px', top: '772px', height: '160px', borderRadius: '28px' });
+  mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.7), rgba(1,5,16,0) 36%)' });
   const stats = [
     ['78', 'airlines', v => Math.round(v * 78)],
     ['130+', 'international destinations', v => Math.round(v * 130) + '+'],
     ['16', 'new airlines in 2026', v => Math.round(v * 16)],
     ['45m', 'international at KLIA', v => Math.round(v * 45) + 'm'],
   ].map(([n, l, f], i) => {
-    const e = mk(L, '', `<div class="n" style="font:800 68px 'Inter Display';color:#9fe0ff;letter-spacing:-0.025em;line-height:1;text-shadow:0 0 34px rgba(110,200,255,.35)">${n}</div><div style="font:400 23px Inter;color:#d3e0f7;margin-top:12px">${l}</div>`, { left: `${190 + i * 385}px`, width: '385px', textAlign: 'center', top: '800px', whiteSpace: 'nowrap' });
+    const e = mk(L, '', `<div class="n" style="font:800 68px 'Inter Display';color:#9fe0ff;letter-spacing:-0.025em;line-height:1;text-shadow:0 0 34px rgba(110,200,255,.35), 0 4px 24px rgba(0,8,30,.9)">${n}</div><div style="font:500 24px Inter;color:#e3ecfb;margin-top:12px;text-shadow:0 2px 14px rgba(0,8,30,.95)">${l}</div>`, { left: `${190 + i * 385}px`, width: '385px', textAlign: 'center', top: '800px', whiteSpace: 'nowrap' });
     e.f = f; e.n = e.querySelector('.n');
     return e;
   });
@@ -191,7 +191,6 @@ export default async function globe(ctx) {
     place(kl, ks.x - 34, ks.y + 34, 'center');
     setFade(kl, lt, 0.5, 7.4, { dy: 8, blur: 4 });
     revealWords(title, lt, 0.45, 7.45);
-    setFade(bar, lt, 4.4, 7.45, { dy: 30, blur: 0 });
     stats.forEach((s, i) => {
       setFade(s, lt, 4.55 + i * 0.16, 7.45, { dy: 18, blur: 6 });
       s.n.textContent = s.f(ease.outCubic(range(lt, 4.55 + i * 0.16, 5.6 + i * 0.16)));

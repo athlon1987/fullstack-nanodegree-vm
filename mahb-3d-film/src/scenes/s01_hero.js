@@ -137,7 +137,7 @@ export default async function hero(ctx) {
 
   const numGroup = new THREE.Group();
   scene.add(numGroup);
-  const mirror = new THREE.Group(); mirror.scale.y = -1; mirror.renderOrder = 0; scene.add(mirror);
+  const mirror = new THREE.Group(); mirror.scale.y = -1; mirror.renderOrder = 0; mirror.visible = false; scene.add(mirror);
   const R = 3.9;
   const COLW = { d: SIZE * 0.66, '.': SIZE * 0.32, m: SIZE * 1.02 };
   function mkDrum(target) {
@@ -223,7 +223,7 @@ export default async function hero(ctx) {
   const L = layer();
   const lab1 = mk(L, 'label dim', 'journeys through<br>Malaysia Airports in 2025', { font: '600 50px Inter', textAlign: 'center', lineHeight: '1.25', padding: '10px 30px', borderRadius: '14px', background: 'rgba(5,12,30,.62)', color: '#ffffff', textShadow: 'none', boxShadow: '0 8px 30px rgba(0,6,20,.45)' });
   const lab2 = mk(L, 'label dim', 'planned by 2030', { font: '600 50px Inter', padding: '10px 30px', borderRadius: '14px', background: 'rgba(5,12,30,.62)', color: '#ffffff', textShadow: 'none', boxShadow: '0 8px 30px rgba(0,6,20,.45)' });
-  const line = mk(L, '', 'Every one of them is an audience.', { font: '700 84px "Inter Display"', left: '0', width: '1920px', textAlign: 'center', top: '850px', letterSpacing: '-0.022em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const line = mk(L, '', 'Every one of them is an audience.', { font: '700 84px "Inter Display"', left: '0', width: '1920px', textAlign: 'center', top: '120px', letterSpacing: '-0.022em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   splitWords(line);
 
   const tmp = new THREE.Vector3();
@@ -247,7 +247,6 @@ export default async function hero(ctx) {
     // after 3.4s slide hero left to make room for 135m
     const split = ease.inOutCubic(range(lt, 3.3, 4.1));
     const total = layoutNumber(cols, lt, v, facing);
-    layoutNumber(mcols, lt, v, facing * 0.16);
     const s = lerp(1, 0.78, split);
     numGroup.position.set(lerp(0, -3.15, split), 2.95 + (1 - appear) * -0.6, 0);
     numGroup.scale.setScalar(s * (0.92 + 0.08 * appear));

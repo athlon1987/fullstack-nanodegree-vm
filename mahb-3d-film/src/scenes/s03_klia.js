@@ -1,56 +1,43 @@
-// 0:15 – 0:21  KLIA: glide beneath the canopy at blue hour; audience stats on glass cards.
+// 0:15 – 0:21  KLIA: a slow push beneath the real KLIA canopy (photo: Malaysia Airports); audience stats on glass cards.
 import * as THREE from 'three';
-import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust } from '../lib.js';
+import { ease, range, lerp, loadTexture, dust } from '../lib.js';
 import { layer, mk, setFade, revealWords, splitWords } from '../ui.js';
-import { buildCanopy, controlTower, tailFin } from '../klia.js';
 
 export default async function klia(ctx) {
   const start = 15.0, end = 21.7;
   const scene = new THREE.Scene();
-  scene.environment = ctx.envMap;
-  scene.fog = new THREE.Fog('#2a3a66', 40, 210);
-  scene.add(backdrop('#0c2a63', '#2a1726', '#ff8c4a', new THREE.Vector3(0, 0.0, -1), 1.1, 10));
-  const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 900);
+  scene.background = new THREE.Color('#0a1226');
+  const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 200);
 
-  scene.add(new THREE.HemisphereLight('#9cc4ff', '#3a2414', 0.45));
-  const sun = new THREE.DirectionalLight('#ffb27a', 2.6); sun.position.set(-20, 10, -60); scene.add(sun);
-  const fill = new THREE.DirectionalLight('#7fb0ff', 0.8); fill.position.set(10, 20, 30); scene.add(fill);
-
-  const canopy = buildCanopy({ nx: 5, nz: 10, S: 12, H0: 9, A: 4.2, z0: 6, skylight: 2.4 });
-  scene.add(canopy);
-  for (const [x, z] of [[0, -18], [-12, -42], [12, -66]]) { const p = new THREE.PointLight('#ffb070', 14, 30, 2); p.position.set(x, 7.5, z); scene.add(p); }
-
-  // polished terrazzo floor with a soft mirror sheen
-  const tex = noiseTexture(512, [70, 70, 78], 30, 9); tex.repeat.set(30, 30);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: '#2a303c', map: tex, roughness: 0.42, metalness: 0.0, envMapIntensity: 0.12 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.z = -100; scene.add(floor);
-  // floor reflections of the skylights: faint mirrored strips
-  const refl = canopy.clone(); refl.scale.y = -1; refl.traverse(o => { if (o.isMesh && o.material === canopy.userData.skyMat) o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color('#9fd2ff').multiplyScalar(0.35), transparent: true, opacity: 0.6, depthWrite: false }); else if (o.isMesh || o.isInstancedMesh || o.isSprite) o.visible = false; });
-  scene.add(refl);
-
-  // apron beyond the glass: tower, tails, lights
-  const tower = controlTower(62); tower.position.set(-70, 0, -190); scene.add(tower);
-  const r = rng(8);
-  for (let i = 0; i < 5; i++) { const f = tailFin(i % 2 ? '#e9eef7' : '#dfe6f2'); f.position.set(-40 + i * 22, 0, -150 - r() * 30); f.scale.setScalar(1.2); f.rotation.y = Math.PI / 2 + (r() - 0.5) * 0.3; scene.add(f); }
-  const pts = [];
-  for (let i = 0; i < 300; i++) pts.push(new THREE.Vector3((r() - 0.5) * 400, 0.3 + r() * 3, -130 - r() * 120));
-  scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: '#ffcf8f', size: 1.0, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })));
-  // glass curtain wall at the far end of the hall
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(64, 13), new THREE.MeshPhysicalMaterial({ color: '#7fb8ff', transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0.0, envMapIntensity: 1.5, depthWrite: false }));
-  glass.position.set(0, 6.5, -112); scene.add(glass);
-  for (let i = -16; i <= 16; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.15, 13, 0.15), new THREE.MeshStandardMaterial({ color: '#9aa4b8', metalness: 0.8, roughness: 0.3 })); m.position.set(i * 2, 6.5, -112); scene.add(m); }
-
-  // people: soft silhouettes walking (simple capsules) to sell scale
-  const people = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.22, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: '#232a3a', roughness: 0.8 }), 60);
-  people.visible = false;
-  const pp = [];
-  for (let i = 0; i < 60; i++) pp.push({ x: (r() - 0.5) * 44, z: -10 - r() * 90, v: (r() - 0.5) * 2.4, s: 0.9 + r() * 0.25 });
-  scene.add(people);
-  const motes = dust(700, [50, 12, 120], '#ffd8a8', 0.05, 31); motes.position.set(0, 6, -50); scene.add(motes);
+  // The photograph as a gently curved 2.5D plate: the roof (top of frame) sits nearer the lens than the hall
+  // floor, so a slow push-in opens up real parallax between canopy and horizon.
+  const tex = await loadTexture('assets/photo_klia.jpg');
+  const PH = 10, PW = PH * (1920 / 1020);
+  const plateMat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex }, uTime: { value: 0 }, uA: { value: 1 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 p = position;
+      float t = smoothstep(0.35, 1.0, uv.y); p.z += t*t*0.55;                // roof bows toward camera
+      gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uTime, uA; varying vec2 vUv;
+      void main(){ vec2 px = vec2(1./1920., 1./1020.); vec3 c = texture2D(map, vUv).rgb;
+        vec3 bl = (texture2D(map, vUv+vec2(px.x,0.)).rgb + texture2D(map, vUv-vec2(px.x,0.)).rgb + texture2D(map, vUv+vec2(0.,px.y)).rgb + texture2D(map, vUv-vec2(0.,px.y)).rgb)*0.25;
+        c = max(c + (c - bl)*0.9, 0.);                                        // unsharp mask: crisper timber battens
+        c = pow(c, vec3(1.08));                                              // a touch more contrast
+        c *= vec3(1.04, 1.0, 0.95);                                          // warm the timber
+        float sky = smoothstep(0.45, 0.2, vUv.y) * smoothstep(0.25, 0.6, vUv.x); // daylight through the glass wall
+        c += vec3(0.10, 0.09, 0.07) * sky * (0.75 + 0.25*sin(uTime*0.6));
+        vec2 q = vUv - 0.5; c *= 1.0 - dot(q*vec2(0.9, 1.2), q*vec2(0.9, 1.2))*0.9; // vignette
+        gl_FragColor = vec4(c*uA, 1.); }`,
+  });
+  plateMat.toneMapped = false;
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH, 64, 36), plateMat);
+  scene.add(plate);
+  // drifting dust in the shafts of light, in front of the plate for depth
+  const motes = dust(500, [16, 9, 8], '#ffe2b8', 0.025, 31); motes.position.set(0, 0, 4); scene.add(motes);
 
   // ---------- UI
   const L = layer();
-  mk(L, 'shade', '', { background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(2,8,24,.72), rgba(2,8,24,0) 78%)' });
+  mk(L, 'shade', '', { background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(2,8,24,.62), rgba(2,8,24,.18) 80%)' });
   const title = mk(L, 'title', 'KLIA<small>Terminal 1 and Terminal 2</small>', { top: '150px', fontSize: '92px', lineHeight: '1' });
   const cards = [
     { n: '63.4m', l: 'passengers in 2025', f: v => (v * 63.4).toFixed(1) + 'm', viz: 'spark' },
@@ -59,7 +46,7 @@ export default async function klia(ctx) {
     { n: '3–4 hours', l: 'with us, kerb to gate', f: () => '3–4 hours', viz: 'clock', orange: true },
   ].map((c, i) => {
     const x = 130 + i * 422, Y = 400;
-    const card = mk(L, 'glass', '', { left: `${x}px`, top: `${Y}px`, width: '396px', height: '262px' });
+    const card = mk(L, 'glass', '', { left: `${x}px`, top: `${Y}px`, width: '396px', height: '262px', background: 'linear-gradient(135deg, rgba(12,30,68,.74), rgba(4,12,32,.62))' });
     const n = mk(L, '', c.n, { left: `${x + 34}px`, top: `${Y + 36}px`, font: "800 74px 'Inter Display'", letterSpacing: '-0.03em', color: c.orange ? '#ff7a2e' : '#fff', whiteSpace: 'nowrap' });
     const l = mk(L, '', c.l, { left: `${x + 36}px`, top: `${Y + 128}px`, font: '400 23px Inter', color: '#c8d6f0', whiteSpace: 'nowrap' });
     const viz = mk(L, '', '', { left: `${x + 36}px`, top: `${Y + 184}px`, width: '312px', height: '40px' });
@@ -75,19 +62,16 @@ export default async function klia(ctx) {
   splitWords(line);
 
   const look = new THREE.Vector3();
-  const o = new THREE.Object3D();
   function update(lt, t) {
     motes.material.uniforms.uTime.value = t;
-    const k = ease.inOutSine(range(lt, 0, 6.8));
-    const intro = ease.outCubic(range(lt, 0, 1.4));
-    camera.position.set(lerp(-6.6, -5.0, k), lerp(4.6, 3.2, k) + (1 - intro) * 6, lerp(12, -10, k));
-    look.set(lerp(-3.5, -1.5, k), lerp(8.5, 6.2, k) + (1 - intro) * 4, camera.position.z - 30);
+    plateMat.uniforms.uTime.value = t;
+    const k = ease.inOutSine(range(lt, 0, 6.7));
+    const intro = ease.outCubic(range(lt, 0, 1.6));
+    plateMat.uniforms.uA.value = (0.5 + 0.5 * intro) * 0.9;
+    camera.position.set(lerp(-0.3, 0.25, k), lerp(0.35, 0.0, k), lerp(13.3, 11.9, k));
+    look.set(lerp(-0.2, 0.2, k), lerp(0.45, 0.0, k), 0);
     camera.lookAt(look);
-    camera.rotation.z = lerp(-0.04, 0.03, k);
-    tower.userData.beacon.material.opacity = 0.4 + 0.6 * Math.max(0, Math.sin(t * 4));
-    pp.forEach((p, i) => { o.position.set(p.x + p.v * lt, 0.77 * p.s, p.z); o.scale.setScalar(p.s); o.updateMatrix(); people.setMatrixAt(i, o.matrix); });
-    people.instanceMatrix.needsUpdate = true;
-
+    camera.rotation.z = lerp(-0.012, 0.01, k);
     setFade(title, lt, 0.2, 5.75, { dy: 16, blur: 8 });
     cards.forEach((c, i) => {
       const tin = 0.9 + i * 0.42;
@@ -105,5 +89,5 @@ export default async function klia(ctx) {
     revealWords(line, lt, 3.0, 5.75);
   }
 
-  return { start, end, scene, camera, layer: L, update, bloom: [0.5, 0.5, 0.95] };
+  return { start, end, scene, camera, layer: L, update, bloom: [0.35, 0.4, 0.97] };
 }

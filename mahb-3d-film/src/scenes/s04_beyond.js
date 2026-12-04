@@ -114,7 +114,7 @@ export default async function beyond(ctx) {
     let arc = null;
     if (i > 0) {
       const a = kp.clone(); a.y += 0.05; const b = base.clone();
-      const mid = a.clone().lerp(b, 0.5); mid.y += 0.6 + a.distanceTo(b) * 0.22;
+      const mid = a.clone().lerp(b, 0.5); const d = b.clone().sub(a); mid.x += d.z * 0.22; mid.z -= d.x * 0.22; mid.y += 0.15; // arcs bow sideways so they read on a flat, top-down map
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
       const mat = new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -137,19 +137,19 @@ export default async function beyond(ctx) {
   labeled.forEach(it => {
     it.lab = mk(L, 'label', `<b>${it.name}</b> <i>${it.pax.toFixed(1)}m</i>`, { font: it.kind === 'hub' ? '600 30px Inter' : '600 24px Inter' });
   });
-  const co = callout(L, '4 international gateways · 16 domestic airports', 'Twenty-one airports, every state', 'Penang, Kota Kinabalu, Kuching and Langkawi: gateways in their own right', { style: { top: '610px' } });
+  const co = callout(L, '4 international gateways · 16 domestic airports', 'Twenty-one airports, every state', 'Penang, Kota Kinabalu, Kuching and Langkawi: gateways in their own right', { style: { top: '650px' } });
 
   const look = new THREE.Vector3();
   function update(lt, t) {
     motes.material.uniforms.uTime.value = t;
+    // flat, top-down view (north up): open close on KLIA, pull back to the whole country
     const k = ease.inOutCubic(range(lt, 0, 3.6));
     const drift = range(lt, 3.6, 8.8);
-    const ang = lerp(-0.55, 0.05, k) + drift * 0.12;
-    const dist = lerp(10, 19.5, k) - drift * 0.8;
-    const elev = lerp(1.25, 0.72, k);
-    const cx = lerp(-6.5, 0.0, k), cz = lerp(1.0, 0.6, k);
-    camera.position.set(cx + Math.sin(ang) * dist * Math.cos(elev), Math.sin(elev) * dist, cz + Math.cos(ang) * dist * Math.cos(elev));
-    look.set(cx, 0, cz + lerp(0, 1.7, k));
+    const h = lerp(9.5, 27.4, k) - drift * 0.9;
+    const cx = lerp(-7.3, 0.25, k), cz = lerp(1.6, 1.94, k);
+    camera.up.set(0, 0, -1);
+    camera.position.set(cx, h, cz);
+    look.set(cx, 0, cz);
     camera.lookAt(look);
     camera.updateMatrixWorld();
     const mapIn = ep(lt, 0, 1.0);

@@ -6,7 +6,7 @@ import { buildCanopy, controlTower } from '../klia.js';
 import { adScreen, palm, streetLamp } from '../props.js';
 
 export default async function arrive(ctx) {
-  const start = 35.0, end = 42.0;
+  const start = 42.5, end = 49.5;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.fog = new THREE.FogExp2('#070e22', 0.0052);

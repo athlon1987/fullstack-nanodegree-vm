@@ -5,7 +5,7 @@ import { layer, mk, setFade, revealWords, splitWords } from '../ui.js';
 import { AIRPORTS, proj, buildMap, seaGrid } from './s04_beyond.js';
 
 export default async function build(ctx) {
-  const start = 74.2, end = 80.01;
+  const start = 81.7, end = 87.51;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#061a40', '#01030a', '#ff8a3d', new THREE.Vector3(0, 0.0, -1), 0.25, 30));
@@ -26,13 +26,13 @@ export default async function build(ctx) {
   });
   const beams = AIRPORTS.map(([name, la, lo, pax, kind], i) => {
     const p = proj(la, lo, map.userData.depth + 0.01);
-    const h = kind === 'hub' ? 8 : kind === 'gw' ? 5.5 : 3.5;
+    const h = kind === 'hub' ? 1.0 : kind === 'gw' ? 0.7 : 0.45; // seen from above: short beams read as glowing points
     const w = kind === 'hub' ? 0.13 : kind === 'gw' ? 0.08 : 0.05;
     const col = kind === 'hub' ? '#ffb03a' : kind === 'gw' ? '#8fd3ff' : '#3a9bff';
     const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w * 1.6, h, 16, 1, true), beamMat(col));
     m.geometry.translate(0, h / 2, 0);
     m.position.copy(p); scene.add(m);
-    const base = glowSprite(col, kind === 'hub' ? 1.6 : 0.8, 0); base.position.copy(p); scene.add(base);
+    const base = glowSprite(col, kind === 'hub' ? 2.6 : 1.4, 0); base.position.copy(p); scene.add(base);
     return { m, base, t0: 0.4 + (kind === 'hub' ? 0 : 0.25 + i * 0.05) };
   });
   const motes = dust(600, [50, 18, 30], '#ffd2a0', 0.05, 121); motes.position.y = 5; scene.add(motes);
@@ -42,8 +42,8 @@ export default async function build(ctx) {
   mk(L, 'shade', '', { background: 'radial-gradient(ellipse 55% 45% at 50% 52%, rgba(1,5,16,.72), rgba(1,5,16,0) 80%)' });
   const big = mk(L, '', 'Build it with us.', { left: '0', width: '1920px', textAlign: 'center', top: '262px', font: "800 104px 'Inter Display'", letterSpacing: '-0.035em', textShadow: '0 6px 50px rgba(0,8,30,.8)' });
   splitWords(big);
-  const facts = mk(L, '', '21 airports&nbsp;&nbsp;·&nbsp;&nbsp;3 packages&nbsp;&nbsp;·&nbsp;&nbsp;new operators from September 2027', { left: '0', width: '1920px', textAlign: 'center', top: '412px', font: '400 34px Inter', color: '#d3e0f7' });
-  const due = mk(L, '', 'Proposals due 5 March 2027', { left: '0', width: '1920px', textAlign: 'center', top: '480px', font: "700 50px 'Inter Display'", color: '#ff7a2e', letterSpacing: '-0.01em', textShadow: '0 0 40px rgba(255,122,46,.35)' });
+  const facts = mk(L, '', '21 airports&nbsp;&nbsp;·&nbsp;&nbsp;3 packages&nbsp;&nbsp;·&nbsp;&nbsp;New operators from September 2027', { left: '0', width: '1920px', textAlign: 'center', top: '412px', font: '400 34px Inter', color: '#d3e0f7' });
+  const due = mk(L, '', 'Proposals due 26 February 2027', { left: '0', width: '1920px', textAlign: 'center', top: '480px', font: "700 50px 'Inter Display'", color: '#ff7a2e', letterSpacing: '-0.01em', textShadow: '0 0 40px rgba(255,122,46,.35)' });
   const logoWrap = mk(L, '', '', { left: '760px', top: '610px', width: '400px', height: '211px' });
   logoWrap.innerHTML = `<img src="assets/logo.png" style="width:400px;display:block;opacity:.96">
     <div class="shine" style="position:absolute;inset:0;-webkit-mask-image:url(assets/logo.png);-webkit-mask-size:100% 100%;mask-image:url(assets/logo.png);mask-size:100% 100%;background:linear-gradient(105deg, rgba(255,255,255,0) 35%, rgba(255,236,200,1) 50%, rgba(255,255,255,0) 65%);background-size:300% 100%;"></div>`;
@@ -53,8 +53,10 @@ export default async function build(ctx) {
   function update(lt, t) {
     motes.material.uniforms.uTime.value = t;
     const k = ease.outCubic(range(lt, 0, 5.8));
-    camera.position.set(lerp(-2, 1.5, k), lerp(13, 17, k), lerp(16, 21, k));
-    look.set(lerp(-1.5, 0.5, k), 0, lerp(-1, 0, k));
+    // the map lies flat, seen from directly above (north up); the camera eases slowly upward
+    camera.up.set(0, 0, -1);
+    camera.position.set(0.25, lerp(24, 28, k), lerp(0.6, 0.2, k));
+    look.set(0.25, 0, lerp(0.6, 0.2, k));
     camera.lookAt(look);
     beams.forEach(b => {
       const a = ease.outCubic(range(lt, b.t0, b.t0 + 0.9));
