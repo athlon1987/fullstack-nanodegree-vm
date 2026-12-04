@@ -33,7 +33,7 @@ python3 -m http.server 8765 --bind 127.0.0.1          # serve this folder
 node tools/shot.js <outdir> all 12.5 40 66              # review stills
 node tools/render.js <framesdir> 3 24 0 80              # render all frames (3 parallel browsers)
 ffmpeg -framerate 24 -i <framesdir>/f%05d.jpg -i assets/soundtrack.m4a \
-  -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart out.mp4
+  -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -c:a aac -b:a 192k -t 80 -movflags +faststart out.mp4
 ```
 
 Open `http://localhost:8765/index.html?play` and click to preview in real time with sound, or `?t=42` for a still.
