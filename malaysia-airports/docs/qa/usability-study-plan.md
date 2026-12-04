@@ -1,6 +1,7 @@
 # Moderated usability study: plan
 
-Owner: head of quality. Date: 21 November 2026; build references updated for round five on 22 November 2026.
+Owner: head of quality. Date: 21 November 2026; build references updated for round five on 22 November 2026, and for the redesigned
+round-nine build on 5 December 2026.
 Status: **plan, not run.** No participant has used the product yet.
 
 This plan answers the review panel's item 6.1.13 ([`panel/re-review.md`](panel/re-review.md)) and backlog dependency
@@ -13,7 +14,10 @@ Sources for the tasks: the critical journeys and top 15 tasks in
 [`../strategy/product-strategy.md`](../strategy/product-strategy.md), sections 4.1 and 4.2; the simulated walkthrough
 in [`usability.md`](usability.md), sections 2 and 3 (one expert, 18 tasks, 36 runs, no users); and the round-four
 state of the build ([`verification.md`](verification.md), Round four); round five's verification (G4) re-verified
-the status lines, day-of-travel states, parking rate lines and answer placement these tasks rely on. Figures marked
+the status lines, day-of-travel states, parking rate lines and answer placement these tasks rely on. The visual
+redesign (verification rounds seven to nine) then replaced every screen; the tasks are written as scenarios and still
+apply, and the fourth review ([`panel/review-4.md`](panel/review-4.md), Q4) judged the same tasks on the redesigned
+build. Figures marked
 [proposal] are this plan's choices, to be confirmed with MAHB.
 
 ---
@@ -36,7 +40,7 @@ Out of scope: the accuracy of operational data (the build uses demonstration fli
 | Stage | When | Build | Purpose |
 |---|---|---|---|
 | 1. Pilot | Week 1 | The current build on staging | 2 internal and 3 external sessions: debug the scripts, timings, answer key, Malay wording and recording |
-| 2. Formative | Weeks 2 to 3 | The current build (round five, `b4AW-Kxsx1vSRiJq7KWD0`, or later), demonstration data stated to every participant | O1, O3, O4: think-aloud, issue list |
+| 2. Formative | Weeks 2 to 3 | The current build (round nine, `z7n3XEhNmKBMP1J5FiHO5`, after the visual redesign, or later), demonstration data stated to every participant | O1, O3, O4: think-aloud, issue list |
 | 3. Summative | Weeks 5 to 6 | The launch candidate with the **official flight feed on staging** (OOS-01) | O2, O3, O4: timed, no think-aloud |
 | Baseline | Weeks 5 to 6 | The current MAHB site | O5: the same tasks, a matched group |
 
@@ -45,9 +49,9 @@ The summative round does not run on demonstration data: if the official feed is 
 **Staging set-up** (Team, with MAHB hosting): HTTPS; the client-address header declared (`TRUSTED_CLIENT_IP_HEADER`)
 so that participants do not share one rate-limit bucket; the "Concept prototype" banner kept. Flights follow the
 clock: either pick each session's flight numbers from `/api/flights?airport=kul&direction=d&limit=200` on the day,
-or fix both the server and the browser clock, never one alone (gallery note 6, `docs/prototype/README.md`). Without a
-fixed clock, do not schedule board tasks between about 22:55 and 05:05 Kuala Lumpur time, when the KLIA board's
-window holds no demonstration departures.
+or fix both the server and the browser clock, never one alone ("How the screens were captured", `docs/prototype/README.md`).
+Without a fixed clock, do not schedule board tasks between about 22:55 and 05:05 Kuala Lumpur time: the KLIA board
+is then thin, with few or no departures in its window, and a quiet night shows the next flights instead.
 
 ## 3. Participants
 
@@ -105,7 +109,7 @@ correct answer on this build, and the product should make it findable.
 | C5 Parking | Parking | "You will park at KLIA for three days. How much will it cost, and where would you book?" | a figure per car park with its status (today every KLIA rate reads "not verified") or "no price published", and reaches the official booking hand-off | 60 s to a price; 3 interactions to a price, 5 to the hand-off | Success, unaided (P1-T2) |
 | C6 Meet an arrival | Meeting | "Your cousin lands from Bali tonight. When should you be in the arrival hall, where do you wait, and where can you pick her up?" | the estimated exit time and that it is an estimate, the waiting area, and a pick-up point or that none is published | 3 interactions | Success with a gap: no pick-up point (P9-T1) |
 | C7 A facility | Accessibility; facilities | "You are at Terminal 1 and need a prayer room." (P3: a nursing room) | its location and side of security, or "not published" and whom to ask | 45 s; 2 interactions | Nursing room partial (P3-T1); Calm Room success (P6-T2) |
-| C9 Self-transfer | Transiting | "You land at Terminal 1 at 10:00 and fly from Terminal 2 at 13:00 on a separate ticket. Is that enough time? What must you do?" | the verdict, the ordered steps (immigration, bags, train or shuttle, check in again, security) and to contact the departing airline if it is tight | 2 min; 3 interactions | Success, unaided; verdict 4,279 px down (P7-T1), now at 454 px |
+| C9 Self-transfer | Transiting | "You land at Terminal 1 at 10:00 and fly from Terminal 2 at 13:00 on a separate ticket. Is that enough time? What must you do?" | the verdict, the ordered steps (immigration, bags, train or shuttle, check in again, security) and to contact the departing airline if it is tight | 2 min; 3 interactions | Success, unaided; verdict 4,279 px down (P7-T1), now on the first phone screen |
 | C10 Assistance | Accessibility | "You use a wheelchair and fly with [airline]. Arrange help for your trip." (Alternate Malaysia Airlines and AirAsia.) | the request route (through the airline) and its lead time: 48 hours for Malaysia Airlines; for an airline whose notice period is not published, that it is not published and to ask the airline | 2 interactions | Success, unaided (P4-T1) |
 
 ### 4.2 Persona tasks (two per group)

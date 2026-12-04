@@ -1,0 +1,467 @@
+{
+ "title": "Review panel, round four: consolidated verdict after the visual redesign",
+ "date": "2026-12-05 (Kuala Lumpur time; 4 December UTC)",
+ "report": "docs/qa/panel/review-4.md",
+ "build": "z7n3XEhNmKBMP1J5FiHO5 (verification Round nine, build 2)",
+ "verdict": "Not ready for public launch (unanimous). Ready now for stakeholder demonstrations, as a labelled concept on demonstration data, and for a moderated phone usability study in English and Malay with assistive-technology users (MAHB recruits, OOS-15). Not yet ready for a closed KLIA pilot: 6 of the third review's 10 conditions are met (P2 to P5, P8, P9), P10 is partly met (statement dated before the redesign), P1 is not met and speed is worse, and MAHB's P6 (official flight feed) and P7 (named notices owner) are unchanged; the panel adds P11 (honest labels on every surface a participant uses; small, team). Panel median 77.0% (reviewers 76.0 to 81.0), up 1.5 from 75.5%: ui +0.5 and nav +0.5, perf -0.5. 2.0 points below Heathrow (79.0%, now within the matrix's ~3-point uncertainty), 6.0 below the composite (83.0%), 13.5 below the target (90.5%); the remaining deficit is in info, commerce and flight, which depend mainly on MAHB. The visual redesign answered the client's 'basic' complaint in all three lenses but cost lab speed (photo-led LCP 2.89 to 3.35 s; 31 of 45 interaction runs over 200 ms).",
+ "caveat": "Expert judgement by three independent lenses on a working prototype with demonstration data (no official flight, operations or notices feed); not a user study. No passengers, disabled participants or physical screen readers; Chromium only; no WebKit or real device; sessions 01:17 to 02:31 Kuala Lumpur time on 5 December with the browser clock fixed to a morning for flight checks. ux, flight, mobile, nav, ai and ui scored as if production data were connected; info and commerce on what exists. Performance is lab data from verification Round nine on a slower machine (benchmark index 1,870); not re-measured by any reviewer or the chair; no field data.",
+ "method": "Median per dimension across three independent fourth reviews (business, design, inclusion) of build z7n3XEhNmKBMP1J5FiHO5; weights ui 10, ux 20, info 15, flight 15, mobile 10, nav 10, ai 10, commerce 5, perf 5; percent = sum(weight x score) / 5. Each reviewer served the build on its own port (3402, 3403, 3404) and did not read the others' fourth reviews. The chair served it on port 3405 (about 02:29 to 02:31 MYT, browser clock fixed to 09:40 MYT on 5 December), checked points reported by one lens or reported differently, and changed no median.",
+ "weights": {
+  "ui": 10,
+  "ux": 20,
+  "info": 15,
+  "flight": 15,
+  "mobile": 10,
+  "nav": 10,
+  "ai": 10,
+  "commerce": 5,
+  "perf": 5
+ },
+ "scores": {
+  "ui": 4.5,
+  "ux": 4,
+  "info": 3,
+  "flight": 4,
+  "mobile": 4,
+  "nav": 4.5,
+  "ai": 4,
+  "commerce": 2.5,
+  "perf": 3.5
+ },
+ "per_reviewer": {
+  "business": {
+   "lens": "Airport digital executive",
+   "report": "docs/qa/panel/review-4-business.md",
+   "session_myt": "01:17 to about 01:30, port 3402, clock fixed 09:40 except one real-time board check",
+   "scores": {
+    "ui": 4.5,
+    "ux": 4,
+    "info": 3,
+    "flight": 4,
+    "mobile": 4,
+    "nav": 4.5,
+    "ai": 4,
+    "commerce": 2.5,
+    "perf": 3.5
+   },
+   "weighted_pct": 77.0,
+   "third_review_pct": 74.0,
+   "change": 3.0,
+   "moved": {
+    "ui": 0.5,
+    "nav": 0.5,
+    "ai": 0.5
+   },
+   "projection_judgement": "about 83% with MAHB's feeds, tariff, commercial data, content minimum and alert delivery plus the team's speed and CI work"
+  },
+  "design": {
+   "lens": "UX and visual design director",
+   "report": "docs/qa/panel/review-4-design.md",
+   "session_myt": "01:33 to about 01:55, port 3403, clock fixed 09:40",
+   "scores": {
+    "ui": 4.5,
+    "ux": 4.5,
+    "info": 3,
+    "flight": 4,
+    "mobile": 4.5,
+    "nav": 4.5,
+    "ai": 4.5,
+    "commerce": 2.5,
+    "perf": 3.5
+   },
+   "weighted_pct": 81.0,
+   "third_review_pct": 79.5,
+   "change": 1.5,
+   "moved": {
+    "ui": 0.5,
+    "ai": 0.5,
+    "perf": -0.5
+   },
+   "projection_judgement": "none given this round"
+  },
+  "inclusion": {
+   "lens": "Accessibility specialist (WCAG 2.2 AA, assistive technology) and Malay-speaking first-time traveller",
+   "report": "docs/qa/panel/review-4-inclusion.md",
+   "session_myt": "01:51 to 02:25, port 3404, clock fixed 08:30 for flight checks",
+   "scores": {
+    "ui": 4,
+    "ux": 4,
+    "info": 3,
+    "flight": 4,
+    "mobile": 4,
+    "nav": 4.5,
+    "ai": 4,
+    "commerce": 2.5,
+    "perf": 3.5
+   },
+   "weighted_pct": 76.0,
+   "third_review_pct": 75.5,
+   "change": 0.5,
+   "moved": {
+    "nav": 0.5,
+    "perf": -0.5
+   },
+   "projection_judgement": "about 80% with MAHB's accessibility facts, an assistive-technology study and the team items"
+  }
+ },
+ "weighted_pct": 77.0,
+ "weighted_pct_mean_of_reviewers": 78.0,
+ "disagreements": {
+  "one_point_or_more": [],
+  "half_point_spreads": {
+   "ui": "4.0 (inclusion) to 4.5; chair supports 4.5: own screens confirm the premium reading; inclusion's points (board times split under text spacing, confirmed 40 of 44; Malay h1 at 200% text; icon-only bar; skip link) concern legibility under user settings",
+   "ux": "4.0 to 4.5 (design); chair supports 4.0: Services now at 1,043 px on the desktop KLIA overview, notices filter miscount and lift intent confirmed",
+   "mobile": "4.0 to 4.5 (design); chair supports 4.0: design itself says the speed regression cancels a rise; board-time split confirmed",
+   "ai": "4.0 to 4.5 (design); chair supports 4.0: taxi fixed, but lift near gate C missed in both languages, Malay question on the English page answered in English, pet question sent to MAHB's line"
+  },
+  "note": "Unanimous perf 3.5 rests on one shared input (verification Round nine)."
+ },
+ "chair_checks": [
+  {
+   "point": "Notices filter and the 2027 fare",
+   "finding": "/en/notices: filter 'In effect now 5 · Coming up 0 · Ended 1'; 4 rows read 'In effect now', the fare row 'Announced; applies from 1 January 2027'",
+   "supports": "inclusion"
+  },
+  {
+   "point": "Demonstration places in the map's lists",
+   "finding": "place list marks toilets, prayer room, ATMs, information counter, shuttle as illustrative but not the lifts; From and To selects list 7 demonstration places unmarked",
+   "supports": "inclusion, confirmed"
+  },
+  {
+   "point": "Concierge lift intent",
+   "finding": "'Where is the nearest lift to gate C?' and 'Adakah lif di pintu C?' lead with the Aerotrain",
+   "supports": "inclusion, confirmed"
+  },
+  {
+   "point": "Concierge language, pet question, taxi",
+   "finding": "'Di mana surau di KLIA?' on /en/concierge answered in English; cat question sent to MAHB group line; taxi, asked after the lift question (KLIA Terminal 1 in context), leads with the coupon rule",
+   "supports": "design, confirmed"
+  },
+  {
+   "point": "'Verified content' signature",
+   "finding": "taxi answer with an 'Estimated' card signed 'Put together in your browser from verified content'",
+   "supports": "inclusion, confirmed"
+  },
+  {
+   "point": "Board times under WCAG 1.4.12 spacing at 390 px",
+   "finding": "40 of 44 visible times wrap inside the number",
+   "supports": "inclusion, confirmed"
+  },
+  {
+   "point": "Photograph reuse",
+   "finding": "terminal-1-aerial first image on /en/kul, parking, corporate hub, directory; terminal-1-canopy on lounges and guides hub; wing-window on Lawas; mount-kinabalu on the home",
+   "supports": "business and design, confirmed"
+  },
+  {
+   "point": "Penang parking hand-off",
+   "finding": "all three booking links open airports.malaysiaairports.com.my/en/penang",
+   "supports": "business, confirmed"
+  },
+  {
+   "point": "Desktop KLIA overview at 1440 x 900",
+   "finding": "'Find a flight at KLIA' 481 px; 'Services now' 1,043; 'Notices for KLIA' 1,484",
+   "supports": "business, confirmed"
+  },
+  {
+   "point": "Home hero",
+   "finding": "seven blocks over the photograph at 1440 px; screens look premium [judgement]; food photo over '1 place to eat or drink · 7 shops'",
+   "supports": "design, confirmed"
+  },
+  {
+   "point": "Statement date and flight feed",
+   "finding": "'Last reviewed 22 November 2026, after the sixth round of fixes'; /api/flights mode demo",
+   "supports": "all three, confirmed"
+  }
+ ],
+ "comparison": {
+  "round_one_panel_avg_pct": 70.8,
+  "round_one_source": "docs/qa/panel/panel-summary.md (mean of three reviews)",
+  "second_review_median_pct": 74.5,
+  "second_review_mean_pct": 74.8,
+  "second_review_source": "docs/qa/panel/re-review.json",
+  "third_review_median_pct": 75.5,
+  "third_review_mean_pct": 76.3,
+  "third_review_source": "docs/qa/panel/review-3.json",
+  "fourth_review_median_pct": 77.0,
+  "fourth_review_mean_pct": 78.0,
+  "change_since_third_review_points": 1.5,
+  "change_since_round_one_points_median": 6.2,
+  "change_since_round_one_points_mean_like_for_like": 7.2,
+  "mahb_today_pct": 42.5,
+  "heathrow_pct": 79.0,
+  "composite_best_per_dimension_pct": 83.0,
+  "target_pct": 90.5,
+  "composite_note": "Computed by the chair from matrix.json per-dimension scores (maximum over the ten benchmark airports, MAHB excluded); the matrix does not store it.",
+  "figures_checked_against_matrix": "MAHB 42.5 and Heathrow 79.0 match airports[].weighted_pct and recompute from per-dimension scores; composite 83.0 recomputed; round one 70.8 in panel-summary.md; second review 74.5 in re-review.json; third review 75.5 in review-3.json. No correction needed.",
+  "matrix_position": "Behind Heathrow 79.0 and Haneda 77.5; level with Schiphol 77.0; ahead of Istanbul 76.5, Changi 76.5, Hong Kong 75.5, Incheon 74.5, Dubai 71.0, Hamad 69.0, Munich 66.5, MAHB 42.5. Every difference with the top six is within the matrix's ~3-point uncertainty, Heathrow's included.",
+  "gap_to_heathrow_points": {
+   "ui": 2.0,
+   "info": -3.0,
+   "flight": -1.5,
+   "nav": 2.0,
+   "commerce": -2.0,
+   "perf": 0.5,
+   "net": -2.0
+  },
+  "gap_to_composite_points": {
+   "ui": 1.0,
+   "info": -4.5,
+   "flight": -1.5,
+   "nav": 1.0,
+   "commerce": -2.0,
+   "net": -6.0
+  },
+  "per_dimension": {
+   "ui": {
+    "median": 4.5,
+    "round_one": 4.0,
+    "second": 4,
+    "third": 4,
+    "change_since_third": 0.5,
+    "mahb": 2.5,
+    "heathrow": 3.5,
+    "best": 4,
+    "best_who": [
+     "Tokyo Haneda",
+     "Amsterdam Schiphol",
+     "Singapore Changi",
+     "Dubai International",
+     "Hamad International, Doha"
+    ]
+   },
+   "ux": {
+    "median": 4,
+    "round_one": 3.83,
+    "second": 4,
+    "third": 4,
+    "change_since_third": 0,
+    "mahb": 2,
+    "heathrow": 4,
+    "best": 4,
+    "best_who": [
+     "London Heathrow",
+     "Tokyo Haneda",
+     "Amsterdam Schiphol",
+     "Istanbul (iGA)",
+     "Singapore Changi",
+     "Hong Kong International",
+     "Seoul Incheon"
+    ]
+   },
+   "info": {
+    "median": 3,
+    "round_one": 3.0,
+    "second": 3,
+    "third": 3,
+    "change_since_third": 0,
+    "mahb": 2,
+    "heathrow": 4,
+    "best": 4.5,
+    "best_who": [
+     "Hong Kong International",
+     "Seoul Incheon"
+    ]
+   },
+   "flight": {
+    "median": 4,
+    "round_one": 4.0,
+    "second": 4,
+    "third": 4,
+    "change_since_third": 0,
+    "mahb": 2.5,
+    "heathrow": 4.5,
+    "best": 4.5,
+    "best_who": [
+     "London Heathrow",
+     "Tokyo Haneda",
+     "Amsterdam Schiphol",
+     "Istanbul (iGA)",
+     "Seoul Incheon",
+     "Hamad International, Doha"
+    ]
+   },
+   "mobile": {
+    "median": 4,
+    "round_one": 3.5,
+    "second": 4,
+    "third": 4,
+    "change_since_third": 0,
+    "mahb": 2,
+    "heathrow": 4,
+    "best": 4,
+    "best_who": [
+     "London Heathrow",
+     "Amsterdam Schiphol",
+     "Singapore Changi"
+    ]
+   },
+   "nav": {
+    "median": 4.5,
+    "round_one": 3.83,
+    "second": 4,
+    "third": 4,
+    "change_since_third": 0.5,
+    "mahb": 2,
+    "heathrow": 3.5,
+    "best": 4,
+    "best_who": [
+     "Hong Kong International"
+    ]
+   },
+   "ai": {
+    "median": 4,
+    "round_one": 3.17,
+    "second": 3.5,
+    "third": 4,
+    "change_since_third": 0,
+    "mahb": 2,
+    "heathrow": 4,
+    "best": 4,
+    "best_who": [
+     "London Heathrow",
+     "Istanbul (iGA)"
+    ]
+   },
+   "commerce": {
+    "median": 2.5,
+    "round_one": 2.0,
+    "second": 2.5,
+    "third": 2.5,
+    "change_since_third": 0.0,
+    "mahb": 2.5,
+    "heathrow": 4.5,
+    "best": 4.5,
+    "best_who": [
+     "London Heathrow",
+     "Singapore Changi"
+    ]
+   },
+   "perf": {
+    "median": 3.5,
+    "round_one": 3.5,
+    "second": 4,
+    "third": 4,
+    "change_since_third": -0.5,
+    "mahb": 1.5,
+    "heathrow": 3,
+    "best": 3.5,
+    "best_who": [
+     "Dubai International"
+    ]
+   }
+  }
+ },
+ "pilot_conditions": [
+  {
+   "id": "P1 CI on a runner with TBT budgets met or agreed anew (team)",
+   "status": "not met; worse on speed",
+   "evidence": "No CI run on a runner recorded; TBT <=200 ms on 2 of 10; flight page 466 to 500 ms; no revised budget; map test intermittent (4 of 40) [verification; all three]."
+  },
+  {
+   "id": "P2 Commercial measurement durable (team)",
+   "status": "met",
+   "evidence": "7 clicks on 4 hand-off kinds, each with utm parameters and a first-party handoff beacon (business)."
+  },
+  {
+   "id": "P3 Status-line semantics (team)",
+   "status": "met",
+   "evidence": "0 'No disruption' and 0 'Checked hh:mm' on 70 loads; 'From notices published up to 7 Oct 2026. No live operations feed is connected yet.' (all three)."
+  },
+  {
+   "id": "P4 Day-of-travel residuals (team)",
+   "status": "met",
+   "evidence": "MH 2626 'Check-in closes 09:50 · Now: Check in and drop your bags'; OD 1146 delayed 'Check-in closes 10:00 · Gate A7 · Boarding 10:15'; AK 6336 delay with airline caveat and 'Act now' (all three)."
+  },
+  {
+   "id": "P5 One fact, one answer (team)",
+   "status": "met",
+   "evidence": "Parking '<= RM 32 a day ... not verified'; concierge 'For 3 days, at most RM 96 ... Rates not verified'; Malay qualifier present."
+  },
+  {
+   "id": "P6 Official flight feed (MAHB, OOS-01)",
+   "status": "not met",
+   "evidence": "/api/flights?airport=kul mode demo [chair; all three]."
+  },
+  {
+   "id": "P7 Named notices owner with operations feed or notices CMS (MAHB, OOS-02)",
+   "status": "not met",
+   "evidence": "src/content/notices.ts; KLIA status rests on notices dated 7 Oct 2026."
+  },
+  {
+   "id": "P8 No lazy part replaces a page; 'Try again' recovers (team)",
+   "status": "met",
+   "evidence": "Business: every lazy script failing at once, main kept 4,856 / 5,646 chars, 'Try again' restored the saved flight; design 0 of 18; inclusion 0 of 28."
+  },
+  {
+   "id": "P9 Concierge focus not hidden (team)",
+   "status": "met",
+   "evidence": "0 of 45 stops at three sizes (business, design); 0 of 610 in 13 situations incl. 400% zoom (inclusion)."
+  },
+  {
+   "id": "P10 Accessibility statement true and dated after the fixes (team)",
+   "status": "partly met",
+   "evidence": "Sentences held where tested (inclusion); 'Last reviewed 22 November 2026, after the sixth round of fixes' predates the redesign [chair]."
+  },
+  {
+   "id": "P11 (added by this panel) Honest labels on every surface a pilot participant uses (team)",
+   "status": "not met (small)",
+   "evidence": "Map place list leaves demonstration lifts unmarked, and From/To lists leave lifts, toilets, prayer rooms and ATMs unmarked; notices filter counts the announced fare as in effect; 'verified content' over third-party estimates; queue answer's Demo line names flight data; 'Book parking online' to a general page [chair; business; inclusion]."
+  }
+ ],
+ "pilot_condition_counts": {
+  "met": 6,
+  "partly_met": 1,
+  "not_met": 3,
+  "added_not_met": 1
+ },
+ "weaknesses": [
+  "1. No live operational data and no alert delivery (MAHB: OOS-01, OOS-02, OOS-10). All three lenses. /api/flights mode demo [chair]; notices in code, KLIA status from notices dated 7 Oct 2026; queue times demonstration estimates; alerts only while the page is open. Caps info and flight.",
+  "2. The redesign cost speed, and CI has never run (team, after an owner decision on hero bytes) [verification]. LCP 2.89 to 3.35 s on five photo-led pages (round five 10 of 10 <= 2.5 s); 31 of 45 interaction runs > 200 ms at 4x CPU (round five 2 of 30); TBT <= 200 ms on 2 of 10, flight page 466 to 500 ms; map test intermittent.",
+  "3. Content depth, verified prices and operator-grade sourcing, more visible under the premium frame (MAHB: OOS-03, OOS-05, OOS-06, OOS-13; team for caveat presentation). 0 verified parking rates; 8 KLIA outlets under a full-width food photo [chair]; 1 prayer room; 3 of 39 airports with service sections; lounges from lounge programmes; provenance paragraphs on every card.",
+  "4. Nothing can be bought (MAHB and partners; team for E-09). Commerce 2.5, level with MAHB today; no referral codes; no B2B channels.",
+  "5. Assisted-travel facts missing; no assistive-technology or WebKit evidence (MAHB, airlines, Immigration; team with MAHB recruiting). No located accessible toilets, surveyed lifts or step-free transport status; no AirAsia, AirAsia X or Batik Air rules; no NVDA, JAWS, VoiceOver, TalkBack, iOS Safari or disabled participant.",
+  "6. Labels that slip (team; P11). Demonstration places unmarked in the map's lists with step-free routes through invented lifts; notices filter 'In effect now 5'; 'verified content' over third-party estimates; queue Demo line naming flight data; 'Book parking online' to a general page; 404 'may have moved' for unpublished sections [chair confirmed four].",
+  "7. Concierge and search residuals (team). Lift near gate C answered with the Aerotrain in both languages; Malay on the English page answered in English; pet question to MAHB's line [chair]; T2/T1 carry-over; gate C12 answer not answer-first; phone turns 367 to 1,178 px; stop words in search ranking.",
+  "8. Home hero, brand line and photography (team; MAHB brand and legal OOS-08, OOS-14). Seven blocks over a Mount Kinabalu photograph; English h1 'Your journey, beautifully connected.'; one KLIA aerial on four surfaces and a generic wing photo on Lawas [chair]; CC BY-SA material with visible credits.",
+  "9. Length and hierarchy residuals (team). Phone pages 10,034 to 11,290 px; next step as one dot-joined line; phone board shows about two rows; no operational state above the desktop overview fold [chair]; hub needs control at 4,820 px at 125% text.",
+  "10. Statement date and larger-text and spacing residuals (team). Statement dated 22 Nov 2026, before the redesign [chair]; board times split under 1.4.12 spacing (40 of 44 at 390 px) [chair]; Malay h1 mid-word breaks at 200% device text; icon-only bottom bar from 125%; skip links without padding; KLIA hydration shift up to 0.097 at 1024 px [verification]."
+ ],
+ "launch_blockers": [
+  "TEAM [pilot, P1]: CI on a runner with WebKit, chaos and contract tests; deterministic map test; header switcher, journey-mode switch and flight-page long task to <= 200 ms at 4x CPU; owner decision on photo-led LCP, then <= 2.5 s on the five pages or agreed budgets recorded.",
+  "TEAM [pilot, P10]: accessibility statement re-checked against this build and re-dated in English and Malay.",
+  "TEAM [pilot, P11]: '(illustrative position)' on every demonstration place in the map's place list and From/To options; announced notices under 'Coming up'; 'sourced content' not 'verified content'; queue Demo line naming queue data; 'Official parking information' where the target is not a booking page; a 'not published for this airport' page instead of a 404.",
+  "TEAM: concierge lift intent in both languages, one terminal per answer, replies in the question's language, airline-policy questions to the airline, answer-first gate lines, coupon rule without an airport, one lead line and at most two cards on a phone.",
+  "TEAM: home hero to at most four blocks over the photograph; task-based English h1 once the brand owner agrees (OOS-08); caveats as one provenance line per section and a chip per card.",
+  "TEAM: disruption slot above the fold on airport overviews; ended notices left out of static HTML or a rebuild when one ends.",
+  "TEAM: shorter phone pages (map, accessibility, transit, parking, facilities); flight next step as labelled facts; compact phone board header with at least four rows; hub needs control higher.",
+  "TEAM: board times on one line under text spacing; h1 clamp for 200% device text; bottom-bar labels at 112-125%; flight row on first board screen at 125%; skip-link padding; KLIA hydration shift; distinct lounges photo; <= 8 type sizes; search stop words; Malay copy residuals; taller phone map drawing and full multi-level route.",
+  "TEAM: per-route CSP and payment policy for partner checkout (E-09); eslint/cross-spawn (development only).",
+  "TEAM with MAHB recruiting: moderated phone usability study in English and Malay with assistive-technology users and participants with access needs (OOS-15).",
+  "MAHB [pilot, P6]: official flight feed behind the provider interface, proven against failure states (OOS-01).",
+  "MAHB [pilot, P7]: operations status and queue feeds and a notices CMS with bilingual approval and a named duty owner (OOS-02).",
+  "MAHB: official parking tariff and a booking link accepting product, dates and a referral code (OOS-03).",
+  "MAHB: Fast Track and lounge commercial data, referral agreements and confirmed conversions (D-02, OOS-04, OOS-13).",
+  "MAHB: content minimum for every international airport (Kuching, Langkawi first) and a concessionaire directory feed (OOS-05, OOS-06).",
+  "MAHB: located accessibility facts and a surveyed terminal map, assistance service, CARE hours, accessibility contact (OOS-07, C-08).",
+  "MAHB with airlines and Immigration: airline assistance rules (D-04) and departure autogate wording (D-07).",
+  "MAHB: alert delivery by web push incl. iOS, and e-mail (OOS-10).",
+  "MAHB: brand and legal approval of name and wordmark; MAHB-owned or licensed photography per airport (or approval of the Commons set with credits); operator-grade sourcing; native Malay review (OOS-08, OOS-14).",
+  "MAHB: B2B channels (D-17); hosting edge limits, client-address header, security.txt, field Core Web Vitals on mid-range Android (OOS-11, OOS-12, OOS-15); participant recruitment."
+ ],
+ "readiness": {
+  "stakeholder_demo": "ready, as a labelled concept on demonstration data; show the board in a Kuala Lumpur morning; say the photographs are licensed Commons images and that lab speed regressed",
+  "moderated_study": "ready; the most valuable next step; MAHB recruits (OOS-15)",
+  "closed_klia_pilot": "not yet: P1, P10 and P11 (team) and P6, P7 (MAHB) open",
+  "public_launch": "not ready"
+ },
+ "prototype_only": [
+  "demonstration flights, gates, check-in rows, queues and alerts",
+  "thin night board",
+  "illustrative map positions (their labelling is a product defect)",
+  "unverified parking rates",
+  "'not published' facts",
+  "the concierge's fixed knowledge file",
+  "the concept banner",
+  "Commons photography as a stand-in for MAHB's own"
+ ]
+}

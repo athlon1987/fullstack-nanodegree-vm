@@ -3467,7 +3467,7 @@ task success cannot be measured in a prototype.
 |---|---|---|
 | WCAG 2.2 AA, automated (axe: 0 violations) | axe **0** on 312 loads (39 page types x English and Malay x light and dark x 390 and 1440 px) and on 40 loads with 572 disclosures opened; 0 in the e2e suite but the map test's intermittent `target-size` (N6 item 3); Lighthouse accessibility **100** in every run | **Yes** (one intermittent test result open) |
 | Text contrast 4.5:1, over photographs too | **4,480** pixel-checked runs on 48 pages x 4 themes x 2 widths, **0 under 4.5:1**, lowest 4.85:1; the ended-notice chip fixed (N3 item 1) | **Yes** |
-| LCP 2.5 s or less (lab, Lighthouse mobile) | **5 of 10** pages (1.22 to 1.52 s); the five photo-led pages **2.89 to 3.35 s** | **No** (N6 item 1) |
+| LCP 2.5 s or less (lab, Lighthouse mobile) | **5 of 10** pages (1.22 to 1.51 s); the five photo-led pages **2.89 to 3.35 s** | **No** (N6 item 1) |
 | INP 200 ms or less (lab stand-in: interaction latency at 4x CPU; TBT) | Worst interaction at 4x CPU: **31 of 45 runs over 200 ms** (the header's airport switcher 288 to 480 ms, the home's journey-mode switch 224 to 368, the board 64 to 256); TBT 200 ms or less on 2 of 10 (167 to 500 ms) | **No** in the lab (N6 item 2) |
 | CLS 0.1 or less | Lighthouse **10 of 10** (largest 0.005); 4x CPU, five pages at 1440 and 390: **120 of 120** (largest 0.031); the home at 1024 and 1280: 24 of 24 under 0.01; KLIA at 1024 up to 0.097 (N6 item 4) | **Yes** (KLIA at 1024 close) |
 | Lighthouse performance 95 or more | **4 of 10** (map 95, concierge 96, help 96, board 95); others 86 to 93 | **No** (N6 items 1 and 2) |
@@ -3610,7 +3610,7 @@ median 1,983), so this machine was a little slower and less steady than in round
   paints with the first paint (239 to 366 ms). Unchanged in kind: the simulation charges these pages for the bytes
   before their first paint (VA6 item 2).
 - **TBT**: medians 167 to 348 ms on nine pages, and **466 to 500 ms on the flight page** (VA2.5: 385 and 365; today's
-  flight 445); single runs spread widely (KLIA 313 to 612, the map 194 to 417, the board 185 to 412), with a lower and
+  flight 445); single runs spread widely (in set 2, KLIA 313 to 612, the map 194 to 417, the board 185 to 412), with a lower and
   wider benchmark index than in round eight. The flight page's longest task is in a chunk every route loads (322 ms;
   232 in VA2.5) and its script bytes are +3.5 KiB, so the rise is not traced to a change in this round or the closing
   fix; VA6 item 4 stands (N6 item 2).
@@ -3630,7 +3630,7 @@ median 1,983), so this machine was a little slower and less steady than in round
 ### N2.6 First-load JavaScript and CSS (`scripts/qa/first-load-js.mjs`, gzip KB; 40 page routes; framework 128.7)
 
 - The closing fix's open item 2 (the module move not measured): **17 of 40 routes at 170 or less** again (VA2.6: 17;
-  the closing fix's build 3: 15), as it expected: the nine corporate routes 167.9 to 168.3, about this prototype 168.1,
+  the closing fix's build 3: 15), as it expected: the ten corporate routes 167.9 to 168.3, about this prototype 168.1,
   the guides hub **169.4**, help **169.8** (build 3 of the closing fix: 170.2), credits **169.9** (170.3), the "not
   published" airports page 167.5, terms 164.6 and the catch-all 163.6. **Over 250: 0.** Builds 1 and 2 are identical
   to the 0.1 KB (N3 item 1 changes only class names).
@@ -3774,7 +3774,7 @@ it (the closing fix's item 4); on the 390 x 844 map with a route the zoom and pa
 
 1. **LCP on photo-led first screens** (VA6 item 2, V6 item 1). Owner, then team. The five photo-led first screens
    paint their photograph at **2.89 to 3.35 s** (home 3.04, KLIA 3.35, transport 3.04, parking 3.33, guides hub 2.89;
-   set 2 2.80 to 3.18) in Lighthouse's simulation, against 2.5 s; the other five pages 1.22 to 1.52 s. Performance 95
+   set 2 2.80 to 3.18) in Lighthouse's simulation, against 2.5 s; the other five pages 1.22 to 1.51 s. Performance 95
    or more on 4 of 10. The performance log's section 2 explains why the simulation charges these pages for every byte
    before their first paint and what would move it (about 100 KB less before the paint, or text as the largest paint);
    with applied slow-4G throttling they painted at 1.95 to 2.07 s in VA2.5 (not repeated here).

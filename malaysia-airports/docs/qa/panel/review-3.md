@@ -660,3 +660,10 @@ workers blocked:
 
 If the session falls between about 22:55 and 05:05 Kuala Lumpur time, fix the browser clock to a morning with
 `page.clock` for board checks; statuses computed on the server still use the server clock.
+
+**Fourth review.** The panel scored the product again on 5 December 2026, on the round-nine build, after fix round
+six, the visual redesign and verification rounds seven to nine: [`review-4.md`](review-4.md) and
+[`review-4.json`](review-4.json). Panel median 77.0% (this review 75.5%). Still not ready for public launch and not
+yet ready for a closed KLIA pilot: of this review's P1 to P10, six are met (P2 to P5, P8, P9), P10 is partly met and
+P1, P6 and P7 are not; the fourth review adds P11 (honest labels). This review is kept unchanged as the record of the
+round-five build.

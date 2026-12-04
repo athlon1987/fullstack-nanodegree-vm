@@ -413,8 +413,8 @@ Three planes: the page; cards (`shadow-sm` and a hairline); floating things (`sh
   licences, credited on the credits page). Convert an entry with `toMediaImage(entry, lang)`
   (`src/components/ui/media.ts`): it picks the alt text for the language, the focal point, the blur
   placeholder and, for a hero, a short credit line.
-- Always `next/image` with `fill` inside a box whose size is reserved (aspect ratio or minimum
-  height), so nothing shifts while a picture loads. Only the one hero per page is preloaded.
+- Always `Photo` (or, where a client component needs it, `next/image`) with `fill` inside a box whose
+  size is reserved (aspect ratio or minimum height), so nothing shifts while a picture loads. Only the one hero per page is preloaded.
 - Words over a photograph sit on a scrim (`scrim-behind`) or a glass panel. Never rely on the
   picture being dark.
 - Decorative when the words beside it say it all (`toMediaImage(entry, lang, { decorative: true })`),
@@ -541,7 +541,7 @@ selected, error. Props did not change in v2 except where a new variant or primit
 | IconButton | Round. Variants ghost, secondary, primary, quiet, **glass** (new). | A text label is required; `pressed` for toggles. |
 | Card | 20 px corners, hairline and soft shadow; `outline` (default), `raised`, `sunken`, **`glass`**, **`midnight`** (new). Interactive cards lift 2 px. **`CardMedia`** (new): the image slot, full bleed at the top, reserved aspect, eases in on hover. | An interactive card is one link (the title) stretched over the card. |
 | **MediaCard** (new) | A photograph (4:5 by default) with its title, eyebrow, description and footer over it on a content-relative scrim; lifts and eases in on hover. | `href` makes the whole card one link named by the title. `meta` for one provenance tag or chip. Grows instead of clipping when words need room. |
-| **HeroMedia** (new) | Full-bleed `next/image` with `preload`, focal point, scrim (`bottom`, `left`, `full`, `none`), reserved height (`tall`, `medium`, `short`), optional inset with 28 px corners, quiet credit. | One per page, the only preloaded image. The content is an `on-media` scope. The heading stays in the static HTML. |
+| **HeroMedia** (new) | Full-bleed photograph through `Photo` (a server-rendered `<img>` with the same `srcset` as `getImageProps`, so it ships no image JavaScript; redesign 3) with `preload`, focal point, scrim (`bottom`, `left`, `full`, `none`), reserved height (`tall`, `medium`, `short`), optional inset with 28 px corners, quiet credit. | One per page, the only preloaded image. The content is an `on-media` scope. The heading stays in the static HTML. |
 | **GlassPanel** (new) | `tone="auto"` theme glass or `tone="dark"` midnight glass, 24 px corners by default. | For tools over photographs (flight search, next departure, quick actions). Solid in high contrast and with reduced transparency. |
 | **StatusPill** (new) | Soft or solid pill in seven flight tones, icon or dot, optional `live` ring and `detail`. | Use `flightStatusPill(status)`. Words always present. |
 | Chip / FilterChip | Soft pills; status chips keep a faint tinted edge (full border in high contrast). FilterChip: white pill, ink pill when pressed, with a tick. | `Chip` is a static tag; `FilterChip` a toggle with `aria-pressed`. |

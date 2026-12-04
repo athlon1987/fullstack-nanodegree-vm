@@ -1,7 +1,9 @@
 # Implementation roadmap: from concept prototype to MAHB's network platform
 
 Deliverable 8 of the concept redesign. Date: 21 November 2026; the starting point (section 1, the summary's first
-two points) and Appendix A updated on 22 November 2026 after fix round five and the third panel review. Audience:
+two points) and Appendix A updated on 22 November 2026 after fix round five and the third panel review, and again on
+5 December 2026 after the visual redesign, verification rounds seven to nine and the fourth panel review (with scope
+notes on epics A2, A9 and A10 in section 3.2, one budget driver in section 8 and decision 11 in section 10). Audience:
 MAHB board and executive committee; digital, operations, commercial, IT, legal and customer-experience leadership; the
 delivery team.
 
@@ -14,7 +16,7 @@ would hold each responsibility.
 
 | Tag | Meaning |
 |---|---|
-| [measured] | Measured by this project: on the prototype's production build (VER, rounds three to five, 21 and 22 November 2026) or on MAHB's current site (AUD). Lab figures, not field data. |
+| [measured] | Measured by this project: on the prototype's production build (VER, rounds three to nine, 21 November to 5 December 2026) or on MAHB's current site (AUD). Lab figures, not field data. |
 | [judgement] | Expert judgement: sequencing, risk ratings, panel scores and projections. |
 | [estimate] | Effort, duration or cost-driver range. The basis is in section 2.3. |
 | [assumption] | Taken as true for planning; to be confirmed with MAHB. |
@@ -26,25 +28,32 @@ Source shorthand: **PS** `docs/strategy/product-strategy.md` (questions Q1 to Q1
 `docs/strategy/benchmark-report.md` section 6.3 (requirements BR-01 to BR-25); **SM** `docs/strategy/sitemap.md`;
 **ARCH** `docs/engineering/architecture.md` ("ARCH §9.n" is dependency n, "ARCH §10.n" is gap n); **FB**
 `docs/qa/fix-backlog.md` (items A-01 to E-25; out-of-scope items OOS-01 to OOS-15); **VER** `docs/qa/verification.md`
-("T5-n" is round three's ranked open issue n, "F8-n" round four's, "G8-n" round five's; "F4" and "G4" are rounds four
-and five's acceptance checks); **RR** `docs/qa/panel/re-review.md` (the second panel review); **R3**
-`docs/qa/panel/review-3.md` (the third panel review, after round five); **PNL** `docs/qa/panel/panel-summary.md`;
+("T5-n" is round three's ranked open issue n, "F8-n" round four's, "G8-n" round five's, "N6-n" round nine's; "F4",
+"G4" and "N4" are rounds four, five and nine's acceptance checks; rounds seven and eight, which verified round six's
+code and the visual redesign, use S, SA, SB, V and VA); **RR** `docs/qa/panel/re-review.md` (the second panel review);
+**R3** `docs/qa/panel/review-3.md` (the third panel review, after round five); **R4** `docs/qa/panel/review-4.md` (the
+fourth, after the redesign and round nine; "P1" to "P11" are its pilot conditions); **PNL**
+`docs/qa/panel/panel-summary.md`;
 **AUD** `docs/research/audit/mahb-audit.md`.
 
 ---
 
 ## Summary for the board
 
-1. **Where it starts.** [measured] On its round-five production build the concept prototype passes 581 unit tests
-   and 512 of 526 end-to-end tests (0 failed, 14 deliberate skips), with zero axe violations and zero broken links;
-   85 of the 101 P0 and P1 backlog items are verified, 16 are not, none has regressed (VER G5). [judgement] The third
-   review panel scores it 75.5% on the benchmark rubric (second review 74.5%), against 42.5% for MAHB's current site
-   and 79.0% for Heathrow. It finds it ready now for stakeholder demonstrations and a moderated usability study, not
-   yet ready for a closed KLIA pilot, and not ready for public launch: it runs on demonstration data, 3 of the second
-   review's 7 pilot conditions are open, and the panel adds three team conditions (R3 sections 4 and 8).
-2. **What stands between it and launch is mostly MAHB's, not code.** The gap to Heathrow is information
-   completeness, commerce and live flight data (R3 section 2.1). Twelve public-launch gates need MAHB data, systems or
-   partners (FB, out of scope), led by the official flight feed and a named owner for notices.
+1. **Where it starts.** [measured] After a full visual redesign at the client's request (licensed photography and a
+   premium, app-like look), the final production build passes 626 unit tests and, in its last full run, 693 of 724
+   end-to-end tests (0 failed, 31 deliberate skips), with zero axe violations on 312 page loads, no text under 4.5:1
+   over its photographs and zero broken links (VER round nine). Lab speed regressed with the photographs: LCP is 2.5 s
+   or less on 5 of 10 measured pages (10 of 10 before the redesign) and interactions are over 200 ms in 31 of 45 runs
+   (VER N6-1, N6-2). [judgement] The fourth review panel scores it 77.0% on the benchmark rubric (third review 75.5%),
+   against 42.5% for MAHB's current site and 79.0% for Heathrow. It finds it ready now for stakeholder demonstrations
+   and a moderated usability study, not yet ready for a closed KLIA pilot, and not ready for public launch: it runs on
+   demonstration data, 6 of the third review's 10 pilot conditions are met, and the team's remaining share is CI and
+   speed (P1), the accessibility statement's date (P10) and honest labels (P11) (R4 sections 4 and 8).
+2. **What stands between it and launch is mostly MAHB's, not code.** The gap to Heathrow, now 2.0 points, is
+   information completeness, commerce and live flight data (R4 section 2.1). Twelve public-launch gates need MAHB
+   data, systems or partners (FB, out of scope), led by the official flight feed and a named owner for notices; the
+   redesign adds one MAHB decision, the photography to replace the licensed Commons set (Appendix A, row 48).
 3. **Three phases over about 36 months** [estimate]. **Phase A, digital foundation** (about 15 months): one platform
    for 39 airports and the corporate site, the official flight feed, notices, essential services, release gates and
    migration; a closed KLIA pilot from August 2027 and public launch in early November 2027 in the base plan.
@@ -69,42 +78,50 @@ and five's acceptance checks); **RR** `docs/qa/panel/re-review.md` (the second p
 
 ### 1.1 Measured
 
-Round five's production build (`b4AW-Kxsx1vSRiJq7KWD0`, verified 22 November 2026). Round four's figures are in
+The final production build after the visual redesign (`z7n3XEhNmKBMP1J5FiHO5`, verified in round nine on 4 and 5
+December 2026). Round five's figures (`b4AW-Kxsx1vSRiJq7KWD0`, 22 November, the last build before the redesign) are in
 brackets where they moved.
 
 | Area | Result | Source |
 |---|---|---|
-| Code checks | Types, lint, 581 unit tests in 41 files (554), `npm audit` (0 production, 0 all), build with 0 warnings (363 static pages) | [measured] VER G2.1 |
-| End-to-end and accessibility | 526 Playwright tests: 512 passed, 0 failed, 14 skipped, with the real clock, with the browser clock at night and in CI mode (434: 428 passed, 6 skipped); axe 0 violations at 60 call sites plus 68 scans of the states round five added (desktop 1440x900 and Pixel 7) | [measured] VER G2.2 |
-| Links and canonical | 0 broken links, 0 missing anchors; exactly one canonical per response and in the head on 276 of 276 (152 in the head) | [measured] VER G2.3 |
-| Backlog acceptance | 85 of 101 P0 and P1 items verified, 16 not verified, 0 regressed (unchanged in rounds four and five) | [measured] VER G5 |
-| Panel team items (RR 6.1.1 to 6.1.10) and round five's claims | 9 verified, 1 partly (6.1.7 density); of round five's 18 claims, 16 verified and 2 partly (TBT; the home's type sizes with a saved flight) | [measured] VER G4 |
-| Lighthouse mobile (lab, median of 3) | Performance 95 or more on 8 of 10 pages in one set and 7 of 10 in another (7 of 10); LCP 2.5 s or less on 10 of 10 (at most 1.15 s); CLS at most 0.003; TBT 200 ms or less on only 2 to 4 of 10 (3 of 10). A flight page: performance 94 and 96, LCP 1.22 s (68 to 75, 4.2 to 4.9 s); the empty night board LCP 0.92 s (4.7 s) | [measured] VER G2.4 |
-| Congested airport Wi-Fi profile | LCP 2.57 s on the home and 2.65 s on the board (target 2.5 s), re-measured in round five (round three 2.57 and 2.68) | [measured] VER G2.4 |
-| Budgets | First-load JavaScript: shared shell 33.0 KB gzip (70.1); `/en` 195.7 KB and the flight page 198.3 KB (budget 250, pass); 18 of 39 routes at 170 KB or less (0) and 21 over, 170.3 to 212.2 KB (target 170, fail); guidance pages 539 to 605 KB (budget 500 to 512, fail); HTML over 40 KB gzip on 15 of 22 measured pages; Lighthouse CI budgets, run locally: 10 assertion failures (14) | [measured] VER G2.4 to G2.6, G7 |
-| Resilience | With a saved flight, one lazy script that fails to download on the home or My journey replaces the page's main area with "Something went wrong", and "Try again" does not recover once the connection returns. Round five fixed the same failure for the platform runtime and the flight page | [measured] VER G3 item 1, G8-2; R3 section 1.4 (chair's check) |
-| Not yet run | CI workflow on a runner, and WebKit (its jobs were run locally again, VER G7); any test on a real phone, iPhone Safari or a physical screen reader; any test with passengers | [measured] VER G8-3; R3 |
+| Code checks | Types and lint 0; 626 unit tests in 44 files (581 in 41); build from clean with 0 warnings, 366 static pages (363); `npm audit --omit=dev` 0; with development packages 1 critical, `cross-spawn` 7.0.6 under `eslint`, Windows only (0) | [measured] VER N2.1 |
+| End-to-end and accessibility | 724 Playwright tests (526): the last full run 693 passed, 0 failed, 31 skipped; the map test fails intermittently on axe `target-size` (4 of 40 repeats, desktop). axe 0 violations on 312 loads (39 page types in English and Malay, light and dark, 390 and 1440 px) and on 40 loads with 572 disclosures opened, after one fix; Lighthouse accessibility 100 | [measured] VER N2.2, N3 |
+| Text over photographs | 4,480 pixel-checked runs on 48 pages in four themes at two widths: 0 under 4.5:1, lowest 4.85:1 (no photographs before the redesign) | [measured] VER N2.3 |
+| Links and canonical | 0 broken links, 0 missing anchors (1,280 links in the static HTML, 1,454 after hydration, 470 search documents); canonical and hreflang in the head on 278 of 278 (hreflang in the head on 152 of 276); `h1` revealed by `$RC` on 0 of 278 | [measured] VER N2.4 |
+| Lighthouse mobile (lab, median of 3) | LCP 2.5 s or less on 5 of 10 pages (10 of 10, at most 1.15 s): the five photo-led first screens 2.89 to 3.35 s; performance 95 or more on 4 of 10 (8 and 7 of 10 in two sets); TBT 200 ms or less on 2 of 10 (2 and 4), the flight page 466 to 500 ms; CLS 0.005 or less on 10 of 10 | [measured] VER N2.5 |
+| Interaction latency (lab stand-in for INP, 4x CPU) | 31 of 45 runs over 200 ms (2 of 30): the header's airport switcher 288 to 480 ms, the home's journey-mode switch 224 to 368 ms | [measured] VER N2.5, N6-2 |
+| Layout shift with a 4x slower CPU | 120 of 120 loads at 0.1 or less (largest 0.031); KLIA's overview at 1024 px up to 0.097 when the visitor is outside Malaysia's time zone (unthrottled) | [measured] VER N2.7, N6-4 |
+| Congested airport Wi-Fi profile | Not re-measured since round five (LCP 2.57 s on the home and 2.65 s on the board; target 2.5 s) | [measured] VER G2.4 |
+| Budgets | First-load JavaScript: home 196.8 KB (195.7; budget 250, pass); 17 of 40 routes at 170 KB or less (18 of 39; target 170, partly met), 0 over 250, the largest My journey 224.0 KB; CSS 34.3 KB. The Lighthouse CI budgets were last run locally in round five (10 assertion failures) | [measured] VER N2.6, G7 |
+| Resilience | A failed lazy script no longer replaces a page, and "Try again" recovers (round six; P8 met in all three lenses) | [measured] R4 section 4 |
+| Not yet run | CI workflow on a runner, and WebKit; any test on a real phone, iPhone Safari or a physical screen reader; any test with passengers | [measured] VER N6; R4 |
 
-Lab figures come from an unloaded container with no CDN or real traffic. They are not field Core Web Vitals.
+Lab figures come from a container with no CDN or real traffic; the round-nine machine was slower than round eight's
+(Lighthouse benchmark index median 1,870 against 1,983). They are not field Core Web Vitals. The P0 and P1 backlog
+count (85 of 101 verified, 16 not, VER G5) has not been re-counted since round five.
 
 ### 1.2 Judgement
 
-- Panel median 75.5% (reviewers 74.0 to 79.5; second review 74.5%, round one 70.8%) against MAHB today 42.5%,
-  Heathrow 79.0%, the best-of-each-dimension composite 83.0% and the strategy's target 90.5% [judgement, R3 section
-  2]. The 1.0 point since the second review comes from the AI concierge alone (3.5 to 4.0); the whole remaining gap to
-  Heathrow is in information completeness, commerce and live flight data.
-- Panel projections with MAHB's launch gates closed and the team's fixes: about 80% (business and inclusion lenses,
-  R3 section 2.2; the design lens projected about 80% with team fixes and about 85% with MAHB data in the second
-  review). None reaches 90.5%. This roadmap therefore treats Phase A as the route to parity with Heathrow, and Phases
-  B and C as the route to the target.
-- Readiness and order of work [judgement, R3 section 8, which supersedes RR section 6.2]: ready now for stakeholder
-  demonstrations and for a moderated usability study on phones in English and Malay, with assistive-technology users
-  and MAHB recruiting (OOS-15). Conditions for a closed KLIA pilot: still open from the second review, CI on a runner
-  with TBT budgets met or agreed anew (team), the official flight feed (MAHB) and a named notices owner (MAHB); added by
-  the third review, all team work, no lazy part may replace a page after a failed download and "Try again" must
-  recover, the concierge's sticky question box must not hide the focused suggestion, and the accessibility statement
-  must be true and dated after those fixes (R3 section 9.1, items 1 to 3). Epic A1 and Gate 0 criterion 5 (section 9)
-  should be read as including these three. Everything else in R3 section 9 stands between a pilot and a public launch.
+- Panel median 77.0% (reviewers 76.0 to 81.0; third review 75.5%, second 74.5%, round one 70.8%) against MAHB today
+  42.5%, Heathrow 79.0%, the best-of-each-dimension composite 83.0% and the strategy's target 90.5% [judgement, R4
+  section 2]. Since the third review the redesign raised ui and nav from 4.0 to 4.5 and lab speed lowered perf from 4.0
+  to 3.5. The gap to Heathrow, 2.0 points, is inside the matrix's uncertainty of about 3 points, and the whole remaining
+  gap is in information completeness, commerce and live flight data.
+- Panel projections [judgement, R4 section 2.2]: about 83% in the business lens with MAHB's flight feed, notices CMS,
+  tariff, lounge and Fast Track data, content minimum and alert delivery plus the team's speed and CI work (level with
+  the composite); about 80% in the inclusion lens with MAHB's accessibility facts, an assistive-technology study and the
+  team items; none from the design lens. None reaches 90.5%. This roadmap therefore treats Phase A as the route to
+  parity with Heathrow, and Phases B and C as the route to the target.
+- Readiness and order of work [judgement, R4 section 8, which supersedes R3 section 8 and RR section 6.2]: ready now for
+  stakeholder demonstrations (as a labelled concept on demonstration data) and for a moderated usability study on
+  phones in English and Malay, with assistive-technology users and MAHB recruiting (OOS-15). Closed KLIA pilot: 6 of
+  the third review's 10 conditions are met (P2 to P5, P8, P9) and P10 partly. Still open: **team** P1 (CI on a runner;
+  TBT and interaction latency within budget or new budgets agreed and recorded, which now includes a decision on
+  photo-led LCP), P10 (the accessibility statement re-checked and re-dated for the redesigned build) and P11, added by
+  the fourth review (honest labels on every surface a pilot participant uses; small); **MAHB** P6 (the official flight
+  feed, proven against failure states) and P7 (a named notices owner), unchanged for three reviews. Epic A1 and Gate 0
+  criterion 5 (section 9) should be read as including P1, P10 and P11. Everything else in R4 section 9 stands between
+  a pilot and a public launch.
 - **Closed in round four** [measured, VER F4]: the fourth fix round verified RR 6.1.1 to 6.1.6 and
   6.1.8 to 6.1.10 on a production build, including the three pilot conditions on the team's side (status-line
   semantics, day-of-travel residuals, one fact one answer) and the defects A1 names ("Checked hh:mm", a past time as
@@ -126,17 +143,34 @@ Lab figures come from an unloaded container with no CDN or real traffic. They ar
   placement, density, the accessibility statement and Malay copy) and 3 not met (RR 6.1.11 performance and release
   gates, 6.1.12 the checkout security policy, now a documented plan in `docs/engineering/security.md` section 3 but
   not built, and 6.1.13 the usability study, planned in `docs/qa/usability-study-plan.md` but not run); none of its 10
-  MAHB blockers met. The epics and estimates below are unchanged.
+  MAHB blockers met.
+- **Closed in rounds six to nine** [measured, VER S to N; R4 sections 4 and 5]: round six fixed the third review's
+  two new team pilot conditions (P8, a failed lazy script no longer replaces a page and "Try again" recovers; P9, the
+  concierge's question box no longer hides the focused control), in-page and palette focus, most concierge and search
+  misses (taxi, weather, queue "right now", Fast Track, gate C and 3-day parking questions; "not published" for absent
+  facilities and other airports) and the 2027 fare's wording ("Announced; applies from 1 January 2027"); by its log
+  and its own end-to-end test, also the offline notice's wait for the runtime script (G8-8; round seven ran round six's
+  specs but did not re-check each claim, VER S5 item 7). The redesign and its fix passes, verified in rounds seven to nine, put
+  KLIA's flight search at 571 px on a phone (was 2,236) and 5 to 6 board rows above a 900 px desktop fold (was about
+  two), hreflang in the head on 278 of 278, page tops aligned on 36 pages, and 30 credited photographs with text over
+  them at 4.5:1 or better. Of the third review's ten weaknesses, 4 (the failed script) and 8 (focus) are fixed, 6, 9
+  and 10 largely or mostly fixed, 1, 2, 3 and 5 unchanged (MAHB) and 7 worse on speed (R4 section 5).
+- **What the redesign cost** [measured, VER N2.5; judgement, R4 section 3.2]: LCP 2.5 s or less on 5 of 10 pages
+  (round five 10 of 10), Lighthouse performance 95 or more on 4 of 10 (7 to 8), interaction runs over 200 ms 31 of 45 (2
+  of 30); thin content is more visible under the photography; and photography became a brand and rights decision for
+  MAHB (Appendix A, row 48). The epics and estimates below are unchanged, except for the scope notes on A2, A9 and A10
+  after the table in section 3.2.
 
 ### 1.3 What carries into production and what is prototype-only
 
-| Carries over [code, per ARCH section 1] | Prototype-only [prototype-only, per RR section 6, R3 section 9 and ARCH §10] |
+| Carries over [code, per ARCH section 1] | Prototype-only [prototype-only, per R4 section 9, R3 section 9 and ARCH §10] |
 |---|---|
 | Typed, validated content model with provenance on every fact (254 registered sources) | Demonstration flights, gates, belts, check-in rows, queues and alerts |
 | Provider interfaces (`FlightDataProvider`, `WaitTimeProvider`, `ParkingAvailabilityProvider`) and the failure and last-known states | Illustrative map positions and demonstration lifts; no Terminal 2 map |
 | Static-first rendering: guidance readable with JavaScript off and every API down | Unverified KLIA parking rates; "Not published" placeholders for missing facts |
 | 300 legacy redirect rules, tested against all 276 URLs in MAHB's sitemap | Content held in git and published by engineers; the concierge's fixed knowledge file |
-| Design tokens and components; English and Malay at interface parity (Malay still a draft) | In-memory rate limits (the metric store is durable since round four: a file, or a Redis-compatible store, VER F4 item 9); `noindex` everywhere |
+| Design system 2.0 (Direction v2): tokens, primitives and components; English and Malay at interface parity (Malay still a draft) | In-memory rate limits (the metric store is durable since round four: a file, or a Redis-compatible store, VER F4 item 9); `noindex` everywhere; the private Vercel preview with Vercel Authentication |
+| The photo pipeline: photographs asked for by id, focal points, alt text in both languages, licence records and the credits page, the server-rendered `Photo` with AVIF and WebP delivery (ARCH section 2.5) | The 30 Wikimedia Commons photographs, standing in for MAHB-owned photography |
 | Deterministic concierge engine with on-device fallback; the optional AI wording path, kept switched off until C1 (section 5) | The "Concept prototype, not official" banner and all unapproved use of MAHB names |
 | Security headers, service worker, test suites, CI workflow definition | Demonstration alerts that fire only while a page is open (ARCH section 5.10) |
 
@@ -232,6 +266,28 @@ phase's discovery and partner negotiation run during the previous phase's build.
 | **A12 Corporate site** | Replace the separate corporate application: ownership and governance after delisting and a reports archive (Q11); media centre with numbered stories redirected to slugs; monthly traffic as dated data; sustainability; procurement (vendor registration and the tender portal); careers; verified B2B enquiry channels for retail space, advertising, route development, cargo, airlines and Aeropolis (D-17, OOS-09); every corporate page in the sitemap (E-15). | Every corporate page in `sitemap.xml`; every enquiry channel verified by its owner; disclosure content approved by corporate communications and legal. |
 | **A13 Measurement, baselines and research** | Baselines: analytics and Chrome UX Report history (Q5, ARCH §9.17), contact volumes by reason and channel (Q4), parking transactions and Fast Track sales by channel (PS section 7); first-party, aggregate, consent-aware analytics replacing the in-memory store (E-17); answer states for the 15 top tasks; hand-off markers and campaign parameters; partner referral codes (OOS-13); moderated usability studies at baseline, in the pilot and before launch (OOS-15; plan in `docs/qa/usability.md` section 7), with participants MAHB helps recruit (Q12). | The answered-journey rate reported from launch day; the baseline study complete before the pilot; before launch, at least 90% unaided completion of the top eight tasks and at least 80% among first-time, wheelchair-using, older and neurodivergent participants (P2, P4, P5, P6); time-on-task targets of PS section 7 met. |
 | **A14 Network rollout** | The 17 domestic airports to essential depth in waves ordered by traffic (order from MAHB data); the 17 STOLports at listing depth from the official register, with the operating airline and the airport's own contact (RR 6.1.8); boards wherever the AODB covers the airport. | Every domestic airport has an overview, contacts, transport basics, facilities and parking where they exist, each fact sourced and dated or shown as "Not published" with the official channel; 39 of 39 at least at listing depth. |
+
+**Scope changes from the visual redesign** (added 5 December 2026). The epics' acceptance criteria above are
+unchanged; the redesign changed what three of them start from or include:
+
+- **A2 Design system, brand and design authority.** The prototype now carries design system 2.0 (Direction v2:
+  tokens in eight themes and scopes, new primitives, photo-led layouts), so A2 governs and extends that system rather
+  than building the look. Added to its scope: the photography decision and library (MAHB-owned or licensed photography
+  for every airport, or approval of the Commons set with its credits; R4 9.2.9; Appendix A, row 48), moving the photo
+  records (ids, focal points, alt text in both languages, licence and credit) into the CMS's media library, and the
+  design authority's calls on the home hero's density and the English `h1` (R4 9.1.5). Brand approval covers the
+  photography too.
+- **A9 Accessibility and performance release gates.** The LCP and interaction gates now meet photo-led first screens
+  (2.89 to 3.35 s in the lab) and heavier interaction handlers (31 of 45 runs over 200 ms at 4x CPU). The design
+  authority decides with A2 between lighter first screens (about 100 KB less before the first paint, or text as the
+  largest paint) and budgets agreed anew and recorded (R4 9.1.1, pilot condition P1). The accessibility statement must
+  be re-dated for the redesigned build (P10).
+- **A10 Platform, security, privacy and operations.** Image delivery is now a hosting decision: `next start` encodes
+  AVIF and WebP renditions with `sharp` and caches them on its own disk, so the chosen host's image service or CDN
+  must cache them instead, sized for the photographs' variants (ARCH section 2.5).
+- Effort (section 3.5) is not re-estimated [judgement]: the design work the redesign has done is set against the
+  photography and image work it adds. A commissioned shoot or a licence is an MAHB cost outside the delivery-team
+  person-weeks (section 8).
 
 #### 3.2.1 Essential passenger services (epic A7)
 
@@ -831,6 +887,7 @@ No MAHB rates, contracts or quotes were available, so this section gives ranges 
 | Wayfinding | B | Venue survey and IMDF conversion services; positioning hardware and its maintenance if scaled | Number of terminals; technology chosen | Manual positioning first; one-pier pilot; scale on evidence |
 | AI | C | Rewording at about US$25 to US$1,000 per 100,000 rewordings depending on model, at November 2026 list prices [prior, ARCH section 8.6, to confirm in a pilot]; evaluation and human review cost more than tokens | Model choice; volume; review sample size | Spend cap; model chosen on evaluation evidence; deterministic answer first |
 | Queue sensing | C | Capital spend owned by operations, outside the web budget, but it gates C3 (a) | Checkpoints covered; data source | Start with existing MAHB data; Immigration data under agreement |
+| Photography (added after the redesign) | A onward | A commissioned shoot or licences for 39 airports and the corporate site; not estimated (no basis) | Airports photographed; rights model (owned, licensed, or the credited Commons set) | The five international airports first; photo ids stay, so pages need no change (A2) |
 | Contingency | All | 15% to 20% on Phase A; 20% to 25% on Phases B and C [judgement] | Partner dependence | Release by gate, not up front |
 
 ---
@@ -876,7 +933,7 @@ If Gate 0 is missed by more than six weeks, the plan moves to the fallback windo
 | 8 | Web as the primary channel; the future of the MYairports app (Q10) | Web first; the app, if kept, as an upgrade, not a gate | Digital; executive committee | Week 6 | Duplicate investment; Phase B features specified twice |
 | 9 | One parking tariff source for page, calculator and barrier (Q2, ARCH §9.7) | The source the barrier uses, published with validity dates | Car park operations | Week 8 | Price-first parking cannot launch (OOS-03) |
 | 10 | Privacy position: DPO, analytics tool, consent and retention (Q15, ARCH §9.14) | First-party, aggregate, consent-aware analytics | Legal; DPO | Week 8 | No baselines; metrics unmeasurable from launch |
-| 11 | Brand marks, domains and the concept brand line (Q13, ARCH §9.2, RR 6.2.7) | Approve use, or set the changes needed | Corporate communications | Week 10 | Pilot cannot run on MAHB hosts |
+| 11 | Brand marks, domains, the concept brand line and, since the redesign, photography (Q13, ARCH §9.2, RR 6.2.7, R4 9.2.9) | Approve use, or set the changes needed; choose owned or licensed photography, or approve the credited Commons set for the pilot | Corporate communications | Week 10 | Pilot cannot run on MAHB hosts |
 | 12 | Phase A budget envelope and stage-gate funding for B and C | Fund A in full at Gate 0; fund B and C at their gates | Executive committee; finance | Week 13 | Team cannot scale for the build |
 | 13 | Corporate disclosure after delisting (Q11) | An ownership and governance page and a reports archive | Corporate communications; legal | Week 20 | Corporate site launches without them |
 | 14 | Languages after English and Malay; who reviews Malay (Q9, ARCH §9.19) | Native Malay editor now; Simplified Chinese next on research | Corporate communications | Week 6 (Malay); Phase B (others) | Malay sign-off (OOS-14) blocks launch |
@@ -889,44 +946,45 @@ If Gate 0 is missed by more than six weeks, the plan moves to the fallback windo
 ## Appendix A. Open issues that depend on MAHB data, systems or partners
 
 Every open issue in the source documents that depends on MAHB, and where this plan closes it. Owners are
-assumptions; "gate" is the point by which it must be closed.
+assumptions; "gate" is the point by which it must be closed. Statuses updated on 5 December 2026 from the fourth
+review (R4 sections 4 and 9.2); row 48 was added by the visual redesign.
 
 | # | Open issue | References | Owner at MAHB [assumption] | Closed in | Gate |
 |---|---|---|---|---|---|
-| 1 | Official flight feed (AODB or FIDS), agreement, test feed, data dictionary, codeshares; failure states proven against it | OOS-01, B-09, VER T5-7, F8-9, G8-11, RR 6.2.1, R3 4.1 row 6 (not met) and 9.2.1, PNL list 2, ARCH §9.1, Q1; team part closed in round five: every flight surface, the concierge included, reads the server feed through the provider interface (VER G4, G5); the contract and chaos tests still have to run in CI (G8-3) | Airport operations (OCC); IT integration | A5 | Closed pilot |
+| 1 | Official flight feed (AODB or FIDS), agreement, test feed, data dictionary, codeshares; failure states proven against it | OOS-01, B-09, VER T5-7, F8-9, G8-11, RR 6.2.1, R3 4.1 row 6 (not met) and 9.2.1, R4 P6 (not met; `/api/flights` answers `"mode":"demo"`) and 9.2.1, PNL list 2, ARCH §9.1, Q1; team part closed in round five: every flight surface, the concierge included, reads the server feed through the provider interface (VER G4, G5); the contract and chaos tests still have to run in CI (G8-3) | Airport operations (OCC); IT integration | A5 | Closed pilot |
 | 2 | Coverage of the 39 airports by the AODB (sets which boards exist) | New question from this plan; ARCH section 5.2 | Airport operations; IT | First 90 days; A4, A14 | Gate 0 |
-| 3 | Notices CMS with bilingual approvals, scheduling, audit; a notice live in under 5 minutes; a named operations owner | OOS-02, B-01, RR 6.2.2, R3 4.1 row 7 (not met) and 9.2.2, ARCH §9.6, VER G8-11; team part closed: status lines say "Status not available" with the notices' date (VER F4, G4, RR 6.1.1) | OCC; corporate communications | A3, A6 | Closed pilot |
+| 3 | Notices CMS with bilingual approvals, scheduling, audit; a notice live in under 5 minutes; a named operations owner | OOS-02, B-01, RR 6.2.2, R3 4.1 row 7 (not met) and 9.2.2, R4 P7 (not met; notices are `src/content/notices.ts`, KLIA's status rests on notices dated 7 October 2026) and 9.2.2, ARCH §9.6, VER G8-11; team part closed: status lines say "Status not available" with the notices' date (VER F4, G4, RR 6.1.1) | OCC; corporate communications | A3, A6 | Closed pilot |
 | 4 | Status of the Aerotrain, inter-terminal train and shuttle; whether the inter-terminal link has launched and its official times | OOS-02, B-01, Q6, Q16, ARCH §9.10 | Operations; engineering | A6 (OCC-published status), B5 (machine feeds) | Public launch (manual); Phase B (feeds) |
 | 5 | Queue data for security and immigration | B-01, BR-09, Q16, ARCH §9.10 | Operations; Immigration liaison | C3 | Phase C |
-| 6 | Official parking tariff from the barrier's rate source; dated booking deep link with product, dates and referral code | OOS-03, C-01, VER T5-15, F8-12, G8-11, RR 6.2.3, R3 9.2.3, ARCH §9.7, Q2; team part closed: page, concierge and FAQ give the same unverified-rate answer (VER F4, G4, RR 6.1.3; R3 notes the concierge's long-stay card still lacks the qualifier) | Car park operations | A7 | Public launch |
+| 6 | Official parking tariff from the barrier's rate source; dated booking deep link with product, dates and referral code | OOS-03, C-01, VER T5-15, F8-12, G8-11, RR 6.2.3, R3 9.2.3, R4 9.2.3, ARCH §9.7, Q2; team part closed: page, concierge and FAQ give the same unverified-rate answer, the long-stay qualifier included (R4 P5 met, residual closed). Open for the team: Penang's "Book parking online" opens the airport's general page (R4 P11) | Car park operations | A7 | Public launch |
 | 7 | Car-park occupancy feed and booking interface | ARCH §9.7, ARCH section 5.5 | Car park operations | B5, B6 | Phase B |
-| 8 | Fast Track seller, price, hours and checkpoints; operator identity and terms | D-02, VER T5-15, F8-12, G8-11, RR 6.2.4, R3 9.2.4, Q3 | Commercial; Fast Track operator | A7 (facts, deep link), B6 (purchase) | Public launch (facts) |
-| 9 | Lounge access rules, prices and booking | OOS-04, C-11 (P2), RR 6.2.4, R3 9.2.4 | Lounge operators; commercial | A7, B6 | Public launch (rules and prices) |
-| 10 | Partner referral codes and partner-confirmed bookings | OOS-13, E-17, VER T5-10, F8-10, G8-9, RR 6.2.4, R3 4.1 row 2 (met, team part); team part closed: every listed hand-off marked, with campaign parameters and a durable aggregate store (VER F4, G4, RR 6.1.9) | Commercial; partners | A13, B6 | Not a launch gate |
-| 11 | Concessionaire directory, hours, price bands, images, offers; reserve-and-collect | OOS-05, C-05, ARCH §9.8 | Commercial; Niaga | A7 (directory), B6 (offers, reserve-and-collect) | Not a launch gate |
+| 8 | Fast Track seller, price, hours and checkpoints; operator identity and terms | D-02, VER T5-15, F8-12, G8-11, RR 6.2.4, R3 9.2.4, R4 9.2.4, Q3 | Commercial; Fast Track operator | A7 (facts, deep link), B6 (purchase) | Public launch (facts) |
+| 9 | Lounge access rules, prices and booking | OOS-04, C-11 (P2), RR 6.2.4, R3 9.2.4, R4 9.2.4 | Lounge operators; commercial | A7, B6 | Public launch (rules and prices) |
+| 10 | Partner referral codes and partner-confirmed bookings | OOS-13, E-17, VER T5-10, F8-10, G8-9, RR 6.2.4, R3 4.1 row 2 (met, team part), R4 P2 (met: 7 clicks on 4 hand-off kinds, each with campaign parameters and a first-party beacon) and 9.2.4; team part closed: every listed hand-off marked, with campaign parameters and a durable aggregate store (VER F4, G4, RR 6.1.9) | Commercial; partners | A13, B6 | Not a launch gate |
+| 11 | Concessionaire directory, hours, price bands, images, offers; reserve-and-collect | OOS-05, C-05, ARCH §9.8, R4 9.2.5 (8 outlets listed at KLIA) | Commercial; Niaga | A7 (directory), B6 (offers, reserve-and-collect) | Not a launch gate |
 | 12 | Duty-free concession review timetable and scope | Q14 | Commercial; Niaga | B6 | Phase B |
-| 13 | Content minimum for every international airport (Kuching and Langkawi thinnest); airport classification confirmed | OOS-06, D-16 (P2), RR 6.2.5, R3 9.2.5 | Airport management; content owners | A7, A4 | Public launch |
+| 13 | Content minimum for every international airport (Kuching and Langkawi thinnest); airport classification confirmed | OOS-06, D-16 (P2), RR 6.2.5, R3 9.2.5, R4 9.2.5 (3 of 39 airports have service sections) | Airport management; content owners | A7, A4 | Public launch |
 | 14 | Content for the 17 domestic airports and the STOLports | D-16, RR 6.1.8, ARCH §10.3, VER F8-12, G8-11, R3 9.2.5; team part closed: depth labels, and "Not published" for the operating airline and own contact of 33 airports (VER F4, G4, RR 6.1.8) | Airport management; regional coordinator | A14 | Phase A exit |
 | 15 | Official network register of the 39 airports | ARCH §9.18, Q7 | Corporate; operations | A4 | Public launch |
-| 16 | Located accessibility facts for KLIA Terminals 1 and 2: accessible toilets, lifts, wheelchair and buggy points, accessible bays, step-free status of every transport mode | OOS-07, D-04, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.6 | Facilities management; special assistance | A7 | Public launch |
-| 17 | The airport's assistance service, request process and lead time, Butterfly registration, CARE chat hours | Q8, RR 6.2.6, R3 9.2.6 | Customer experience; special assistance | A7 | Public launch |
-| 18 | Assistance rules for AirAsia, AirAsia X, Batik Air and the other main carriers | D-04, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.7, PNL list 1; Malaysia Airlines' 48-hour notice is sourced and used, other carriers shown as not published (VER F4, G4, RR 6.1.2; F5) | Airline relations; the airlines | A7 | Public launch |
-| 19 | The Immigration Department's wording for departing citizens; autogate guidance | D-07, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.7 | Government liaison; Immigration Department | A7 | Public launch |
-| 20 | Taxi counter, rail entrance and e-hailing places on a surveyed map | C-08, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.6 | Landside operations; facilities management | A7 (located points), B3 (routes) | Public launch (points) |
+| 16 | Located accessibility facts for KLIA Terminals 1 and 2: accessible toilets, lifts, wheelchair and buggy points, accessible bays, step-free status of every transport mode | OOS-07, D-04, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.6, R4 9.2.6 | Facilities management; special assistance | A7 | Public launch |
+| 17 | The airport's assistance service, request process and lead time, Butterfly registration, CARE chat hours | Q8, RR 6.2.6, R3 9.2.6, R4 9.2.6 | Customer experience; special assistance | A7 | Public launch |
+| 18 | Assistance rules for AirAsia, AirAsia X, Batik Air and the other main carriers | D-04, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.7, R4 9.2.7, PNL list 1; Malaysia Airlines' 48-hour notice is sourced and used, other carriers shown as not published (VER F4, G4, RR 6.1.2; F5) | Airline relations; the airlines | A7 | Public launch |
+| 19 | The Immigration Department's wording for departing citizens; autogate guidance | D-07, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.7, R4 9.2.7 | Government liaison; Immigration Department | A7 | Public launch |
+| 20 | Taxi counter, rail entrance and e-hailing places on a surveyed map | C-08, VER T5-15, F8-12, G8-11, RR 6.2.6, R3 9.2.6, R4 9.2.6 (a surveyed terminal map) | Landside operations; facilities management | A7 (located points), B3 (routes) | Public launch (points) |
 | 21 | Greeter pick-up point and fee | B-17, VER T5-15 | Landside operations | A7 | Public launch [judgement] |
 | 22 | Floor-plan licence and CAD or GIS export | ARCH section 5.4 | Facilities management; engineering | B3 | Phase B |
 | 23 | Ground transport data agreements: Express Rail Link, coach operators, taxi counters, e-hailing rules | ARCH §9.9 | Commercial; landside operations | A7 (fares), B4 (timetables, disruptions, tickets) | Public launch (fares) |
-| 24 | Operator-grade sourcing with MAHB as the source for its own services; brand and legal review of warnings; approval of the concept brand line | OOS-08, D-06, RR 6.2.7, R3 9.2.9, PNL list 2 | Brand; legal; content owners | A2, A3 | Public launch |
-| 25 | Native Malay review of interface and content; official Malay airport names | OOS-14, A-25, D-03, D-09, VER T5-12, F8-12, G8-11, R3 9.2.9, ARCH §9.19, Q9; team part of RR 6.1.10 closed: Malay home `h1`, "Tanya Kami", shorter placeholder, drafts pending this review (VER F4, G4); R3 lists Malay residuals for the team (mid-word breaks, one name for Pulau Pinang, R3 9.1.8) | Corporate communications | A3 | Public launch |
+| 24 | Operator-grade sourcing with MAHB as the source for its own services; brand and legal review of warnings; approval of the concept brand line | OOS-08, D-06, RR 6.2.7, R3 9.2.9, R4 9.2.9, PNL list 2; photography in row 48 | Brand; legal; content owners | A2, A3 | Public launch |
+| 25 | Native Malay review of interface and content; official Malay airport names | OOS-14, A-25, D-03, D-09, VER T5-12, F8-12, G8-11, R3 9.2.9, R4 9.2.9, ARCH §9.19, Q9; team part of RR 6.1.10 closed: Malay home `h1`, "Tanya Kami", shorter placeholder, drafts pending this review (VER F4, G4); R3's Malay residuals mostly fixed in round six (0 Malay mid-word breaks at 360 px and 125%, R4 section 5); R4 9.1.9 lists the rest for the team ("Pulau Pinang" in the journey steps, two phrasings, Malay `h1` breaks at 200% device text) | Corporate communications | A3 | Public launch |
 | 26 | Languages beyond English and Malay | Q9, BR-16 | Corporate communications; marketing | B8 | Phase B |
-| 27 | Alerts delivered when the page is closed (web push including iOS, e-mail); hosting and data-protection review; sending domain | OOS-10, B-04, RR 6.2.8, R3 9.2.8, ARCH §9.13 | Digital; IT; DPO | A8 | Public launch |
+| 27 | Alerts delivered when the page is closed (web push including iOS, e-mail); hosting and data-protection review; sending domain | OOS-10, B-04, RR 6.2.8, R3 9.2.8, R4 9.2.8, ARCH §9.13 | Digital; IT; DPO | A8 | Public launch |
 | 28 | WhatsApp Business account and SMS sender | ARCH §9.13, BR-04 | Marketing; IT | B2 | Phase B |
-| 29 | Verified B2B enquiry channels: retail space, advertising, route development, cargo, airlines, Aeropolis | OOS-09, D-17 (P2), RR 6.2.9, R3 9.2.10 | Commercial; media sales; airline marketing | A12 | Not a launch gate |
+| 29 | Verified B2B enquiry channels: retail space, advertising, route development, cargo, airlines, Aeropolis | OOS-09, D-17 (P2), RR 6.2.9, R3 9.2.10, R4 9.2.10 | Commercial; media sales; airline marketing | A12 | Not a launch gate |
 | 30 | Corporate disclosure after delisting | Q11 | Corporate communications; legal | A12 | Public launch |
-| 31 | Edge and WAF rules on the chosen host; client-address header declared (`TRUSTED_CLIENT_IP_HEADER` or `TRUSTED_PROXY_HOPS`) | OOS-11, E-08, VER T5-14, F8-11, G8-10, RR 6.2.10, R3 9.2.10, ARCH §9.3 | IT; CISO | A10 | Closed pilot (header); public launch (edge rules) |
-| 32 | `security.txt` with a real disclosure contact and policy | OOS-12, E-25 (P2), RR 6.2.10, R3 9.2.10 | CISO | A10 | Public launch |
-| 33 | Field Core Web Vitals on a mid-range Android over Malaysian networks | RR 6.2.10, R3 9.2.10, PNL list 3 | Digital (needs hosting) | A9 | Before launch (field test); three months after (field data) |
-| 34 | Moderated usability study in both languages with screen-reader and magnifier users; participants recruited in Malaysia | OOS-15, RR 6.1.13, R3 section 8 and 9.1.12, Q12; plan in `docs/qa/usability-study-plan.md`, not yet run; R3 judges the prototype ready now for this study and calls it the most valuable next step | Digital; customer experience | A13 | Public launch |
+| 31 | Edge and WAF rules on the chosen host; client-address header declared (`TRUSTED_CLIENT_IP_HEADER` or `TRUSTED_PROXY_HOPS`) | OOS-11, E-08, VER T5-14, F8-11, G8-10, RR 6.2.10, R3 9.2.10, R4 9.2.10, ARCH §9.3; the private Vercel preview declares `x-real-ip` (README, "Live preview") | IT; CISO | A10 | Closed pilot (header); public launch (edge rules) |
+| 32 | `security.txt` with a real disclosure contact and policy | OOS-12, E-25 (P2), RR 6.2.10, R3 9.2.10, R4 9.2.10 | CISO | A10 | Public launch |
+| 33 | Field Core Web Vitals on a mid-range Android over Malaysian networks | RR 6.2.10, R3 9.2.10, R4 9.2.10, PNL list 3; the lab regression after the redesign (VER N6-1, N6-2) makes the field test more important | Digital (needs hosting) | A9 | Before launch (field test); three months after (field data) |
+| 34 | Moderated usability study in both languages with screen-reader and magnifier users; participants recruited in Malaysia | OOS-15, RR 6.1.13, R3 section 8 and 9.1.12, R4 section 8 and 9.1.12, Q12; plan in `docs/qa/usability-study-plan.md`, not yet run; R3 and R4 judge the prototype ready now for this study, including NVDA, VoiceOver on iOS, TalkBack and magnifier users, and still the most valuable next step; R4 asks that P11 be fixed first | Digital; customer experience | A13 | Public launch |
 | 35 | Brand marks, domains, DNS and TLS | ARCH §9.2, Q13 | Corporate communications; IT | A2, A11 | Closed pilot (domains); public launch (marks) |
 | 36 | Staff identity provider, roles, joiner and leaver process | ARCH §9.4 | IT security | A3, A10 | Closed pilot |
 | 37 | CMS decision, licences, named editors and domain owners | ARCH §9.5 | Digital; corporate communications | Decision 4; A3 | Gate 0 (decision) |
@@ -939,15 +997,17 @@ assumptions; "gate" is the point by which it must be closed.
 | 44 | Current CMS and content API: product, ownership, export of content and media | ARCH §9.20 | Digital; IT | A11 | Gate 0 |
 | 45 | Legacy redirect map approval; old-URL traffic, server logs and search console; decisions on old paths with no destination; corporate host map | ARCH §9.21, SM sections 8.4 and 8.5, E-16 | Digital | A11 | Public launch |
 | 46 | The future of the MYairports app | Q10 | Digital; executive committee | Decision 8 | Gate 0 |
-| 47 | An accessibility contact and response time for the accessibility statement. The rest of the statement was brought up to date in round four, but R3 found two of its sentences untrue on the round-five build (focus hidden behind the concierge's sticky composer; in-page links that do not move focus) and its review date older than round five: a team fix and a pilot condition (R3 9.1.3), separate from MAHB's contact | RR 6.1.10, R3 4.2 row 10, VER F4, F8-12, G8-11 | Customer experience; digital | A9 | Public launch |
+| 47 | An accessibility contact and response time for the accessibility statement. The rest of the statement was brought up to date in round four; R3 found two of its sentences untrue on the round-five build, and round six fixed both defects (focus hidden behind the concierge's sticky composer, P9 met; in-page links that do not move focus). R4 finds its sentences hold where tested but its date, 22 November 2026, older than the redesign: re-checking and re-dating it in both languages is a team fix and pilot condition P10 (partly met), separate from MAHB's contact | RR 6.1.10, R3 4.2 row 10, R4 P10 and 9.2.6, VER F4, F8-12, G8-11 | Customer experience; digital | A9 | Public launch |
+| 48 | Photography for production: MAHB-owned or licensed photographs for every airport (or approval of the 30 credited Wikimedia Commons photographs, with their CC BY-SA attribution and share-alike duties), a photograph per directory-only airport, and the credit line's place in the design | R4 sections 3.2 and 9.2.9, OOS-08, OOS-14; `docs/design/photography.md` ("Replacing with Malaysia Airports photography"); VER SA5 item 7 (two dated terminal photographs) | Corporate communications (brand); legal | Decision 11; A2 | Closed pilot (use of the Commons set approved or replaced); public launch (owned or licensed set) |
 
-Team-fixable open issues are closed in A1, with A9 for the performance gates. After the fifth fix round and the third
-review they are VER G8-1 to G8-9 and R3 section 9.1, including its pilot conditions 9.1.1 (the saved-flight
-failure), 9.1.2 (CI and budgets, carried from the second review) and 9.1.3 (the concierge focus defect and the
-accessibility statement), and RR 6.1.7 (partly met), 6.1.11 and 6.1.12. RR 6.1.1 to 6.1.6 and 6.1.8 to
-6.1.10 were closed in round four and re-verified in round five (VER F4, G4); R3 marks some of them only partly met on
-broader evidence (section 1.2). Round five closed F8-2, F8-7, the team's part of F8-9 and most of F8-10 (section
-1.2). Round four's list (VER F8) is superseded by G8, as round three's (T5) was by F8.
+Team-fixable open issues are closed in A1, with A9 for the performance gates. After round nine and the fourth review
+they are VER N6-1 to N6-10 and R4 section 9.1, including its pilot conditions P1 (CI on a runner and the speed budgets,
+now with a decision on photo-led LCP; R4 9.1.1), P10 (the accessibility statement re-dated; 9.1.2) and P11 (honest
+labels; 9.1.3), and RR 6.1.12 (the checkout security policy, still a plan; R4 9.1.11). History: RR 6.1.1 to 6.1.6 and
+6.1.8 to 6.1.10 were closed in round four and re-verified in round five (VER F4, G4); round five closed F8-2, F8-7, the
+team's part of F8-9 and most of F8-10; round six closed the third review's pilot conditions 9.1.1 (the saved-flight
+failure, P8) and the focus part of 9.1.3 (P9), checked by all three lenses of R4 (section 1.2). Round five's list (VER
+G8) is superseded by round nine's N6, through the redesign rounds' S5, SB6, V6 and VA6, as F8 was by G8 and T5 by F8.
 
 ## Appendix B. Benchmark requirements by phase
 

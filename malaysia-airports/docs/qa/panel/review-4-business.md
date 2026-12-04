@@ -74,7 +74,7 @@ expected 404s; an `h1` on every page; 0 "No disruption"; 0 "Something went wrong
 
 | ID | Condition | Status now | Evidence |
 |---|---|---|---|
-| P1 | CI with TBT budgets met or agreed (team) | **Not met; worse on speed** | [verification] No CI run on a runner is recorded after round seven (G8 carried over); TBT at or under 200 ms on 2 of 10 pages (flight page 466 to 500 ms); no revised budget recorded |
+| P1 | CI with TBT budgets met or agreed (team) | **Not met; worse on speed** | [verification] No CI run on a runner is recorded in any round (G8 carried over); TBT at or under 200 ms on 2 of 10 pages (flight page 466 to 500 ms); no revised budget recorded |
 | P2 | Commercial measurement durable (team) | **Met** (re-confirmed) | [measured] 7 clicks on 4 hand-off kinds (parking booking at KLIA and Penang, lounge operator, rail tickets, Fast Track on the overview, the flight page and facilities): each opened with `utm_source=malaysia-airports-concept`, `utm_medium=referral` and a campaign, and each sent a first-party `handoff` beacon |
 | P3 | Status-line semantics (team) | **Met** | [measured] 0 "No disruption" in 70 loads; KLIA "Services now": "From notices published up to 7 Oct 2026. No live operations feed is connected yet." and "Status not available" per service |
 | P4 | Day-of-travel residuals (team) | **Met** (spot-checked) | [measured] MH 2626 saved, 09:40: "Check-in closes 09:50 · Now: Check in and drop your bags" on the home and My journey; MH 2070: "Check in: Economy: Row H, counters 1-18 · Check-in closes 10:15 · Boarding 10:30", gate "not yet assigned"; AK 6336 departed 55 min late, one time basis |
@@ -92,7 +92,7 @@ expected 404s; an `h1` on every page; 0 "No disruption"; 0 "Something went wrong
 | 1 | No live operational data | **Unchanged** | `mode: demo`; queue times labelled "demo estimates"; notices in code |
 | 2 | Nothing can be bought | **Unchanged** | Every commercial action is an outbound link; lounge cards 0 prices; shops 0 prices |
 | 3 | Price-first parking page has no verified price | **Unchanged** | "≤ RM 32 a day … not verified"; 23 to 24 "not verified" lines on the KLIA page; the booking link is the MAHB parking information page with no dates |
-| 4 | Multi-airport depth | **Unchanged** | Section links: KUL 8, PEN 5, BKI 5, KCH 1 (flights), LGK 1, SZB 1, LWY 0; directory: 19 airports "Flights only", 18 "Directory only"; `/en/kch/parking` and `/en/lgk/transport` 404 |
+| 4 | Multi-airport depth | **Unchanged** | Section links: KUL 8, PEN 5, BKI 5, KCH 1 (flights), LGK 1, SZB 1, LWY 0; directory: 18 airports "Flights only", 18 "Directory only"; `/en/kch/parking` and `/en/lgk/transport` 404 |
 | 5 | Saved flight makes the home fragile | **Fixed** | P8 above |
 | 6 | Release engineering and speed budgets | **Worse** | [verification] Photo-led LCP 2.89 to 3.35 s (5 of 10 pages over 2.5 s; round five 0 of 10); performance 95+ on 4 of 10; TBT ≤ 200 ms on 2 of 10; 31 of 45 interaction runs over 200 ms (header airport switcher 288 to 480 ms); CI not run. First-load JS is better: 17 of 40 routes at or under 170 KB (round five: 18 of 39) and 0 over 250 |
 | 7 | Thin retail and lounge content | **Unchanged** (presentation improved) | KLIA shops and food: "1 place to eat or drink", "7 shops", "8 places named sources confirm"; 0 hours or prices; monogram tiles gone (0 found) |

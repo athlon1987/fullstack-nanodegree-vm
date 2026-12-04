@@ -22,7 +22,7 @@ How the photos are used (all ids and lists in `src/content/images.ts`; this sect
 
 ### Colour grade (redesign 1c)
 
-One grade for the whole set, so the Wikimedia photographs (eleven photographers, 2010 to 2026, overcast and sunny) read as one brand. It is subtle by design: nothing a visitor would call a filter. Script: `grade.mjs` (session scratch folder of the redesign 1c log), run on the downloaded Commons files with the same crops, sizes and JPEG settings as the original export; the grade sits between the resize and the encode, on 8-bit sRGB:
+One grade for the whole set, so the Wikimedia photographs (18 photographers, 2010 to 2026, overcast and sunny) read as one brand. It is subtle by design: nothing a visitor would call a filter. Script: `grade.mjs` (session scratch folder of the redesign 1c log), run on the downloaded Commons files with the same crops, sizes and JPEG settings as the original export; the grade sits between the resize and the encode, on 8-bit sRGB:
 
 1. **Levels, adaptive but limited**: the 0.5th and 99.5th luminance percentiles move half way towards 4/255 and 246/255, each by at most 12/255. Hazy files gain depth (`klia-t1-aerial` black point 24 → 14, `klia-t1-airfield` and `bki-airfield` 35 → 23, `wing-window` 35 → 23); files that already reach black and white are left almost alone.
 2. **Consistent contrast**: the spread of luminance is pulled a third of the way towards a standard deviation of 0.215, limited to ×0.94 to ×1.10, around the photograph's own mid-grey (flat files such as the aerial, the tower, the bridge and the skybridge ×1.10; contrasty ones such as the roof canopies and Mount Kinabalu ×0.94).
@@ -118,7 +118,7 @@ What works from this environment (for the next pass): category and file pages on
 - **Loading**: the largest above-the-fold photo gets `preload` (Next 16 replaces `priority`), everything else stays lazy. Give `sizes` that match the layout.
 - **Motion**: no Ken Burns pans or zooms unless they stop under `prefers-reduced-motion` and the site's own motion setting.
 - **Import from Server Components** and pass the one `SiteImage` to a Client Component as a prop: the blur placeholders make the module about 1 KB per photo.
-- AVIF: `next/image` serves WebP only by default; `images: { formats: ['image/avif', 'image/webp'], qualities: [60, 65, 75] }` in `next.config.ts` adds AVIF (heroes use quality 65, cards 60).
+- AVIF: `next/image` serves WebP only by default; `images: { formats: ['image/avif', 'image/webp'], qualities: IMAGE_QUALITIES }` in `next.config.ts` adds AVIF. The qualities (50, 55, 60, 65, 75) live in `src/components/ui/image-config.ts`: heroes 65 (55 on a phone), cards and the place band 60 (the band's phone strip 50), 75 the default.
 
 ## Licence rules
 
@@ -308,5 +308,5 @@ Photos for airports without one (Subang, Ipoh, Tawau and the rest) are added the
 - **Crop notes**: each cropped photo's `credit.crop` describes the crop in English; the credits page shows only "Cropped, resized, colour-graded and compressed" (enough for the licences). Showing the description would need a Malay version.
 - **A new or replaced photograph** goes through the same grade, so the set stays one look; check the text over it with the pixel contrast script and tune its `HERO_FRAMING` entry if it is an airport hero.
 - **Unused photo**: `aircraft-terminal-1` is in the library (and credited) but in no list.
-- **Platform**: AVIF is on (`images.formats` in `next.config.ts`); every `quality` an `<Image>` uses must be in `images.qualities` (60, 65, 75).
+- **Platform**: AVIF is on (`images.formats` in `next.config.ts`); every `quality` a `Photo` or `<Image>` uses must be in `images.qualities` (50, 55, 60, 65, 75, from `image-config.ts`).
 - **Before a public launch** (verification SA5 item 7): compare the Langkawi departures entrance (2014) and the Kota Kinabalu terminal front (2015) with the airports today, and tell the client these are Wikimedia Commons photographs under CC licences, credited on `/credits`, until Malaysia Airports' own photography replaces them.

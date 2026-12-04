@@ -3,10 +3,12 @@
 Owner: platform. Applies to the concept prototype as built (updated 21 Nov 2026 after the QA fix
 rounds; the checkout policy plan in section 3 added after round four; sections 3, 8 and 9 updated on 22 Nov 2026
 for what fix round five changed: the tooltip, canonicals, 404 renders, the service worker's precache and failed
-script downloads) and states what a production deployment by Malaysia Airports would need on top.
+script downloads; sections 1 to 6, 8 and 9 updated on 5 December 2026 for rounds six to nine, the visual redesign
+and its photographs, and the private Vercel preview) and states what a production deployment by Malaysia Airports
+would need on top.
 Implementation: `next.config.ts`, `src/proxy.ts`, `src/lib/seo/security-headers.ts`,
 `src/lib/concierge/{rate-limit,request,fact-guard,rephrase.server}.ts`, `src/app/api/**`,
-`src/components/platform/**`, `.github/workflows/malaysia-airports-ci.yml`.
+`src/components/platform/**`, `src/content/images.ts`, `.github/workflows/malaysia-airports-ci.yml`.
 
 ## 1. What we are protecting
 
@@ -17,10 +19,11 @@ Implementation: `next.config.ts`, `src/proxy.ts`, `src/lib/seo/security-headers.
 | Passenger data on the device | `localStorage` (saved flights, places, parked-car note, preferences), Cache Storage (saved pages) | Personal travel plans; shared devices (kiosks, family phones) |
 | Questions sent to the concierge | `POST /api/concierge`, optionally forwarded to a model provider | Free text can contain names, booking references, health details |
 | Availability of the API layer | `/api/flights`, `/api/concierge`, `/api/health`, `/api/csp-report`, `/api/metrics`, the per-request pages | Scraping and bursts; the official MAHB content API was observed blocking a client after about 15 page loads (docs/research/audit/firsthand-observations.md) |
-| Secrets | Server environment (`ANTHROPIC_API_KEY`, `HEALTH_TOKEN`, future provider keys) | Spend, data access |
+| Secrets | Server environment (`ANTHROPIC_API_KEY`, `HEALTH_TOKEN`, future provider keys); the Vercel account and project that host the preview | Spend, data access; whoever controls the Vercel project can publish under the preview's address |
+| The right to show each photograph | 30 Wikimedia Commons files in `public/images/`, their licence records in `src/content/images.ts` and the credits page (`/[lang]/credits`) | CC BY and CC BY-SA require attribution and a link to the licence; a missing or wrong credit is a licence breach, and photographs of an airport that is not the one named would mislead (section 2) |
 
 The prototype has no accounts, no payments, no server-side personal store and no third-party
-scripts. Content pages are prerendered. Rendered per request: the API routes, flight detail pages
+scripts. Content pages are prerendered; the photographs are served from this origin. Rendered per request: the API routes, flight detail pages
 (ids carry a date, so they are not enumerated), the board feed and journey content handlers, and
 the first visit to an unlisted parameter of a dynamic route (stored afterwards).
 
@@ -39,6 +42,8 @@ the first visit to an unlisted parameter of a dynamic route (stored afterwards).
 | Cache poisoning via the service worker | A bad response stored and replayed offline | Low / medium | Worker stores only `200`, same-origin, non-redirected HTML/JSON, honours `no-store`/`private`, keys pages by path only; never stores `/api/*`, RSC requests or search results; cache names carry the storage format (`ma-v1-*`), not the build, so saved pages survive a deploy, and each saved page records its build (`x-ma-build`); bounded caches | Kill switch (section 8) |
 | Information disclosure | Referrer leaks, personal data in URLs, runtime fingerprints | Medium / low | `Referrer-Policy: strict-origin-when-cross-origin`; pages are cached by path only, so search queries never reach Cache Storage (the last six search terms are kept in `localStorage` on the device, `ma:search-recent:v1`, and listed on the privacy page); public `/api/health` returns only status and build id; measurement is aggregate and first-party (section 6) | Log scrubbing (section 6) |
 | Denial of service and scraping | Bursts against the API or per-request pages | Medium / medium | Pages are static and never depend on the API (build-spec section 3); `/api/*` is `no-store`; per-route token buckets in `src/proxy.ts` and the concierge route (section 4); bodies capped before reading | Edge rate limits and WAF (section 4, `docs/engineering/edge/`) |
+| Image optimizer as a CPU sink (since the redesign) | Requests for every width, quality and format of every photograph, or for other origins' images | Low / medium | `/_next/image` accepts only files from this origin (no `remotePatterns`), the configured widths (`deviceSizes`, `imageSizes`) and qualities (50 to 75), and AVIF or WebP, so the set of renditions is fixed (30 files); each is encoded once and kept in `.next/cache/images`. The proxy's matcher excludes `/_next/`, so the application's rate limits do not cover it | Renditions behind the CDN or the host's image service, an edge limit on cache misses (`docs/engineering/architecture.md`, section 2.5) |
+| Misattributed or unlicensed photographs | A photograph used without its credit, under a licence that does not allow it, or for the wrong airport | Low / medium | `src/content/images.test.ts` (in every unit run) accepts only CC0, public domain, CC BY and CC BY-SA 2.0 to 4.0, requires author, licence link and source link, and refuses another airport's photograph; credits on `/[lang]/credits` and on heroes; 30 of 30 complete in round nine (`docs/qa/verification.md`, N2.4) | MAHB's own or licensed photography, cleared by corporate communications and legal, with model and property releases (`docs/design/photography.md`) |
 | Cross-site request forgery on the concierge | Another site makes visitors' browsers post questions | Medium / low | Exact `application/json` only (a form or no-cors fetch cannot send it without a preflight); `Sec-Fetch-Site` and `Origin` checked before anything is counted | None |
 | Abuse of the concierge model | Prompt injection, cost exhaustion, invented contact details | Medium / medium | Grounded retrieval only; deterministic without a key; the question excluded from the grounding reference, redacted and sent in its own escaped block; fact guard rejects new numbers, names, URLs, domains, e-mails, phones and changed document or security claims; `max_tokens` 240; per-minute, daily and monthly call caps with a circuit breaker | Shared stores for the limits and budget, alerts at 50/80/100 % (section 7) |
 | Elevation of privilege | Browser features misused by injected code | Low / medium | `Permissions-Policy` denies camera, microphone, geolocation, payment, USB, screen capture; a per-route override can allow payment for a future checkout only | Review when a feature needs one of them |
@@ -57,7 +62,7 @@ and CDN-cacheable; nonces would force per-request rendering: Next.js notes, sect
 | CSP `default-src` | `'self'` | Nothing loads from another origin unless listed below (and nothing is) |
 | `script-src` | `'self' 'unsafe-inline'` (+ `'unsafe-eval'` in `next dev` only) | Our bundles, plus the framework's inline flight data and the theme script that runs before first paint. Inline is the documented cost of static CSP |
 | `style-src` | `'self' 'unsafe-inline'` | Our stylesheet; React, the Radix dialogs and popover, and the project's own tooltip (no longer Radix since round five; it positions itself with an inline `position: fixed`) set inline `style` attributes |
-| `img-src` | `'self' data: blob:` | Our images and icons; `data:` for CSS pattern masks; `blob:` for generated files |
+| `img-src` | `'self' data: blob:` | Our images and icons, including the photographs' optimised renditions (`/_next/image`, same origin); `data:` for CSS pattern masks and the photographs' blurred placeholders; `blob:` for generated files |
 | `font-src` | `'self'` (+ `data:` in dev) | Self-hosted fonts via `next/font/local`; no font CDN |
 | `connect-src` | `'self'` (+ `ws: wss:` in dev) | `fetch` to our API and static JSON only; hot reload in development |
 | `media-src`, `worker-src`, `manifest-src` | `'self'` | Service worker and manifest from this origin |
@@ -246,6 +251,17 @@ jitless where schemas are built, and client storage validation no longer uses zo
 route buckets, bot scoring, body limits) to translate into the chosen CDN's WAF. Deploying them on
 MAHB infrastructure is out of scope this round (OOS-11).
 
+**On the private Vercel preview** (December 2026; `https://mahb-concept.vercel.app`, README, "Live preview").
+Access control is Vercel Authentication (Deployment Protection): only people signed in to Vercel with access to the
+project can open any page or API route [prior: Vercel's documentation]; it is set in the Vercel project, not in this repository, and should stay on
+for as long as the prototype carries MAHB's name. The pages also send `noindex`. The preview sets
+`TRUSTED_CLIENT_IP_HEADER=x-real-ip`, the header Vercel sets to the client address [prior: Vercel's documentation;
+not tested here], so the start-up warning above does not apply. The code is the same as for `next start`, with two
+differences of the platform [code, prior]: pages and route handlers run as functions, so the in-memory buckets, the
+model budget and its circuit breaker are per function instance and reset when an instance is recycled (weaker than
+on one `next start` process; acceptable behind authentication, not for a public service); and `/_next/image` is
+answered by Vercel's image service under the project's usage limits.
+
 **Do not punish shared networks.** Airport Wi-Fi, hotels and mobile carriers put thousands of
 travellers behind one address. Prefer generous address limits plus per-session limits, challenge
 rather than block, and never let a limit make static guidance disappear (it does not depend on
@@ -262,6 +278,12 @@ the API). This is the failure observed on the current MAHB site.
   unlocks the detailed health body; without it the details are never served.
 - Separate keys per environment (preview, staging, production), least privilege, rotation every
   90 days and immediately after staff changes or suspected exposure; secret scanning on pushes.
+- **Deploying the preview.** The Vercel CLI signs in interactively (`vercel login`); no Vercel token is
+  stored in the repository, in a script or in these documents, and none should be passed on a command line,
+  where it lands in shell history. `vercel link` writes `.vercel/` (project and team ids, not secrets) in the
+  export folder; it is excluded from the export and must not be committed. The preview needs no secret:
+  `METRICS_STORE` and `TRUSTED_CLIENT_IP_HEADER` are plain settings; `ANTHROPIC_API_KEY` and `HEALTH_TOKEN`, if
+  added, go into the project's encrypted environment variables (`vercel env add`), never into the export.
 
 ## 6. Personal data (PDPA)
 
@@ -294,7 +316,9 @@ operative obligations and dates with MAHB's counsel; this section is design guid
     `.data/metrics.json`, git-ignored, written atomically) for the prototype and any single
     instance; `METRICS_STORE=kv` with `METRICS_KV_URL` (https only) and `METRICS_KV_TOKEN` (a
     secret, section 5: never logged or returned) for production, one Redis-compatible hash per day
-    with `HINCRBY`, so instances never overwrite each other; `memory` for tests. A KV request
+    with `HINCRBY`, so instances never overwrite each other; `memory` for tests and for the private Vercel
+    preview (`METRICS_STORE=memory`: the serverless file system is not durable, so counts there are per
+    instance and lost; nothing personal is held either way). A KV request
     without both settings falls back to the file, and a file that cannot be written falls back to
     memory; either way the request is answered and the failure is counted.
   - Retention: 400 days (file: older days pruned on write; KV: `EXPIRE` on each day's hash).
@@ -337,18 +361,26 @@ operative obligations and dates with MAHB's counsel; this section is design guid
   visitor opened (stale-while-revalidate); other pages are network-first with a 3.5 s timeout and
   fall back to the saved copy, with a polite "You are offline: showing saved information" notice.
   Since round five the worker no longer stores the legacy `noModule` polyfill bundle and stores the
-  icon sprite once (first visit to `/en`: 61 requests, 643 KB, Cache Storage 1,376 KB). The notice
-  is drawn by the platform runtime, now a separate script: if the connection drops before that
-  script arrives, the offline page's card is right but the notice waits for the connection
-  (`docs/qa/verification.md`, G8 item 8).
-- **A script that cannot be downloaded** (round five). `React.lazy` keeps a failed import, so one
-  chunk lost to a dropped connection could replace a page with an error screen that stays after the
-  connection returns. The platform runtime and the flight page's lazy parts now load through
-  `src/lib/retrying-import.ts`, which fetches again when the browser is back online or after a
-  pause, and keep the server's HTML meanwhile. The home's saved-flight card and My journey's
-  controls do not yet: with a saved flight, one failed download replaces the page's main area and
-  "Try again" does not recover (G8 item 2; `docs/qa/panel/review-3.md`, section 1.4). Fixing it is
-  a condition for a closed pilot.
+  icon sprite once. Since round six the notice is drawn by a small part of the first load
+  (`platform/connection-notice.tsx`), no longer by the lazy platform runtime, so it no longer waits
+  for that script when the connection drops early (`docs/qa/fixes/round6-access.md`; G8 item 8).
+  Photographs: the worker serves `/_next/image` renditions a visitor has already seen cache first
+  (`ma-v1-static`, bounded) and does not precache any, so a saved page opened offline can lack its
+  photographs; the text and layout do not depend on them.
+- **A script that cannot be downloaded** (rounds five and six). `React.lazy` keeps a failed import, so
+  one chunk lost to a dropped connection could replace a page with an error screen that stays after the
+  connection returns. Since round six every lazy part that renders on load goes through
+  `src/lib/retrying-import.ts` (`retryingImport`, `retryableLazy`), which fetches again when the browser
+  is back online or after a pause, inside a `PartBoundary` (`src/components/common/part-boundary.tsx`)
+  scoped to that part, whose "Try again" imports again; the server's HTML stays meanwhile.
+  `e2e/access-round6.spec.ts` fails every lazy chunk on the home and on My journey with a saved flight,
+  and the fourth review counts the closed-pilot condition as met (`docs/qa/panel/review-4.md`, P8). The
+  concierge panel still loads its chat with plain `lazy` (inside the global overlays' silent boundary).
+- **Replacing a photograph.** Source files are not content-hashed, and the optimizer's disk cache
+  (at least 4 hours), a CDN and visitors' service workers can keep serving the old renditions. Give a
+  replacement, or a photograph withdrawn for rights reasons, a new file name and remove the old file;
+  to withdraw one at once, also clear `.next/cache/images` and purge the CDN
+  (`docs/engineering/architecture.md`, section 2.5).
 - **Recovery.** Build artefacts are immutable and versioned; rollback is a redeploy of the
   previous build (RTO 15 minutes). All content is in git (RPO zero for content); there is no
   server state to back up today. DNS and TLS managed with documented owners; multi-region CDN.
@@ -367,7 +399,9 @@ operative obligations and dates with MAHB's counsel; this section is design guid
 - **Automated on every pull request that touches the app** (`.github/workflows/malaysia-airports-ci.yml`,
   repository root; also runnable by hand; not yet run on a GitHub runner, and WebKit has never run:
   in rounds four and five its jobs were run locally as far as a container allows, without CodeQL and
-  gitleaks, `docs/qa/verification.md`, F7 and G7): `npm ci`; `npm audit --omit=dev --audit-level=high` as a
+  gitleaks, `docs/qa/verification.md`, F7 and G7; rounds six to nine ran the same checks by hand but not
+  the workflow, its Lighthouse CI step, CodeQL or gitleaks; the fourth review counts pilot condition P1
+  as not met): `npm ci`; `npm audit --omit=dev --audit-level=high` as a
   gate (all dependencies are audited too, report only); `next typegen` and `tsc`; ESLint; Vitest
   (headers, redirects, sitemap, limits, body reading, origin checks, fact guard, storage
   validation, the worker's caching rules); a production build; Playwright on desktop, phone and a
@@ -375,12 +409,16 @@ operative obligations and dates with MAHB's counsel; this section is design guid
   wcag21a, wcag21aa, wcag22aa); Lighthouse CI budgets (`lighthouserc.json`); CodeQL
   (javascript-typescript); gitleaks over the full history. Dependabot (`.github/dependabot.yml`)
   opens weekly update pull requests for the app's npm dependencies and the workflow actions.
-- **Dependency risk accepted.** `npm audit` on 21 November 2026, and again in round five on 22
-  November, reports 0 advisories for production and development dependencies. The picomatch ReDoS advisory (GHSA-fc5q-39xc-vjpf, development
-  tooling only: Vitest and eslint-config-next, patterns are ours, never user input) reported by
-  the first review is no longer returned by the registry; picomatch 4.0.7 is still in the tree and
-  no patched release exists. Accepted as development-only risk; review by 21 February 2027 or
-  when Dependabot proposes a patched release. No downgrades.
+- **Dependency risk.** `npm audit --omit=dev` on 4 December 2026 (round nine) reports 0 advisories for
+  the production dependencies. With development dependencies it reports 1 critical, new since round
+  eight: `cross-spawn` 7.0.6, pulled in only by `eslint` 9.39.5, two advisories about spawning batch
+  files on Windows (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh). It is not in the deployed app and the
+  workflow's gate (`--omit=dev --audit-level=high`) does not fail on it. Remedy: update `eslint` when a
+  release with a fixed `cross-spawn` is out, or pin it with an `overrides` entry (`docs/qa/verification.md`,
+  N6 item 6). Earlier: 0 advisories on 21 and 22 November; the picomatch ReDoS advisory
+  (GHSA-fc5q-39xc-vjpf, development tooling only) reported by the first review is no longer returned by
+  the registry. The image optimizer uses `sharp` 0.35.5 (libvips, LGPL) on `next start`; it is installed
+  as an optional dependency of `next`, so it is in the production tree the gate audits. No downgrades.
 - **Before launch and quarterly:** OWASP ZAP baseline against staging; Mozilla Observatory and
   securityheaders.com grade A or better; an external penetration test including the API, the
   service worker and the concierge (prompt injection, data exfiltration, cost abuse); a restore
