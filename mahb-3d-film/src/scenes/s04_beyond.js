@@ -137,7 +137,7 @@ export default async function beyond(ctx) {
   labeled.forEach(it => {
     it.lab = mk(L, 'label', `<b>${it.name}</b> <i>${it.pax.toFixed(1)}m</i>`, { font: it.kind === 'hub' ? '600 30px Inter' : '600 24px Inter' });
   });
-  const co = callout(L, 'Four international gateways · Sixteen domestic airports', 'Twenty-one airports, every state', 'Penang, Kota Kinabalu, Kuching and Langkawi: gateways in their own right', { style: { top: '640px' } });
+  const co = callout(L, '4 international gateways · 16 domestic airports', 'Twenty-one airports, every state', 'Penang, Kota Kinabalu, Kuching and Langkawi: gateways in their own right', { style: { top: '610px' } });
 
   const look = new THREE.Vector3();
   function update(lt, t) {

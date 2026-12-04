@@ -96,7 +96,7 @@ export default async function network(ctx) {
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.82), rgba(1,5,16,0) 40%)' });
   const title = mk(L, 'title', 'One network'); splitWords(title);
   const co1 = callout(L, 'Sold by audience, in real time', 'Programmatic, measured, connected', '21 airports on one platform, linked to our retail, our events and Visit Malaysia');
-  const co2 = callout(L, 'Fewer, better', 'A calmer terminal that earns more', 'Wayfinding first; quality standards at every airport', { style: { top: '730px' } });
+  const co2 = callout(L, 'Fewer, better', 'A calmer terminal that earns more', 'Wayfinding first; quality standards at every airport', { style: { top: '700px' } });
 
   const o = new THREE.Object3D(), look = new THREE.Vector3();
   function update(lt, t) {

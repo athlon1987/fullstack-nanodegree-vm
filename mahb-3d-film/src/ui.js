@@ -102,11 +102,11 @@ export function callout(parent, kicker, head, sub, opts = {}) {
     const go = ease.inCubic(range(t, tOut - 0.45, tOut));
     // the tag opens from its centre
     const cx = ((1 - g) * 50).toFixed(2);
-    tag.style.clipPath = `inset(0 ${cx}% 0 ${cx}% round 26px)`;
+    tag.style.clipPath = `inset(0 ${cx}% 0 ${cx}% round 40px)`;
     tag.style.opacity = (Math.min(1, g * 3) * (1 - go)).toFixed(3);
     ico.style.transform = `rotate(${((1 - ease.outCubic(range(t, tIn, tIn + 0.9))) * -90).toFixed(1)}deg)`;
     setFade(k, t, tIn + 0.2, tOut, { dy: 0, blur: 3, din: 0.5 });
-    k.style.letterSpacing = `${(0.26 - 0.1 * ease.outCubic(range(t, tIn, tIn + 1.2))).toFixed(3)}em`;
+    k.style.letterSpacing = `${(0.16 - 0.09 * ease.outCubic(range(t, tIn, tIn + 1.2))).toFixed(3)}em`;
     revealWords(h, t, tIn + 0.15, tOut);
     if (s) setFade(s, t, tIn + 0.55, tOut, { dy: 14, blur: 6 });
   };
