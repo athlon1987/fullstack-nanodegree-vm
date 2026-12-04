@@ -3430,3 +3430,437 @@ Files changed in this addendum: `src/app/[lang]/[airport]/layout.tsx` (the heade
 item 1), `src/lib/providers/use-flight-feed.ts` (failures shared between the components waiting for a board, VA3
 item 2), `docs/qa/lighthouse-redesign3/` (new: ten page summaries and one `_summary-*.json`) and this section. No test
 was changed.
+
+# Round nine: final verification
+
+Owner: release and verification. Date: 4 December 2026 (checks 22:47 on 4 December to 01:18 on 5 December Kuala Lumpur
+time, a weekday night, so the boards were thin late on). Scope: the closing fix (`docs/qa/fixes/closing-fix.md`: the
+home on a slow CPU, the map's From field and controls, the concierge title, the facilities band, B-09), compared with
+round eight's addendum (VA1 to VA7), and the final state of the product against the brief. Checked on production
+builds of the current tree (`.next` deleted, then `NEXT_PUBLIC_SITE_URL=http://localhost:3100 npx next build`, served
+by `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3100`). Methods and scripts as in VA7 and
+`scripts/qa/README.md`; the sections above are unchanged, and this round uses **N** for its sections.
+
+A first attempt at this round (23 November, 00:24 to 02:12 Kuala Lumpur time on the 24th) stopped before writing
+anything here. It left two things in the tree, both read and kept track of below: a change to
+`src/components/home/notice-strip.tsx` (the closing fix's open item 1, commented "Verification round nine"; N3 item 3)
+and ten Lighthouse summaries in `docs/qa/lighthouse-final/` measured on a build that its own change then replaced.
+Those summaries were deleted and the folder measured again (N2.5). Everything below was measured in this session.
+
+**Result.** The closing fix holds: its six items and the tests it added are accepted (N4), and its two
+measurable open items are closed (the home's notice strip at 1024 to 1439 px, by this round's first attempt; first-load
+JavaScript, 17 of 40 routes at 170 KB or less). Two defects were found and fixed: the ended Aerotrain notice's chip at
+4.11:1 on the notices page (axe on 4 of 312 loads, then 0) and a focus test that pressed Enter before React had
+attached to the link on this slower machine (a test precondition; 180 of 180). On the final build (build 2, left in
+`.next`): tsc and eslint 0, vitest 626 of 626, `npm audit --omit=dev` 0; Playwright, 724 tests, the last full run
+**693 passed, 31 skipped, 0 failed**, with one intermittent failure in an earlier run (the map test's axe
+`target-size`, 4 of 40 repeated; N6 item 3); axe 0 on 39 page types in both languages, both themes and both widths; 0
+of 4,480 text-over-photograph runs under 4.5:1; CLS 0.031 or less in 120 loads with a 4x slower CPU; 0 broken links;
+canonical and hreflang 278 of 278; no `h1` revealed by `$RC`. Against the brief, accessibility, CLS, links and the
+home's first-load budget are met; LCP (5 of 10 pages), Lighthouse performance 95 (4 of 10), TBT (2 of 10) and the lab
+stand-in for INP (31 of 45 interaction runs over 200 ms, measured for the first time since the redesign) are not, and
+task success cannot be measured in a prototype.
+
+## Summary: the final state against the brief
+
+| Brief target | Final state (build 2) | Met? |
+|---|---|---|
+| WCAG 2.2 AA, automated (axe: 0 violations) | axe **0** on 312 loads (39 page types x English and Malay x light and dark x 390 and 1440 px) and on 40 loads with 572 disclosures opened; 0 in the e2e suite but the map test's intermittent `target-size` (N6 item 3); Lighthouse accessibility **100** in every run | **Yes** (one intermittent test result open) |
+| Text contrast 4.5:1, over photographs too | **4,480** pixel-checked runs on 48 pages x 4 themes x 2 widths, **0 under 4.5:1**, lowest 4.85:1; the ended-notice chip fixed (N3 item 1) | **Yes** |
+| LCP 2.5 s or less (lab, Lighthouse mobile) | **5 of 10** pages (1.22 to 1.52 s); the five photo-led pages **2.89 to 3.35 s** | **No** (N6 item 1) |
+| INP 200 ms or less (lab stand-in: interaction latency at 4x CPU; TBT) | Worst interaction at 4x CPU: **31 of 45 runs over 200 ms** (the header's airport switcher 288 to 480 ms, the home's journey-mode switch 224 to 368, the board 64 to 256); TBT 200 ms or less on 2 of 10 (167 to 500 ms) | **No** in the lab (N6 item 2) |
+| CLS 0.1 or less | Lighthouse **10 of 10** (largest 0.005); 4x CPU, five pages at 1440 and 390: **120 of 120** (largest 0.031); the home at 1024 and 1280: 24 of 24 under 0.01; KLIA at 1024 up to 0.097 (N6 item 4) | **Yes** (KLIA at 1024 close) |
+| Lighthouse performance 95 or more | **4 of 10** (map 95, concierge 96, help 96, board 95); others 86 to 93 | **No** (N6 items 1 and 2) |
+| Lighthouse accessibility 95 or more | **100** on 10 of 10, every run | **Yes** |
+| No broken internal links | **0 broken** of 1,280 links in the static HTML (468 pages), of 1,454 after hydration (287 pages) and of 470 search documents; 0 missing anchors | **Yes** |
+| E-03 first-load JS: home 250 KB gzip or less, content pages 170 or less | Home **196.8**; 0 of 40 routes over 250; **17 of 40** at 170 or less (the corporate pages, guides hub, help, credits, terms) | Home **yes**; content pages **partly** |
+| Canonical, hreflang, `h1` in the first flush | 278 of 278 self-canonical with `en` and `ms`; hreflang in the head 278 of 278; `h1` in a hidden segment 0 of 278 | **Yes** |
+| Tests | tsc 0, eslint 0, vitest **626 of 626**; Playwright, 724 tests, three full runs: 692, 692 and **693 passed**, 31 skipped, **1, 1 and 0 failed** (the two timing results of N3; the last run on the final build clean); repeated: A-05 180 of 180, B-09 60 of 60, the map test 36 of 40 | **Yes**, with one intermittent test (N6 item 3) |
+| Dependencies | `npm audit --omit=dev` **0**; with development packages 1 critical (`cross-spawn` under `eslint`, Windows only; N6 item 6) | **Yes** for the app |
+| Mobile responsiveness | 0 px sideways scroll on all 312 axe-sweep loads (390 and 1440 px) and on the 15 screens; the e2e reflow tests pass; the phone bar clear of the map's controls at 390 x 844 (412 x 915: N6 item 8) | **Yes** |
+| Operational data accuracy | Flights, gates, queues and alerts are demonstration data, labelled "Demo" where shown (prototype); the home's HTML shows an ended notice until the clock is read (N6 item 5) | **Not applicable** (prototype) |
+| Critical task completion 95% or more; unaided task success 90% or more | Need real participants (QA report section 2) | **Not measurable in a prototype** |
+
+## N1. Clean-up before the checks
+
+- The machine had just been restarted (up 2 minutes): no node, Next.js, Playwright, Chromium or Lighthouse process, and
+  `/proc/net/tcp` listed no listener on 3380 to 3395 or 3100 (only 2024 and two high ports outside this checkout), so
+  no process group needed stopping.
+- No `.next-*` folder existed. `tsconfig.json` and `next-env.d.ts` named only `.next` and matched the SHA-256 of V1
+  (`bd034e40…`, `1862ac4b…`); copies were kept in the session scratch folder and compared after each build and at the
+  end: identical. `tsconfig.tsbuildinfo` was not rewritten (`tsc --incremental false`).
+- `.next` held the first attempt's last build (`HPu0gC-u0HofhSp4EYfxz`, 23 November). It was deleted and rebuilt
+  twice: **build 1 `eha0SsqgYwSjcTlgRyFNu`** (the tree as found) and **build 2 `z7n3XEhNmKBMP1J5FiHO5`** (N3 item 1),
+  **left in `.next`**; every check from 23:24 on ran on build 2.
+- No `.data/` and no `test-results/` were in the folder. Playwright wrote to the session scratch folder; the
+  `.data/metrics.json` the server wrote while serving was deleted at the end, with the server stopped by its process
+  group.
+- Lighthouse 13.6.0 was no longer installed outside the repository (the restart cleared `~/.cache`); it was installed
+  again with `npm install --prefix ~/.cache/qa-lighthouse lighthouse@13.6.0`, as `scripts/qa/README.md` says. Nothing
+  was added to `package.json`.
+- **No git command was run.**
+- This machine was slower than in round eight: a cold build took 133 s (round eight 43 to 44 s; build 2, warm, 49 s)
+  and the whole suite 12.3 to 13.3 min with 4 workers (VA2.2 11.4 min), with a load average of up to 10 on 4 vCPUs
+  during the runs. Both intermittent test results of N3 are timing-dependent.
+
+## N2. Results
+
+### N2.1 Static checks, unit tests and build
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | 0 errors (`--incremental false`), on the tree as found and after each change |
+| `npx eslint .` | 0 problems (no build folder other than `.next`) |
+| `npx vitest run` | 44 files, **626 passed, 0 skipped** (as VA2.1 and the closing fix), before and after the N3 fix |
+| `npm audit --omit=dev` | **0 vulnerabilities** |
+| `npm audit` (with development packages) | **1 critical**, new since VA2.1 (0 then): `cross-spawn` 7.0.6, pulled in only by `eslint` 9.39.5, two advisories about spawning batch files **on Windows** (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh). Not in the deployed app; not changed here (N6 item 6) |
+| `NEXT_PUBLIC_SITE_URL=http://localhost:3100 npx next build` | Succeeds from clean, **0 warnings**, **366 static pages**, twice (133 s cold, 49 s warm) |
+
+### N2.2 End-to-end and accessibility (production build, desktop 1440x900 and phone Pixel 7 390x844, `--trace off`, 4 workers)
+
+| Run | Build | Tests | Passed | Failed | Skipped | Notes |
+|---|---|---|---|---|---|---|
+| Full suite | 1 | 724 | 692 | **1** | 31 | 22:53 to 23:06, 13.0 min. Desktop `shell.spec` A-05 "focus lands on the new heading after /en" (N3 item 2) |
+| A-05, `--repeat-each=10` | 1 | 60 | 57 | **3** | 0 | desktop: two from `/en`, one from `/en/guides` |
+| A-05, `--repeat-each=30`, after the test change (N5) | 1 | 180 | **180** | 0 | 0 | |
+| Full suite | 2 | 724 | 692 | **1** | 31 | 23:26 to 23:40, 13.3 min. Desktop `map.spec` "search a place…": axe `target-size` on the breadcrumbs' Home link (N3 item 4) |
+| Map "search a place…", `--repeat-each=20` | 2 | 40 | 36 | **4** | 0 | the same axe result, desktop only |
+| Full suite | 2 | 724 | **693** | **0** | 31 | 00:52 to 01:05 on 5 December, 12.3 min |
+| B-09, `--repeat-each=30` | 2 | 60 | **60** | 0 | 0 | both projects (the closing fix's item 6) |
+
+- **724 tests** (VA2.2: 706; the closing fix added 18: four home layout-shift tests, two map layout-shift tests and one
+  phone-bar test, and two concierge title tests, each in both projects). The **31 skips** are VA2.2's 30 (compared by
+  title and project) plus the new phone-bar test in the desktop project, which is written for the phone.
+- **axe in the suite**: 0 violations in every run except the map test's intermittent `target-size` result (N3 item 4).
+- **axe on every page type** (`axe-sweep.mjs` of V2.2, the flight page AK 6336 of 4 December): **39 page types x
+  English and Malay x light and dark x 390 and 1440 px = 312 loads**. Build 1: **4 violations**, `color-contrast` on
+  `/en/notices` and `/ms/notices` in the light theme at both widths (N3 item 1). Build 2: **0 violations**, 0 px
+  sideways scroll, exactly one `h1` everywhere; 304 answered 200 and the 8 deliberate 404s 404. Console errors only on
+  the 404 loads (a second line at 1440, as in VA2.2).
+- **axe with every disclosure opened** (`axe-open.mjs`): concierge (before and after a first answer), facilities,
+  corporate About and transit, 390 and 1440, light and dark, English and Malay: **40 loads, 572 disclosures opened, 0
+  violations**, 0 console errors, 0 sideways scroll (VA2.2: 580; transit now has 6 disclosures, not 7, because the
+  Aerotrain notice of 28 November to 1 December has ended and is no longer listed there).
+
+### N2.3 Text over photographs (pixel check; `photo-contrast-v2.mjs` of V2.3, unchanged; build 2)
+
+The 48 pages and four themes of V2.3 at 390 and 1440 px (384 loads; Kota Kinabalu's facilities in Malay as there).
+
+| Pages (en and ms) | Runs | Under | Lowest at 390: light / dark / HC light / HC dark | Lowest at 1440: light / dark / HC light / HC dark |
+|---|---|---|---|---|
+| Home | 1,080 | **0** | 6.72 / 6.72 / 6.72 / 6.72 | **5.23** / 5.28 / 9.17 / 9.29 |
+| KLIA, Penang, Subang overviews | 960 | **0** | 7.42 / 7.42 / 9.09 / 9.09 | 6.15 / 6.83 / 7.99 / 7.99 |
+| Airports directory | 256 | **0** | 9.28 / 9.28 / 11.14 / 11.14 | 9.28 / 9.28 / 9.71 / 9.71 |
+| Guides hub, three guides with a photograph | 912 | **0** | 6.86 / 6.86 / **4.85** / 7.79 | 6.47 / 6.47 / **4.85** / 7.86 |
+| Corporate hub, about, network, business | 360 | **0** | 7.08 / 7.08 / 8.27 / 8.27 | 6.12 / 6.12 / 8.48 / 8.48 |
+| Service pages with the place band (KLIA six, Penang three, Kota Kinabalu two) | 912 | **0** | **8.02** / 8.02 / 8.02 / 8.02 | 8.04 / 8.04 / 8.04 / 8.04 |
+| Photo credits, My journey | 0 (no text over a picture) | 0 | | |
+
+- **4,480 runs, 0 under the minimum, 0 under 4.5:1 counting large text; axe 0 and console errors 0 on all 384
+  loads.** Lowest **4.85:1**, the guides hub's "Start here" / "Mula di sini" pill in high-contrast light (VA2.3 and
+  V2.3: the same). In light and dark the lowest is now the home headline's gold second line at 1440, **5.23:1 to
+  5.31:1** (VA2.3: 5.36:1; 61 px text, for which 3:1 would do, and above 4.5:1 all the same). The home has 1,080 runs
+  (VA2.3: 1,076).
+- The facilities band's credit pill after the closing fix's focal-point move (`terminal-1-roof` at y 0.8): **8.03:1 at
+  390 and 8.99:1 at 1440**, as the closing fix says (8.03 / 8.99).
+
+### N2.4 Links, search index, canonicals, `$RC`, images and credits (`scripts/qa/`; build 2; a fresh client address per request)
+
+| Check | Result |
+|---|---|
+| Static HTML (`crawl-static.py`) | **278 sitemap URLs**, 468 pages, **1,280 unique links, 0 broken, 0 missing anchors, 0 redirected, 0 pages not 200** (as VA2.4) |
+| Rendered in Chromium after hydration (`crawl-rendered.mjs`, clock 4 December 23:57, MH 2074 of 4 December saved) | **287 pages, 1,454 unique links, 933 targets, 261 fragment links, 0 broken, 0 missing anchors, 0 redirected** (the totals move with the hour's demonstration flights, as the README says) |
+| Search index (`search-index.mjs`) | **470 documents**, 318 pages, 172 anchors, **0 broken, 0 missing** (as VA2.4) |
+| Canonical and hreflang (`canonical.py`, plus AK 6336 of 4 December in both languages, `/en/kul/zzz`, `/ms/kul/zzz`, `/en/credits`) | **278 of 278** self-canonical with `en` and `ms`; exactly one canonical in the head, in the document and in the `Link` header; the extra paths the same (the 404s answer 404). Hreflang `en` and `ms` in the head **278 of 278** |
+| `$RC` (`rc-scan.py`) | **`h1` in a hidden segment: 0 of 278**; no page without an `h1` in its HTML. Reveals **1,320** (as VA2.4) |
+| Images in the server HTML (`img-scan.py`) | **140 of 278 pages** carry an `<img>`, **246** `<img>` elements, an image preload on **124 pages**, **669 distinct image URLs, every one 200 and `image/avif`**, all 30 files referenced (as VA2.4) |
+| Credits (`credits-check.mts`) | `public/images`: **30 files, 12,004,275 bytes**, 30 entries, none missing either way; `/en/credits` and `/ms/credits` 200 with **30 thumbnails each** and every item complete; licences unchanged (CC BY-SA 4.0 x 17, 3.0 x 8, 2.0 x 1, CC BY 4.0 x 2, CC0 1.0 x 2) |
+
+### N2.5 Lighthouse mobile (`scripts/qa/lighthouse.mjs --diagnostics`, Lighthouse 13.6, Moto G Power, simulated slow 4G, 4x CPU; 3 runs, median)
+
+Build 2, 00:34 to 00:43 on 5 December Kuala Lumpur time, nothing else running (load average about 1), the optimizer
+warmed first at three sizes (`warm.mjs`). Results in **`docs/qa/lighthouse-final/`** (ten page summaries and one
+`_summary-*.json`; every page 3 valid runs; the first attempt's ten files, measured on a build since replaced, were
+deleted first). A second set of the same ten pages followed at 00:43 to 00:52 (session scratch, not in `docs/`; the
+parking page 2 valid runs), with today's AK 6336 (5 December) added. R8 = VA2.5 (`docs/qa/lighthouse-redesign3/`).
+Lighthouse's CPU benchmark index: **1,375 to 2,374, median 1,870** (set 2: 1,206 to 2,523, median 1,939; VA2.5's
+median 1,983), so this machine was a little slower and less steady than in round eight. KiB as in VA2.5.
+
+| Page | Performance R8 → now (runs); set 2 | LCP R8 → now (runs); set 2; LCP element | TBT now (runs); set 2; R8 | CLS | KiB / requests R8 → now |
+|---|---|---|---|---|---|
+| `/en` | 87 → **86** (77/86/89); 92 | 3.48 → **3.04 s** (3.49/3.04/2.61); 3.18; the hero photograph | 348 (554/348/331); 115; 220 | 0 | 607 / 54 → 612 / 54 |
+| `/en/kul` | 87 → **87** (87/89/81); 83 | 3.03 → **3.35 s** (3.35/3.03/3.63); 3.04; the hero photograph | 265 (252/265/371); 367; 311 | 0.004 | 611 / 50 → 616 / 50 |
+| `/en/kul/map` | 94 → **95** (95/95/95); 95 | 1.36 → **1.37 s**; 1.37; the `h1` | 247 (247/253/241); 241; 273 | 0.004 | 574 / 42 → 581 / 42 |
+| `/en/kul/transport` | 90 → **90** (89/90/92); 89 | 3.33 → **3.04 s** (3.04/3.04/3.05); 3.04; the band (`klia-ekspres`) | 226 (262/226/153); 247; 201 | 0 | 593 / 45 → 598 / 45 |
+| `/en/kul/parking` | 89 → **88** (91/88/87); 92 | 3.33 → **3.33 s** (3.07/3.48/3.33); 3.04; the band | 198 (198/174/249); 191; 248 | 0.004 | 587 / 47 → 592 / 47 |
+| `/en/guides` | 95 → **93** (93/91/94); 94 | 2.81 → **2.89 s** (2.81/3.10/2.89); 2.80; the hero photograph | 167 (172/167/137); 124; 110 | 0 | 555 / 46 → 560 / 46 |
+| `/en/concierge` | 98 → **96** (96/90/98); 96 | 1.37 → **1.37 s**; 1.37; the privacy line ("Answers come from our verified content…") | 206 (206/393/167); 224; 156 | 0 | 514 / 39 → 519 / 39 |
+| `/en/help` | 98 → **96** (97/95/96); 93 | 1.37 → **1.37 s**; 1.37 (one run 3.18); the lead paragraph | 230 (190/263/230); 257; 143 | 0 | 507 / 38 → 511 / 38 |
+| `/en/kul/flights` (board) | 95 → **95** (90/95/95); 97 | 1.21 → **1.22 s**; 1.21; the first paint (text) | 266 (398/261/266); 205; 255 | 0.005 | 554 / 43 → 559 / 43 |
+| Flight page (AK 6336, 4 December) | 90 → **87** (92/87/85); 88 | 1.51 → **1.51 s**; 1.52; the `h1` | **500** (342/500/598); 466; 385 | 0.001 | 652 / 50 → 668 / 51 |
+| Flight page (AK 6336, 5 December; set 2 only) | 89 (82/95/89) | 1.52 s; the `h1` | 445 (691/251/445) | 0.001 | 657 / 50 |
+
+- Against the brief: **LCP 2.5 s or less on 5 of 10** in both sets (map, concierge, help, board, flight page; as VA2.5),
+  performance 95 or more on **4 of 10** (map 95, concierge 96, help 96, board 95; set 2: 3, help 93; VA2.5: 4),
+  TBT 200 ms or less on **2 of 10** (parking 198, guides hub 167; set 2: 3, the home 115 too; VA2.5: 3 and 7), CLS
+  0.1 or less on **10 of 10** (largest 0.005). **Accessibility 100 in every run**; best practices 96; SEO 66 to 69
+  (`noindex`, by design).
+- **LCP** on the five photo-led pages: 2.89 to 3.35 s here and 2.80 to 3.18 s in set 2 (VA2.5: 2.81 to 3.48 and 2.94
+  to 3.48), each within its own runs' spread (the home 2.61 to 3.49 in one set). Observed in the browser the photograph
+  paints with the first paint (239 to 366 ms). Unchanged in kind: the simulation charges these pages for the bytes
+  before their first paint (VA6 item 2).
+- **TBT**: medians 167 to 348 ms on nine pages, and **466 to 500 ms on the flight page** (VA2.5: 385 and 365; today's
+  flight 445); single runs spread widely (KLIA 313 to 612, the map 194 to 417, the board 185 to 412), with a lower and
+  wider benchmark index than in round eight. The flight page's longest task is in a chunk every route loads (322 ms;
+  232 in VA2.5) and its script bytes are +3.5 KiB, so the rise is not traced to a change in this round or the closing
+  fix; VA6 item 4 stands (N6 item 2).
+- Weight: +4 to +7 KiB on nine pages (CSS 34.1 → 34.3 KB gzip; first-load JS +0.2 KB on the home, +0.9 on the map,
+  N2.6) and +16 KiB on the flight page (one more request of Lighthouse's "other" type, +11 KiB); requests unchanged
+  elsewhere.
+- **Interaction latency** (`scripts/qa/interaction-latency.mjs`, Pixel 7, 4x CPU, worst interaction per run; three
+  sets of 3 at 01:07 to 01:12, the first just after a test run, the third with the load average under 1): board typing
+  72/104/208, 240/88/224, 144/64/256; board direction 88/112/104, 104/96/144, 88/96/104; **home journey mode**
+  232/240/288, 232/224/368, 288/312/312; **home airport switcher** 288/328/344, 384/296/296, 480/368/328; **KLIA
+  switcher** 288/384/432, 312/376/400, 312/384/344. **31 of 45 runs over 200 ms** (round five, G2.6, before the
+  redesign: 2 of 30; rounds seven and eight did not measure it). Every switcher and mode run is over. With every
+  Event Timing entry (`inp-probe.mjs`, scratch): the switcher's click handler runs 136 to 173 ms and the rest of its
+  280 to 368 ms is rendering what opens; with every `backdrop-filter` turned off it is the same (280 to 352 ms). The
+  mode switch's handler runs 35 to 60 ms of its 184 to 392 ms. N6 item 2.
+
+### N2.6 First-load JavaScript and CSS (`scripts/qa/first-load-js.mjs`, gzip KB; 40 page routes; framework 128.7)
+
+- The closing fix's open item 2 (the module move not measured): **17 of 40 routes at 170 or less** again (VA2.6: 17;
+  the closing fix's build 3: 15), as it expected: the nine corporate routes 167.9 to 168.3, about this prototype 168.1,
+  the guides hub **169.4**, help **169.8** (build 3 of the closing fix: 170.2), credits **169.9** (170.3), the "not
+  published" airports page 167.5, terms 164.6 and the catch-all 163.6. **Over 250: 0.** Builds 1 and 2 are identical
+  to the 0.1 KB (N3 item 1 changes only class names).
+- VA2.6 → now: home 196.6 → **196.8**, map 198.3 → **199.2** (the two map scripts now in the map's own chunk),
+  concierge 185.0 → **185.0**, overview 196.5, board 202.2, flight page 203.0, My journey 224.0 (the largest; under
+  250), transport 192.0, parking 190.7, shops and food 197.3, facilities and transit 183.4, lounges 180.7, search
+  192.1, privacy 188.7, guide pages 171.2, notices 172.5, offline 172.0; the design-system reference page 218.5.
+- CSS in the first load 34.1 → **34.3 KB** gzip (+0.2: the closing fix's and the notice strip's new classes; builds 1
+  and 2 the same).
+- Against E-03: the home **196.8 against 250**, met; content pages 170 or less on the 17 lightest routes, but not on the
+  23 others (the guide pages 171.2, notices 172.5, the airport service pages 180.7 to 199.2): **partly met**, as in
+  VA2.6.
+
+### N2.7 Layout shift with a 4x slower CPU, page tops and the phone bar (build 2)
+
+`cls5.mjs` (session scratch; the method of the closing fix's `home-cls.mjs`: every shift without recent input from
+the start of the load until 4 s after `load`, CDP CPU throttling 4x, a fresh client address per load), Desktop Chrome
+at 1440 x 900 and Pixel 7 at 390 x 844, the browser clock fixed by day (4 December 12:00) and by night (23:40) Kuala
+Lumpur time, English and Malay, three loads each: **12 loads per page and width, 120 in all**, 00:13 to 00:27 on 5
+December (the browser in the container's own time zone, UTC, as in the e2e suite).
+
+| Page | 1440 x 900: English / Malay | 390 x 844: English / Malay | Over 0.1 |
+|---|---|---|---|
+| Home | **0 / 0 to 0.0012** (10 of 12 at 0) | **0 / 0.0046** | 0 of 24 |
+| KLIA overview | 0.0030 to 0.0035 / **0.0312** | 0.0036 / 0.0067 | 0 of 24 |
+| KLIA transport | 0.0006 / 0.0009 | 0.0036 / 0.0067 | 0 of 24 |
+| Map with a route (`?from=l5-kerb&to=g-gates-c`) | **0.0006 to 0.0022 / 0.0009 to 0.0028** | 0.0036 / 0.0043 to 0.0067 | 0 of 24 |
+| Concierge | **0 / 0** | **0 / 0** | 0 of 24 |
+
+- **All 120 loads at 0.1 or less** (the brief's E-02); the largest is KLIA's overview in Malay at 1440, **0.0312** (N6
+  item 4). FCP 204 to 628 ms with the slower CPU.
+- **The home** (VA2.7: 0.25 to 0.44 at 1440; the closing fix: 0 in 12 of 12 at both widths): 1440 English 0 in 6 of 6,
+  Malay 0 to 0.0012 (the header's buttons and the search panel's link, sideways, at 0.5 s); 390 English 0, **Malay
+  0.0046 in 6 of 6**: the notice strip's notice text grows from two lines to three at about 3.7 s. The home's static
+  HTML still shows the Aerotrain notice of 28 November to 1 December, which has ended; once the clock is read the
+  strip shows the next notice (Kota Kinabalu's immigration check), a line longer in Malay at 390 (the same with the
+  browser on the real clock; N6 item 5).
+- **Mid widths, the home** (the closing fix's open item 1; the notice-strip change of N3 item 3), 1280 x 900 and 1024
+  x 900, the same clocks and languages, 24 loads: **1280: 0 in 12 of 12** (closing fix: 2 of 12 over 0.01, max 0.011);
+  **1024: 0.0011 to 0.0083, none over 0.01** (closing fix: 3 of 12 over 0.01, max 0.022). The 0.0011 is the
+  service-status row settling at about 2.9 s; one load in each language adds 0.006 to 0.007 from the header's buttons
+  at about 0.5 s.
+- **The map's From field** (the closing fix's item 2; VA6 item 3): the field's shift at about 0.5 s is **0.0004 to
+  0.0010** at 1440 (the closing fix: 0.0004 to 0.0009; VA2.7: 0.0436 / 0.0525), the rest the header's pill (0.0006 to
+  0.0009) and, in one load, a 0.0016 move of the route's step chips.
+- **KLIA's overview** on the same build, unthrottled, one load per case (`cls5.mjs` with `CPU=1`): with the browser in
+  UTC, 1440 English 0.003 / Malay **0.031**, 1280 0.004 / **0.013**, 1024 **0.079 / 0.097**; with the browser in
+  `Asia/Kuala_Lumpur`, 1440 0.0013 / 0.0017, 1280 0.0022 / **0.0115**, 1024 **0.054 / 0.0116**. Two causes, both in
+  code this round and the closing fix did not touch (`src/components/airport/airport-header.tsx`,
+  `src/components/common/local-time.tsx`, the section tab bar): the hero's clock adds "MYT (UTC+8)" after hydration
+  when the visitor's time zone is not Malaysia's, which wraps the code / time / terminals / "All airports" row in Malay
+  at 1440 and in both languages at 1024 (the hero grows 40 to 44 px); and at 1024 (English) and 1280 (Malay) the section
+  tab bar under the hero wraps a tab to a second line after hydration (38 px). Measured for the first time; N6 item 4.
+- **Page tops** (`page-tops-rd3.mjs`, 36 pages, AK 6336 of 4 December): the `h1` starts at **x 148 at 1440 and x 16 at
+  390 on all 36 pages, the concierge included** (VA2.7: the concierge 220 and 72; the closing fix's item 4), the
+  concierge's `h1` at y 187 (1440) and 169 (390). Service pages with a band: y 538 and 188, as VA2.7. The home's `h1`
+  at y 163 at 1440 (the closing fix: 163). The map with a route: the drawing at **y 418 to 702 at 390 x 844** and 423
+  to 842 at 1440 x 900, the "route continues" strip at y 771 and 903, as VA2.7 and the closing fix.
+- **The phone bar** (`zoombar.mjs`, `focus-obscured.mjs`): on 390 x 844 the zoom and pan buttons sit at **y 715 to
+  759** (bar 711 to 763), the phone bar from y 785, with and without a route and in Malay: 26 px clear (the closing
+  fix's item 3; VA6 item 5). Tabbing through the map (107 and 118 stops) at 390 x 844 and 412 x 915: **no control
+  obscured when focused**; at 412 x 915 with a route the strip's "To Gates" / "Ke Pintu" button (y 826 to 870) is
+  crossed by the bar (y 856) at load, as the closing fix's open item 4 says.
+
+### N2.8 Screens (`shots9.mjs`, build 2, session scratch)
+
+Fifteen screens: the home at 1440 (English by night; Malay by day, dark), 390, 1280 x 720 and 1024 x 768; the map
+with a route at 390 and at 1440 (Malay, dark); the concierge at 1440 and at 390 (Malay, dark); facilities at 390 and
+at 1440 (dark); KLIA's overview at 1024 and at 1440 (Malay, dark); travel notices at 390 and at 1440 (Malay), whole
+page. Each with
+one `h1`, no sideways scroll, no broken image and no console error. Looked at: the notices page lists four notices
+in effect, then the KLIA Ekspres fare announced for 1 January 2027, then the ended Aerotrain notice last, with its
+"Ended" / "Tamat" chip at full strength and only its round badge faded (N3 item 1); the home at 1024 x 768 has its
+notice on two lines beside "Getting to the airport" and "Terminal guidance", the services row below, all on the first
+screen (N3 item 3); the concierge's title starts on the page's left edge under the breadcrumbs, the sparkle tile after
+it (the closing fix's item 4); on the 390 x 844 map with a route the zoom and pan row sits above the phone bar.
+
+## N3. Regressions and defects found, and what was done
+
+1. **An ended notice failed contrast on the notices page (WCAG 1.4.3), fixed.** The Aerotrain notice of 28 November
+   to 1 December ended on 1 December, so `/en/notices` and `/ms/notices` (the only pages that list ended notices)
+   now show one, last. The compact list faded the whole ended row to 75% opacity, and its "Ended" / "Tamat" chip fell
+   to **4.11:1** in the light theme: axe `color-contrast` (serious) on both languages at 390 and 1440 on build 1 (4 of
+   312 loads), not seen before because no notice had ended. Fix (`src/components/airport/notice-list.tsx`): an ended
+   notice is no longer faded as a whole, in the compact list and in the card list; its chip, the chip's icon and the
+   order (ended notices last) say it has ended, and only the decorative round badge is faded (60%). Build 2: axe **0**
+   on all 312 loads; the e2e notices tests pass; the screen in N2.8. Unit tests unchanged (626).
+2. **`shell.spec` A-05 "focus lands on the new heading" failed once in the first full run, a test timing fix.** With 4
+   workers on this slower machine the test pressed Enter on the page's link before React had attached to it, so the
+   browser loaded the next page as a new document and focus stayed on its `body` (a probe: 4 of 24 loads under load
+   were new documents; `--repeat-each=10`: 3 of 60 failed, desktop). The test waited for an idle network, which on
+   this machine did not mean a hydrated link. It now waits for React to have attached to the link itself, as its
+   neighbour A-03 already does (`waitForHydratedField`); **the assertions are unchanged** (N5). After the change: 180 of
+   180 with `--repeat-each=30`, and 2 of 2 full runs on build 2. The product's own focus handling is unchanged and
+   correct once hydrated.
+3. **The home's notice strip at 1024 to 1439 px (the closing fix's open item 1), kept and verified.** The first
+   attempt at this round changed `src/components/home/notice-strip.tsx` (commented "Verification round nine") and
+   recorded nothing; this round read the change, kept it and measured it: from 1024 px the strip's two link columns
+   have a floor just under their own width (English 14.2 and 13 rem, Malay 16 and 12.7 rem), so the notice column is
+   final at the first paint. With 4x CPU: **1280 x 900 0 in 12 of 12** (the closing fix: 2 of 12 over 0.01) and **1024
+   x 900 at most 0.0083, none over 0.01** (3 of 12 over 0.01, max 0.022); 1440 unchanged (0 to 0.0012). The four
+   home layout-shift tests pass in both projects; the strip at 1024 x 768 in N2.8.
+4. **The map test's axe scan fails intermittently on `target-size` (desktop), not fixed; open (N6 item 3).** "Search a
+   place, read its details and get written directions to it" failed once in build 2's first full run (not in its
+   second) and in **4 of 40** with `--repeat-each=20` (desktop only; a probe of the test's steps: 2 of 12 with four at
+   once). "Route here" focuses
+   the From field and the browser scrolls it into view; depending on timing the page ends at `scrollY` 126 or 171, and
+   at 126 the breadcrumbs' Home link shows 7 px under the sticky section bar, which axe counts as a 24 px target
+   mostly covered (serious). The link works and is never focused there; no test was changed. Not seen in VA2.2's
+   runs; the closing fix changed the From field (its item 2), which is where the scroll is decided.
+
+## N4. Acceptance of the closing fix (`docs/qa/fixes/closing-fix.md`)
+
+| Item | Claim | Measured here (build 2 unless said) | Verdict |
+|---|---|---|---|
+| 1. The home on a slower CPU (VA6 item 1) | CLS 0 in 12 of 12 at 1440 and at 390, 4x CPU, day and night, both languages | 1440: 0 in 10 of 12, the other two 0.0004 and 0.0012 (Malay, the header's buttons and the search panel's link, sideways); 390: English 0 in 6 of 6, **Malay 0.0046 in 6 of 6** (the notice strip swaps the ended Aerotrain notice for a longer one; N6 item 5, not the closing fix's code); `h1` at y 163 at 1440; the four home tests pass | **Accepted** (all under the test's 0.01 and the brief's 0.1) |
+| 2. The map's From field (VA6 item 3) | 0.0004 to 0.0009 at 1440 with a route (was 0.0436 / 0.0525) | The field's shift **0.0004 to 0.0010**; the page 0.0006 to 0.0028 at 1440 (the header's pill, the route's chips once), 0.0036 to 0.0067 at 390 | **Accepted** |
+| 3. The zoom and pan bar and the phone bar (VA6 item 5) | Buttons at y 715 to 759 on 390 x 844, clear of the bar at 785; no focus obscured | **y 715 to 759**, bar from 785, with and without a route and in Malay; 0 focused controls obscured in 107 and 118 Tab stops at 390 x 844 and 412 x 915; the phone-bar test passes | **Accepted** |
+| 4. The concierge title (VA6 item 6) | `h1` at x 148 / 16 | **x 148 / 16** (y 187 / 169), like the other 35 pages; screen in N2.8 | **Accepted** |
+| 5. The facilities band (VA6 item 8) | The Terminal 1 canopies, not sky; credit pill 8.03:1 / 8.99:1 | The canopies (screen); the credit pill **8.03:1 at 390, 8.99:1 at 1440** | **Accepted** |
+| 6. B-09's retry step (VA6 item 7), a test change | 100 of 100 | Every full run here (3 of 3, both projects) and **60 of 60** with `--repeat-each=30` | **Accepted** |
+| 7. Tests added (9 x 2 projects) | No test skipped or deleted | 724 tests (706 + 18); 31 skips = VA2.2's 30 + the phone-bar test in the desktop project; every added test passes | **Accepted** |
+| Open 1. The notice strip at 1024 to 1439 px | Not fixed | Fixed by this round's first attempt and verified here (N3 item 3): 1280 0 in 12, 1024 at most 0.0083 | **Closed** |
+| Open 2. First-load JS after the module move | Expected 17 of 40 at 170 KB or less | **17 of 40**, help 169.8, credits 169.9 (N2.6) | **Closed** |
+| Open 3. Skip links lose their padding | Open | Unchanged: `focus:not-sr-only` still in `skip-link.tsx` and `map-canvas.tsx` line 358 | **Open** (N6 item 7) |
+| Open 4. Phone heights other than 844 | Open | Confirmed: at 412 x 915 with a route the strip's button (y 826 to 870) is crossed by the bar (856) at load; focus never obscured | **Open** (N6 item 8) |
+| Open 5. Routes away from the drawn level; the header's pill | Open | The pill 0.0006 to 0.0009 at 1440 and 0.0036 / 0.0067 at 390 on every airport page measured | **Open** (low; N6 item 9) |
+| Open 6. The hero's leftover room below the strip | A design check is due | Not changed; a design call, not judged here (the home at 1024 x 768 in N2.8) | **Open** (design; N6 item 9) |
+| Open 7. VA6 items 2, 4 and 8 | Not in scope | LCP and TBT in N2.5 | **Open** (N6 items 1 and 2) |
+
+## N5. Tests changed in this round
+
+- `e2e/shell.spec.ts`, "A-05 focus after a client-side navigation" (its cases "focus lands on the new heading after
+  /en" and after the other pages): before pressing Enter on the page's link, the test now waits for React to have
+  attached to that link (`waitForHydratedField`, the helper A-03 uses), with a comment saying why (N3 item 2). Its
+  steps and assertions are unchanged. No test was skipped, deleted or loosened; no test was added.
+
+## N6. Open issues, ranked
+
+"Team" = fixable by the delivery team. "Owner" = needs the owner's decision.
+
+1. **LCP on photo-led first screens** (VA6 item 2, V6 item 1). Owner, then team. The five photo-led first screens
+   paint their photograph at **2.89 to 3.35 s** (home 3.04, KLIA 3.35, transport 3.04, parking 3.33, guides hub 2.89;
+   set 2 2.80 to 3.18) in Lighthouse's simulation, against 2.5 s; the other five pages 1.22 to 1.52 s. Performance 95
+   or more on 4 of 10. The performance log's section 2 explains why the simulation charges these pages for every byte
+   before their first paint and what would move it (about 100 KB less before the paint, or text as the largest paint);
+   with applied slow-4G throttling they painted at 1.95 to 2.07 s in VA2.5 (not repeated here).
+2. **Interactions and TBT over 200 ms in the lab** (VA6 item 4; the brief's INP). Team. `interaction-latency.mjs`
+   (Pixel 7, 4x CPU; three sets of 3, the last on a quiet machine): **31 of 45 runs over 200 ms** (round five, before
+   the redesign: 2 of 30; not measured in rounds seven and eight). Opening the header's airport switcher takes 288 to
+   480 ms on the home and 288 to 432 on KLIA, the home's journey-mode switch 224 to 368, typing in the board's search
+   64 to 256 and its direction tabs 88 to 144. A probe (`inp-probe.mjs`, scratch) puts the switcher's time about
+   half in its click handler (136 to 173 ms of processing) and half in rendering what it opens; with every backdrop
+   blur turned off it is the same (280 to 352 ms). TBT 200 ms or less on 2 and 3 of 10 in two sets (VA2.5: 3 and 7);
+   the flight page **466 to 500 ms** (VA2.5: 365 and 385). Field INP cannot be measured in a prototype; these are
+   lab risks. Team: profile the switcher's open, the journey-mode switch and the flight page's long task in one quiet
+   session.
+3. **The map test's axe scan fails now and then on `target-size`** (N3 item 4): once in build 2's first full run, 4 of
+   40 repeated, desktop only. Team (the map's owner). After "Route here" the browser's own focus scroll decides where
+   the page stops (`scrollY` 126 or 171 at 1440 x 900), and at 126 the breadcrumbs' Home link peeks 7 px out from
+   under the sticky section bar. Option: when "Route here" moves focus to From, bring the route planner to a fixed
+   place first (scroll it into view with the page's scroll padding, then focus with `preventScroll`), so the page
+   always stops in the same place; then repeat the test 40 times. Until then the suite is not reliably green on a
+   loaded machine.
+4. **KLIA's overview moves after hydration from 1024 to 1440 px** (N2.7), measured for the first time: Malay at 1440
+   **0.031** when the visitor's time zone is not Malaysia's (0.0017 when it is), and at 1024 **0.054 to 0.097**
+   (English in Malaysia's time zone 0.054; Malay outside it 0.097, just under the brief's 0.1); Penang, Kota Kinabalu
+   and Subang 0.055 to 0.057 at 1024 in English (the first attempt's figures, on the same airport code). Team (the
+   airport header's owner). Causes: "MYT (UTC+8)" added to the hero's clock after hydration wraps the hero's row; one
+   section tab wraps to a second line after hydration at 1024 (English) and 1280 (Malay). Options: keep the zone
+   label's room in the HTML (or write "MYT" there and fill only the time), let "All airports" take its own line from
+   `lg` up, and make the tab bar's first paint the width it will have.
+5. **The home's static HTML shows a notice that has ended** (N2.7): the Aerotrain notice of 28 November to 1
+   December is in the home's HTML (and the first paint) until the clock is read, then the strip shows Kota Kinabalu's
+   notice; 0.0046 of layout shift at 390 in Malay, and a few hundred milliseconds of an out-of-date notice on a slow
+   phone. By design the server does not read the clock; the HTML is from the build. Team (content and the strip's
+   owner): rebuild when a notice ends, or leave notices whose end has passed at build time out of the HTML.
+6. **`npm audit` (with development packages): 1 critical**, `cross-spawn` 7.0.6 under `eslint` 9.39.5 (Windows batch
+   files; development only, not in the deployed app; `--omit=dev` 0). Team: update `eslint` when a release with a
+   fixed `cross-spawn` is out, or pin it with an `overrides` entry.
+7. **Both skip links lose their padding when shown** (the closing fix's open item 3): `focus:not-sr-only` resets it;
+   the site's "Skip to main content" shows at about 149 x 25 px and the map's at 151 x 21. Team: add `focus:px-4
+   focus:py-2.5` to both.
+8. **Phone heights other than 844** (the closing fix's open item 4): at 412 x 915 with a route, the "To Gates" strip
+   button (y 826 to 870) is crossed by the phone bar (y 856) at load; keyboard focus is never obscured. Team (design).
+9. **Low:** the site header's airport pill moves 0.0006 to 0.0067 on every airport page (VA2.7); routes that start
+   away from the drawn level add 0.005 to 0.006 at 1440; the hero's leftover room moved below the strip (the closing
+   fix's open items 5 and 6; the last is a design call).
+10. **Carried over, not changed here:** VA6 item 8 (the phone log's open items but the facilities band, now done; the
+    performance log's thin margins: help 169.8, guides hub 169.4, credits 169.9 KB; CSS now 34.3 KB; V6 item 6; the
+    1440 px 404 loads' second console line). The brief's task-success targets cannot be measured in a prototype.
+
+Closed in this round: VA6 items 1, 3, 5, 6 and 7 (the closing fix, accepted in N4), the facilities band of VA6 item
+8, the closing fix's open items 1 (the notice strip, N3 item 3) and 2 (first-load JS measured), and the ended notice's
+contrast (N3 item 1).
+
+## N7. How to reproduce, and the files changed
+
+```bash
+npx tsc --noEmit --incremental false && npx eslint . && npx vitest run && npm audit --omit=dev
+rm -rf .next && NEXT_PUBLIC_SITE_URL=http://localhost:3100 npx next build
+TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3100 &   # in its own process group; stop it by the group
+npx playwright test --trace off --workers=4 --output=<folder outside the repository>
+npx playwright test e2e/shell.spec.ts -g "A-05" --repeat-each=30 --workers=4 --trace off
+npx playwright test e2e/map.spec.ts -g "search a place" --repeat-each=20 --workers=4 --trace off
+npx playwright test e2e/handoffs.spec.ts -g "B-09" --repeat-each=30 --workers=4 --trace off
+python3 scripts/qa/crawl-static.py http://localhost:3100 out/crawl-static.json && node scripts/qa/search-index.mjs
+node scripts/qa/crawl-rendered.mjs --out=out/crawl-rendered.json --clock=<now, +08:00> --flight=<a flight of today>
+python3 scripts/qa/canonical.py http://localhost:3100 out/canonical.json /en/kul/flights/<id> /ms/kul/flights/<id> /en/kul/zzz /ms/kul/zzz /en/credits
+python3 scripts/qa/rc-scan.py http://localhost:3100 out/rc-scan.json && node scripts/qa/first-load-js.mjs .next out/fljs.json
+B=http://localhost:3100; LIGHTHOUSE_CLI=<separate install>/node_modules/lighthouse/cli/index.js node scripts/qa/lighthouse.mjs \
+  docs/qa/lighthouse-final 3 --diagnostics en=$B/en en-kul=$B/en/kul en-kul-map=$B/en/kul/map en-kul-transport=$B/en/kul/transport \
+  en-kul-parking=$B/en/kul/parking en-guides=$B/en/guides en-concierge=$B/en/concierge en-help=$B/en/help \
+  en-kul-flights=$B/en/kul/flights flight-page=$B/en/kul/flights/ak6336-20261204-d
+node axe-sweep.mjs $B out.json <390|1440> light,dark en,ms && node axe-open.mjs $B out.json
+node photo-contrast-v2.mjs $B out.json <390|1440> light,dark,light-more,dark-more <the 48 paths of V2.3>
+CPU=4 node cls5.mjs $B out.json 3 1440,390 day,night en,ms && CPU=4 PAGES=/ node cls5.mjs $B out.json 3 1280,1024 day,night en,ms
+CPU=1 PAGES=/kul [TZID=Asia/Kuala_Lumpur] node cls5.mjs $B out.json 1 1440,1280,1024 day en,ms
+node page-tops-rd3.mjs $B out.json && node zoombar.mjs && node focus-obscured.mjs $B '<map paths>' 390x844,412x915
+node scripts/qa/interaction-latency.mjs $B 3 && node inp-probe.mjs $B 3
+```
+
+The axe sweeps, the pixel check, `cls5.mjs`, the page-top, phone-bar, focus and interaction probes (`inp-probe.mjs`,
+`home-ms-390.mjs`), the second Lighthouse set, the image scan, the credits and
+hreflang checks, the optimizer warm-up and the screen captures are in the session scratch folder
+(`close-verify/try2/scripts/`, from `rd3-verify/scripts/` and the closing fix's scripts); they are not part of
+`scripts/qa/`.
+
+Files changed in this round: `src/components/airport/notice-list.tsx` (an ended notice is not faded as a whole, N3 item
+1), `e2e/shell.spec.ts` (A-05 waits for the hydrated link, N3 item 2 and N5), `src/components/home/notice-strip.tsx`
+(the link columns' floors from 1024 px, made by this round's first attempt and kept, N3 item 3),
+`docs/qa/lighthouse-final/` (new: ten page summaries and one `_summary-*.json`) and this section. `.next` holds build
+2. No git command was run.
