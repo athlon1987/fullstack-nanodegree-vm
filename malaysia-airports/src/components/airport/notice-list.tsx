@@ -103,11 +103,15 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
             const Heading = `h${headingLevel}` as 'h2' | 'h3';
             const badge = SEVERITY_BADGE[notice.severity];
             return (
-              <li key={notice.id} id={notice.id} className={cn('scroll-mt-28 border-b border-line last:border-b-0', state === 'expired' && 'opacity-75')}>
+              // Verification round nine: an ended notice is no longer faded as a whole. At 75% opacity
+              // its "Ended" chip fell to 4.11:1 in the light theme (WCAG 1.4.3; seen once the
+              // Aerotrain notice of 28 November to 1 December had ended). The chip, its icon and the
+              // order (ended notices last) say it has ended; only the decorative badge is faded.
+              <li key={notice.id} id={notice.id} className="scroll-mt-28 border-b border-line last:border-b-0">
                 <article data-severity={notice.severity}>
                   <details className="group/notice">
                     <summary className="flex min-h-16 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors duration-fast hover:bg-page-subtle focus-visible:focus-ring-inset sm:flex-nowrap sm:px-5 [&::-webkit-details-marker]:hidden">
-                      <span aria-hidden="true" className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', badge.badge)}>
+                      <span aria-hidden="true" className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', badge.badge, state === 'expired' && 'opacity-60')}>
                         <Icon name={badge.icon} size="sm" strokeWidth={2} />
                       </span>
                       <span className="min-w-0 flex-1 basis-48">
@@ -154,7 +158,8 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
       ) : (
         <ul className={cn('flex flex-col gap-4', listClassName)}>
           {ordered.map(({ notice, state }) => (
-            <li key={notice.id} id={notice.id} className={cn('scroll-mt-28', state === 'expired' && 'opacity-75')}>
+            // Not faded when ended (verification round nine, as the compact list above): the chip says it.
+            <li key={notice.id} id={notice.id} className="scroll-mt-28">
               <NoticeCard
                 severity={notice.severity}
                 title={notice.title}

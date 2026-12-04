@@ -243,6 +243,12 @@ test.describe('A-05 focus after a client-side navigation', () => {
       // A client-side navigation needs the page hydrated; before that the link loads a new document.
       await page.waitForLoadState('networkidle');
       const target = page.locator('main').getByRole('link', { name: link }).first();
+      // Verification round nine: an idle network did not mean a hydrated link on a slower machine.
+      // With 4 workers the script could still be running 500 ms after the last request, so Enter
+      // reached the link before React did and the browser loaded /en/airports as a new document,
+      // with focus on its body (a probe: 4 of 24 loads, each a new document; 3 of 60 test runs). As
+      // A-03 above, wait for React to have attached to the link itself. The assertions are unchanged.
+      await waitForHydratedField(target);
       await target.focus();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(to);
