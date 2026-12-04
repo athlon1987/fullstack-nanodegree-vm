@@ -1,0 +1,229 @@
+// Animated, fictional ad creatives that play on the 3D screens (no real brands).
+import * as THREE from 'three';
+import { canvasTexture, fract, clamp } from './lib.js';
+
+const F = (w, s) => `${w} ${Math.round(s)}px "Inter Display", Inter, sans-serif`;
+
+function cover(ctx, w, h, stops, angle = 0) {
+  const g = ctx.createLinearGradient(0, 0, w * Math.cos(angle) + 0.001, h * Math.sin(angle) + h * (1 - Math.abs(Math.cos(angle))));
+  stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+function radial(ctx, x, y, r, c0, c1 = 'rgba(0,0,0,0)') {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, c0); g.addColorStop(1, c1);
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function text(ctx, s, x, y, size, weight = 700, color = '#fff', align = 'left', spacing = 0) {
+  ctx.font = F(weight, size); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
+  ctx.fillText(s, x, y);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+function hibiscus(ctx, x, y, r, rot, col = '#e8123c', centre = '#ffd34d') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  for (let i = 0; i < 5; i++) {
+    ctx.save(); ctx.rotate((i / 5) * Math.PI * 2);
+    const g = ctx.createLinearGradient(0, 0, 0, -r);
+    g.addColorStop(0, '#7a0018'); g.addColorStop(0.35, col); g.addColorStop(1, '#ff6a7d');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(r * 0.75, -r * 0.25, r * 0.7, -r * 1.05, 0, -r);
+    ctx.bezierCurveTo(-r * 0.7, -r * 1.05, -r * 0.75, -r * 0.25, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.strokeStyle = centre; ctx.lineWidth = r * 0.05; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.15, -r * 0.75); ctx.stroke();
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = centre; ctx.beginPath(); ctx.arc(r * 0.15 + Math.cos(i) * r * 0.07, -r * 0.75 + Math.sin(i) * r * 0.07, r * 0.035, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function plane(ctx, x, y, s, rot, col = '#fff') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(60, 0); ctx.quadraticCurveTo(70, -4, 60, -6); ctx.lineTo(-50, -5); ctx.lineTo(-62, -24); ctx.lineTo(-70, -24); ctx.lineTo(-64, -4);
+  ctx.lineTo(-64, 4); ctx.lineTo(-70, 24); ctx.lineTo(-62, 24); ctx.lineTo(-50, 5); ctx.lineTo(60, 6); ctx.quadraticCurveTo(70, 4, 60, 0); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(14, -5); ctx.lineTo(-14, -60); ctx.lineTo(-24, -60); ctx.lineTo(-8, -5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(14, 5); ctx.lineTo(-14, 60); ctx.lineTo(-24, 60); ctx.lineTo(-8, 5); ctx.fill();
+  ctx.restore();
+}
+function towers(ctx, x, base, h, col) {
+  // stylised twin towers skyline silhouette
+  ctx.fillStyle = col;
+  for (const dx of [-h * 0.16, h * 0.16]) {
+    const tw = h * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(x + dx - tw / 2, base);
+    for (let k = 0; k < 6; k++) { const y = base - h * (0.12 + k * 0.13); const ww = tw / 2 * (1 - k * 0.1); ctx.lineTo(x + dx - ww, y); ctx.lineTo(x + dx - ww * 0.86, y - h * 0.02); }
+    ctx.lineTo(x + dx, base - h * 1.02);
+    for (let k = 5; k >= 0; k--) { const y = base - h * (0.12 + k * 0.13); const ww = tw / 2 * (1 - k * 0.1); ctx.lineTo(x + dx + ww * 0.86, y - h * 0.02); ctx.lineTo(x + dx + ww, y); }
+    ctx.lineTo(x + dx + tw / 2, base); ctx.fill();
+  }
+  ctx.fillRect(x - h * 0.16, base - h * 0.47, h * 0.32, h * 0.025);
+}
+
+const designs = [
+  // 0 Selamat Datang
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#6a0a22', '#c8102e', '#ff5a1f'], 0);
+    radial(ctx, w * 0.75, h * 0.4, h * 0.9, 'rgba(255,200,120,0.55)');
+    const s = Math.min(w, h);
+    hibiscus(ctx, w * 0.76, h * 0.55, s * 0.36, t * 0.25);
+    hibiscus(ctx, w * 0.95, h * 0.1, s * 0.18, -t * 0.3 + 1, '#ff2d55');
+    text(ctx, 'Selamat Datang', w * 0.07, h * 0.48, s * 0.17, 800, '#fff');
+    text(ctx, 'WELCOME TO MALAYSIA', w * 0.07, h * 0.62, s * 0.06, 600, 'rgba(255,230,200,0.9)', 'left', s * 0.012);
+  },
+  // 1 Your brand here
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#0b0f2a', '#132b7a']);
+    for (let i = 0; i < 7; i++) {
+      const x = (fract(t * 0.18 + i / 7) * 1.6 - 0.3) * w;
+      const g = ctx.createLinearGradient(x - w * 0.2, 0, x + w * 0.2, 0);
+      g.addColorStop(0, 'rgba(255,122,46,0)'); g.addColorStop(0.5, `rgba(255,${120 + i * 15},46,0.55)`); g.addColorStop(1, 'rgba(255,122,46,0)');
+      ctx.fillStyle = g; ctx.save(); ctx.translate(x, h / 2); ctx.rotate(-0.5); ctx.fillRect(-w * 0.2, -h, w * 0.08, h * 2); ctx.restore();
+    }
+    const s = Math.min(w, h);
+    text(ctx, 'YOUR BRAND', w / 2, h * 0.47, s * 0.2, 800, '#fff', 'center');
+    text(ctx, 'HERE', w / 2, h * 0.72, s * 0.2, 800, '#ff7a2e', 'center');
+    text(ctx, '104.5m journeys a year', w / 2, h * 0.88, s * 0.06, 500, 'rgba(255,255,255,0.8)', 'center');
+  },
+  // 2 Luxury watch
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#050505', '#2a2116', '#050505'], 0.2);
+    const s = Math.min(w, h), cx = w * 0.7, cy = h * 0.5, r = s * 0.36;
+    radial(ctx, cx, cy, r * 1.8, 'rgba(255,190,100,0.35)');
+    const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    g.addColorStop(0, '#fff1c9'); g.addColorStop(0.5, '#b8862e'); g.addColorStop(1, '#fff1c9');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#0e1a2e'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#e8c98a'; ctx.lineWidth = s * 0.008;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.7); ctx.lineTo(cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8); ctx.stroke(); }
+    const hand = (a, l, wd) => { ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l); ctx.stroke(); };
+    hand(1.9 + t * 0.02, r * 0.45, s * 0.02); hand(5.3 + t * 0.2, r * 0.65, s * 0.012); ctx.strokeStyle = '#ff7a2e'; hand(t * 2, r * 0.72, s * 0.005);
+    text(ctx, 'TIMELESS', w * 0.07, h * 0.47, s * 0.13, 300, '#f3dca5', 'left', s * 0.02);
+    text(ctx, 'Duty free, airside', w * 0.07, h * 0.6, s * 0.055, 500, 'rgba(243,220,165,0.8)');
+  },
+  // 3 Perfume
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#2b0a3d', '#a3427a', '#ffc1d6'], 1.0);
+    const s = Math.min(w, h), cx = w * 0.72, cy = h * 0.58;
+    radial(ctx, cx, cy, s * 0.7, 'rgba(255,230,240,0.6)');
+    for (let i = 0; i < 18; i++) { const a = i * 2.4 + t * 0.3; const rr = s * (0.25 + 0.15 * fract(i * 0.37)); ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.2 * Math.sin(t * 2 + i)})`; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr * 1.4, cy + Math.sin(a) * rr - fract(t * 0.1 + i * 0.1) * s * 0.3, s * 0.008, 0, 7); ctx.fill(); }
+    const bw = s * 0.34, bh = s * 0.4;
+    const g = ctx.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(0.3, 'rgba(255,170,200,0.75)'); g.addColorStop(0.7, 'rgba(200,80,140,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0.4)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, s * 0.05); ctx.fill();
+    ctx.fillStyle = '#d9b26a'; ctx.fillRect(cx - bw * 0.18, cy - bh / 2 - s * 0.12, bw * 0.36, s * 0.12);
+    text(ctx, 'Eau de Orchid', w * 0.06, h * 0.45, s * 0.12, 300, '#fff');
+    text(ctx, 'THE NEW FRAGRANCE', w * 0.06, h * 0.57, s * 0.045, 600, 'rgba(255,255,255,0.85)', 'left', s * 0.01);
+  },
+  // 4 Fly further
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#062a6b', '#1c79d6', '#9fd7ff'], 1.4);
+    const s = Math.min(w, h);
+    radial(ctx, w * 0.82, h * 0.25, s * 0.6, 'rgba(255,235,200,0.85)');
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; const x = (fract(0.1 * t + i * 0.27) * 1.4 - 0.2) * w; ctx.beginPath(); ctx.ellipse(x, h * (0.7 + i * 0.07), s * 0.4, s * 0.05, 0, 0, 7); ctx.fill(); }
+    const px = (0.25 + 0.5 * fract(t * 0.12)) * w;
+    plane(ctx, px, h * (0.45 - 0.15 * fract(t * 0.12)), s / 260, -0.25);
+    text(ctx, 'Fly further.', w * 0.06, h * 0.32, s * 0.15, 800, '#fff');
+    text(ctx, 'New routes from KUL', w * 0.06, h * 0.44, s * 0.055, 500, 'rgba(255,255,255,0.85)');
+  },
+  // 5 Always on (telco)
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#02040c', '#06163a']);
+    const s = Math.min(w, h);
+    ctx.lineWidth = s * 0.006;
+    for (let k = 0; k < 9; k++) {
+      ctx.strokeStyle = `hsla(${190 + k * 8},100%,${55 + k * 3}%,${0.25 + k * 0.07})`;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 8) { const y = h * 0.62 + Math.sin(x / w * 7 + t * 1.5 + k * 0.5) * h * 0.12 * (1 - k * 0.07) + k * 4; x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    text(ctx, 'Always on.', w * 0.06, h * 0.34, s * 0.16, 800, '#e9fbff');
+    text(ctx, 'Seamless roaming, gate to gate', w * 0.06, h * 0.46, s * 0.055, 500, 'rgba(150,230,255,0.9)');
+  },
+  // 6 Kopi
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#1d0d05', '#6b3a17', '#d99a55'], 0.9);
+    const s = Math.min(w, h), cx = w * 0.72, cy = h * 0.6;
+    radial(ctx, cx, cy, s * 0.6, 'rgba(255,200,140,0.5)');
+    ctx.fillStyle = '#f4ead9'; ctx.beginPath(); ctx.moveTo(cx - s * 0.17, cy - s * 0.16); ctx.lineTo(cx + s * 0.17, cy - s * 0.16); ctx.lineTo(cx + s * 0.13, cy + s * 0.2); ctx.lineTo(cx - s * 0.13, cy + s * 0.2); ctx.fill();
+    ctx.fillStyle = '#7a4320'; ctx.fillRect(cx - s * 0.155, cy - s * 0.02, s * 0.31, s * 0.08);
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = s * 0.012;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); for (let y = 0; y < s * 0.2; y += 4) { const x = cx - s * 0.06 + i * s * 0.06 + Math.sin(y / 14 + t * 3 + i) * s * 0.015; y === 0 ? ctx.moveTo(x, cy - s * 0.2 - y) : ctx.lineTo(x, cy - s * 0.2 - y); } ctx.stroke(); }
+    text(ctx, 'Kopi,', w * 0.06, h * 0.36, s * 0.15, 800, '#fff3e0');
+    text(ctx, 'perfected.', w * 0.06, h * 0.52, s * 0.15, 800, '#ffb36b');
+  },
+  // 7 Refreshing drink
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#ff3b6b', '#ff8aa8', '#ffe0e8'], 1.2);
+    const s = Math.min(w, h), cx = w * 0.7, cy = h * 0.55;
+    for (let i = 0; i < 26; i++) { const y = (1 - fract(t * 0.25 + i * 0.13)) * h; ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(cx + Math.sin(i * 3.1) * s * 0.35, y, s * (0.008 + 0.012 * fract(i * 0.71)), 0, 7); ctx.fill(); }
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.2 * Math.sin(t * 0.8));
+    const g = ctx.createLinearGradient(-s * 0.1, 0, s * 0.1, 0);
+    g.addColorStop(0, '#9b0f35'); g.addColorStop(0.35, '#ff5f87'); g.addColorStop(0.55, '#ffd3de'); g.addColorStop(1, '#b0123c');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-s * 0.1, -s * 0.24, s * 0.2, s * 0.48, s * 0.03); ctx.fill();
+    ctx.fillStyle = '#ddd'; ctx.fillRect(-s * 0.09, -s * 0.26, s * 0.18, s * 0.03);
+    ctx.restore();
+    text(ctx, 'Stay', w * 0.06, h * 0.38, s * 0.15, 800, '#fff');
+    text(ctx, 'refreshed.', w * 0.06, h * 0.54, s * 0.15, 800, '#fff');
+  },
+  // 8 Discover Malaysia (batik + skyline)
+  (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#00343f', '#00706b', '#f2b84b'], 1.3);
+    const s = Math.min(w, h);
+    radial(ctx, w * 0.72, h * 0.75, s * 0.8, 'rgba(255,210,120,0.6)');
+    ctx.globalAlpha = 0.18;
+    for (let i = 0; i < 6; i++) hibiscus(ctx, (i % 3) * w * 0.4 + w * 0.1, Math.floor(i / 3) * h * 0.6 + h * 0.2, s * 0.22, t * 0.1 + i, '#ffe9b0', '#ffffff');
+    ctx.globalAlpha = 1;
+    towers(ctx, w * 0.74, h * 1.0, h * 0.75, 'rgba(10,30,40,0.85)');
+    text(ctx, 'Discover', w * 0.06, h * 0.36, s * 0.14, 300, '#fff');
+    text(ctx, 'Malaysia', w * 0.06, h * 0.52, s * 0.16, 800, '#fff');
+  },
+];
+
+export const AD_COUNT = designs.length;
+
+export function makeAd(id, w = 1024, h = 512) {
+  const ct = canvasTexture(w, h);
+  const draw = designs[id % designs.length];
+  let last = -1;
+  const ad = {
+    tex: ct.tex, canvas: ct.canvas,
+    update(t) {
+      if (Math.abs(t - last) < 1e-6) return;
+      last = t;
+      ct.ctx.save(); draw(ct.ctx, w, h, t); ct.ctx.restore();
+      ct.tex.needsUpdate = true;
+    },
+  };
+  ad.update(0);
+  return ad;
+}
+
+// Static atlas of several creatives (for the programmatic grid)
+export function adAtlas(cols = 4, rows = 3, cw = 320, ch = 180) {
+  const ct = canvasTexture(cols * cw, rows * ch);
+  for (let i = 0; i < cols * rows; i++) {
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const x = c.getContext('2d');
+    designs[i % designs.length](x, cw, ch, i * 1.7);
+    ct.ctx.drawImage(c, (i % cols) * cw, Math.floor(i / cols) * ch);
+  }
+  ct.tex.needsUpdate = true;
+  return { tex: ct.tex, cols, rows };
+}
+
+// emissive screen material: shows ad with a little scanline/sheen, brightness controllable
+export function screenMaterial(tex, intensity = 1.6) {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex }, uI: { value: intensity }, uOn: { value: 1 }, uTime: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uI, uOn, uTime; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(map, vUv).rgb; c = pow(c, vec3(2.2));
+        float sheen = smoothstep(0.06,0.0,abs(fract(vUv.x*0.5 - vUv.y*0.25 - uTime*0.12)-0.5));
+        float edge = smoothstep(0.0,0.02,vUv.x)*smoothstep(1.0,0.98,vUv.x)*smoothstep(0.0,0.03,vUv.y)*smoothstep(1.0,0.97,vUv.y);
+        vec3 off = vec3(0.004,0.008,0.02);
+        gl_FragColor = vec4(mix(off, c*uI + sheen*0.3, uOn)*mix(0.6,1.,edge), 1.); }`,
+  });
+}
