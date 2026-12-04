@@ -31,11 +31,12 @@ async function worker(id, frames) {
 }
 
 (async () => {
+  // only frames still missing, dealt round-robin so heavy passages are shared between workers
+  const done = f => { const p = path.join(outDir, `f${String(f).padStart(5, '0')}.jpg`); return fs.existsSync(p) && fs.statSync(p).size > 10000; };
   const all = [];
-  for (let f = f0; f < f1; f++) all.push(f);
-  const chunk = Math.ceil(all.length / workers);
+  for (let f = f0; f < f1; f++) if (!done(f)) all.push(f);
   const jobs = [];
-  for (let w = 0; w < workers; w++) jobs.push(worker(w, all.slice(w * chunk, (w + 1) * chunk)));
+  for (let w = 0; w < workers; w++) jobs.push(worker(w, all.filter((_, i) => i % workers === w)));
   await Promise.all(jobs);
   console.log('ALL DONE');
 })().catch(e => { console.error(e); process.exit(1); });

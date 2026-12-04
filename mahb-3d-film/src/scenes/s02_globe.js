@@ -188,7 +188,7 @@ export default async function globe(ctx) {
       lab.style.opacity = o.toFixed(3);
     });
     planes.forEach(pl => {
-      const u = (lt * 0.16 + pl.off) % 1;
+      const u = (((lt * 0.16 + pl.off) % 1) + 1) % 1;
       const vis = range(lt, pl.arc.t0 + pl.arc.dur, pl.arc.t0 + pl.arc.dur + 0.3) * (1 - dive);
       pl.g.visible = vis > 0.01;
       const p0 = pl.arc.curve.getPointAt(Math.min(u, 0.999)), p1 = pl.arc.curve.getPointAt(Math.min(u + 0.001, 1));

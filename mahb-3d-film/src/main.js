@@ -177,7 +177,7 @@ function renderScene(S, target, T, tc, N) {
   renderer.setRenderTarget(target); renderer.clear();
   const shutter = 0.5 / 24;
   for (let i = 0; i < N; i++) {
-    const ti = N === 1 ? tc : filmTime(T + ((i + 0.5) / N - 0.5) * shutter);
+    const ti = N === 1 ? tc : Math.min(S.end - 1e-4, Math.max(S.start, filmTime(T + ((i + 0.5) / N - 0.5) * shutter)));
     S.update(ti - S.start, ti);
     renderer.setRenderTarget(rtOne); renderer.clear(); renderer.render(S.scene, S.camera);
     renderer.setRenderTarget(target);
