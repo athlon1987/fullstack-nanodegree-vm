@@ -1,7 +1,7 @@
 // 0:15 – 0:21  KLIA: glide beneath the canopy at blue hour; audience stats on glass cards.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust } from '../lib.js';
-import { layer, mk, setFade, revealWords, splitWords, footnote } from '../ui.js';
+import { layer, mk, setFade, revealWords, splitWords } from '../ui.js';
 import { buildCanopy, controlTower, tailFin } from '../klia.js';
 
 export default async function klia(ctx) {
@@ -50,19 +50,19 @@ export default async function klia(ctx) {
 
   // ---------- UI
   const L = layer();
-  mk(L, 'shade', '', { background: 'radial-gradient(ellipse 75% 50% at 50% 72%, rgba(2,8,24,.75), rgba(2,8,24,0) 75%), linear-gradient(rgba(2,8,24,.55), rgba(2,8,24,0) 26%)' });
-  const title = mk(L, 'title', 'KLIA<small>Terminal 1 and Terminal 2</small>', { top: '66px', fontSize: '64px' });
+  mk(L, 'shade', '', { background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(2,8,24,.72), rgba(2,8,24,0) 78%)' });
+  const title = mk(L, 'title', 'KLIA<small>Terminal 1 and Terminal 2</small>', { top: '150px', fontSize: '92px', lineHeight: '1' });
   const cards = [
     { n: '63.4m', l: 'passengers in 2025', f: v => (v * 63.4).toFixed(1) + 'm', viz: 'spark' },
     { n: '72%', l: 'international', f: v => Math.round(v * 72) + '%', viz: 'bar', p: 0.72 },
     { n: '55 / 45', l: 'Malaysian / foreign residents', f: v => `${Math.round(v * 55)} / ${Math.round(v * 45)}`, viz: 'split' },
     { n: '3–4 hours', l: 'with us, kerb to gate', f: () => '3–4 hours', viz: 'clock', orange: true },
   ].map((c, i) => {
-    const x = 150 + i * 412;
-    const card = mk(L, 'glass', '', { left: `${x}px`, top: '560px', width: '384px', height: '250px' });
-    const n = mk(L, '', c.n, { left: `${x + 34}px`, top: '600px', font: "800 66px 'Inter Display'", letterSpacing: '-0.03em', color: c.orange ? '#ff7a2e' : '#fff', whiteSpace: 'nowrap' });
-    const l = mk(L, '', c.l, { left: `${x + 36}px`, top: '686px', font: '400 20px Inter', color: '#c8d6f0', whiteSpace: 'nowrap' });
-    const viz = mk(L, '', '', { left: `${x + 36}px`, top: '740px', width: '312px', height: '40px' });
+    const x = 130 + i * 422, Y = 400;
+    const card = mk(L, 'glass', '', { left: `${x}px`, top: `${Y}px`, width: '396px', height: '262px' });
+    const n = mk(L, '', c.n, { left: `${x + 34}px`, top: `${Y + 36}px`, font: "800 74px 'Inter Display'", letterSpacing: '-0.03em', color: c.orange ? '#ff7a2e' : '#fff', whiteSpace: 'nowrap' });
+    const l = mk(L, '', c.l, { left: `${x + 36}px`, top: `${Y + 128}px`, font: '400 23px Inter', color: '#c8d6f0', whiteSpace: 'nowrap' });
+    const viz = mk(L, '', '', { left: `${x + 36}px`, top: `${Y + 184}px`, width: '312px', height: '40px' });
     if (c.viz === 'bar') viz.innerHTML = `<div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:14px"><div class="fill" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#3a9bff,#9fe0ff);width:0"></div></div>`;
     if (c.viz === 'split') viz.innerHTML = `<div style="display:flex;gap:4px;margin-top:14px"><div class="a" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#ff8a3d,#ffb36b);width:0"></div><div class="b" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#3a9bff,#9fe0ff);width:0"></div></div>`;
     if (c.viz === 'spark') viz.innerHTML = `<svg width="312" height="40" viewBox="0 0 312 40"><path class="sp" d="M0 34 C 40 30, 60 28, 90 24 S 150 20, 180 16 S 250 10, 312 4" fill="none" stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -71,9 +71,8 @@ export default async function klia(ctx) {
   });
   const sp = cards[0].viz.querySelector('.sp');
   if (sp) { sp.style.strokeDasharray = '400'; }
-  const line = mk(L, '', 'A large, international, high-dwell audience.', { left: '0', width: '1920px', textAlign: 'center', top: '868px', font: "700 44px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const line = mk(L, '', 'A large, international, high-dwell audience.', { left: '0', width: '1920px', textAlign: 'center', top: '730px', font: "700 58px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   splitWords(line);
-  const foot = footnote(L, 'Malaysia Airports passenger statistics and research, 2025.');
 
   const look = new THREE.Vector3();
   const o = new THREE.Object3D();
@@ -104,7 +103,6 @@ export default async function klia(ctx) {
     });
     if (sp) sp.style.strokeDashoffset = `${400 * (1 - ease.outCubic(range(lt, 1.3, 2.4)))}`;
     revealWords(line, lt, 3.0, 5.75);
-    foot.update(lt, 1.0, 5.75);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.5, 0.5, 0.95] };

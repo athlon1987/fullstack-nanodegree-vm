@@ -100,10 +100,10 @@ export function callout(parent, kicker, head, sub, opts = {}) {
     c.style.visibility = vis ? 'visible' : 'hidden';
     const g = ease.outExpo(range(t, tIn, tIn + 0.8));
     const go = ease.inCubic(range(t, tOut - 0.45, tOut));
-    // the tag unrolls from its icon like a departure-board flag
-    tag.style.clipPath = `inset(0 ${((1 - g) * 100).toFixed(2)}% 0 0 round 23px)`;
+    // the tag opens from its centre
+    const cx = ((1 - g) * 50).toFixed(2);
+    tag.style.clipPath = `inset(0 ${cx}% 0 ${cx}% round 26px)`;
     tag.style.opacity = (Math.min(1, g * 3) * (1 - go)).toFixed(3);
-    tag.style.transform = `translate3d(${((1 - g) * -14).toFixed(2)}px,0,0)`;
     ico.style.transform = `rotate(${((1 - ease.outCubic(range(t, tIn, tIn + 0.9))) * -90).toFixed(1)}deg)`;
     setFade(k, t, tIn + 0.2, tOut, { dy: 0, blur: 3, din: 0.5 });
     k.style.letterSpacing = `${(0.26 - 0.1 * ease.outCubic(range(t, tIn, tIn + 1.2))).toFixed(3)}em`;
@@ -113,6 +113,7 @@ export function callout(parent, kicker, head, sub, opts = {}) {
   return c;
 }
 
+// Sources are no longer shown on screen; kept as a no-op so scenes stay simple
 export function footnote(parent, text) {
   const f = mk(parent, 'foot', text);
   f.update = (t, tIn, tOut) => setFade(f, t, tIn, tOut, { dy: 0, blur: 0, din: 0.8 });

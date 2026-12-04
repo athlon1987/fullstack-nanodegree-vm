@@ -1,7 +1,7 @@
 // 0:35 – 0:42  ARRIVE: night approach to the terminal. Light trails, palms, landmark LED formats.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust, canvasTexture } from '../lib.js';
-import { layer, mk, callout, footnote } from '../ui.js';
+import { layer, mk, callout } from '../ui.js';
 import { buildCanopy, controlTower } from '../klia.js';
 import { adScreen, palm, streetLamp } from '../props.js';
 
@@ -105,7 +105,6 @@ export default async function arrive(ctx) {
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
   const co = callout(L, 'Arrive', 'The first and last view of the airport', 'Approach roads, kerbside, walkways: landmark formats');
-  const foot = footnote(L, 'Illustration of KLIA.');
 
   const look = new THREE.Vector3();
   function update(lt, t) {
@@ -124,7 +123,6 @@ export default async function arrive(ctx) {
     camera.rotation.z = 0.02 - rise * 0.03;
     camera.fov = lerp(48, 38, ease.outCubic(range(lt, 0, 2.5))); camera.updateProjectionMatrix();
     co.update(lt, 0.6, 6.75);
-    foot.update(lt, 0.8, 6.75);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.85, 0.5, 0.82] };

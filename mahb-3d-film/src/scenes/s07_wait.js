@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { backdrop, glowSprite, toScreen, ease, ep, range, sstep, lerp, clamp, loadTexture, dust, songketTexture } from '../lib.js';
-import { layer, mk, setFade, place, callout, footnote } from '../ui.js';
+import { layer, mk, setFade, place, callout } from '../ui.js';
 import { adScreen, mirrorFloor } from '../props.js';
 
 const CARDS = [
@@ -64,7 +64,6 @@ export default async function wait(ctx) {
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.7), rgba(1,5,16,0) 38%)' });
   cards.forEach(c => { c.lab = mk(L, 'label', c.name, { font: "700 30px 'Inter Display'" }); });
   const co = callout(L, 'Wait', 'Where passengers dwell', 'Gate lounges, departure hall, baggage reclaim: high-impact digital where people have time');
-  const foot = footnote(L, 'Illustration on photos of KLIA. Photos: Malaysia Airports.');
 
   const look = new THREE.Vector3(), v = new THREE.Vector3();
   function update(lt, t) {
@@ -97,7 +96,6 @@ export default async function wait(ctx) {
       setFade(c.lab, lt, tin + 0.7, 7.75, { dy: 12, blur: 6 });
     });
     co.update(lt, 1.0, 7.75);
-    foot.update(lt, 0.8, 7.75);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.7, 0.5, 0.88] };

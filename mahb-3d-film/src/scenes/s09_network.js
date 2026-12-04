@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, clamp, fract, dust, canvasTexture } from '../lib.js';
-import { layer, mk, setFade, revealWords, splitWords, callout, footnote } from '../ui.js';
+import { layer, mk, setFade, revealWords, splitWords, callout } from '../ui.js';
 import { adAtlas } from '../ads.js';
 import { adScreen, mirrorFloor } from '../props.js';
 
@@ -96,8 +96,7 @@ export default async function network(ctx) {
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.82), rgba(1,5,16,0) 40%)' });
   const title = mk(L, 'title', 'One network'); splitWords(title);
   const co1 = callout(L, 'Sold by audience, in real time', 'Programmatic, measured, connected', '21 airports on one platform, linked to our retail, our events and Visit Malaysia');
-  const co2 = callout(L, 'Fewer, better', 'A calmer terminal that earns more', 'Wayfinding first; quality standards at every airport');
-  const foot = footnote(L, 'Illustration.');
+  const co2 = callout(L, 'Fewer, better', 'A calmer terminal that earns more', 'Wayfinding first; quality standards at every airport', { style: { top: '730px' } });
 
   const o = new THREE.Object3D(), look = new THREE.Vector3();
   function update(lt, t) {
@@ -115,9 +114,9 @@ export default async function network(ctx) {
       const k = ease.inOutSine(range(lt, P2 + 0.4, 11.8));
       const blend = ease.inOutCubic(range(lt, P2 + 0.4, P2 + 1.6));
       const p1 = new THREE.Vector3(Math.sin(0.12) * 19.5, 3.6, Math.cos(0.12) * 19.5 + 2);
-      const p2 = new THREE.Vector3(lerp(-1.2, 1.0, k), lerp(3.4, 3.0, k), lerp(17.0, 14.8, k));
+      const p2 = new THREE.Vector3(lerp(-1.2, 1.0, k), lerp(3.4, 3.0, k), lerp(22.5, 20.5, k));
       camera.position.lerpVectors(p1, p2, blend);
-      look.set(0, lerp(Y0 - 0.4, 4.0, blend), 0);
+      look.set(0, lerp(Y0 - 0.4, 2.0, blend), 0);
     }
     camera.lookAt(look);
 
@@ -172,7 +171,6 @@ export default async function network(ctx) {
     revealWords(title, lt, 0.2, 5.7);
     co1.update(lt, 1.6, 5.7);
     co2.update(lt, P2 + 1.2, 10.9);
-    foot.update(lt, 0.8, 10.9);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.8, 0.5, 0.84] };

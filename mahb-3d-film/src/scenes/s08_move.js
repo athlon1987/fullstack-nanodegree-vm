@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { backdrop, glowSprite, rng, ease, range, sstep, lerp, noiseTexture, canvasTexture, dust, songketTexture } from '../lib.js';
-import { layer, mk, callout, footnote } from '../ui.js';
+import { layer, mk, callout } from '../ui.js';
 import { adScreen } from '../props.js';
 import { makeAd, screenMaterial } from '../ads.js';
 import { tailFin } from '../klia.js';
@@ -106,7 +106,6 @@ export default async function move(ctx) {
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
   const co = callout(L, 'Move', 'The Aerotrain, the aerobridges, the walkways', 'Space that was never sold before: now in scope');
-  const foot = footnote(L, 'Illustration of the KLIA Aerotrain and an aerobridge.');
 
   const look = new THREE.Vector3();
   function update(lt, t) {
@@ -141,7 +140,6 @@ export default async function move(ctx) {
       scene.fog.density = 0.006;
     }
     co.update(lt, 0.5, 6.75);
-    foot.update(lt, 0.8, 6.75);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.75, 0.5, 0.85] };

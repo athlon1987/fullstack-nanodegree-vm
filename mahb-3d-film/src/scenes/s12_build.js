@@ -42,8 +42,8 @@ export default async function build(ctx) {
   mk(L, 'shade', '', { background: 'radial-gradient(ellipse 55% 45% at 50% 52%, rgba(1,5,16,.72), rgba(1,5,16,0) 80%)' });
   const big = mk(L, '', 'Build it with us.', { left: '0', width: '1920px', textAlign: 'center', top: '262px', font: "800 104px 'Inter Display'", letterSpacing: '-0.035em', textShadow: '0 6px 50px rgba(0,8,30,.8)' });
   splitWords(big);
-  const facts = mk(L, '', '21 airports&nbsp;&nbsp;·&nbsp;&nbsp;3 packages&nbsp;&nbsp;·&nbsp;&nbsp;new operators from September 2027', { left: '0', width: '1920px', textAlign: 'center', top: '416px', font: '400 28px Inter', color: '#d3e0f7' });
-  const due = mk(L, '', 'Proposals due 5 March 2027', { left: '0', width: '1920px', textAlign: 'center', top: '478px', font: "700 42px 'Inter Display'", color: '#ff7a2e', letterSpacing: '-0.01em', textShadow: '0 0 40px rgba(255,122,46,.35)' });
+  const facts = mk(L, '', '21 airports&nbsp;&nbsp;·&nbsp;&nbsp;3 packages&nbsp;&nbsp;·&nbsp;&nbsp;new operators from September 2027', { left: '0', width: '1920px', textAlign: 'center', top: '412px', font: '400 34px Inter', color: '#d3e0f7' });
+  const due = mk(L, '', 'Proposals due 5 March 2027', { left: '0', width: '1920px', textAlign: 'center', top: '480px', font: "700 50px 'Inter Display'", color: '#ff7a2e', letterSpacing: '-0.01em', textShadow: '0 0 40px rgba(255,122,46,.35)' });
   const logoWrap = mk(L, '', '', { left: '760px', top: '610px', width: '400px', height: '211px' });
   logoWrap.innerHTML = `<img src="assets/logo.png" style="width:400px;display:block;opacity:.96">
     <div class="shine" style="position:absolute;inset:0;-webkit-mask-image:url(assets/logo.png);-webkit-mask-size:100% 100%;mask-image:url(assets/logo.png);mask-size:100% 100%;background:linear-gradient(105deg, rgba(255,255,255,0) 35%, rgba(255,236,200,1) 50%, rgba(255,255,255,0) 65%);background-size:300% 100%;"></div>`;

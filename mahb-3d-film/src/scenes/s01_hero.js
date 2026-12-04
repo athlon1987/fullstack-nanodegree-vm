@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { backdrop, glowSprite, rng, toScreen, ease, ep, range, sstep, lerp, clamp, noiseTexture } from '../lib.js';
-import { layer, mk, setFade, revealWords, splitWords, place, footnote } from '../ui.js';
+import { layer, mk, setFade, revealWords, splitWords, place } from '../ui.js';
 
 export default async function hero(ctx) {
   const start = 0, end = 8.0;
@@ -221,11 +221,10 @@ export default async function hero(ctx) {
 
   // ---------- UI
   const L = layer();
-  const lab1 = mk(L, 'label dim', 'journeys through Malaysia Airports in 2025', { font: '400 24px Inter' });
-  const lab2 = mk(L, 'label dim', 'planned by 2030', { font: '400 22px Inter' });
-  const line = mk(L, '', 'Every one of them is an audience.', { font: '600 40px "Inter Display"', left: '0', width: '1920px', textAlign: 'center', top: '842px', letterSpacing: '-0.01em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const lab1 = mk(L, 'label dim', 'journeys through Malaysia Airports in 2025', { font: '400 32px Inter' });
+  const lab2 = mk(L, 'label dim', 'planned by 2030', { font: '400 30px Inter' });
+  const line = mk(L, '', 'Every one of them is an audience.', { font: '700 60px "Inter Display"', left: '0', width: '1920px', textAlign: 'center', top: '770px', letterSpacing: '-0.01em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   splitWords(line);
-  const foot = footnote(L, 'Passenger movements, Malaysia Airports network. 2030 is a planning projection.');
 
   const tmp = new THREE.Vector3();
   function update(lt, t) {
@@ -278,7 +277,6 @@ export default async function hero(ctx) {
     place(lab2, p2.x, p2.y + 12, 'top');
     setFade(lab2, lt, 4.2, 6.1, { dy: 12, blur: 6 });
     revealWords(line, lt, 4.75, 7.1);
-    foot.update(lt, 1.2, 7.1);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.42, 0.4, 1.05] };

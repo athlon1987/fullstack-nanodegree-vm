@@ -1,7 +1,7 @@
 // 0:07 – 0:15  Connecting Malaysia to the world: dot-matrix globe, flight arcs out of KLIA.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, toScreen, ease, ep, range, sstep, lerp, clamp, latLonToVec3, loadJSON, dust } from '../lib.js';
-import { layer, mk, setFade, revealWords, splitWords, place, footnote } from '../ui.js';
+import { layer, mk, setFade, revealWords, splitWords, place } from '../ui.js';
 
 const KLIA = [2.743, 101.698];
 const CITIES = [
@@ -122,21 +122,19 @@ export default async function globe(ctx) {
   const L = layer();
   const title = mk(L, 'title', 'Connecting Malaysia to the world');
   splitWords(title);
-  const kl = mk(L, 'label', '<b>KLIA</b>', { font: '700 22px Inter', color: '#ffb27a' });
-  const labels = arcs.map(a => mk(L, 'label', a.name, { font: '500 18px Inter', color: '#dbe8ff' }));
-  const bar = mk(L, 'glass', '', { left: '150px', width: '1620px', top: '900px', height: '110px', borderRadius: '24px' });
+  const kl = mk(L, 'label', '<b>KLIA</b>', { font: '700 26px Inter', color: '#ffb27a' });
+  const labels = arcs.map(a => mk(L, 'label', a.name, { font: '500 22px Inter', color: '#dbe8ff' }));
+  const bar = mk(L, 'glass', '', { left: '190px', width: '1540px', top: '772px', height: '160px', borderRadius: '28px' });
   const stats = [
     ['78', 'airlines', v => Math.round(v * 78)],
     ['130+', 'international destinations', v => Math.round(v * 130) + '+'],
     ['16', 'new airlines in 2026', v => Math.round(v * 16)],
     ['45m', 'international at KLIA', v => Math.round(v * 45) + 'm'],
   ].map(([n, l, f], i) => {
-    const e = mk(L, '', `<span class="n" style="font:800 46px 'Inter Display';color:#ff7a2e;letter-spacing:-0.02em">${n}</span><span style="font:400 19px Inter;color:#d3e0f7;margin-left:14px">${l}</span>`, { left: `${210 + i * 400}px`, top: '931px', whiteSpace: 'nowrap' });
+    const e = mk(L, '', `<div class="n" style="font:800 68px 'Inter Display';color:#9fe0ff;letter-spacing:-0.025em;line-height:1;text-shadow:0 0 34px rgba(110,200,255,.35)">${n}</div><div style="font:400 23px Inter;color:#d3e0f7;margin-top:12px">${l}</div>`, { left: `${190 + i * 385}px`, width: '385px', textAlign: 'center', top: '800px', whiteSpace: 'nowrap' });
     e.f = f; e.n = e.querySelector('.n');
     return e;
   });
-  const foot = footnote(L, 'Illustrative routes. Airlines and destinations: Malaysia Airports, 2025–26.');
-  foot.style.bottom = '22px'; foot.style.fontSize = '13px';
 
   const camDir = new THREE.Vector3(), tmp = new THREE.Vector3(), look = new THREE.Vector3();
   function update(lt, t) {
@@ -145,11 +143,11 @@ export default async function globe(ctx) {
     const pull = ease.inOutCubic(range(lt, 0.0, 4.6));
     const dive = ease.inCubic(range(lt, 6.75, 7.8));
     const lat = lerp(6, 16, pull), lon = lerp(103, 82, pull) + lt * 0.6;
-    const dist = lerp(9.5, 21.5, pull);
+    const dist = lerp(9.5, 30, pull);
     const dir = latLonToVec3(lerp(lat, 6, dive), lerp(lon, 101.7, dive), 1);
     camera.position.copy(dir).multiplyScalar(lerp(dist, 6.2, dive));
     look.set(0, 0, 0).lerp(kp, 0.12 * pull + dive * 0.8);
-    look.y += lerp(0.0, 0.5, pull) * (1 - dive);
+    look.y += lerp(0.0, 0.9, pull) * (1 - dive);
     camera.up.set(0, 1, 0);
     camera.lookAt(look);
     camera.updateMatrixWorld();
@@ -198,7 +196,6 @@ export default async function globe(ctx) {
       setFade(s, lt, 4.55 + i * 0.16, 7.45, { dy: 18, blur: 6 });
       s.n.textContent = s.f(ease.outCubic(range(lt, 4.55 + i * 0.16, 5.6 + i * 0.16)));
     });
-    foot.update(lt, 1.0, 7.45);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.6, 0.45, 0.9] };

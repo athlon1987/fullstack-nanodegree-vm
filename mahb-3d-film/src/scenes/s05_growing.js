@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { backdrop, glowSprite, rng, toScreen, ease, ep, range, sstep, lerp, clamp, dust, W, H } from '../lib.js';
-import { layer, mk, setFade, revealWords, splitWords, place, footnote } from '../ui.js';
+import { layer, mk, setFade, revealWords, splitWords, place } from '../ui.js';
 
 const ROWS = [
   { name: 'KLIA', a: 75, b: 90, note: 'optimisation works to 2030; Satellite B and Pier R to follow', scale: 90 },
@@ -65,13 +65,12 @@ export default async function growing(ctx) {
   const L = layer();
   const title = mk(L, 'title', 'Growing'); splitWords(title);
   rows.forEach(r => {
-    r.labN = mk(L, 'label', r.name, { font: '600 26px Inter' });
-    r.labV = mk(L, 'label', '', { font: "700 28px 'Inter Display'" });
-    r.labNote = mk(L, 'label', r.note, { font: '400 17px Inter', color: '#9fb3d8' });
+    r.labN = mk(L, 'label', r.name, { font: '600 30px Inter' });
+    r.labV = mk(L, 'label', '', { font: "700 34px 'Inter Display'" });
+    r.labNote = mk(L, 'label', r.note, { font: '400 20px Inter', color: '#9fb3d8' });
   });
-  const big = mk(L, '', '<span class="orange rm">RM11bn+</span> invested in the airports you will sell', { left: '0', width: '1920px', top: '880px', textAlign: 'center', font: "700 46px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const big = mk(L, '', '<span class="orange rm">RM11bn+</span> invested in the airports you will sell', { left: '0', width: '1920px', top: '824px', textAlign: 'center', font: "700 60px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   const rm = big.querySelector('.rm');
-  const foot = footnote(L, 'Terminal capacity, million passengers a year; planning figures, Malaysia Airports Capital Development, Nov 2026. KLIA on its own scale.');
 
   const look = new THREE.Vector3(), v3 = new THREE.Vector3();
   const fmt = v => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v).toString() : v.toFixed(1));
@@ -116,7 +115,6 @@ export default async function growing(ctx) {
     revealWords(title, lt, 0.2, 5.6);
     setFade(big, lt, 3.0, 5.6, { dy: 24, blur: 10 });
     rm.textContent = `RM${Math.round(11 * ease.outCubic(range(lt, 3.0, 4.0)))}bn+`;
-    foot.update(lt, 0.8, 5.6);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.7, 0.5, 0.82] };

@@ -1,7 +1,7 @@
 # MAHB Advertising Tender Briefing Film: 3D edition
 
 An 80-second, 1920×1080, 24 fps redesign of the *Malaysia Airports Advertising Tender Briefing Film*.
-Every figure and footnote is kept from the original film, re-staged as real-time 3D (Three.js) and rendered frame
+Every figure is kept from the original film (source footnotes are no longer shown on screen), re-staged as real-time 3D (Three.js) and rendered frame
 by frame in headless Chromium with motion blur. The soundtrack is an original futuristic cinematic score
 (sequencer bass, FM-bell arpeggios, braams, half-time hybrid drums at 128 BPM), synthesised in code
 (`tools/music.py`); the film's cuts land on its bar lines.

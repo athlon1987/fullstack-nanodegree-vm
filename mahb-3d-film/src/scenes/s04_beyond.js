@@ -1,7 +1,7 @@
 // 0:21 – 0:30  Beyond KLIA: a flat dot-matrix map of Malaysia, 21 airports as glowing pins.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, toScreen, ease, ep, range, sstep, lerp, clamp, loadJSON, dust } from '../lib.js';
-import { layer, mk, setFade, revealWords, splitWords, place, footnote, callout } from '../ui.js';
+import { layer, mk, setFade, revealWords, splitWords, place, callout } from '../ui.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
@@ -131,14 +131,13 @@ export default async function beyond(ctx) {
 
   // ---------- UI
   const L = layer();
-  mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.85), rgba(1,5,16,0) 40%), linear-gradient(rgba(1,5,16,.5), rgba(1,5,16,0) 22%)' });
+  mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 50%)' });
   const title = mk(L, 'title', 'Beyond KLIA'); splitWords(title);
   const labeled = items.filter(it => it.kind !== 'd');
   labeled.forEach(it => {
-    it.lab = mk(L, 'label', `<b>${it.name}</b> <i>${it.pax.toFixed(1)}m</i>`, { font: it.kind === 'hub' ? '600 26px Inter' : '600 20px Inter' });
+    it.lab = mk(L, 'label', `<b>${it.name}</b> <i>${it.pax.toFixed(1)}m</i>`, { font: it.kind === 'hub' ? '600 30px Inter' : '600 24px Inter' });
   });
-  const co = callout(L, 'Four international gateways · Sixteen domestic airports', 'Twenty-one airports, every state', 'Penang, Kota Kinabalu, Kuching and Langkawi: gateways in their own right', { style: { bottom: '120px' } });
-  const foot = footnote(L, 'Schematic map. Passenger movements, 2025.');
+  const co = callout(L, 'Four international gateways · Sixteen domestic airports', 'Twenty-one airports, every state', 'Penang, Kota Kinabalu, Kuching and Langkawi: gateways in their own right', { style: { top: '640px' } });
 
   const look = new THREE.Vector3();
   function update(lt, t) {
@@ -178,7 +177,6 @@ export default async function beyond(ctx) {
     });
     revealWords(title, lt, 0.3, 8.2);
     co.update(lt, 3.1, 8.2);
-    foot.update(lt, 1.0, 8.2);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.65, 0.5, 0.86] };
