@@ -221,9 +221,9 @@ export default async function hero(ctx) {
 
   // ---------- UI
   const L = layer();
-  const lab1 = mk(L, 'label dim', 'journeys through Malaysia Airports in 2025', { font: '600 40px Inter', padding: '8px 26px', borderRadius: '14px', background: 'rgba(5,12,30,.62)', color: '#ffffff', textShadow: 'none', boxShadow: '0 8px 30px rgba(0,6,20,.45)' });
-  const lab2 = mk(L, 'label dim', 'planned by 2030', { font: '600 36px Inter', padding: '8px 26px', borderRadius: '14px', background: 'rgba(5,12,30,.62)', color: '#ffffff', textShadow: 'none', boxShadow: '0 8px 30px rgba(0,6,20,.45)' });
-  const line = mk(L, '', 'Every one of them is an audience.', { font: '700 60px "Inter Display"', left: '0', width: '1920px', textAlign: 'center', top: '800px', letterSpacing: '-0.01em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const lab1 = mk(L, 'label dim', 'journeys through<br>Malaysia Airports in 2025', { font: '600 50px Inter', textAlign: 'center', lineHeight: '1.25', padding: '10px 30px', borderRadius: '14px', background: 'rgba(5,12,30,.62)', color: '#ffffff', textShadow: 'none', boxShadow: '0 8px 30px rgba(0,6,20,.45)' });
+  const lab2 = mk(L, 'label dim', 'planned by 2030', { font: '600 50px Inter', padding: '10px 30px', borderRadius: '14px', background: 'rgba(5,12,30,.62)', color: '#ffffff', textShadow: 'none', boxShadow: '0 8px 30px rgba(0,6,20,.45)' });
+  const line = mk(L, '', 'Every one of them is an audience.', { font: '700 60px "Inter Display"', left: '0', width: '1920px', textAlign: 'center', top: '860px', letterSpacing: '-0.01em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   splitWords(line);
 
   const tmp = new THREE.Vector3();
@@ -248,8 +248,8 @@ export default async function hero(ctx) {
     const split = ease.inOutCubic(range(lt, 3.3, 4.1));
     const total = layoutNumber(cols, lt, v, facing);
     layoutNumber(mcols, lt, v, facing * 0.16);
-    const s = lerp(1, 0.86, split);
-    numGroup.position.set(lerp(0, -2.05, split), 2.95 + (1 - appear) * -0.6, 0);
+    const s = lerp(1, 0.78, split);
+    numGroup.position.set(lerp(0, -3.15, split), 2.95 + (1 - appear) * -0.6, 0);
     numGroup.scale.setScalar(s * (0.92 + 0.08 * appear));
     numGroup.rotation.y = lerp(0.18, 0, ease.outCubic(range(lt, 0, 3.2))) + split * 0.06;
     mirror.position.set(numGroup.position.x, -numGroup.position.y, 0);
@@ -261,9 +261,9 @@ export default async function hero(ctx) {
     heroHalo.material.opacity = 0.1 * appear;
 
     const a135 = ep(lt, 3.55, 4.5, ease.outBack);
-    g135.position.set(4.0, 3.05 - (1 - ep(lt, 3.55, 4.4)) * 1.5, 0.2);
-    g135.scale.setScalar(Math.max(0.001, 0.55 * a135));
-    g135.rotation.y = -0.12 + (1 - ep(lt, 3.55, 4.6)) * -1.2;
+    g135.position.set(3.35, 2.95 - (1 - ep(lt, 3.55, 4.4)) * 1.5, 0);
+    g135.scale.setScalar(Math.max(0.001, s * (0.92 + 0.08 * appear) * a135));
+    g135.rotation.y = -0.06 + (1 - ep(lt, 3.55, 4.6)) * -1.2;
     m135.material.forEach(m => (m.opacity = clamp(a135)));
     halo135.material.opacity = 0.16 * clamp(a135);
     g135.visible = lt > 3.5;
@@ -273,8 +273,8 @@ export default async function hero(ctx) {
     const p1 = toScreen(tmp.set(numGroup.position.x, numGroup.position.y - SIZE * 0.72 * s, 0), camera);
     place(lab1, p1.x, p1.y + 14, 'top');
     setFade(lab1, lt, 1.0, 6.1, { dy: 12, blur: 6 });
-    const p2 = toScreen(tmp.set(g135.position.x, g135.position.y - SIZE * 0.55 * 0.62, 0.2), camera);
-    place(lab2, p2.x, p2.y + 12, 'top');
+    const p2 = toScreen(tmp.set(g135.position.x, g135.position.y - SIZE * 0.72 * s, 0), camera);
+    place(lab2, p2.x, p2.y + 14, 'top');
     setFade(lab2, lt, 4.2, 6.1, { dy: 12, blur: 6 });
     revealWords(line, lt, 4.75, 7.1);
   }
