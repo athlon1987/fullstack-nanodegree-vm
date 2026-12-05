@@ -25,6 +25,8 @@ import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { SectionHeading } from '@/components/common/section-heading';
 import { SourceNote } from '@/components/common/source-note';
 import type { NoticeView } from '@/components/airport/notice-utils';
+import { MapMarker, MapRouteKey, NetworkMap } from '@/components/airport/network-map';
+import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
 import { FlightSearchBox } from '@/components/flights/flight-search-box';
 import { Badge } from '@/components/ui/badge';
 import { Container } from '@/components/ui/container';
@@ -260,6 +262,9 @@ export function HomeJourney({ lang }: { lang: Lang }) {
 
 /* ---- Discover Malaysia (the network) --------------------------------------------------------- */
 
+/** The map legend's names of the airport kinds (the same as the stats beside it). */
+const CLASSIFICATION_KEYS = { international: 'airportSwitcher.international', domestic: 'airportSwitcher.domestic', stolport: 'airportSwitcher.stolports' } as const;
+
 /** The destinations rail, in this order; the Kuala Lumpur gateways get their own row. */
 const DESTINATIONS = ['pen', 'bki', 'lgk', 'kch'] as const;
 
@@ -318,10 +323,13 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
       </ul>
 
       {/* `overflow-clip`, not `hidden`: a clipping box that is not a scroll container, so the reveal
-          inside measures its place in the window (round 10). */}
+          inside measures its place in the window (round 10). Polish 0 (critique round 10, item 3):
+          the band carries the network map itself, drawing out of KUL as it scrolls into view (the
+          map is its own reveal scope), with the coastlines drawn here on the server. */}
       <div className="reveal-scope surface-midnight on-media relative mt-12 overflow-clip rounded-3xl text-ink shadow-lg sm:mt-14">
         <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
-        <div className="grid items-center gap-x-12 gap-y-7 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
+        <div className="grid gap-x-12 gap-y-9 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:items-center">
           <div className="min-w-0">
             <h3 className="type-display-md">{t('home.network.title', { count: AIRPORTS.length })}</h3>
             <p className="type-body mt-3 max-w-reading text-ink-2">{t('home.network.bandLead')}</p>
@@ -333,14 +341,37 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
                 </div>
               ))}
             </dl>
+            <LocaleLink
+              href="/airports"
+              className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gold px-6 text-base font-semibold text-on-gold shadow-sm transition-[background-color,box-shadow] duration-fast hover:bg-gold-hover hover:shadow-md"
+            >
+              {t('home.network.browse')}
+              <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
+            </LocaleLink>
           </div>
-          <LocaleLink
-            href="/airports"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gold px-6 text-base font-semibold text-on-gold shadow-sm transition-[background-color,box-shadow] duration-fast hover:bg-gold-hover hover:shadow-md"
-          >
-            {t('home.network.browse')}
-            <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
-          </LocaleLink>
+          <figure className="min-w-0">
+            <NetworkMap
+              titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
+              alt={t('airportsPage.map.altMap', { count: AIRPORTS.length })}
+              backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
+              className="gap-x-5"
+            />
+            <figcaption className="mt-4">
+              <ul className="type-caption flex flex-wrap gap-x-4 gap-y-1.5 text-ink">
+                {(['international', 'domestic', 'stolport'] as const).map((classification) => (
+                  <li key={classification} className="flex items-center gap-1.5">
+                    <MapMarker kind={classification} />
+                    {t(CLASSIFICATION_KEYS[classification])}
+                  </li>
+                ))}
+                <li className="flex items-center gap-1.5">
+                  <MapRouteKey />
+                  {t('airportsPage.map.routesKey')}
+                </li>
+              </ul>
+              <p className="type-caption mt-2 text-ink-2">{t('airportsPage.map.captionSources')}</p>
+            </figcaption>
+          </figure>
         </div>
       </div>
     </Section>

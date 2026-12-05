@@ -39,6 +39,12 @@ export interface HeroMediaProps extends HTMLAttributes<HTMLElement> {
   as?: ElementType;
   /** Classes for the content block (its width, alignment and padding). */
   contentClassName?: string;
+  /**
+   * Polish 0 (critique round 10, item 4): below `md` the photograph is a 15rem band of its own at
+   * the top, with no scrim over it, and the words follow on midnight (the KLIA overview's phone
+   * pattern), instead of words over a heavily darkened photograph. From `md` nothing changes.
+   */
+  phoneBand?: boolean;
   /** Shown as a small, quiet credit in the corner. Defaults to `image.credit`. Pass `null` to hide. */
   credit?: ReactNode;
   children?: ReactNode;
@@ -66,6 +72,7 @@ export function HeroMedia({
   sizes,
   as: Comp = 'section',
   contentClassName,
+  phoneBand = false,
   credit,
   className,
   children,
@@ -82,7 +89,7 @@ export function HeroMedia({
       )}
       {...rest}
     >
-      <div className={cn('absolute inset-0 -z-10 overflow-hidden', inset && 'rounded-[inherit]')}>
+      <div className={cn('absolute inset-0 -z-10 overflow-hidden', inset && 'rounded-[inherit]', phoneBand && 'max-md:bottom-auto max-md:h-60')}>
         {/* Redesign 3: a server-rendered `<img>` (`Photo`), so a page with a hero ships no image
             script. On a phone the words cover most of the photograph on their scrim: quality 55. */}
         <Photo
@@ -95,13 +102,16 @@ export function HeroMedia({
         />
         {scrim === 'full' ? <span aria-hidden="true" className="absolute inset-0 scrim-full" /> : null}
         {/* A soft top veil keeps the photograph calm under the header. */}
-        {scrim !== 'none' ? <span aria-hidden="true" className="absolute inset-x-0 top-0 h-28 scrim-top opacity-60" /> : null}
+        {scrim !== 'none' ? <span aria-hidden="true" className={cn('absolute inset-x-0 top-0 h-28 scrim-top opacity-60', phoneBand && 'max-md:hidden')} /> : null}
+        {/* The phone band's foot melts into the midnight the words stand on. */}
+        {phoneBand ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-midnight to-transparent md:hidden" /> : null}
       </div>
       {children ? (
         <div
           className={cn(
             'on-media relative w-full text-ink',
-            (scrim === 'bottom' || scrim === 'left') && 'scrim-behind',
+            (scrim === 'bottom' || scrim === 'left') && (phoneBand ? 'md:scrim-behind' : 'scrim-behind'),
+            phoneBand && 'max-md:mt-60',
             scrim === 'left' && 'md:flex md:w-fit md:max-w-full md:flex-1 md:flex-col md:justify-end md:scrim-feather',
           )}
         >

@@ -65,7 +65,13 @@ function panelOf(airport: Airport): Panel {
 const panelWidth = (panel: Panel): number => Math.round((panel.east - panel.west) * SCALE * 10) / 10;
 const panelHeight = (panel: Panel): number => Math.round((panel.north - panel.south) * SCALE * 10) / 10;
 
-/** Label type size in drawing units (the drawing scales, so this is 11 px at 1:1). */
+/**
+ * Label type size in drawing units, for the placement checks (11 px at 1:1). Polish 0 (critique
+ * round 10, item 2): on screen the codes no longer scale with the drawing. `.network-label`
+ * (globals.css) sets their size from the panel's rendered width (a size container) and its width
+ * in drawing units (`--nm-units`), so they read at 12 to 15 px whether the drawing is a 250 px
+ * phone panel or the full-width desktop map.
+ */
 const LABEL_SIZE = 11;
 /** Gap between a marker's centre and its label. */
 const LABEL_GAP = 9;
@@ -244,9 +250,16 @@ export function NetworkMap({ titles, alt, highlight, backdrops, className }: Net
         // West to east, for the markers' stagger as the map plays.
         const sweep = new Map([...airports].sort((a, b) => a.coordinates.lon - b.coordinates.lon).map((airport, index) => [airport.slug, index]));
         return (
-          <div key={panel.id} className={cn('min-w-0', panel.id === 'peninsular' && 'max-sm:max-w-72')}>
+          <div key={panel.id} className={cn('network-panel min-w-0', panel.id === 'peninsular' && 'max-sm:max-w-72')}>
             <p className="type-eyebrow mb-2 text-ink-2">{titles[panel.id]}</p>
-            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${alt} ${titles[panel.id]}.`} className="block h-auto w-full overflow-hidden rounded-2xl" focusable="false">
+            <svg
+              viewBox={`0 0 ${width} ${height}`}
+              role="img"
+              aria-label={`${alt} ${titles[panel.id]}.`}
+              className="block h-auto w-full overflow-hidden rounded-2xl"
+              focusable="false"
+              style={{ '--nm-units': width } as CSSProperties}
+            >
               {backdrops?.[panel.id] ?? <rect width={width} height={height} className="fill-[color-mix(in_srgb,var(--color-midnight-2)_70%,transparent)]" />}
               <g fill="none" strokeLinecap="round">
                 {routes.map((route) => (
@@ -298,7 +311,7 @@ export function NetworkMap({ titles, alt, highlight, backdrops, className }: Net
                         x={label.x}
                         y={label.y}
                         textAnchor={label.anchor}
-                        className="fill-ink font-mono text-xs font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
+                        className="network-label fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                         strokeWidth={3}
                       >
                         {label.text}

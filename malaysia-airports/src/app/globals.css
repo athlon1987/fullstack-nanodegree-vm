@@ -294,7 +294,7 @@
   /* Round 10 (client request 2, docs/qa/fixes/round10-motion.md): the longer, one-off moves. */
   --duration-reveal: 760ms; /* a card or a heading rising into place as it scrolls into view */
   --duration-draw: 1100ms; /* a line drawing itself (the network map's hub lines, a planned route) */
-  --duration-hero: 2400ms; /* a hero photograph settling, once, as the page opens */
+  --duration-hero: 1800ms; /* a hero photograph settling, once, as the page opens (polish 0: 2.4 s was too slow to notice) */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
@@ -305,7 +305,7 @@
   /* Distances and steps. Text never fades: it moves (or is wiped in) at full contrast. */
   --motion-rise: 1.75rem; /* how far a revealed card or heading travels */
   --motion-nudge: 0.5rem; /* a chat bubble, a menu section */
-  --motion-hero-zoom: 1.06; /* where a hero photograph starts before it settles to 1 */
+  --motion-hero-zoom: 1.1; /* where a hero photograph starts before it settles to 1 (polish 0: 1.06 was imperceptible) */
   --motion-photo-zoom: 1.1; /* where a card photograph starts as its card is revealed */
   --motion-stagger: 70ms; /* the step between siblings (capped at the sixth) */
   --default-transition-duration: 160ms;
@@ -1582,7 +1582,7 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
  * is its final state.
  *
  * Classes:
- *   hero-settle   a hero photograph eases from 106% to its size once, as the page opens (2.4 s)
+ *   hero-settle   a hero photograph eases from 110% to its size once, as the page opens (1.8 s)
  *   draw-in       a gold hairline draws from the start edge once, as the page opens
  *   reveal-group  its children rise 1.75rem into place, 70 ms apart, when it scrolls into view
  *   reveal-scope  the same trigger, with no rise of its own (for the descendant classes below)
@@ -1870,6 +1870,69 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   .network-route,
   .network-marker > * {
     animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Network map codes (polish 0, critique round 10 item 2): a fixed size on screen
+ *
+ * The map's drawing scales with its panel, and its airport codes used to scale with it (about
+ * 8 px on a 1440 px desktop). Each panel is a size container and its <svg> carries its width in
+ * drawing units (`--nm-units`); a code's size in drawing units is that width times 12 px over the
+ * lower edge of the panel's width band, so on screen it reads at 12 px at the band's lower edge
+ * and under 15 px at its upper edge, at any width (bands step by about 1.25).
+ * --------------------------------------------------------------------------------------- */
+@layer components {
+  .network-panel {
+    container-type: inline-size;
+  }
+  .network-label {
+    font-size: calc(var(--nm-units) * 12px / 128);
+  }
+  @container (width >= 160px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 160);
+    }
+  }
+  @container (width >= 200px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 200);
+    }
+  }
+  @container (width >= 250px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 250);
+    }
+  }
+  @container (width >= 312px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 312);
+    }
+  }
+  @container (width >= 390px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 390);
+    }
+  }
+  @container (width >= 488px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 488);
+    }
+  }
+  @container (width >= 610px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 610);
+    }
+  }
+  @container (width >= 762px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 762);
+    }
+  }
+  @container (width >= 952px) {
+    .network-label {
+      font-size: calc(var(--nm-units) * 12px / 952);
+    }
   }
 }
 

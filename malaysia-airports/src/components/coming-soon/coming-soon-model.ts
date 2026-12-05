@@ -13,7 +13,7 @@
  */
 import { AIRPORTS, GROUP_CONTACTS, getAirport, getAirportContent, getSource, localizeAirport, pick, type Airport, type Lang } from '@/content';
 import { CLASSIFICATION_LABELS } from '@/content/airports';
-import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES, heroForAirport, type ImageId, type SiteImage } from '@/content/images';
+import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES, REGIONAL_IMAGES, heroForAirport, type ImageId, type ImageRegion, type SiteImage } from '@/content/images';
 import { AIRPORT_SECTIONS, getSection, sectionPath, type AirportSectionId } from '@/components/shell/sections';
 import { airportSections } from '@/components/shell/sections.server';
 import type { IconKey } from '@/components/ui/icon';
@@ -116,21 +116,65 @@ const OWN_IMAGES: Readonly<Partial<Record<string, Partial<Record<PageSection, Im
 };
 
 /**
- * Photographs for airports the library has no photograph of: images of Malaysia that show no
- * particular airport (`place: 'my'`), chosen by section. Food for shops and food (two dishes, so
- * neighbouring airports differ); the window-seat view for everything else, the library's
- * Malaysia fallback. Regional photographs can join here, by region, as the library grows.
+ * Photographs of shops and food for airports the library has no photograph of: two dishes, so
+ * neighbouring airports differ (images of Malaysia that show no particular airport).
  */
-const NETWORK_IMAGES: Readonly<Record<PageSection, readonly ImageId[]>> = {
-  flights: ['wing-window'],
-  map: ['wing-window'],
-  facilities: ['wing-window'],
-  transport: ['wing-window'],
-  parking: ['wing-window'],
-  'shop-dine': ['nasi-lemak', 'satay'],
-  lounges: ['wing-window'],
-  transit: ['wing-window'],
-};
+const FOOD_IMAGES: readonly ImageId[] = ['nasi-lemak', 'satay'];
+
+/** Every section that can be coming soon, in navigation order. */
+const PAGE_SECTIONS = AIRPORT_SECTIONS.map((meta) => meta.id).filter((id): id is PageSection => id !== 'overview');
+
+/** The region whose photographs illustrate an airport (Labuan with Sabah). */
+const regionOf = (airport: Airport): ImageRegion => (airport.region === 'peninsular' ? 'peninsular' : airport.region === 'sarawak' ? 'sarawak' : 'sabah');
+
+/**
+ * Polish 0 (critique round 10, item 1): the other pages open on a photograph of a place in the
+ * airport's own region (Mulu's caves, the Kelabit highlands, Danum Valley, the Tip of Borneo,
+ * Melaka, Redang...), never of an airport (`place: 'my'`, no terminal in it), captioned as an
+ * illustration of the region; shops and food keep the two dishes. Until now one window-seat
+ * photograph opened 221 of the 269 pages.
+ *
+ * The choice is made once, in a fixed order (airports in network order, sections in navigation
+ * order), so every build gives the same pages: for each page, the photograph of the place the
+ * airport itself serves first (`near`), then one this airport's pages have not used yet, then the
+ * one used least across the network so far (ties go round by the airport's place in the network,
+ * so neighbours differ). No photograph opens more than a tenth of the coming-soon pages
+ * (`coming-soon-model.test.ts`).
+ */
+const NETWORK_CHOICE: ReadonlyMap<string, SiteImage> = (() => {
+  const chosen = new Map<string, SiteImage>();
+  const uses = new Map<string, number>();
+  AIRPORTS.forEach((airport, airportIndex) => {
+    const pool = REGIONAL_IMAGES.filter((image) => image.region === regionOf(airport));
+    const ready = airportSections(airport.slug);
+    const mine = new Map<string, number>();
+    let food = airportIndex;
+    // The pages that are coming soon first (they are the ones shown), then the others, for completeness.
+    const order = [...PAGE_SECTIONS.filter((section) => !ready.includes(section)), ...PAGE_SECTIONS.filter((section) => ready.includes(section))];
+    for (const section of order) {
+      const key = `${airport.slug}/${section}`;
+      if (section === 'shop-dine') {
+        chosen.set(key, IMAGES[FOOD_IMAGES[food++ % FOOD_IMAGES.length]]);
+        continue;
+      }
+      if (pool.length === 0) continue;
+      const rank = (image: SiteImage, index: number): number[] => [
+        image.near === airport.slug && !mine.has(image.id) ? 0 : 1,
+        mine.get(image.id) ?? 0,
+        uses.get(image.id) ?? 0,
+        (index - airportIndex + pool.length * AIRPORTS.length) % pool.length,
+      ];
+      const best = pool
+        .map((image, index) => ({ image, rank: rank(image, index) }))
+        .sort((a, b) => a.rank.reduce((diff, value, i) => diff || value - b.rank[i], 0))[0].image;
+      chosen.set(key, best);
+      mine.set(best.id, (mine.get(best.id) ?? 0) + 1);
+      // Only pages that are coming soon count towards the share (the others never show it).
+      if (!ready.includes(section)) uses.set(best.id, (uses.get(best.id) ?? 0) + 1);
+    }
+  });
+  return chosen;
+})();
 
 /** The photograph of an airport's coming-soon page for a section. */
 export function comingSoonImage(slug: string, section: PageSection): SiteImage {
@@ -138,9 +182,12 @@ export function comingSoonImage(slug: string, section: PageSection): SiteImage {
   if (own) return IMAGES[own];
   const hero = heroForAirport(slug);
   if (hero && hero.place === slug) return hero;
-  const choices = NETWORK_IMAGES[section];
-  const index = Math.max(0, AIRPORTS.findIndex((airport) => airport.slug === slug));
-  return IMAGES[choices[index % choices.length]];
+  return NETWORK_CHOICE.get(`${slug}/${section}`) ?? hero ?? IMAGES['wing-window'];
+}
+
+/** True when the photograph is a regional photograph of a place (its caption says so). */
+export function isRegionalPhoto(image: SiteImage): boolean {
+  return image.region !== undefined;
 }
 
 /** The airport's own photograph for a card (its directory crop first), or none: never another airport's. */

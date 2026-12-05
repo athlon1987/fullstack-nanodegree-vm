@@ -16,7 +16,9 @@ import { HeroMedia } from '@/components/ui/hero-media';
 import { Icon } from '@/components/ui/icon';
 import { Photo } from '@/components/ui/photo';
 import { toMediaImage } from '@/components/ui/media';
-import { ComingSoonBadge, HERO_SETTLE, HERO_TOP, riseClass } from './coming-soon-page';
+import { NetworkMap } from '@/components/airport/network-map';
+import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
+import { HERO_SETTLE, HERO_TOP, riseClass } from './coming-soon-page';
 import { airportIntro, heroImageFor, type PageSection } from './coming-soon-model';
 
 /*
@@ -42,13 +44,15 @@ interface HubConfig {
 }
 
 export const HUBS: Readonly<Record<HubId, HubConfig>> = {
-  flights: { sections: ['flights'], copy: 'flights', image: 'apron-night' },
+  // Polish 0 (critique round 10): brighter, more fitting heroes for flights (aircraft by day at the
+  // terminal), maps (the airport from above) and parking (the car parks in the foreground).
+  flights: { sections: ['flights'], copy: 'flights', image: 'aircraft-terminal-1' },
   facilities: { sections: ['facilities', 'map', 'lounges', 'transit'], copy: 'facilities', image: 'klia-t1-roof' },
-  map: { sections: ['map'], copy: 'map', image: 'klia-t1-aerial' },
+  map: { sections: ['map'], copy: 'map', image: 'klia-tower' },
   lounges: { sections: ['lounges'], copy: 'lounges', image: 'klia-t1-canopy' },
   'shop-dine': { sections: ['shop-dine'], copy: 'shopDine', image: 'nasi-lemak' },
   transport: { sections: ['transport', 'parking'], copy: 'transport', image: 'klia-ekspres' },
-  parking: { sections: ['parking'], copy: 'parking', image: 'penang-bridge' },
+  parking: { sections: ['parking'], copy: 'parking', image: 'klia-t1-aerial' },
 };
 
 /** The hub's path (`/parking`). */
@@ -119,9 +123,10 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
         preload
         scrim="left"
         size="medium"
+        phoneBand
         data-section-hub={hub}
         className={cn('min-h-[32rem] md:min-h-[34rem]', HERO_SETTLE, HERO_TOP)}
-        contentClassName="pt-24 md:pt-20"
+        contentClassName="pt-6 md:pt-20"
       >
         <div data-page-breadcrumbs="" className="mb-6 max-md:hidden">
           <Breadcrumbs items={[{ label: title }]} />
@@ -178,8 +183,10 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                         />
                       </span>
                       <div className="scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-10 pb-5 [--scrim-behind-fade:3rem] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
-                        <p className="type-caption font-semibold tracking-[0.12em] text-ink-2 uppercase">
-                          {intro?.kind} · {airport.code}
+                        {/* Polish 0: the code as a chip, not after a dot that dangled when it wrapped. */}
+                        <p className="type-caption flex flex-wrap items-center gap-2 font-semibold tracking-[0.12em] text-ink-2 uppercase">
+                          <span>{intro?.kind}</span>
+                          <span className="rounded-sm bg-[rgb(255_255_255/0.14)] px-1.5 font-mono tracking-[0.06em] text-ink">{airport.code}</span>
                         </p>
                         <h3 className="type-title-lg mt-1 text-ink">
                           <LocaleLink href={sectionPath(airport.slug, sections[0])} data-card-main="" className="outline-none after:absolute after:inset-0 after:rounded-[inherit]">
@@ -238,45 +245,68 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
           </section>
         ) : null}
 
-        {/* Coming soon: every other airport, by region; each opens its coming-soon page. */}
+        {/* Coming soon. Polish 0 (critique round 10): the network map leads, the airports where the
+            section is ready drawn at full strength and the rest dimmed, with the others as compact
+            chips by region (each opens its coming-soon page) instead of a wall of tiles that each
+            said "Coming soon". */}
         {soon.length > 0 ? (
-          <section aria-labelledby="hub-soon">
-            <div className="flex flex-wrap items-center gap-3">
-              <ComingSoonBadge label={t('comingSoonPages.hub.soonTitle')} />
-            </div>
-            <h2 id="hub-soon" className="type-display-sm mt-4 text-ink">
-              {t.count('comingSoonPages.hub.soonLead' as PluralKey, soon.length)}
-            </h2>
-            <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2">
-              {regions.map((region) => (
-                <div key={region.id} className="min-w-0">
-                  <h3 className="type-title-sm border-b border-line pb-3 text-ink">{region.label}</h3>
-                  <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {region.airports.map((airport) => {
-                      const intro = airportIntro(airport.slug, lang);
-                      return (
-                        <li key={airport.slug}>
-                          <LocaleLink
-                            href={sectionPath(airport.slug, primary)}
-                            className="group/soon flex min-h-12 items-center gap-3 rounded-xl border border-dashed border-line-strong px-3.5 py-2 transition-colors duration-fast hover:border-ink hover:bg-page-subtle"
-                          >
-                            <span className="min-w-0 flex-1">
-                              <span className="type-body-sm block font-semibold text-ink">
-                                {intro?.airport.shortName ?? airport.shortName} <span className="type-caption font-semibold tracking-[0.06em] text-ink-2">{airport.code}</span>
-                              </span>
-                              <span className="type-caption block text-ink-2">{intro?.kind}</span>
-                            </span>
-                            <span className="type-caption inline-flex shrink-0 items-center gap-1.5 font-semibold text-ink-2">
-                              <span aria-hidden="true" className="size-1.5 rounded-full border border-current" />
-                              {t('comingSoonPages.badge')}
-                            </span>
-                          </LocaleLink>
-                        </li>
-                      );
-                    })}
-                  </ul>
+          <section aria-labelledby="hub-soon" className="reveal-scope surface-midnight on-media relative isolate overflow-clip rounded-3xl text-ink shadow-lg">
+            <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
+            <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
+            <div className="grid gap-x-12 gap-y-9 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
+              <div className="min-w-0">
+                <p className="type-eyebrow flex items-center gap-2.5 text-gold-bright">
+                  <span aria-hidden="true" className="h-px w-7 bg-gold-bright" />
+                  {t('comingSoonPages.hub.mapTitle')}
+                </p>
+                <h2 id="hub-soon" className="type-display-sm mt-3 text-balance">
+                  {t.count('comingSoonPages.hub.soonLead' as PluralKey, soon.length)}
+                </h2>
+                <ul className="type-caption mt-5 flex flex-wrap gap-x-6 gap-y-2 text-ink-2">
+                  <li className="inline-flex items-center gap-2">
+                    <span aria-hidden="true" className="size-3 rounded-full bg-gold-bright ring-2 ring-[color-mix(in_srgb,var(--color-gold)_30%,transparent)]" />
+                    {t('comingSoonPages.hub.mapKeyReady')}
+                  </li>
+                  <li className="inline-flex items-center gap-2">
+                    <span aria-hidden="true" className="size-3 rounded-full bg-gold-bright opacity-30" />
+                    {t('comingSoonPages.hub.mapKeySoon')}
+                  </li>
+                </ul>
+                <div className="mt-7 flex flex-col gap-6">
+                  {regions.map((region) => (
+                    <div key={region.id} className="min-w-0">
+                      <h3 className="type-title-sm text-ink">{region.label}</h3>
+                      <ul className="mt-3 flex flex-wrap gap-2">
+                        {region.airports.map((airport) => {
+                          const intro = airportIntro(airport.slug, lang);
+                          return (
+                            <li key={airport.slug}>
+                              <LocaleLink
+                                href={sectionPath(airport.slug, primary)}
+                                className="type-body-sm inline-flex min-h-10 items-center gap-2 rounded-pill border border-dashed border-[rgb(255_255_255/0.34)] px-3.5 font-semibold text-ink transition-colors duration-fast hover:border-ink hover:bg-[rgb(255_255_255/0.1)]"
+                              >
+                                <span className="font-mono text-xs tracking-[0.06em] text-gold-bright">{airport.code}</span>
+                                {intro?.airport.shortName ?? airport.shortName}
+                                <span className="sr-only">, {t('comingSoonPages.badge')}</span>
+                              </LocaleLink>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              </div>
+              <figure className="min-w-0 lg:sticky lg:top-28">
+                <NetworkMap
+                  titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
+                  alt={t('comingSoonPages.hub.mapAlt')}
+                  highlight={new Set(ready.map((entry) => entry.airport.slug))}
+                  backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
+                  className="gap-x-5"
+                />
+                <figcaption className="type-caption mt-4 text-ink-2">{t('airportsPage.map.captionSources')}</figcaption>
+              </figure>
             </div>
           </section>
         ) : null}

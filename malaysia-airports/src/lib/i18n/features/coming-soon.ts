@@ -28,6 +28,8 @@ export const comingSoonPagesEn = {
     transit: 'Transit at {airport}',
   },
   photoNote: 'Illustrative photograph: {alt}.',
+  // Polish 0: a regional photograph (a cave, a beach, a town) on an airport's coming-soon page.
+  photoNoteRegional: 'Illustrative photograph of the region, not of the airport: {alt}.',
   jumpReady: 'What is ready now',
   jumpCheck: 'Where to check today',
   overviewLead: 'Sections marked “Coming soon” open a page that explains what they will show, and where to check today.',
@@ -99,6 +101,44 @@ export const comingSoonPagesEn = {
     title: 'Why it is not here yet',
     body: 'This prototype shows only what it can check against a first-hand source. It has not verified this information for {airport} yet, so it shows nothing rather than guess.',
     link: 'What this prototype has not verified',
+    // Polish 0: the same, folded into one line under the hero.
+    line: 'Not here yet: this prototype shows only what it has checked against a first-hand source, and it has not checked this for {airport}.',
+  },
+  // Polish 0 (critique round 10): two promises that fit a STOLport, in place of the four of a
+  // larger airport. Promises only: what the page will hold once verified, never a fact.
+  stolPoints: {
+    flights: {
+      a: { title: 'Scheduled services', body: 'The flights that airlines publish for {airport}, with the days they run.' },
+      b: { title: 'Status on the day', body: 'Whether a flight is on time, delayed or cancelled, where the airline publishes it.' },
+    },
+    map: {
+      a: { title: 'A simple plan', body: 'Check-in, the waiting area and the way out to the aircraft.' },
+      b: { title: 'Toilets and pick-up', body: 'Where the toilets are, and where you are met or collected.' },
+    },
+    facilities: {
+      a: { title: 'What the terminal has', body: 'Only the services that exist here, such as toilets or a prayer room, once they are verified.' },
+      b: { title: 'Help on the day', body: 'Who to ask at the airport, where that is verified.' },
+    },
+    transport: {
+      a: { title: 'Getting there', body: 'How people reach the airport, from verified sources.' },
+      b: { title: 'Being met', body: 'Where to wait for a lift or a pick-up arranged in advance.' },
+    },
+    parking: {
+      a: { title: 'Somewhere to park', body: 'Whether there is space to leave a car, once it is verified.' },
+      b: { title: 'Dropping off', body: 'Where to stop to drop off or collect a passenger.' },
+    },
+    shopDine: {
+      a: { title: 'Food and drink', body: 'Whether anything is on sale at the airport or close by, once it is verified.' },
+      b: { title: 'What to bring', body: 'A plain note when there is nothing to buy, so you can bring your own.' },
+    },
+    lounges: {
+      a: { title: 'Where to wait', body: 'The waiting area and its seats, once they are verified.' },
+      b: { title: 'Before boarding', body: 'When to be at the airport, as the airline advises.' },
+    },
+    transit: {
+      a: { title: 'Connecting services', body: 'The services that call at {airport} and how they link up, where verified.' },
+      b: { title: 'Your bags', body: 'Baggage limits on small aircraft, as the airlines publish them.' },
+    },
   },
   ready: {
     title: 'Ready now for {airport}',
@@ -135,6 +175,11 @@ export const comingSoonPagesEn = {
     whyTitle: 'Why some airports are coming soon',
     whyBody: 'This concept prototype publishes only what it has checked against a first-hand source. Where it has not, the page says so and shows where to check, instead of guessing.',
     whyLink: 'How this prototype is sourced',
+    // Polish 0: the network map that leads the hub, with the ready airports lit.
+    mapTitle: 'Where it is ready',
+    mapAlt: 'Malaysia Airports network map: the airports where this is ready are drawn at full strength, the others are dimmed.',
+    mapKeyReady: 'Ready now',
+    mapKeySoon: 'Coming soon (dimmed)',
     demoNote: 'The flight boards show demonstration data, not real flights. Do not use them to plan travel.',
     regions: {
       peninsular: 'Peninsular Malaysia',
@@ -194,6 +239,7 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
     transit: 'Transit di {airport}',
   },
   photoNote: 'Gambar hiasan: {alt}.',
+  photoNoteRegional: 'Gambar hiasan kawasan ini, bukan lapangan terbangnya: {alt}.',
   jumpReady: 'Apa yang sudah tersedia',
   jumpCheck: 'Tempat menyemak hari ini',
   overviewLead: 'Bahagian bertanda “Akan datang” membuka halaman yang menerangkan apa yang akan dipaparkan, dan tempat untuk menyemak hari ini.',
@@ -265,6 +311,41 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
     title: 'Mengapa belum ada di sini',
     body: 'Prototaip ini hanya memaparkan maklumat yang dapat disemak dengan sumber utama. Maklumat ini untuk {airport} belum disahkan, jadi tiada apa yang dipaparkan dan tiada tekaan dibuat.',
     link: 'Apa yang belum disahkan oleh prototaip ini',
+    line: 'Belum ada di sini: prototaip ini hanya memaparkan maklumat yang telah disemak dengan sumber utama, dan maklumat ini belum disemak untuk {airport}.',
+  },
+  stolPoints: {
+    flights: {
+      a: { title: 'Perkhidmatan berjadual', body: 'Penerbangan yang diterbitkan oleh syarikat penerbangan untuk {airport}, dengan hari ia beroperasi.' },
+      b: { title: 'Status pada hari itu', body: 'Sama ada penerbangan tepat pada masanya, lewat atau dibatalkan, jika syarikat penerbangan menerbitkannya.' },
+    },
+    map: {
+      a: { title: 'Pelan ringkas', body: 'Kaunter daftar masuk, ruang menunggu dan laluan keluar ke pesawat.' },
+      b: { title: 'Tandas dan tempat jemputan', body: 'Lokasi tandas, dan tempat anda disambut atau dijemput.' },
+    },
+    facilities: {
+      a: { title: 'Kemudahan yang ada', body: 'Hanya perkhidmatan yang benar-benar ada di sini, seperti tandas atau surau, setelah disahkan.' },
+      b: { title: 'Bantuan pada hari itu', body: 'Kepada siapa anda boleh bertanya di lapangan terbang, jika telah disahkan.' },
+    },
+    transport: {
+      a: { title: 'Cara ke sana', body: 'Cara orang sampai ke lapangan terbang, daripada sumber yang disahkan.' },
+      b: { title: 'Dijemput', body: 'Tempat menunggu kenderaan atau jemputan yang telah diatur lebih awal.' },
+    },
+    parking: {
+      a: { title: 'Tempat letak kereta', body: 'Sama ada terdapat ruang untuk meninggalkan kereta, setelah disahkan.' },
+      b: { title: 'Menurunkan penumpang', body: 'Tempat berhenti untuk menurunkan atau mengambil penumpang.' },
+    },
+    shopDine: {
+      a: { title: 'Makanan dan minuman', body: 'Sama ada ada makanan atau minuman dijual di lapangan terbang atau berhampiran, setelah disahkan.' },
+      b: { title: 'Apa yang perlu dibawa', body: 'Nota ringkas jika tiada apa-apa untuk dibeli, supaya anda boleh membawa sendiri.' },
+    },
+    lounges: {
+      a: { title: 'Tempat menunggu', body: 'Ruang menunggu dan tempat duduknya, setelah disahkan.' },
+      b: { title: 'Sebelum menaiki pesawat', body: 'Bila perlu tiba di lapangan terbang, seperti yang dinasihatkan oleh syarikat penerbangan.' },
+    },
+    transit: {
+      a: { title: 'Perkhidmatan penyambung', body: 'Perkhidmatan yang singgah di {airport} dan cara ia bersambung, jika telah disahkan.' },
+      b: { title: 'Bagasi anda', body: 'Had bagasi bagi pesawat kecil, seperti yang diterbitkan oleh syarikat penerbangan.' },
+    },
   },
   ready: {
     title: 'Sudah tersedia untuk {airport}',
@@ -301,6 +382,10 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
     whyTitle: 'Mengapa sesetengah lapangan terbang akan datang',
     whyBody: 'Prototaip konsep ini hanya menerbitkan maklumat yang telah disemak dengan sumber utama. Jika belum, halaman itu menyatakannya dan menunjukkan tempat untuk menyemak, tanpa meneka.',
     whyLink: 'Cara prototaip ini mendapatkan sumber',
+    mapTitle: 'Di mana ia sudah tersedia',
+    mapAlt: 'Peta rangkaian Malaysia Airports: lapangan terbang yang sudah tersedia dilukis penuh, yang lain dimalapkan.',
+    mapKeyReady: 'Sudah tersedia',
+    mapKeySoon: 'Akan datang (dimalapkan)',
     demoNote: 'Papan penerbangan memaparkan data demonstrasi, bukan penerbangan sebenar. Jangan gunakannya untuk merancang perjalanan.',
     regions: {
       peninsular: 'Semenanjung Malaysia',

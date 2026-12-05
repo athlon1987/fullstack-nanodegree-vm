@@ -97,8 +97,9 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
                   // selected state, never a tint alone) and is also marked with aria-current.
                   'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
                   'aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page aria-[current]:shadow-sm aria-[current]:hover:bg-ink aria-[current]:hover:text-page',
-                  // Round 10: a section that is coming soon is a dashed pill with a hollow dot (shape,
-                  // not colour alone); still a link, to its coming-soon page.
+                  // Round 10: a section that is coming soon is a dashed pill (shape, not colour alone);
+                  // still a link, to its coming-soon page. Polish 0 (critique round 10, item 12): a
+                  // small "Soon" tag replaces the hollow dot, which read as a degree sign.
                   soon && 'border border-dashed border-line-strong',
                 )}
               >
@@ -107,7 +108,9 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
                 {t(section.labelKey)}
                 {soon ? (
                   <>
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full border border-current" />
+                    <span aria-hidden="true" className="rounded-pill bg-current/12 px-1.5 text-xs leading-4 font-semibold tracking-[0.04em] uppercase">
+                      {t('shellExtras.comingSoon.short')}
+                    </span>
                     <span className="sr-only">, {t('shellExtras.comingSoon.badge')}</span>
                   </>
                 ) : null}

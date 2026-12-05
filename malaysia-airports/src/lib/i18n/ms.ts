@@ -990,6 +990,8 @@ export const ms: Dictionary = {
       badge: 'Akan datang',
       navSuffix: '{section}: akan datang untuk {airport}',
       tileHint: 'Akan datang untuk {airport}',
+      // Polish 0: tag pendek pada tab bahagian yang akan datang (perkataan penuh dibacakan).
+      short: 'Segera',
     },
     notPublished: {
       tileHint: 'Belum diterbitkan untuk {airport}',

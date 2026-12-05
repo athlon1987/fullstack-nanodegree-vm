@@ -67,10 +67,14 @@ const fullBleed = (size) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">` +
   `<rect width="512" height="512" fill="#fff"/>${placeSymbol(512, 300)}</svg>`;
 
-/** Favicon: the symbol as large as the tile allows, so the tower still reads at 16 px. */
+/**
+ * Favicon: the symbol as large as the tile allows, so the tower still reads at 16 px. Polish 0
+ * (critique round 10, item 10): 30 of 32 units tall (94 %, was 88 % tall and two thirds of the
+ * area), on a tile with tighter corners; the app icons keep their padded tile.
+ */
 const favicon =
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
-  `<rect width="32" height="32" rx="7" fill="#fff"/>${placeSymbol(32, 28)}</svg>\n`;
+  `<rect width="32" height="32" rx="5" fill="#fff"/>${placeSymbol(32, 30)}</svg>\n`;
 
 /** The network map's two panels side by side, in true geographic position (for the card). */
 function networkMap() {
@@ -132,12 +136,14 @@ body { width: 1200px; height: 630px; overflow: hidden; color: ${C.ink}; font-fam
   background: radial-gradient(70% 90% at 92% 8%, ${C.midnight2} 0%, transparent 70%), radial-gradient(50% 60% at 0% 110%, #0d1636 0%, transparent 60%), ${C.midnight}; }
 .frame { position: relative; width: 1200px; height: 630px; padding: 60px 72px 56px; display: flex; flex-direction: column; }
 .logo { width: ${Math.round((logoReversed.width / logoReversed.height) * 76)}px; height: 76px; }
-h1 { position: relative; margin-top: auto; max-width: 640px; font-family: Hanken; font-weight: 650; font-size: 76px; line-height: 1; letter-spacing: -0.035em; }
-.ms { position: relative; margin-top: 20px; font-family: Fraunces; font-style: italic; font-variation-settings: 'opsz' 72; font-weight: 360; font-size: 34px; color: ${C.inkDim}; letter-spacing: -0.01em; }
+h1 { position: relative; margin-top: auto; max-width: 520px; font-family: Hanken; font-weight: 650; font-size: 70px; line-height: 1; letter-spacing: -0.035em; }
+.ms { position: relative; margin-top: 20px; font-family: Fraunces; font-style: italic; font-variation-settings: 'opsz' 72; font-weight: 360; font-size: 30px; color: ${C.inkDim}; letter-spacing: -0.01em; }
 .foot { position: relative; margin-top: 40px; display: flex; align-items: center; gap: 18px; font-size: 19px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: ${C.goldBright}; }
 .foot i { width: 56px; height: 2px; background: ${C.goldBright}; }
-.map { position: absolute; right: -60px; top: 36px; width: 900px; height: auto; }
-.veil { position: absolute; inset: 0; background: linear-gradient(90deg, ${C.midnight} 0%, ${C.midnight}d9 36%, ${C.midnight}00 60%); }
+/* Polish 0 (critique round 10, item 11): the map in the right half (the peninsula from x 560, at
+   0.85 of its former size), clear of the text column (520 px), so no line starts behind a word. */
+.map { position: absolute; left: 530px; top: 76px; width: 740px; height: auto; }
+.veil { position: absolute; inset: 0; background: linear-gradient(90deg, ${C.midnight} 0%, ${C.midnight}cc 40%, ${C.midnight}00 50%); }
 </style></head><body><div class="frame">
 ${networkMap()}
 <div class="veil"></div>

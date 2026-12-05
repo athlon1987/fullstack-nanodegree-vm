@@ -20,6 +20,11 @@ export interface DialogContentProps extends Omit<ComponentProps<typeof DialogPri
   title: string;
   /** Hide the title visually (it is still announced). */
   hideTitle?: boolean;
+  /**
+   * Shown at the start of the header row, beside the close button (with `hideTitle`, in place of
+   * the visible title; the title stays the dialog's accessible name). Polish 0: the menu's logo.
+   */
+  headerStart?: ReactNode;
   description?: ReactNode;
   /**
    * `modal`: centred, for decisions and short forms.
@@ -46,6 +51,7 @@ export interface DialogContentProps extends Omit<ComponentProps<typeof DialogPri
 export function DialogContent({
   title,
   hideTitle = false,
+  headerStart,
   description,
   variant = 'modal',
   size = 'md',
@@ -86,6 +92,7 @@ export function DialogContent({
             <DialogPrimitive.Title className="type-title-lg text-ink">{title}</DialogPrimitive.Title>
             {description ? <DialogPrimitive.Description className="type-body-sm mt-1 text-ink-2">{description}</DialogPrimitive.Description> : null}
           </div>
+          {headerStart}
           <DialogPrimitive.Close asChild>
             <IconButton icon="x" label={t('common.actions.close')} className="ml-auto bg-fill hover:bg-fill-hover" />
           </DialogPrimitive.Close>

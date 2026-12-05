@@ -8,9 +8,11 @@
  * `/[lang]/credits`, which reads this file. `images.test.ts` checks the files, sizes, licences,
  * credits, alt text and that no airport is shown with another airport's photo.
  *
- * STATUS: 30 photographs from Wikimedia Commons, chosen, licence-checked and processed on
- * 22 November 2026, and colour-graded as one set on 23 November 2026 (redesign 1c). What was
- * chosen and rejected, and why, and the grade: docs/design/photography.md.
+ * STATUS: 44 photographs from Wikimedia Commons: 30 chosen, licence-checked and processed on
+ * 22 November 2026, and colour-graded as one set on 23 November 2026 (redesign 1c); 14 regional
+ * photographs of places in Sarawak, Sabah and Peninsular Malaysia added on 5 December 2026
+ * (polish 0 of round 10, for the coming-soon pages) with the same grade. What was chosen and
+ * rejected, and why, and the grade: docs/design/photography.md.
  *
  * Every lookup can come back empty (`undefined`, or an empty list), so a page must always have
  * a designed treatment without a photo (a solid or gradient panel with the same reserved size).
@@ -32,11 +34,17 @@
 /** Where a photo was taken: an airport (its slug) or `my` for Malaysia in general. */
 export type ImagePlace = 'kul' | 'pen' | 'bki' | 'lgk' | 'kch' | 'my';
 
+/**
+ * Polish 0 (critique round 10, item 1): the region a Malaysia-wide (`place: 'my'`) photograph of a
+ * place shows, so a coming-soon page can open on a photograph of its own part of the country.
+ */
+export type ImageRegion = 'peninsular' | 'sabah' | 'sarawak';
+
 /** What a photo shows, so a page can ask for the right kind of image. */
 export type ImageSubject = 'terminal' | 'airside' | 'aircraft' | 'rail' | 'destination' | 'food' | 'interior' | 'atmosphere';
 
 /** Groups on the credits page, in this order (copy in `creditsPages.groups`). */
-export const IMAGE_GROUPS = ['klia', 'klia2', 'aircraft', 'rail', 'penang', 'sabah', 'langkawi', 'kuching', 'kualaLumpur', 'food', 'travel'] as const;
+export const IMAGE_GROUPS = ['klia', 'klia2', 'aircraft', 'rail', 'penang', 'sabah', 'langkawi', 'kuching', 'kualaLumpur', 'peninsula', 'food', 'travel'] as const;
 export type ImageGroup = (typeof IMAGE_GROUPS)[number];
 
 /** The only licences the library accepts. Never NC, ND, GFDL-only, fair use or unclear. */
@@ -73,6 +81,14 @@ export interface SiteImage {
   place: ImagePlace;
   subject: ImageSubject;
   group: ImageGroup;
+  /** For a regional photograph of a place (no airport in it): its region. */
+  region?: ImageRegion;
+  /**
+   * For a regional photograph: the airport (slug) that serves the place it shows, where one does
+   * (Mulu's caves, `mzv`). That airport's coming-soon pages open on it first. It still shows no
+   * airport, so it stays `place: 'my'` and may illustrate other airports of its region.
+   */
+  near?: string;
   /** The point to keep in view when the photo is cropped by `object-fit: cover`, 0 to 1. */
   focal: { x: number; y: number };
   /** A 16 px wide JPEG as a data URL, for `placeholder="blur"`. */
@@ -715,6 +731,327 @@ const DATA = {
       crop: 'Cropped to the upper-left 86 percent of the frame, leaving out the edge of the cabin window.',
     },
   },
+  'mulu-pinnacles': {
+    src: '/images/sarawak/mulu-pinnacles.jpg',
+    width: 1440,
+    height: 961,
+    alt: {
+      en: 'The Pinnacles, sharp limestone spires rising from the rainforest on Gunung Api, Gunung Mulu National Park, Sarawak',
+      ms: 'The Pinnacles, puncak batu kapur yang tajam menjulang dari hutan hujan di Gunung Api, Taman Negara Gunung Mulu, Sarawak',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'kuching',
+    region: 'sarawak',
+    near: 'mzv',
+    focal: { x: 0.45, y: 0.55 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAwQFBv/EAB4QAAIBBAMBAAAAAAAAAAAAAAECEQADBCESMVFx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCTi3bbcWVm7jQjdNXMprTOFyGJURIPX32s/YYg6JFE5MZJJkVB/9k=',
+    credit: {
+      author: 'Nur Nafis Naim',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Mulu_Pinnacles.jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'mulu-cave': {
+    src: '/images/sarawak/mulu-cave.jpg',
+    width: 1600,
+    height: 982,
+    alt: {
+      en: 'Shafts of light falling into the mouth of a cave in Gunung Mulu National Park, Sarawak',
+      ms: 'Sinaran cahaya memasuki mulut sebuah gua di Taman Negara Gunung Mulu, Sarawak',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'kuching',
+    region: 'sarawak',
+    near: 'mzv',
+    focal: { x: 0.62, y: 0.5 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAKABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAX/xAAfEAABBAICAwAAAAAAAAAAAAABAAIDEQQFMUESEyH/xAAUAQEAAAAAAAAAAAAAAAAAAAAB/8QAFhEBAQEAAAAAAAAAAAAAAAAAAAER/9oADAMBAAIRAxEAPwCBi4o8myPePSftpWykwTro2wSGScO6FUO7U6Ak47mk2L4RpOUZC//Z',
+    credit: {
+      author: 'Eric Lanning from Grand Rapids, MI, USA',
+      licence: 'CC BY 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/2.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Caves_of_Mulu_(32172276551).jpg',
+      modified: 'cropped, resized and colour-graded',
+      crop: 'Cropped to the upper 92 percent of the frame, leaving out the photographer\'s signature.',
+    },
+  },
+  'niah-cave': {
+    src: '/images/sarawak/niah-cave.jpg',
+    width: 1600,
+    height: 813,
+    alt: {
+      en: 'The great mouth of the main cave at Niah National Park, looking out to the rainforest, near Miri, Sarawak',
+      ms: 'Mulut besar gua utama di Taman Negara Niah, menghadap ke hutan hujan, berhampiran Miri, Sarawak',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'kuching',
+    region: 'sarawak',
+    near: 'myy',
+    focal: { x: 0.55, y: 0.45 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAMG/8QAHxAAAQQBBQEAAAAAAAAAAAAAAQADBBECEyRBY4Gh/8QAFAEBAAAAAAAAAAAAAAAAAAAAAv/EABURAQEAAAAAAAAAAAAAAAAAAAAR/9oADAMBAAIRAxEAPwDNQmmLuRZsGgOPVSblCzb27WnmOy/iIiUf/9k=',
+    credit: {
+      author: 'Starlightchild',
+      licence: 'CC BY-SA 3.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:The_main_entrance_to_the_Niah_Caves_at_sunset..jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'bario-rice-fields': {
+    src: '/images/sarawak/bario-rice-fields.jpg',
+    width: 1600,
+    height: 1067,
+    alt: {
+      en: 'Rice fields below forested hills at Bario, in the Kelabit Highlands, Sarawak',
+      ms: 'Sawah padi di kaki bukit berhutan di Bario, Tanah Tinggi Kelabit, Sarawak',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'kuching',
+    region: 'sarawak',
+    near: 'bbn',
+    focal: { x: 0.5, y: 0.55 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAQIEBf/EAB4QAAICAgIDAAAAAAAAAAAAAAECAAMRQQQFEiFy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAP/xAAXEQADAQAAAAAAAAAAAAAAAAAAAREC/9oADAMBAAIRAxEAPwCqruqSCiWAp8RbLuMyPa1qeO86mHWigDAxuB1BBBHqTW4If//Z',
+    credit: {
+      author: 'Labang Longhouse Lod…',
+      licence: 'CC BY-SA 3.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Bario_Rice_Fields_-_panoramio.jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'bario-morning-mist': {
+    src: '/images/sarawak/bario-morning-mist.jpg',
+    width: 1600,
+    height: 1067,
+    alt: {
+      en: 'Morning mist over the forested hills of the Kelabit Highlands near Bario, Sarawak',
+      ms: 'Kabus pagi menyelubungi bukit berhutan di Tanah Tinggi Kelabit berhampiran Bario, Sarawak',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'kuching',
+    region: 'sarawak',
+    near: 'bbn',
+    focal: { x: 0.5, y: 0.55 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAUG/8QAIBAAAgIBAwUAAAAAAAAAAAAAAQIDEQAEBSESIjFBcv/EABUBAQEAAAAAAAAAAAAAAAAAAAID/8QAFhEBAQEAAAAAAAAAAAAAAAAAAQAC/9oADAMBAAIRAxEAPwC0+5wQilLqT47BgdTrY5xy7181mWZ2ayTZw8kjrfSxHHrJZWSF/9k=',
+    credit: {
+      author: 'Intrepid Navigator',
+      licence: 'CC0 1.0',
+      licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Morning_Mist_-2_(15112679957).jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'kapit-wharf': {
+    src: '/images/sarawak/kapit-wharf.jpg',
+    width: 1440,
+    height: 1080,
+    alt: {
+      en: 'Speedboats and longboats moored at the wharf in Kapit, on the Rajang River, Sarawak',
+      ms: 'Bot laju dan perahu panjang berlabuh di jeti Kapit, di tebing Sungai Rajang, Sarawak',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'kuching',
+    region: 'sarawak',
+    near: 'kpi',
+    focal: { x: 0.5, y: 0.62 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwEE/8QAIRAAAgEDAwUAAAAAAAAAAAAAAQIRAAMEEhMhBSRBUXH/xAAVAQEBAAAAAAAAAAAAAAAAAAABAv/EABgRAAIDAAAAAAAAAAAAAAAAAAARATFB/9oADAMBAAIRAxEAPwCZOblae3uOAvsBp+8UIudRvsTupbDCJRQprZjKNgECJTUY80ZYgyCRPPBoh6S1R//Z',
+    credit: {
+      author: 'Michael Goodine from Incheon, Korea',
+      licence: 'CC BY 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/2.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Speedboats_and_longboats_at_Kapit_wharf.jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'mataking-island': {
+    src: '/images/sabah/mataking-island.jpg',
+    width: 1600,
+    height: 1060,
+    alt: {
+      en: 'White sand and a turquoise sea at Mataking Island, off Semporna, Sabah',
+      ms: 'Pasir putih dan laut biru kehijauan di Pulau Mataking, di luar pantai Semporna, Sabah',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'sabah',
+    region: 'sabah',
+    near: 'smm',
+    focal: { x: 0.5, y: 0.6 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABQAC/8QAHRABAAICAgMAAAAAAAAAAAAAAQAEAxECFFNh4f/EABUBAQEAAAAAAAAAAAAAAAAAAAID/8QAGREAAgMBAAAAAAAAAAAAAAAAAAEDE1Gh/9oADAMBAAIRAxEAPwBbtYVNV7L7OH2aLNbm6MGZR8buKySK5klDr4f/2Q==',
+    credit: {
+      author: 'Angah hfz',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Mataking_Island_Sabah.jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'danum-valley': {
+    src: '/images/sabah/danum-valley.jpg',
+    width: 1600,
+    height: 1067,
+    alt: {
+      en: 'Morning fog over the rainforest canopy of Danum Valley, Sabah',
+      ms: 'Kabus pagi di atas kanopi hutan hujan Lembah Danum, Sabah',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'sabah',
+    region: 'sabah',
+    near: 'ldu',
+    focal: { x: 0.5, y: 0.45 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAMG/8QAHxAAAgIBBAMAAAAAAAAAAAAAAQIAEQMEBSFBImHh/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAWEQEBAQAAAAAAAAAAAAAAAAAAARH/2gAMAwEAAhEDEQA/AEHfcjg2iqOm+XKYt2LsfFCB1zcyYYsnJuN0zGx6iJr/2Q==',
+    credit: {
+      author: 'Christopher Michel',
+      licence: 'CC BY 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/2.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Morning_fog_over_Danum_Valley_(27329938517).jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'tip-of-borneo': {
+    src: '/images/sabah/tip-of-borneo.jpg',
+    width: 1600,
+    height: 1063,
+    alt: {
+      en: 'Rocks running out into the sea at the Tip of Borneo, Kudat, Sabah',
+      ms: 'Batuan menganjur ke laut di Hujung Borneo, Kudat, Sabah',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'sabah',
+    region: 'sabah',
+    near: 'kud',
+    focal: { x: 0.5, y: 0.6 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAX/xAAiEAACAQMCBwAAAAAAAAAAAAABAgMABBESISIxMkFxctH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAf/EABcRAQEBAQAAAAAAAAAAAAAAAAEAEzH/2gAMAwEAAhEDEQA/AHR3dmE3t0Ix3I+UaaSDqSFgvsCKmxMTIoztjNItuJCzAE6jz801TlMxL//Z',
+    credit: {
+      author: 'Pavel Kirillov from St.Petersburg, Russia',
+      licence: 'CC BY-SA 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/2.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:The_Tip_of_Borneo_(22408953883).jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'sandakan-dusk': {
+    src: '/images/sabah/sandakan-dusk.jpg',
+    width: 1600,
+    height: 900,
+    alt: {
+      en: 'Sandakan and its waterfront on Sandakan Bay at dusk, Sabah',
+      ms: 'Bandar Sandakan dan pinggir lautnya di Teluk Sandakan pada waktu senja, Sabah',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'sabah',
+    region: 'sabah',
+    near: 'sdk',
+    focal: { x: 0.65, y: 0.6 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwQF/8QAHRAAAQQCAwAAAAAAAAAAAAAAAQACAxEEEjGS0f/EABQBAQAAAAAAAAAAAAAAAAAAAAP/xAAWEQEBAQAAAAAAAAAAAAAAAAAAARH/2gAMAwEAAhEDEQA/AMJsz+Dr1tM3Myo2gRzENF0HCwownHqXaF//2Q==',
+    credit: {
+      author: 'V. Epiney',
+      licence: 'CC BY-SA 2.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/2.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Sandakan_at_dusk_(10498416104).jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'cameron-highlands': {
+    src: '/images/peninsula/cameron-highlands.jpg',
+    width: 1440,
+    height: 1080,
+    alt: {
+      en: 'Rows of tea bushes on the rolling hills of the Cameron Highlands, Pahang',
+      ms: 'Barisan pokok teh di bukit-bukau Tanah Tinggi Cameron, Pahang',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'peninsula',
+    region: 'peninsular',
+    focal: { x: 0.6, y: 0.55 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAgMF/8QAHRAAAgICAwEAAAAAAAAAAAAAAQIDEQASBAUTIf/EABQBAQAAAAAAAAAAAAAAAAAAAAL/xAAXEQEAAwAAAAAAAAAAAAAAAAAAARET/9oADAMBAAIRAxEAPwBwdtAIh6xsr190AIxz9hweTCyTFxuKtkuswlYisvqPMHDpI0//2Q==',
+    credit: {
+      author: 'DerYang2004',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Cameron_Highlands_(Tea_Plantation).jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'melaka-river': {
+    src: '/images/peninsula/melaka-river.jpg',
+    width: 1440,
+    height: 1079,
+    alt: {
+      en: 'Old shophouses along the Melaka River and its riverside walk, Melaka',
+      ms: 'Rumah kedai lama di sepanjang Sungai Melaka dan laluan pejalan kaki di tebingnya, Melaka',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'peninsula',
+    region: 'peninsular',
+    near: 'mkz',
+    focal: { x: 0.62, y: 0.45 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAwT/xAAiEAACAgEDBAMAAAAAAAAAAAABAgMRAAQSIQUTFDEiQWH/xAAUAQEAAAAAAAAAAAAAAAAAAAAC/8QAFxEBAAMAAAAAAAAAAAAAAAAAAQACEf/aAAwDAQACEQMRAD8AdNGkeqR4l2xNbspIu7yyV/teyBdfJ8hg1MnjoePbAflHF6gSId6kg3zR94SyOEbUTWf/2Q==',
+    credit: {
+      author: 'Philip Nalangan',
+      licence: 'CC BY 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Malacca_River_Melaka.jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'redang-beach': {
+    src: '/images/peninsula/redang-beach.jpg',
+    width: 1600,
+    height: 1200,
+    alt: {
+      en: 'A wide white sand beach and a calm sea on Pulau Redang, Terengganu, in the evening light',
+      ms: 'Pantai pasir putih yang luas dan laut yang tenang di Pulau Redang, Terengganu, pada waktu petang',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'peninsula',
+    region: 'peninsular',
+    near: 'rdn',
+    focal: { x: 0.35, y: 0.6 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwAC/8QAIBAAAgEEAQUAAAAAAAAAAAAAAQIDAAQRIRITFCJSYf/EABQBAQAAAAAAAAAAAAAAAAAAAAL/xAAWEQEBAQAAAAAAAAAAAAAAAAABAAP/2gAMAwEAAhEDEQA/AHWRXlKCCXHtx1WLu67UeFpPK28YXQNNGgMHUywPw1K5YbpujAzL/9k=',
+    credit: {
+      author: 'Azreey',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Pulau_Redang_-_White_sandy_beach.jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'perhentian-coral-bay': {
+    src: '/images/peninsula/perhentian-coral-bay.jpg',
+    width: 1600,
+    height: 1072,
+    alt: {
+      en: 'Palm trees and a white sand beach at Coral Bay, Pulau Perhentian Kecil, Terengganu',
+      ms: 'Pohon kelapa dan pantai pasir putih di Coral Bay, Pulau Perhentian Kecil, Terengganu',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'peninsula',
+    region: 'peninsular',
+    focal: { x: 0.55, y: 0.55 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABQP/xAAhEAACAgECBwAAAAAAAAAAAAABAgMEABIhBRETMkGCkf/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAGBEAAwEBAAAAAAAAAAAAAAAAAAECA1H/2gAMAwEAAhEDEQA/AEeqV7YGb2Aw7idi7HYgnSFokXwWB5/MbpAOmpgCcrYiQQyPpBbSdzvitGyTPT//2Q==',
+    credit: {
+      author: 'DTravel AU',
+      licence: 'CC BY-SA 3.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Coral_Bay,_Perhentian_Kecil.JPG',
+      modified: 'resized and colour-graded',
+    },
+  },
 } satisfies Record<string, Omit<SiteImage, 'id'>>;
 
 export type ImageId = keyof typeof DATA;
@@ -726,6 +1063,9 @@ export const IMAGES = Object.fromEntries(Object.entries(DATA as Record<string, O
 export const ALL_IMAGES: readonly SiteImage[] = IMAGE_GROUPS.flatMap((group) => (Object.values(IMAGES) as SiteImage[]).filter((image) => image.group === group));
 
 export const IMAGE_COUNT = ALL_IMAGES.length;
+
+/** Polish 0: the regional photographs of places (no airport in them), for the coming-soon pages. */
+export const REGIONAL_IMAGES: readonly SiteImage[] = ALL_IMAGES.filter((image) => image.region !== undefined);
 
 /** One photo by id. */
 export function imageFor(id: ImageId): SiteImage {

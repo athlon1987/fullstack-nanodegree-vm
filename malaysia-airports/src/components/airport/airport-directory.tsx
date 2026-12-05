@@ -300,6 +300,36 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
 
       {AIRPORT_CLASSIFICATIONS.filter(leadsWithPhotos).map((classification) => groupSection(classification))}
 
+      {/* Redesign round one: the network map as a night chart on midnight (an `on-media` scope).
+          Polish 0 (critique round 10, item 2): the full width of the page under the photo mosaic,
+          not a side panel beside the filters, with codes at 12 px or more on screen. */}
+      {/* Round 10: `overflow-clip`, not `hidden` (a clipping box, not a scroll container), so the
+          map's reveal measures its place in the window. */}
+      <figure className="on-media surface-midnight relative isolate min-w-0 overflow-clip rounded-3xl p-5 text-ink shadow-lg sm:p-7">
+        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_16%,transparent),transparent_70%)]" />
+        <NetworkMap
+          titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
+          alt={t('airportsPage.map.altMap', { count: AIRPORTS.length })}
+          highlight={filtered ? highlight : undefined}
+          backdrops={mapBackdrops}
+        />
+        <figcaption className="mt-5 border-t border-line-strong pt-4">
+          <ul className="type-caption flex flex-wrap gap-x-5 gap-y-1.5 text-ink">
+            {AIRPORT_CLASSIFICATIONS.map((classification) => (
+              <li key={classification} className="flex items-center gap-1.5">
+                <MapMarker kind={classification} />
+                {pick(CLASSIFICATION_LABELS[classification], lang)}
+              </li>
+            ))}
+            <li className="flex items-center gap-1.5">
+              <MapRouteKey />
+              {t('airportsPage.map.routesKey')}
+            </li>
+          </ul>
+          <p className="type-caption mt-2 text-ink-2">{t('airportsPage.map.captionSources')}</p>
+        </figcaption>
+      </figure>
+
       <section aria-labelledby="airports-quick-title">
         <h2 id="airports-quick-title" className="type-eyebrow mb-2 text-ink-2">
           {t('shellExtras.directory.pinnedTitle')}
@@ -327,82 +357,57 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
         </ul>
       </section>
 
-      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-        <form role="search" aria-label={t('airportsPage.filtersLabel')} onSubmit={(event) => event.preventDefault()} className="flex min-w-0 flex-col gap-4">
-          <SearchField label={t('shell.switcher.searchLabel')} hideLabel={false} placeholder={t('airportSwitcher.searchPlaceholder')} placeholderShort={t('shell.switcher.searchLabel')} value={query} onValueChange={setQuery} />
-          <NativeSelect label={t('airportsPage.state')} value={state} onChange={(event) => setState(event.target.value)} iconStart="map-pin">
-            <option value="">{t('airportsPage.allStates')}</option>
-            {states.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
+      <form
+        role="search"
+        aria-label={t('airportsPage.filtersLabel')}
+        onSubmit={(event) => event.preventDefault()}
+        className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1.35fr)] lg:items-end lg:gap-x-6"
+      >
+        <SearchField label={t('shell.switcher.searchLabel')} hideLabel={false} placeholder={t('airportSwitcher.searchPlaceholder')} placeholderShort={t('shell.switcher.searchLabel')} value={query} onValueChange={setQuery} />
+        <NativeSelect label={t('airportsPage.state')} value={state} onChange={(event) => setState(event.target.value)} iconStart="map-pin">
+          <option value="">{t('airportsPage.allStates')}</option>
+          {states.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </NativeSelect>
+        <SegmentedControl<TypeFilter>
+          label={t('airportsPage.type')}
+          showLabel
+          block
+          stackOnPhone
+          value={type}
+          onValueChange={setType}
+          options={[
+            { value: 'all', label: t('common.labels.all') },
+            // Redesign round one (critique item 25): short labels, so no segment wraps on a phone.
+            ...AIRPORT_CLASSIFICATIONS.map((classification) => ({ value: classification, label: SHORT_TYPE_LABELS[classification][lang] })),
+          ]}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-3">
+          <p role="status" className="type-body-sm font-semibold text-ink">
+            {t.count('airportsPage.shown', shown.length)}
+          </p>
+          {filtered ? (
+            <Button variant="quiet" size="sm" iconStart="x" onClick={reset}>
+              {t('flights.filters.clearFilters')}
+            </Button>
+          ) : null}
+        </div>
+        {/* The depth labels on the cards, explained once (round 4, re-review 6.1.8). */}
+        <div className="border-t border-line pt-3 lg:col-span-3">
+          <h2 className="type-eyebrow text-ink-2">{t('flightPages.depth.legendTitle')}</h2>
+          <dl className="type-body-sm mt-2 grid gap-x-3 gap-y-1.5 text-ink-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+            {DEPTH_ORDER.filter((depth) => depth !== 'guide-only' || AIRPORTS.some((airport) => airportDepthLabel(availability, airport.slug) === 'guide-only')).map((depth) => (
+              <div key={depth} className="contents">
+                <dt className="font-semibold text-ink max-sm:mt-1">{t(DEPTH_COPY[depth].label)}</dt>
+                <dd>{t(DEPTH_COPY[depth].hint)}</dd>
+              </div>
             ))}
-          </NativeSelect>
-          <SegmentedControl<TypeFilter>
-            label={t('airportsPage.type')}
-            showLabel
-            block
-            stackOnPhone
-            value={type}
-            onValueChange={setType}
-            options={[
-              { value: 'all', label: t('common.labels.all') },
-              // Redesign round one (critique item 25): short labels, so no segment wraps on a phone.
-              ...AIRPORT_CLASSIFICATIONS.map((classification) => ({ value: classification, label: SHORT_TYPE_LABELS[classification][lang] })),
-            ]}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p role="status" className="type-body-sm font-semibold text-ink">
-              {t.count('airportsPage.shown', shown.length)}
-            </p>
-            {filtered ? (
-              <Button variant="quiet" size="sm" iconStart="x" onClick={reset}>
-                {t('flights.filters.clearFilters')}
-              </Button>
-            ) : null}
-          </div>
-          {/* The depth labels on the cards, explained once (round 4, re-review 6.1.8). */}
-          <div className="border-t border-line pt-3">
-            <h2 className="type-eyebrow text-ink-2">{t('flightPages.depth.legendTitle')}</h2>
-            <dl className="type-body-sm mt-2 grid gap-x-3 gap-y-1.5 text-ink-2 sm:grid-cols-[auto_minmax(0,1fr)]">
-              {DEPTH_ORDER.filter((depth) => depth !== 'guide-only' || AIRPORTS.some((airport) => airportDepthLabel(availability, airport.slug) === 'guide-only')).map((depth) => (
-                <div key={depth} className="contents">
-                  <dt className="font-semibold text-ink max-sm:mt-1">{t(DEPTH_COPY[depth].label)}</dt>
-                  <dd>{t(DEPTH_COPY[depth].hint)}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </form>
-
-        {/* Redesign round one: the network map as a night chart on midnight (an `on-media` scope). */}
-        {/* Round 10: `overflow-clip`, not `hidden` (a clipping box, not a scroll container), so the
-            map's reveal measures its place in the window. */}
-        <figure className="on-media surface-midnight relative isolate min-w-0 overflow-clip rounded-3xl p-5 text-ink shadow-lg sm:p-7">
-          <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_16%,transparent),transparent_70%)]" />
-          <NetworkMap
-            titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
-            alt={t('airportsPage.map.altMap', { count: AIRPORTS.length })}
-            highlight={filtered ? highlight : undefined}
-            backdrops={mapBackdrops}
-          />
-          <figcaption className="mt-5 border-t border-line-strong pt-4">
-            <ul className="type-caption flex flex-wrap gap-x-5 gap-y-1.5 text-ink">
-              {AIRPORT_CLASSIFICATIONS.map((classification) => (
-                <li key={classification} className="flex items-center gap-1.5">
-                  <MapMarker kind={classification} />
-                  {pick(CLASSIFICATION_LABELS[classification], lang)}
-                </li>
-              ))}
-              <li className="flex items-center gap-1.5">
-                <MapRouteKey />
-                {t('airportsPage.map.routesKey')}
-              </li>
-            </ul>
-            <p className="type-caption mt-2 text-ink-2">{t('airportsPage.map.captionSources')}</p>
-          </figcaption>
-        </figure>
-      </div>
+          </dl>
+        </div>
+      </form>
 
       {AIRPORT_CLASSIFICATIONS.filter((classification) => !leadsWithPhotos(classification)).map((classification) => groupSection(classification))}
 

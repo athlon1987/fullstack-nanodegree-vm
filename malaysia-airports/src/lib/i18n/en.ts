@@ -997,6 +997,8 @@ export const en = {
       badge: 'Coming soon',
       navSuffix: '{section}: coming soon for {airport}',
       tileHint: 'Coming soon for {airport}',
+      // Polish 0: the short visible tag on a coming-soon section tab (the full words are read out).
+      short: 'Soon',
     },
     notPublished: {
       tileHint: 'Not published for {airport}',
