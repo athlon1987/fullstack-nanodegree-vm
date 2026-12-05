@@ -112,6 +112,11 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
   // the other ready airports in a compact list under them.
   const featured = ready.filter((entry) => heroImageFor(entry.airport.slug));
   const also = ready.filter((entry) => !heroImageFor(entry.airport.slug));
+  // Polish 3 (critique round 10-3, issue 14): a phone shows three photo cards (five made about
+  // 3,000 px of cards on /flights before the map); the others join the compact list there.
+  const PHONE_CARDS = 3;
+  const phoneOnly = featured.slice(PHONE_CARDS).map((entry) => ({ ...entry, phoneOnly: true }));
+  const compactList = [...phoneOnly, ...also.map((entry) => ({ ...entry, phoneOnly: false }))];
   const spans = wideSpans(featured.length);
   const regions = [
     { id: 'peninsular', label: t('comingSoonPages.hub.regions.peninsular'), airports: soon.filter((airport) => airport.region === 'peninsular') },
@@ -166,7 +171,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
               <ul className="reveal-group mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {featured.map(({ airport, sections }, index) => {
                   const intro = airportIntro(airport.slug, lang);
-                  const image = cardImageFor(airport.slug)!;
+                  const image = cardImageFor(airport.slug, sections[0])!;
                   const wide = spans[index] > 1;
                   return (
                     <li
@@ -176,6 +181,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                         SPAN_CLASS[spans[index]],
                         featured.length % 2 === 1 && index === 0 && 'sm:max-lg:col-span-2',
                         riseClass(index),
+                        index >= PHONE_CARDS && 'max-sm:hidden',
                       )}
                     >
                       <span aria-hidden="true" className="absolute inset-0 -z-10">
@@ -225,22 +231,30 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                 })}
               </ul>
             ) : null}
-            {also.length > 0 ? (
+            {compactList.length > 0 ? (
               <>
-                <h3 className="type-title-md mt-10 text-ink">{featured.length > 0 ? t('comingSoonPages.hub.readyAlso') : t('comingSoonPages.hub.readyTitle')}</h3>
-                <ul className="reveal-group mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {also.map(({ airport, sections }) => {
+                <h3 className={cn('type-title-md mt-10 text-ink', also.length === 0 && 'sm:hidden')}>{featured.length > 0 ? t('comingSoonPages.hub.readyAlso') : t('comingSoonPages.hub.readyTitle')}</h3>
+                {/* Polish 3 (critique round 10-3, issue 14): two columns on a phone, so the rest of the
+                    ready airports take half the height and the map band comes sooner. */}
+                <ul className={cn('reveal-group mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4', also.length === 0 && 'sm:hidden')}>
+                  {compactList.map(({ airport, sections, phoneOnly: onPhoneOnly }) => {
                     const intro = airportIntro(airport.slug, lang);
                     return (
-                      <li key={airport.slug} className="group/card relative flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs transition-[border-color,box-shadow] duration-base hover:border-line-strong hover:shadow-md has-[a:focus-visible]:focus-ring">
-                        <span className="type-caption flex size-11 shrink-0 items-center justify-center rounded-xl bg-gold-soft font-semibold tracking-[0.06em] text-gold-ink">{airport.code}</span>
+                      <li
+                        key={airport.slug}
+                        className={cn(
+                          'group/card relative flex min-w-0 items-center gap-2 rounded-2xl border border-line bg-surface px-2.5 py-3 shadow-xs transition-[border-color,box-shadow] duration-base hover:border-line-strong hover:shadow-md has-[a:focus-visible]:focus-ring sm:gap-3 sm:p-4',
+                          onPhoneOnly && 'sm:hidden',
+                        )}
+                      >
+                        <span className="type-caption flex size-9 shrink-0 items-center justify-center rounded-xl bg-gold-soft font-semibold tracking-[0.06em] text-gold-ink sm:size-11">{airport.code}</span>
                         <span className="min-w-0 flex-1">
                           <LocaleLink href={sectionPath(airport.slug, sections[0])} className="type-title-sm block text-ink outline-none after:absolute after:inset-0 after:rounded-[inherit]">
                             {intro?.airport.shortName ?? airport.shortName}
                           </LocaleLink>
                           <span className="type-caption block text-ink-2">{config.sections.length > 1 ? sections.map(sectionLabel).join(' · ') : intro?.kind}</span>
                         </span>
-                        <Icon name="arrow-right" size="sm" className="shrink-0 text-ink-3 transition-transform duration-base motion-ok:group-hover/card:translate-x-0.5" />
+                        <Icon name="arrow-right" size="sm" className="shrink-0 text-ink-3 transition-transform duration-base max-sm:hidden motion-ok:group-hover/card:translate-x-0.5" />
                       </li>
                     );
                   })}
@@ -296,42 +310,48 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                   </li>
                 </ul>
               </div>
-              <figure className="mt-8 min-w-0">
-                <NetworkMap
-                  titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
-                  alt={t('comingSoonPages.hub.mapAlt')}
-                  highlight={new Set(ready.map((entry) => entry.airport.slug))}
-                  dimOpacity={0.45}
-                  backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
-                  lang={lang}
-                  className="gap-x-6"
-                />
-                <figcaption className="type-caption mt-4 text-ink-2">{t('airportsPage.map.captionSources')}</figcaption>
-              </figure>
-              <div className="mt-9 grid gap-x-10 gap-y-7 border-t border-line-strong pt-8 md:grid-cols-2">
-                {regions.map((region) => (
-                  <div key={region.id} className="min-w-0">
-                    <h3 className="type-title-sm text-ink">{region.label}</h3>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {region.airports.map((airport) => {
-                        const intro = airportIntro(airport.slug, lang);
-                        return (
-                          <li key={airport.slug}>
-                            <LocaleLink
-                              href={sectionPath(airport.slug, primary)}
-                              data-chip={airport.slug}
-                              className="type-body-sm inline-flex min-h-10 items-center gap-2 rounded-pill border border-dashed border-[rgb(255_255_255/0.34)] px-3.5 font-semibold text-ink transition-colors duration-fast hover:border-ink hover:bg-[rgb(255_255_255/0.1)]"
-                            >
-                              <span className="font-mono text-xs tracking-[0.06em] text-gold-bright">{airport.code}</span>
-                              {intro?.airport.shortName ?? airport.shortName}
-                              <span className="sr-only">, {t('comingSoonPages.badge')}</span>
-                            </LocaleLink>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
+              {/* Polish 3 (critique round 10-3, issue 8): from lg the chips sit beside the map (two
+                  thirds and one third) and the map stays in view under the header while the
+                  chips scroll, so the marker a chip lights is on screen (the Bario chip was 544 px
+                  below its marker). Phones and tablets keep the map above the chips. */}
+              <div className="mt-8 grid gap-x-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+                <figure className="min-w-0 lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]">
+                  <NetworkMap
+                    titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
+                    alt={t('comingSoonPages.hub.mapAlt')}
+                    highlight={new Set(ready.map((entry) => entry.airport.slug))}
+                    dimOpacity={0.45}
+                    backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
+                    lang={lang}
+                    className="gap-x-6"
+                  />
+                  <figcaption className="type-caption mt-4 text-ink-2">{t('airportsPage.map.captionSources')}</figcaption>
+                </figure>
+                <div className="mt-9 grid gap-x-10 gap-y-7 border-t border-line-strong pt-8 md:grid-cols-2 lg:mt-0 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+                  {regions.map((region) => (
+                    <div key={region.id} className="min-w-0">
+                      <h3 className="type-title-sm text-ink">{region.label}</h3>
+                      <ul className="mt-3 flex flex-wrap gap-2">
+                        {region.airports.map((airport) => {
+                          const intro = airportIntro(airport.slug, lang);
+                          return (
+                            <li key={airport.slug}>
+                              <LocaleLink
+                                href={sectionPath(airport.slug, primary)}
+                                data-chip={airport.slug}
+                                className="type-body-sm inline-flex min-h-10 items-center gap-2 rounded-pill border border-dashed border-[rgb(255_255_255/0.34)] px-3.5 font-semibold text-ink transition-colors duration-fast hover:border-ink hover:bg-[rgb(255_255_255/0.1)]"
+                              >
+                                <span className="font-mono text-xs tracking-[0.06em] text-gold-bright">{airport.code}</span>
+                                {intro?.airport.shortName ?? airport.shortName}
+                                <span className="sr-only">, {t('comingSoonPages.badge')}</span>
+                              </LocaleLink>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </section>

@@ -41,7 +41,7 @@ Licence, author and date are as the Commons file page states them (author withou
 | `klia-t1-canopy` | White branching columns under the timber-lined roof above the C gates at KLIA Terminal 1, Sepang | Eugene Ormandy, CC0 1.0, 9 May 2024 | 2560×1229, 573 KB, cropped |
 | `klia-t1-aerial` | KLIA Terminal 1 from the air: the main terminal roof and the gate building, with aircraft parked alongside, Sepang | Yu Chu Chin, CC BY-SA 4.0, 15 January 2026 | 2560×1707, 580 KB |
 | `klia-t1-roof` | Curved roof canopies on tapered columns along the outside of the KLIA Terminal 1 main building, Sepang | Descon7, CC BY-SA 3.0, November 2010 | 1920×1440, 184 KB |
-| `klia-t1-airfield` | The roofline of KLIA Terminal 1 seen across the airfield, with forested hills behind, Sepang | Pangalau, CC BY-SA 4.0, 26 March 2023 | 1920×1011, 182 KB, cropped |
+| `klia-t1-airfield` | The roofline of KLIA Terminal 1 seen across the airfield, with forested hills behind, Sepang | Pangalau, CC BY-SA 4.0, 26 March 2023 | 2560×1348, 275 KB, cropped (re-derived from the 3,840 px bucket in polish 3 of round 10; was 1920×1011, 182 KB) |
 | `klia-tower` | The KLIA air traffic control tower beside the airport hotel, seen from the air, Sepang | Yu Chu Chin, CC BY-SA 4.0, 15 January 2026 | 1920×1280, 419 KB |
 | `klia2-terminal` | An AirAsia aircraft at a gate of KLIA Terminal 2, with the control tower behind, Sepang | Pangalau, CC BY-SA 4.0, 26 March 2023 | 1920×1280, 168 KB |
 | `aircraft-malaysia-airlines` | A Malaysia Airlines Airbus A330 in a Malaysian flag livery at KLIA, Sepang | Bahnfrend, CC BY-SA 4.0, 23 February 2025 | 2560×1441, 318 KB |
@@ -135,6 +135,22 @@ The critique of round ten (`docs/design/critique-round10-0.md`, blocker 1) found
 - **Requests**: about 90 to commons.wikimedia.org and upload.wikimedia.org (category and file pages, 330 px previews, then the 1,920 px thumbnails), paced at six seconds or more, with a generic client name; two answered 429 and were retried after a pause. The API was not used.
 - **Rejected**: the Crystal Mosque at golden hour (watermark) and against blue sky (date stamp in the corner); a Rajang River sunset and a Perhentian afternoon (too small); Semporna and Labuan views in portrait.
 - **Hub heroes** (`HUBS` in `section-hub.tsx`): flights now opens on `aircraft-terminal-1` (no longer unused), terminal maps on `klia-tower` (from the air) and parking on `klia-t1-aerial` (its car parks in the foreground) instead of `penang-bridge`.
+
+## Polish 3 (round 10): two shore photographs, a setting per place, a sharper airfield
+
+The critique after polish 2 (`docs/design/critique-round10-3.md`, issues 4 and 5) found Kuantan opening on Redang (225 km away, another state), Tioman and Labuan on `wing-window` on every page, Pangkor (an island) on tea hills, and the transport hub's `klia-t1-airfield` soft at 1440. The library now holds **46 photographs**.
+
+| id | Where | Author, licence | Near | File |
+|---|---|---|---|---|
+| `kuantan-teluk-cempedak` | Boulders on the beach at Teluk Cempedak, Kuantan, below a forested headland | Dominic Nelson, CC BY-SA 4.0 (May 2024) | KUA | 1600×1067, quality 78, 247 KB |
+| `tioman-beach` | Coconut palms on a sandy beach on Pulau Tioman, with a small rocky islet offshore | Matthias Bethke, CC BY-SA 4.0 | TOD | 1440×1080, quality 76, 334 KB |
+
+- **Setting** (`setting` in `src/content/images.ts`: `island`, `coast`, `highland`, `city`, `river`, `forest`, `rural`) on every regional photograph. `nearbyPhotos` (`coming-soon-model.ts`) now keeps an island or coast airport (Langkawi, Penang, Pangkor, Redang, Tioman, Labuan; Kuantan, Kuala Terengganu, Kota Bharu) to photographs of a suitable setting, unless the photograph is of the airport's own place. Pangkor, with no island or coast photograph on its side within 250 km, now opens on the aviation photograph; Alor Setar opens on `langkawi-paddy` (Kedah rice country, now `place: 'my'`, `region: 'peninsular'`, `setting: 'rural'`).
+- **Labuan** still opens on the aviation photograph: the one usable candidate found (a beach on Labuan, CC BY 2.0) would have taken the folder over the 14 MiB test limit, and nothing else in the library could shrink further without visible loss. It is the next photograph to add, with one heavy file out.
+- **Room for the two new files**: `khoo-kongsi` (quality 74), `george-town-street` (`penang/lebuh-penang.jpg`, quality 78) and `langkawi-paddy` (quality 78) are now 1,600 px wide (card, strip and regional photographs; the regional set has been 1,600 px since polish 0); 400, 307 and 335 KB.
+- **`klia-t1-airfield`** re-derived from the 3,840 px bucket: the same crop (upper 79 percent), 2,560×1348 at quality 80 (was 1,920×1011): the roof ribs and the tree line are sharp at 1440. See the table above.
+- **Requests**: commons.wikimedia.org category and file pages and thumb.wikimedia.org thumbnails, paced, with a generic client name; the API answered 429 and was not used again.
+- **Folder**: `public/images` is 14,648,617 bytes, under the 14 MiB (14,680,064) test limit.
 
 ## Contract for pages that show photos
 

@@ -656,6 +656,19 @@ Mobile first. Breakpoints: `xs` 400 px, `sm` 640 px, `md` 768 px, `lg` 1024 px, 
   mode selectors become a 2 by 2 grid; tables of flights become stacked rows.
 - Dense components should respond to their container, not the viewport (`@container`), so they
   work in a sidebar, a sheet and at 125% text size alike.
+- **Phone hero order (recorded in polish 3 of round 10).** Two orders are in use on purpose.
+  Pages whose first job is orientation (coming-soon pages, the section hubs, the network pages)
+  put the photograph band first and the words under it: the photograph says where you are. A
+  live service page with a published answer (KLIA transport, parking and the other service frames,
+  `src/components/facilities/service-frame.tsx`) puts the h1 first, then the band, with the
+  answer card (for example "Published fares") rising over the band's lower edge. Measured at
+  390 x 844: on `/en/kul/transport` the h1 starts at 188 px, the band is 140 px tall and the fares
+  card ends at 727 px, inside the first screen. A band-first page puts its h1 at about 507 px
+  (`/en/kua/transport`: band 240 px tall from 144 px), which would push the card's lower half
+  below the first screen, and the answer is why a service page is opened.
+  The h1 stays the first painted text on both, which also keeps the static-shell rule that the h1
+  is never revealed late. New pages choose by the same test: orientation first, band first;
+  answer first, h1 first.
 
 ## 14. Interaction states
 

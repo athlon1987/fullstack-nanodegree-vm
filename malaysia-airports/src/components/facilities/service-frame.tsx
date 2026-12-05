@@ -146,7 +146,9 @@ export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadc
           </div>
           {place ? <PlaceBand image={place} className="-mx-gutter sm:hidden" /> : null}
           {answer ? (
-            <div data-service-answer="" className={cn('relative min-w-0 empty:hidden lg:w-[27rem] lg:shrink-0', place && 'lg:-mt-[4.25rem]', answerClassName)}>
+            // Polish 3 (critique round 10-3, issue 9): over a place band, the answer rises out of
+            // the photograph's lower edge as the page opens (`.answer-rise`, transform only).
+            <div data-service-answer="" className={cn('relative min-w-0 empty:hidden lg:w-[27rem] lg:shrink-0', place && 'answer-rise lg:-mt-[4.25rem]', answerClassName)}>
               {answer}
             </div>
           ) : null}

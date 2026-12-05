@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Flight } from '@/lib/flights';
-import { previewFlights } from './preview-filter';
+import { previewFlights, previewSpread } from './preview-filter';
 
 const NOW = Date.parse('2026-11-18T12:00:00+08:00');
 const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
@@ -49,5 +49,29 @@ describe('previewFlights (A-20)', () => {
       2,
     );
     expect(list.map((item) => item.id)).toEqual(['b', 'd']);
+  });
+});
+
+// Polish 3 (critique round 10-3, issue 13): three rows at one minute read as a repeated row.
+describe('previewSpread (Departing now)', () => {
+  it('prefers different times, and a different status at a new time, then fills in board order', () => {
+    const list = previewSpread(
+      [
+        flight('1', 'd', 45, 'final-call'),
+        flight('2', 'd', 45, 'final-call'),
+        flight('3', 'd', 45, 'final-call'),
+        flight('4', 'd', 65, 'final-call'),
+        flight('5', 'd', 65, 'boarding'),
+        flight('6', 'd', 80, 'check-in-open'),
+      ],
+      NOW,
+      3,
+    );
+    expect(list.map((entry) => entry.id)).toEqual(['1', '5', '6']);
+  });
+
+  it('keeps the rules of previewFlights and falls back to board order when times repeat', () => {
+    const list = previewSpread([flight('1', 'd', 5, 'boarding'), flight('2', 'd', 45, 'final-call'), flight('3', 'd', 45, 'final-call'), flight('4', 'd', 45, 'gate-closed')], NOW, 3);
+    expect(list.map((entry) => entry.id)).toEqual(['2', '3']);
   });
 });

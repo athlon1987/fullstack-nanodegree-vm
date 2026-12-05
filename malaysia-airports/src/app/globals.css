@@ -1742,6 +1742,11 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
         transform-origin: left center;
         animation: reveal-rule var(--duration-reveal) var(--ease-settle) 240ms backwards;
       }
+      /* Polish 3 (critique round 10-3, issue 9): a service page's key answer (KLIA's published
+         fares) rises out of the place band's lower edge as the page opens. Transform only. */
+      & .answer-rise {
+        animation: reveal-rise var(--duration-reveal) var(--ease-settle) 160ms backwards;
+      }
 
       /* On mount: a flight row, a chat bubble, an answer, an opening panel's sections. A row in a
          reveal scope waits for it (the home's board preview); elsewhere it plays at once. */
@@ -1893,6 +1898,7 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
 @media print {
   .hero-settle,
   .draw-in,
+  .answer-rise,
   .reveal-group,
   .reveal-group > *,
   .reveal-scope,
@@ -2003,6 +2009,13 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     font-size: calc(var(--nm-px) * 10 * var(--nm-code));
     stroke-width: calc(var(--nm-px) * 2.6);
     opacity: var(--nm-code);
+  }
+  /* Polish 3 (critique round 10-3, issue 7): from 1024 px the codes that fit at that size
+     (`data-placed-md`, in network-map.tsx), all the placed ones from 1280 px. */
+  @media (min-width: 64rem) {
+    [data-codes='all'] .network-code[data-placed-md] {
+      --nm-code: 1;
+    }
   }
   @media (min-width: 80rem) {
     [data-codes='all'] .network-code[data-placed] {

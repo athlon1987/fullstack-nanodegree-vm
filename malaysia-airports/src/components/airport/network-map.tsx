@@ -159,6 +159,13 @@ export function labelPlacement(airport: Airport): LabelPlacement {
 const CODE_SIZE = 8.3;
 /** The international codes' size at that scale, for their boxes. */
 const LABEL_SIZE_SHOWN = 10;
+/**
+ * Polish 3: the same sizes on the airports directory from 1024 to 1279 px, where each panel is in
+ * its next smaller width band (`.network-panel svg` in globals.css): codes 10 px and gateway labels
+ * 12 px over the band's lower edge, in the larger of the two panels' drawing units.
+ */
+const CODE_SIZE_MD = 10.4;
+const LABEL_SIZE_MD = 12.4;
 
 export interface CodePlacement {
   slug: string;
@@ -167,6 +174,12 @@ export interface CodePlacement {
   anchor: 'start' | 'middle' | 'end';
   /** False when every place collides: the code is shown only while its marker is lit. */
   placed: boolean;
+  /**
+   * Polish 3 (critique round 10-3, issue 7): true when the code, at the same place, also fits at
+   * the size the airports directory draws it from 1024 to 1279 px (`CODE_SIZE_MD`), where the
+   * drawing is smaller and the same 11 px are more drawing units. Shown there; the rest from 1280.
+   */
+  placedMd: boolean;
 }
 
 type Box = readonly [number, number, number, number];
@@ -201,7 +214,7 @@ function placeCodes(): ReadonlyMap<string, CodePlacement> {
       const cy = y(panel, airport.coordinates.lat);
       const gap = MARKER_RADIUS[markerKind(airport)] + 2.4;
       const mid = cy + CODE_SIZE * 0.33;
-      const candidates: Omit<CodePlacement, 'slug' | 'placed'>[] = [
+      const candidates: Omit<CodePlacement, 'slug' | 'placed' | 'placedMd'>[] = [
         { x: cx + gap, y: mid, anchor: 'start' },
         { x: cx - gap, y: mid, anchor: 'end' },
         { x: cx, y: cy - gap, anchor: 'middle' },
@@ -221,11 +234,29 @@ function placeCodes(): ReadonlyMap<string, CodePlacement> {
       });
       const chosen = free ?? candidates.find(fits) ?? candidates[0];
       if (free) taken.push(codeBox(free, airport.code));
-      placements.set(airport.slug, { slug: airport.slug, ...chosen, placed: Boolean(free) });
+      placements.set(airport.slug, { slug: airport.slug, ...chosen, placed: Boolean(free), placedMd: false });
+    }
+    // Polish 3: which placed codes still fit, where they are, at the 1024 px size (same order).
+    const takenMd: Box[] = inPanel
+      .filter((airport) => markerKind(airport) === 'hub' || markerKind(airport) === 'international')
+      .map((airport) => codeBox(labelPlacement(airport), airport.code, LABEL_SIZE_MD));
+    for (const airport of order) {
+      const placement = placements.get(airport.slug)!;
+      if (!placement.placed) continue;
+      const box = codeBox(placement, airport.code, CODE_SIZE_MD);
+      const inside = box[0] >= 1 && box[1] >= 1 && box[2] <= width - 1 && box[3] <= height - 1;
+      const clear = takenMd.every((other) => !overlaps(box, other)) && inPanel.every((other) => !hitsCircle(box, x(panel, other.coordinates.lon), y(panel, other.coordinates.lat), haloRadius(other)));
+      if (inside && clear) {
+        takenMd.push(box);
+        placement.placedMd = true;
+      }
     }
   }
   return placements;
 }
+
+/** The code size at the 1024 px directory, for checks. */
+export const CODE_SIZE_AT_1024 = CODE_SIZE_MD;
 
 /** Where each domestic airport's and STOLport's code goes (`placed` false: hover only). */
 export const CODE_PLACEMENTS = placeCodes();
@@ -292,9 +323,19 @@ function solveX(p0: Point, p1: Point, p2: Point, target: number): number {
 }
 
 /**
- * The hub lines: KUL to every other international airport, as gentle arcs bowed to the left of
- * the direction of travel (north of an eastbound line, like a great circle up here). They show
- * which airports are joined to the hub on this drawing, not flight routes or schedules.
+ * Polish 3 (critique round 10-3, issue 3): how far each hub line bows, as a share of its length.
+ * The lines to Penang and Langkawi passed 1 unit from Pangkor's centre and the out-leg to Kota
+ * Kinabalu 5 units from Kuantan's, so they read as lines to those airports. The west-coast arcs
+ * now swing out over the Strait of Malacca and the Borneo arcs rise higher, every line at least
+ * 10 drawing units from every marker that is not one of its ends (`network-map-codes.test.ts`).
+ */
+const ROUTE_BOW: Readonly<Record<string, number>> = { pen: 0.42, lgk: 0.46, bki: 0.38, kch: 0.4 };
+
+/**
+ * The hub lines: KUL to every other international airport, as arcs bowed to the left of the
+ * direction of travel (north of an eastbound line, like a great circle up here; west, over the
+ * Strait, of the lines up the west coast). They show which airports are joined to the hub on
+ * this drawing, not flight routes or schedules.
  */
 export function hubRoutes(airports: readonly Airport[] = AIRPORTS): RouteLeg[] {
   const hub = airports.find((airport) => airport.slug === HUB);
@@ -307,7 +348,7 @@ export function hubRoutes(airports: readonly Airport[] = AIRPORTS): RouteLeg[] {
     const dx = p2[0] - p0[0];
     const dy = p2[1] - p0[1];
     const length = Math.hypot(dx, dy);
-    const bow = length > 200 ? 0.16 : 0.22;
+    const bow = ROUTE_BOW[airport.slug] ?? (length > 200 ? 0.16 : 0.22);
     const p1: Point = [(p0[0] + p2[0]) / 2 + (dy / length) * length * bow, (p0[1] + p2[1]) / 2 - (dx / length) * length * bow];
     const route = `${hub.slug}-${airport.slug}`;
     const base = { route, from: hub.slug, to: airport.slug, index };
@@ -440,12 +481,20 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                       ) : kind === 'international' ? (
                         <circle cx={cx} cy={cy} r={7.4} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.4} strokeWidth={0.9} />
                       ) : null}
+                      {/* Polish 3 (critique round 10-3, issue 3): every marker stands in a midnight
+                          knockout about 2 drawing units wide, so a hub line that passes near it
+                          stops short of it instead of running through it (the stroke is painted
+                          under the fill: [paint-order:stroke]). A domestic marker's white ring is
+                          its own stroke, so its knockout is a disc behind it. */}
                       {kind === 'hub' || kind === 'international' ? (
-                        <circle cx={cx} cy={cy} r={r} className={cn('network-shape fill-gold-bright', MARKER_HALO)} strokeWidth={1.6} />
+                        <circle cx={cx} cy={cy} r={r} className={cn('network-shape fill-gold-bright [paint-order:stroke]', MARKER_HALO)} strokeWidth={4} />
                       ) : kind === 'domestic' ? (
-                        <circle cx={cx} cy={cy} r={r} className="network-shape fill-midnight stroke-ink" strokeWidth={1.5} />
+                        <>
+                          <circle cx={cx} cy={cy} r={r + 2.75} className="network-shape fill-midnight" />
+                          <circle cx={cx} cy={cy} r={r} className="network-shape fill-midnight stroke-ink" strokeWidth={1.5} />
+                        </>
                       ) : (
-                        <path d={diamond(cx, cy, r * 1.06)} className={cn('network-shape fill-ink-2', MARKER_HALO)} strokeWidth={1} />
+                        <path d={diamond(cx, cy, r * 1.06)} className={cn('network-shape fill-ink-2 [paint-order:stroke]', MARKER_HALO)} strokeWidth={4} strokeLinejoin="round" />
                       )}
                       {label ? (
                         <text
@@ -468,6 +517,7 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                           textAnchor={code.anchor}
                           data-anchor={code.anchor}
                           data-placed={code.placed ? '' : undefined}
+                          data-placed-md={code.placedMd ? '' : undefined}
                           className="network-code fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                           strokeWidth={2.6}
                         >

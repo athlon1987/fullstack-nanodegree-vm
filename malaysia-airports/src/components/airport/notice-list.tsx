@@ -98,7 +98,10 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
           {emptyText}
         </p>
       ) : compact ? (
-        <ul className={cn('flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm', listClassName)}>
+        // Polish 3 (critique round 10-3, issue 9): the rows rise into the panel in turn on first view
+        // (transform only, clipped by the panel), a shorter rise than a card's so the "All notices"
+        // link below keeps its 24 px target clear while the rows wait for the view.
+        <ul className={cn('reveal-group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm [--motion-rise:1rem]', listClassName)}>
           {ordered.map(({ notice, state }) => {
             const Heading = `h${headingLevel}` as 'h2' | 'h3';
             const badge = SEVERITY_BADGE[notice.severity];
@@ -187,7 +190,8 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
         </ul>
       )}
       {linkToAll ? (
-        <p>
+        // Polish 3: its own margin under a revealing list (see the list above).
+        <p className={cn(compact && 'mt-3')}>
           <LocaleLink href="/notices" className="link-action text-ink">
             {t('notices.viewAll')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />

@@ -30,8 +30,12 @@ export function LocalTime({ timeZone = DEFAULT_TIMEZONE, showLabel = false, zone
     <span className={cn('inline-flex items-baseline gap-1.5 whitespace-nowrap', className)}>
       {showLabel ? <span className="type-caption text-ink-2">{t('common.labels.airportTime')}</span> : null}
       {now === null ? (
+        // Polish 3 (critique round 10-3, issue 15): until the clock is read (never on the server),
+        // the airport's fixed zone stands in for the time instead of "--:--": "UTC+8" is five
+        // characters of the monospaced data face, the width of "09:10", so nothing moves when the
+        // time arrives. Malaysia has one zone and no daylight saving; other zones keep the dashes.
         <span className="type-data-md text-ink-3" aria-hidden="true">
-          --:--
+          {timeZone === DEFAULT_TIMEZONE ? 'UTC+8' : '--:--'}
         </span>
       ) : (
         <time dateTime={toIsoWithOffset(now, timeZone)} className="type-data-md text-ink">

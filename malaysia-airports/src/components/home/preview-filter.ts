@@ -25,3 +25,33 @@ export function previewFlights(flights: readonly Flight[], now: number, rows: nu
   });
   return sortFlights(open, 'estimated').slice(0, rows);
 }
+
+/**
+ * Polish 3 (critique round 10-3, issue 13): the home hero's "Departing now" panel. A hub board
+ * often has three departures at the same minute (at 15:30 all three rows read "15:45, Final
+ * call"), which reads as one row repeated, not a live board. From the flights `previewFlights`
+ * would offer, this takes the first, then the next flights at a time not yet shown (a different
+ * status first, when one is there), and fills any rows left in board order. The rows are sorted
+ * by time again, so the panel still reads as the next departures.
+ */
+export function previewSpread(flights: readonly Flight[], now: number, rows: number): Flight[] {
+  const open = previewFlights(flights, now, Number.MAX_SAFE_INTEGER);
+  const chosen: Flight[] = [];
+  const times = new Set<string>();
+  const statuses = new Set<Flight['status']>();
+  const take = (flight: Flight) => {
+    chosen.push(flight);
+    times.add(flight.estimated);
+    statuses.add(flight.status);
+  };
+  for (const pass of ['time-and-status', 'time', 'any'] as const) {
+    for (const flight of open) {
+      if (chosen.length >= rows) break;
+      if (chosen.includes(flight)) continue;
+      if (pass !== 'any' && times.has(flight.estimated)) continue;
+      if (pass === 'time-and-status' && statuses.has(flight.status)) continue;
+      take(flight);
+    }
+  }
+  return sortFlights(chosen, 'estimated');
+}

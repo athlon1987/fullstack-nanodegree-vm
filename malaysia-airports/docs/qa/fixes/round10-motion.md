@@ -519,3 +519,123 @@ hover rules are server-rendered CSS, no clock or random value in render).
   finish (`document.getAnimations()`), or keep the directory's map from re-mounting at hydration.
 - Licensed photographs of Labuan, Tioman and the KLIA Ekspres on its track (Commons 429).
 - The notice rows on the KLIA overview have no reveal (item 12, above).
+
+## Polish 3 (after critique round 10, fourth look, 8.5 of 10)
+
+Designer-engineer pass on `docs/design/critique-round10-3.md`: the blocker, then the issues in the
+critique's order. Rules kept: every feature, honesty label and the concept banner; no invented facts
+(no new prices, hours, operators or schedules; the coming-soon photographs stay captioned
+"Illustrative", the boards stay demonstration data); **no new interface strings** (the two new
+photographs carry alt text in English and Malay; the time placeholder "UTC+8" reads the same in
+both); both themes; reduced motion (the three new movements are inside the motion block and off
+under `prefers-reduced-motion` and the site's own setting, and in print); no new dependency; static
+shell untouched (no clock or random value in render; the skeleton rows and the zone placeholder are
+static markup; the h1 is never revealed late: the fares card that now rises is not the h1).
+
+### Blocker
+
+| # | Item | Status | What changed |
+|---|---|---|---|
+| B1 | Truncated licence credit "Labang Longhouse Lod…" | **Fixed** | `src/content/images.ts`, `bario-rice-fields`: `author: 'Labang Longhouse Lodge'`, as on the Commons file page. `images.test.ts` now fails on any author ending in "…" or "...". |
+
+### Issues
+
+| # | Item | Status | What changed |
+|---|---|---|---|
+| 1 | Fix the credit | **Fixed** | Blocker B1, with the unit test the critique asked for. |
+| 2 | Penang's coconut stall on the ready cards; brighter KLIA and Kota Kinabalu cards | **Fixed** | `coming-soon-model.ts`: `cardImageFor(slug, section)` is section-aware (`CARD_IMAGES` takes one photograph or one per section with a default). Penang: `penang-bridge` for flights, transport and parking (the journey to the airport), `george-town-street` (the stall) for shops and food only, `pen-terminal` elsewhere (on the card it shows the hills and the airfield; no sign in the frame, looked at on the facilities hub). Kota Kinabalu: `mount-kinabalu` in the evening light (was the overcast `bki-airfield`). KLIA: `aircraft-terminal-1` (jets at Terminal 1), and `klia2-terminal` on the flights hub, whose hero is that same jets photograph. Callers pass the section: the hubs their first section, the coming-soon "Where this page is ready" cards the page's section. Looked at: Bario transport's three cards are Mount Kinabalu, KLIA's jets and the Penang bridge (were overcast terminal, roofs and the coconut stall). |
+| 3 | Hub lines touch other airports | **Fixed** | `network-map.tsx`: `ROUTE_BOW` bends the KUL lines to Penang (0.42) and Langkawi (0.46) out over the Strait and lifts the Borneo legs (Kota Kinabalu 0.38, Kuching 0.40); the rest keep 0.16 / 0.22. Closest pass to a marker that is not a line's end, in drawing units: KUL–PEN to Pangkor **13.1** (was about 1), KUL–LGK to Subang 14.4, KUL–BKI to Subang 16.7 and to Kuantan **21.7** (was 4 to 7 px), KUL–KCH to Tioman 19.3. At the directory's 1.42 px per unit (1440) that is 18.6 px or more; at 1024 (1.15 px per unit) 15 px or more. Every marker now stands in a midnight knockout: gateways and STOLports a 2-unit midnight stroke under the fill (`paint-order: stroke`), domestic rings a midnight disc 2.75 units wider. New unit test: no hub line within 10 drawing units of a marker that is not one of its ends (the critique asked 8 px at the directory scale; 10 units is 11.5 to 14 px). Looked at on `/en/airports` at 1024 and 1440: the arcs run over the Strait, clear of Pangkor, and the Kota Kinabalu leg passes well north of Kuantan. |
+| 4 | Photographs of the right character | **Partly fixed** | `images.ts`: a `setting` (`island`, `coast`, `highland`, `city`, `river`, `forest`, `rural`) on every regional photograph; `coming-soon-model.ts`, `AIRPORT_SETTINGS` and `SUITS`: an island or coast airport takes only photographs of a suitable setting, unless the photograph is of its own place. Two new licensed photographs (Commons, CC BY-SA 4.0, credited, colour-graded, alt text in both languages; `docs/design/photography.md`): **Kuantan** opens on Teluk Cempedak (was Redang, 225 km), **Tioman** on its own beach (was the aviation photograph on all 14 pages). `langkawi-paddy` (Kedah rice country) is now a regional photograph, so **Alor Setar** opens on it (was the Cameron Highlands). **Pangkor** never opens on the highlands: with no island or coast photograph on its side within 250 km it takes the aviation photograph, as the critique allowed. Not done: **Labuan** (still the aviation photograph): the one usable candidate would have taken `public/images` over the 14 MiB test limit (it is at 14,648,617 bytes after three card photographs were cut to 1,600 px to make room for these two). Also not done: the other Penang and Langkawi destination photographs (`penang-bridge`, `george-town-*`, `khoo-kongsi`, `langkawi-beach`) were not made regional; with them Pangkor could take the Penang bridge (coast, about 125 km). `kapit-wharf` stays the most used regional photograph at 27 of 276 pages (9.8 %, under the 10 % test). |
+| 5 | A sharp photograph for the transport hub and KLIA transport | **Fixed** | `public/images/klia/terminal-1-airfield.jpg` re-derived from the Commons 3,840 px rendering with the same crop (upper 79 %) and the library's colour grade: **2,560 × 1,348, quality 80, 275 KB** (was 1,920 × 1,011, 182 KB). Roof ribs and tree line sharp at 1440 (looked at against the old file, 100 % crops side by side). Width, height and blur placeholder updated in `images.ts`; text over it re-measured (below). |
+| 6 | Give Borneo the room on a phone | **Not fixed** | Needs a phone-only geometry: a cropped peninsula panel, Borneo across the full column and the code placement re-run at that scale. The panel geometry is shared by the directory, the home band and every hub, and is pinned by the map unit tests and the line-draw e2e test that is already flaky under load (Polish 2, Open); enlarging the markers alone would merge the Kelabit highland cluster (Bario, Ba'kelalan, Long Banga, Long Lellang, Long Seridan, all within 0.6 degrees). Left for the map's owner with the measurements: 390 px, peninsula 288 × 355, Borneo 318 × 209 (0.66 px per drawing unit). |
+| 7 | Keep the codes below 1280 | **Fixed** | `network-map.tsx`, `placeCodes()`: a second pass marks each placed code that also fits, at the same place, at the larger size the map needs between 1024 and 1279 px (`CODE_SIZE_AT_1024`, `data-placed-md`); `globals.css` shows those from 64 rem on maps with `data-codes="all"`. `/en/airports` (production): **28** codes at 1024 (was the 5 gateways alone), 33 at 1280 and 1440, none at 900 (as before); 14 to 15 px tall. The five left out at 1024 (MKZ, MZV, MUR, ODN, LBP) have no free place at that size and show on hover. New unit test: at least 16 codes fit at 1024, each inside its panel and clear of markers and other codes. |
+| 8 | Chips and map in one view | **Fixed** | `section-hub.tsx`: from `lg` the band is a grid, the map in two thirds and sticky under the header, the chip lists by region in one third beside it (hairline on the left instead of above). `/en/parking` (production): every chip tried (Bario, Mulu, Kuala Terengganu, Kudat, Labuan) and its marker are on screen together at 1440 × 900, 1280 × 800 and 1024 × 768; Bario's chip is 206 px from its marker at 1440 (was 544 px, with the marker above the viewport). Phones and tablets keep the map above the chips. |
+| 9 | Motion on the KLIA pages | **Fixed** | Notice rows: `notice-list.tsx`, the compact list is a `reveal-group` again with a 1 rem rise (`--motion-rise: 1rem`, was 1.75 rem when it was reverted), and the "All notices" link has its own reserved top margin (`mt-3`), so a row still waiting for its reveal never overlaps it: `trust.spec.ts`' axe `target-size` check passes on both projects. Fares card: `service-frame.tsx`, the answer card over a place band rises from the band on load (`.answer-rise`, transform only, starting 160 ms after load; it is never the h1, which still paints first). Option cards: `transport-option-card.tsx`, the card photographs use `reveal-photo` as the hub cards do. All three are inside the motion block (off under reduced motion, in both preference sources, and in print). The sort glide is unchanged: the KLIA Ekspres still leads on price and time in the published data. |
+| 10 | The board's first frame | **Partly fixed** | `flight-board.tsx`: the loading block shows placeholder rows (time, flight and destination, status; static markup) under its message, clipped to the block, so its height is unchanged and the rows flip in over rows. The message was first moved to screen readers only, but then the night board's "next departures" line became the largest paint at 4.4 s on a phone (`flight-round5.spec.ts`, "a quiet night extends the board ... in the block already painted", LCP before the feed's delay), so it stays visible above the rows. Looked at, light and dark, 1440 and 390. |
+| 11 | Fill the STOLport lower half | **Partly fixed** | `coming-soon-page.tsx`: on a STOLport the promise band is two columns: the lead and its two promises (side by side from `sm`) on the left, the STOLport line drawing large on the right (DOM order unchanged: lead, promises, drawing, which is `aria-hidden`). `/en/bbn/transport` at 1440 (production): the band is 387 px tall with no empty half (was 526 px, measured on the before screenshot, with the right half mostly empty). Not done: capping a single "Ready now" card at two thirds with "Where to check today" beside it; that section comes after "Where this page is ready", and moving it up beside "Ready now" on every airport with one ready section changes the reading order of those pages, which this pass does not take on. |
+| 12 | One phone hero order | **Fixed (recorded)** | Kept both orders and recorded why in `docs/design/design-system.md`, section 13: orientation pages (coming-soon, hubs, network) are band first; service pages with a published answer (KLIA transport and the other service frames) are h1 first, so the answer card stays in the first screen. Measured at 390 × 844: `/en/kul/transport` h1 at 188 px, band 140 px, fares card ends at 727 px; band-first `/en/kua/transport` puts its h1 at 507 px. |
+| 13 | "Departing now" repeats one time | **Fixed** | `preview-filter.ts`, `previewSpread()`: picks rows with different times and statuses first, then different times, then any, in time order; `departing-now.tsx` uses it. New unit tests (two). |
+| 14 | Hub ready list on a phone | **Fixed** | `section-hub.tsx`: a phone shows three photograph cards (`PHONE_CARDS`), the rest join the compact list (hidden from `sm`, where all the cards show as before), and the compact list is two columns on a phone with a smaller code tile (no arrow on phones; the whole tile is the link, 66 px tall). `/en/flights` at 390 (production): **1,761 px** between "21 airports have this in full today" and "18 airports are coming soon" (about 3,000 in the critique; 2,673 on build 1 with three cards and a one-column list), the map band 1,697 px below the first heading (two screens of 844). `/ms/flights`: 1,932 px. Looked at: two tidy columns of code tiles, names wrap to two lines where needed ("Kuala Terengganu"). |
+| 15 | Airport time placeholder | **Fixed** | `local-time.tsx`: before the clock is read the strip shows "UTC+8" (true without a clock, five characters of the monospaced data face like "09:10", so nothing moves when the time arrives) instead of "--:--". "MYT, UTC+8" was not used: it is wider than the time and would shift the strip on hydration. Other zones keep the dashes. |
+
+### Tests
+
+- **New unit tests** (6): `src/components/coming-soon/coming-soon-photos.test.ts` (2: no island or
+  coast airport opens on a highland, forest or rural photograph of another place, and Pangkor never
+  on the Cameron Highlands; the ready card is chosen by section, Penang's stall only for shops and
+  food, the bridge for flights, transport and parking, and KLIA's flights card is not the flights
+  hub's own hero); `src/components/airport/network-map-codes.test.ts` (2: no hub line within 10
+  drawing units of a marker that is not one of its ends; at least 16 codes fit at the 1024 px size,
+  inside their panel and clear of markers and each other); `src/components/home/preview-filter.test.ts`
+  (2: `previewSpread` takes different times and statuses first, and falls back to different times,
+  then any row). `src/content/images.test.ts`, licence test: one more assertion, no author ends in
+  "…" or "..." (stricter).
+- **Changed tests (deliberate behaviour change)**: `coming-soon-photos.test.ts`, "open Subang on
+  Kuala Lumpur, Ipoh on the Cameron Highlands, Kuantan and Tioman on their own shores, Labuan on the
+  aviation photograph" (was "... Tioman and Labuan on the aviation photograph"; item 4): it now
+  asserts every coming-soon page of Kuantan on `kuantan-teluk-cempedak`, of Tioman on `tioman-beach`
+  and of Alor Setar (but shops and food) on `langkawi-paddy`; Subang, Ipoh and Labuan as before.
+  Same file, "give the ready cards a photograph of the airport own place" (item 2): it now checks the
+  card for every section, not only the default, and expects Kota Kinabalu's card to be
+  `mount-kinabalu` (was `bki-airfield`). The east-coast pool in the first test lists the two new
+  east-coast photographs (stricter: no west-coast airport may open on them).
+- No test skipped, deleted or loosened; no e2e spec changed. `vitest run`: **49 files, 662 passed**
+  (656 after Polish 2). `tsc --noEmit` and `eslint src e2e next.config.ts`: clean.
+
+### Found and fixed on the way
+
+- **The first try at item 10 moved the board's largest paint late at night on phones** (caught by
+  `flight-round5.spec.ts` on build 1; see Measurements). The loading message is visible again, with
+  the placeholder rows under it.
+- **Comment numbering**: the code comments of this pass cite the critique's issue numbers (1 to 15).
+
+### Measurements (production builds 1 and 2 of 2, `.next-polish3-prod`, port 3499; e2e set their own clocks, the home shots at 09:10 in Kuala Lumpur)
+
+- **End to end** (polish2-round10, polish-round10, map, transport, services-redesign2, trust,
+  flights, flight-round5, smoke, shell, polish-round5; plus commerce on build 2; desktop and phone
+  projects, three workers): build 1, 339 passed, 28 skipped, **1 failed**: `flight-round5`, "a quiet
+  night extends the board to the next flights, in the block already painted" (phone): with the
+  loading message for screen readers only, the night line became the largest paint at 4,356 ms,
+  after the feed's delay. Fixed in `flight-board.tsx` (item 10). Build 2: **360 passed, 28
+  skipped, 0 failed** (skips are project conditions, by design). The line-draw test that was flaky
+  under four workers (Polish 2, Open) passed in both runs.
+- **axe** (WCAG 2.0, 2.1, 2.2 A and AA) and **text over photographs** (1st percentile per text
+  run), 15 pages (`/en/transport`, `/en/kul/transport`, `/ms/kul/transport`, `/en/kua/transport`,
+  `/ms/tod/parking`, `/en/pkg/parking`, `/en/aor/parking`, `/en/bbn/transport`, `/en/parking`,
+  `/en/flights`, `/ms/flights`, `/en/airports`, `/en`, `/en/kul`, `/en/kul/flights`) at 1440 and
+  390, light and dark (60 scans): **0 violations, 0 contrast fails**; lowest **5.29:1** (the home
+  hero, untouched). Over the re-derived airfield photograph: the transport hub **7.3:1** (1440) and
+  7.32:1 (390), KLIA transport **8.78:1** and 8.48:1 (were 7.2 and 8.74 in Polish 2). New heroes:
+  Kuantan (Teluk Cempedak) 7.59:1 and 9.09:1; Tioman (its beach) 7.16:1 and 8.96:1; Alor Setar
+  (rice fields) 8.99:1 and 9.09:1; Pangkor 8.09:1 and 9.09:1. Hub cards: `/en/flights` 7.04:1 and
+  7.38:1, `/ms/flights` 6.91:1 and 7.76:1.
+- **CLS with a 4x slower CPU** (`scripts/qa/layout-shift.mjs`, 3 runs, 390 / 1440), 12 pages:
+  home 0 / 0.0017; airports 0 / 0; KLIA overview 0 / 0.0023; KLIA transport 0 / 0.0004, in Malay
+  0.0043 / 0.0006; KLIA flights 0.0009 / 0.0028; transport hub 0 / 0; flights hub 0 / 0; parking hub
+  0 / 0; Kuantan transport 0 / 0.0003; Tioman parking (Malay) 0 / 0.0013; Bario transport 0 /
+  0.0004. **Worst 0.0043** (as in Polish 2).
+- **First-load JS** (gzip KiB, `scripts/qa/first-load-js.mjs`) against Polish 2's build: home 197.2
+  → **197.4**, airports 180.6 → **180.8**, airport overview 197.8 → **197.9**, airport parking 191.3
+  → **191.4**, notices 172.9 → **173.0**; airport transport 191.9, airport flights 203.2 and the hubs
+  165.0 unchanged. **Largest growth 0.2 KB**, under the 2 KB rule. Other agents may have changed
+  shared code between the two builds.
+- **Looked at**, before (dev, before the pass) and after (production): the directory map at 390,
+  1024 (5 codes before, 28 after) and 1440 (arcs over the Strait, the KUL to Kota Kinabalu leg clear
+  of Kuantan); the parking hub band at 1440 (chips below the map before, beside the sticky map
+  after); the transport hub at 1440 and 390 (sharper airfield; ready cards Mount Kinabalu, KLIA's
+  jets, Penang bridge); the coming-soon pages of Pangkor and Alor Setar parking, Kuantan and Bario
+  transport at 1440; the KLIA overview at 390 (notice rows and the "All notices" link under them);
+  KLIA transport at 1440; the home first screen at 1440 (Departing now 09:35 Final call, 09:45
+  Check-in closed, 10:15 Check-in open; three times where two rows shared 09:45 before); the board's
+  loading state at 1440 and 390, light and dark; the Penang card on the facilities hub (no sign in
+  the frame); the `/en/flights` compact list at 390.
+
+### Open
+
+- **Borneo on a phone** (item 6): not done; it needs a phone-only map geometry (see the table).
+- **One ready card beside "Where to check today"** (item 11, second half): not done; it reorders
+  the page.
+- **The board's loading message** (item 10) stays above the placeholder rows: the night board's
+  largest-paint rule needs it in the first paint.
+- **A licensed photograph of Labuan**: needs one heavy file out of `public/images` first (14 MiB
+  test limit; 31 KB to spare now).

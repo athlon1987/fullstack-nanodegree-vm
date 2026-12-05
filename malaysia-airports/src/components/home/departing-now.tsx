@@ -16,7 +16,7 @@ import { useFlightDirection } from '@/components/flights/flight-direction';
 import { FlightStatusPill } from '@/components/flights/flight-status-pill';
 import { flightHref, rowDayLabel } from '@/components/flights/flight-row';
 import { sectionPath } from '@/components/shell/sections';
-import { previewFlights } from './preview-filter';
+import { previewSpread } from './preview-filter';
 
 const ROWS = 3;
 /** The glance looks at the remembered airport, or KLIA, the hub, when none is chosen. */
@@ -73,7 +73,7 @@ export function DepartingNow({ className }: { className?: string }) {
   const provider = feed.provider;
   const flights = useMemo<Flight[] | null>(() => {
     if (!provider || !wide) return null;
-    return previewFlights(provider.listFlightsSync({ airport: slug, direction, ...glanceRange(provider.now) }), provider.now.getTime(), ROWS);
+    return previewSpread(provider.listFlightsSync({ airport: slug, direction, ...glanceRange(provider.now) }), provider.now.getTime(), ROWS);
   }, [provider, wide, slug, direction]);
   if (!nextDay && flights && flights.length < ROWS) setNextDay(true);
   // Rows that may still come: a board this panel needs (tomorrow's, late in the day) is not held

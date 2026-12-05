@@ -12,7 +12,7 @@ import { CLOSE_KM, NEAR_KM, cardImageFor, comingSoonImage, nearbyPhotos, type Pa
  */
 const PAGE_SECTIONS = AIRPORT_SECTION_IDS.filter((section): section is PageSection => section !== 'overview');
 const comingSoon = (slug: string) => PAGE_SECTIONS.filter((section) => !airportSections(slug).includes(section));
-const EAST = ['redang-beach', 'perhentian-coral-bay'];
+const EAST = ['redang-beach', 'perhentian-coral-bay', 'kuantan-teluk-cempedak', 'tioman-beach'];
 const WEST = ['melaka-river', 'cameron-highlands', 'kl-petronas', 'petronas-skybridge'];
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -29,18 +29,34 @@ describe('coming-soon photographs (polish 2)', () => {
     }
   });
 
-  it('open Subang on Kuala Lumpur, Ipoh on the Cameron Highlands, Tioman and Labuan on the aviation photograph', () => {
+  // Polish 3 (critique round 10-3, issue 4), a deliberate change: Tioman opened on the aviation
+  // photograph and now opens on its own beach; Kuantan opens on Teluk Cempedak (was Redang,
+  // 225 km away), Alor Setar on Kedah rice fields (was the Cameron Highlands), and Pangkor, an
+  // island, never on the highlands. Labuan keeps the aviation photograph.
+  it('open Subang on Kuala Lumpur, Ipoh on the Cameron Highlands, Kuantan and Tioman on their own shores, Labuan on the aviation photograph', () => {
     for (const section of comingSoon('szb')) expect(['kl-petronas', 'petronas-skybridge'], section).toContain(comingSoonImage('szb', section).id);
     expect(new Set(comingSoon('szb').map((section) => comingSoonImage('szb', section).id)).size).toBe(2);
     for (const section of comingSoon('iph')) if (section !== 'shop-dine') expect(comingSoonImage('iph', section).id, section).toBe('cameron-highlands');
-    for (const slug of ['tod', 'lbu']) {
+    for (const section of comingSoon('kua')) expect(comingSoonImage('kua', section).id, section).toBe('kuantan-teluk-cempedak');
+    for (const section of comingSoon('tod')) expect(comingSoonImage('tod', section).id, section).toBe('tioman-beach');
+    for (const section of comingSoon('aor')) if (section !== 'shop-dine') expect(comingSoonImage('aor', section).id, section).toBe('langkawi-paddy');
+    for (const section of comingSoon('lbu')) {
+      const image = comingSoonImage('lbu', section);
+      if (image.subject === 'food') continue;
+      expect(image.id, `lbu/${section}`).toBe('wing-window');
+      expect(image.region, `lbu/${section}`).toBeUndefined();
+    }
+  });
+
+  it('never open an island or coast airport on a highland, forest or rural photograph of another place', () => {
+    for (const slug of ['pkg', 'rdn', 'tod', 'lbu', 'kua', 'tgg', 'kbr']) {
       for (const section of comingSoon(slug)) {
         const image = comingSoonImage(slug, section);
-        if (image.subject === 'food') continue;
-        expect(image.id, `${slug}/${section}`).toBe('wing-window');
-        expect(image.region, `${slug}/${section}`).toBeUndefined();
+        if (image.region === undefined || image.near === slug) continue;
+        expect(['highland', 'forest', 'rural'], `${slug}/${section}: ${image.id}`).not.toContain(image.setting);
       }
     }
+    for (const section of comingSoon('pkg')) expect(comingSoonImage('pkg', section).id, section).not.toBe('cameron-highlands');
   });
 
   it('use the photographs of the airport own place alone where it has some, else places within CLOSE_KM, else the one nearest', () => {
@@ -59,9 +75,27 @@ describe('coming-soon photographs (polish 2)', () => {
 
   it('give the ready cards a photograph of the airport own place, never another airport', () => {
     for (const airport of AIRPORTS) {
-      const image = cardImageFor(airport.slug);
-      if (image) expect(image.place, airport.slug).toBe(airport.slug);
+      for (const section of [undefined, ...PAGE_SECTIONS]) {
+        const image = cardImageFor(airport.slug, section);
+        if (image) expect(image.place, `${airport.slug}/${section}`).toBe(airport.slug);
+      }
     }
-    expect(cardImageFor('bki')?.id).toBe('bki-airfield');
+    // Polish 3 (critique round 10-3, issue 2), a deliberate change: Kota Kinabalu's card was the
+    // overcast terminal across the airfield; it is now Mount Kinabalu in the evening light.
+    expect(cardImageFor('bki')?.id).toBe('mount-kinabalu');
+  });
+
+  // Polish 3 (critique round 10-3, issue 2): Penang's coconut stall showed under "Transport,
+  // Parking" on 146 coming-soon pages and five hubs. It is now for shops and food only.
+  it('choose the ready card by section: Penang shows its stall only for shops and food', () => {
+    for (const section of PAGE_SECTIONS) {
+      const id = cardImageFor('pen', section)?.id;
+      if (section === 'shop-dine') expect(id).toBe('george-town-street');
+      else expect(id, section).not.toBe('george-town-street');
+    }
+    for (const section of ['flights', 'transport', 'parking'] as const) expect(cardImageFor('pen', section)?.id, section).toBe('penang-bridge');
+    expect(cardImageFor('pen')?.id).toBe('pen-terminal');
+    // KLIA's card is never the flights hub's own hero (jets at Terminal 1) on that hub.
+    expect(cardImageFor('kul', 'flights')?.id).not.toBe('aircraft-terminal-1');
   });
 });

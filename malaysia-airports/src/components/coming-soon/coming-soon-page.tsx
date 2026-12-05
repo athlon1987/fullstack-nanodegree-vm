@@ -201,7 +201,15 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
         <section aria-labelledby="coming-soon-plan" className="reveal-scope surface-midnight on-media relative isolate overflow-clip rounded-3xl text-ink shadow-lg">
           <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_0%_100%,color-mix(in_srgb,var(--color-gold)_12%,transparent),transparent_70%)]" />
-          <div className="grid gap-x-12 gap-y-8 px-6 py-9 sm:px-10 sm:py-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          {/* Polish 3 (critique round 10-3, issue 11): a STOLport's two promises sat in the right
+              column with half of it empty; they now run under its lead and its own line drawing
+              fills the right column, large. */}
+          <div
+            className={cn(
+              'grid gap-x-12 gap-y-8 px-6 py-9 sm:px-10 sm:py-12',
+              stolport ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]' : 'lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]',
+            )}
+          >
             <div className="relative min-w-0">
               <p className="type-eyebrow flex flex-wrap items-center gap-2.5 text-gold-bright">
                 <span aria-hidden="true" className="h-px w-7 bg-gold-bright" />
@@ -214,11 +222,13 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
               <p className="type-body mt-3 max-w-[34rem] text-ink-2">{stolport ? t(`comingSoonPages.points.${copy}.stol` as TKey, { airport: airport.shortName }) : t('comingSoonPages.plan.lead')}</p>
               {/* Polish 1 (critique round 10): the airport's own line drawing (as on its directory and
                   Explore cards), not the section's interface icon enlarged to poster size. */}
-              <span aria-hidden="true" className="mt-8 block max-w-[24rem] max-lg:hidden">
-                <AirportVignette code={airport.code} terminal={airport.slug === 'kul' ? 'T1' : undefined} kind={stolport ? 'stolport' : undefined} ground="sunken" className="bg-transparent text-on-midnight-dim opacity-55" />
-              </span>
+              {stolport ? null : (
+                <span aria-hidden="true" className="mt-8 block max-w-[24rem] max-lg:hidden">
+                  <AirportVignette code={airport.code} terminal={airport.slug === 'kul' ? 'T1' : undefined} ground="sunken" className="bg-transparent text-on-midnight-dim opacity-55" />
+                </span>
+              )}
             </div>
-            <ol className={cn('reveal-group grid min-w-0 gap-x-8 self-center sm:grid-cols-2', stolport && 'lg:grid-cols-1')}>
+            <ol className={cn('reveal-group grid min-w-0 gap-x-8 sm:grid-cols-2', stolport ? 'lg:col-start-1' : 'self-center')}>
               {(stolport ? (['a', 'b'] as const) : SECTION_POINTS[section].map((point) => point.id)).map((id, index) => (
                 <li key={id} className="flex min-w-0 gap-4 border-t border-[rgb(255_255_255/0.16)] py-5 sm:py-6">
                   <span aria-hidden="true" className="type-data-lg w-10 shrink-0 font-mono text-gold-bright tabular-nums">
@@ -231,6 +241,13 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                 </li>
               ))}
             </ol>
+            {/* Polish 3: on a STOLport the drawing takes the right column, large, beside the lead and
+                its two promises (DOM order unchanged: lead, promises, drawing). */}
+            {stolport ? (
+              <span aria-hidden="true" className="block self-center max-lg:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                <AirportVignette code={airport.code} kind="stolport" ground="sunken" className="bg-transparent text-on-midnight-dim opacity-70" />
+              </span>
+            ) : null}
           </div>
         </section>
 
@@ -279,7 +296,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
               {elsewhere.map((other) => {
                 const otherIntro = airportIntro(other.slug, lang);
                 // Polish 2 (critique round 10-2, item 10): the network pages' card frames.
-                const image = cardImageFor(other.slug);
+                const image = cardImageFor(other.slug, section);
                 return (
                   <li
                     key={other.slug}

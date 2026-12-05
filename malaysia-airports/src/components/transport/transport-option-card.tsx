@@ -89,7 +89,9 @@ export function TransportOptionCard({ option, placeKey, context, day, terminal, 
               quality={60}
               {...placeholderProps(photo)}
               style={{ objectPosition: objectPosition(photo.focal) }}
-              className="-z-10 object-cover"
+              // Polish 3 (critique round 10-3, issue 9): fades up from the card's fill and settles
+              // as the options list comes into view (`.reveal-photo`, transform and opacity).
+              className="reveal-photo -z-10 object-cover"
             />
           </div>
         ) : null}

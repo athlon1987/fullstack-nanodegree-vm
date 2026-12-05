@@ -8,10 +8,11 @@
  * `/[lang]/credits`, which reads this file. `images.test.ts` checks the files, sizes, licences,
  * credits, alt text and that no airport is shown with another airport's photo.
  *
- * STATUS: 44 photographs from Wikimedia Commons: 30 chosen, licence-checked and processed on
+ * STATUS: 46 photographs from Wikimedia Commons: 30 chosen, licence-checked and processed on
  * 22 November 2026, and colour-graded as one set on 23 November 2026 (redesign 1c); 14 regional
  * photographs of places in Sarawak, Sabah and Peninsular Malaysia added on 5 December 2026
- * (polish 0 of round 10, for the coming-soon pages) with the same grade. What was chosen and
+ * (polish 0 of round 10, for the coming-soon pages) with the same grade, and 2 more (Kuantan and
+ * Tioman) in polish 3 of round 10. What was chosen and
  * rejected, and why, and the grade: docs/design/photography.md.
  *
  * Every lookup can come back empty (`undefined`, or an empty list), so a page must always have
@@ -39,6 +40,12 @@ export type ImagePlace = 'kul' | 'pen' | 'bki' | 'lgk' | 'kch' | 'my';
  * place shows, so a coming-soon page can open on a photograph of its own part of the country.
  */
 export type ImageRegion = 'peninsular' | 'sabah' | 'sarawak';
+
+/**
+ * Polish 3 (critique round 10-3, issue 4): what kind of place a regional photograph shows, so an
+ * island airport is not illustrated by tea hills (`nearbyPhotos` in coming-soon-model.ts).
+ */
+export type ImageSetting = 'island' | 'coast' | 'highland' | 'city' | 'river' | 'forest' | 'rural';
 
 /** What a photo shows, so a page can ask for the right kind of image. */
 export type ImageSubject = 'terminal' | 'airside' | 'aircraft' | 'rail' | 'destination' | 'food' | 'interior' | 'atmosphere';
@@ -95,6 +102,8 @@ export interface SiteImage {
    * (polish 1, critique round 10). Never shown.
    */
   at?: { lat: number; lon: number };
+  /** For a regional photograph: the kind of place it shows (polish 3). */
+  setting?: ImageSetting;
   /** The point to keep in view when the photo is cropped by `object-fit: cover`, 0 to 1. */
   focal: { x: number; y: number };
   /** A 16 px wide JPEG as a data URL, for `placeholder="blur"`. */
@@ -169,8 +178,8 @@ const DATA = {
   },
   'klia-t1-airfield': {
     src: '/images/klia/terminal-1-airfield.jpg',
-    width: 1920,
-    height: 1011,
+    width: 2560,
+    height: 1348,
     alt: {
       en: 'The roofline of KLIA Terminal 1 seen across the airfield, with forested hills behind, Sepang',
       ms: 'Garis bumbung KLIA Terminal 1 dilihat dari seberang lapangan terbang, berlatarkan bukit berhutan, Sepang',
@@ -179,7 +188,7 @@ const DATA = {
     subject: 'terminal',
     group: 'klia',
     focal: { x: 0.45, y: 0.6 },
-    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAEF/8QAHxAAAQQABwAAAAAAAAAAAAAAAQACAwQFBhEhUZKx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAXEQADAQAAAAAAAAAAAAAAAAAAARIT/9oADAMBAAIRAxEAPwDSbmGq5pIhsdFTj9YDUxWGjkx7eoidGTKP/9k=',
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAEF/8QAHxAAAQQABwAAAAAAAAAAAAAAAQACAwQGERUhQZKx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAXEQEAAwAAAAAAAAAAAAAAAAAAARIT/9oADAMBAAIRAxEAPwDSbiCs5pIhn6K69WAzMVhoPJZt6iJ0lNX/2Q==',
     credit: {
       author: 'Pangalau',
       licence: 'CC BY-SA 4.0',
@@ -381,8 +390,8 @@ const DATA = {
   },
   'george-town-street': {
     src: '/images/penang/lebuh-penang.jpg',
-    width: 1920,
-    height: 1280,
+    width: 1600,
+    height: 1067,
     alt: {
       en: 'A bicycle stall selling coconuts on Lebuh Penang, George Town, Penang',
       ms: 'Gerai basikal yang menjual kelapa di Lebuh Penang, George Town, Pulau Pinang',
@@ -402,8 +411,8 @@ const DATA = {
   },
   'khoo-kongsi': {
     src: '/images/penang/khoo-kongsi.jpg',
-    width: 1920,
-    height: 1280,
+    width: 1600,
+    height: 1067,
     alt: {
       en: 'Carved and gilded roof beams inside the Khoo Kongsi clan house, George Town, Penang',
       ms: 'Kekuda bumbung berukir dan bersalut emas di dalam rumah suku Khoo Kongsi, George Town, Pulau Pinang',
@@ -570,15 +579,21 @@ const DATA = {
   },
   'langkawi-paddy': {
     src: '/images/langkawi/rice-paddy.jpg',
-    width: 1920,
-    height: 1280,
+    width: 1600,
+    height: 1067,
     alt: {
       en: 'Green rice paddies and a scarecrow below forested hills on Langkawi',
       ms: 'Sawah padi menghijau dan orang-orang di kaki bukit berhutan di Langkawi',
     },
-    place: 'lgk',
+    // Polish 3 (critique round 10-3, issue 4): Kedah rice country, a regional photograph (no
+    // airport in it), so Alor Setar opens on it instead of the Cameron Highlands.
+    place: 'my',
     subject: 'destination',
     group: 'langkawi',
+    region: 'peninsular',
+    at: { lat: 6.36, lon: 99.79 },
+    setting: 'rural',
+    near: 'lgk',
     focal: { x: 0.5, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAgMF/8QAIRAAAQMEAQUAAAAAAAAAAAAAAgEDEgAEBREhMVJicZH/xAAVAQEBAAAAAAAAAAAAAAAAAAABBP/EABgRAAIDAAAAAAAAAAAAAAAAAAABAxEU/9oADAMBAAIRAxEAPwDOtH87bjEL1Ia1o3Ja+pTE8k4snr5Z+Lq0QMu5elVQyii8b9VBokBUf//Z',
     credit: {
@@ -645,6 +660,7 @@ const DATA = {
     subject: 'destination',
     group: 'kualaLumpur',
     region: 'peninsular',
+    setting: 'city',
     near: 'szb',
     at: { lat: 3.16, lon: 101.71 },
     focal: { x: 0.5, y: 0.45 },
@@ -671,6 +687,7 @@ const DATA = {
     subject: 'destination',
     group: 'kualaLumpur',
     region: 'peninsular',
+    setting: 'city',
     near: 'szb',
     at: { lat: 3.16, lon: 101.71 },
     focal: { x: 0.5, y: 0.4 },
@@ -760,6 +777,7 @@ const DATA = {
     group: 'kuching',
     region: 'sarawak',
     at: { lat: 4.13, lon: 114.92 },
+    setting: 'forest',
     near: 'mzv',
     focal: { x: 0.45, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAwQFBv/EAB4QAAIBBAMBAAAAAAAAAAAAAAECEQADBCESMVFx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCTi3bbcWVm7jQjdNXMprTOFyGJURIPX32s/YYg6JFE5MZJJkVB/9k=',
@@ -784,6 +802,7 @@ const DATA = {
     group: 'kuching',
     region: 'sarawak',
     at: { lat: 4.03, lon: 114.82 },
+    setting: 'forest',
     near: 'mzv',
     focal: { x: 0.62, y: 0.5 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAKABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAX/xAAfEAABBAICAwAAAAAAAAAAAAABAAIDEQQFMUESEyH/xAAUAQEAAAAAAAAAAAAAAAAAAAAB/8QAFhEBAQEAAAAAAAAAAAAAAAAAAAER/9oADAMBAAIRAxEAPwCBi4o8myPePSftpWykwTro2wSGScO6FUO7U6Ak47mk2L4RpOUZC//Z',
@@ -809,6 +828,7 @@ const DATA = {
     group: 'kuching',
     region: 'sarawak',
     at: { lat: 3.82, lon: 113.78 },
+    setting: 'forest',
     near: 'myy',
     focal: { x: 0.55, y: 0.45 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAMG/8QAHxAAAQQBBQEAAAAAAAAAAAAAAQADBBECEyRBY4Gh/8QAFAEBAAAAAAAAAAAAAAAAAAAAAv/EABURAQEAAAAAAAAAAAAAAAAAAAAR/9oADAMBAAIRAxEAPwDNQmmLuRZsGgOPVSblCzb27WnmOy/iIiUf/9k=',
@@ -833,6 +853,7 @@ const DATA = {
     group: 'kuching',
     region: 'sarawak',
     at: { lat: 3.74, lon: 115.48 },
+    setting: 'highland',
     near: 'bbn',
     focal: { x: 0.5, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAQIEBf/EAB4QAAICAgIDAAAAAAAAAAAAAAECAAMRQQQFEiFy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAP/xAAXEQADAQAAAAAAAAAAAAAAAAAAAREC/9oADAMBAAIRAxEAPwCqruqSCiWAp8RbLuMyPa1qeO86mHWigDAxuB1BBBHqTW4If//Z',
@@ -857,6 +878,7 @@ const DATA = {
     group: 'kuching',
     region: 'sarawak',
     at: { lat: 3.74, lon: 115.48 },
+    setting: 'highland',
     near: 'bbn',
     focal: { x: 0.5, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAUG/8QAIBAAAgIBAwUAAAAAAAAAAAAAAQIDEQAEBSESIjFBcv/EABUBAQEAAAAAAAAAAAAAAAAAAAID/8QAFhEBAQEAAAAAAAAAAAAAAAAAAQAC/9oADAMBAAIRAxEAPwC0+5wQilLqT47BgdTrY5xy7181mWZ2ayTZw8kjrfSxHHrJZWSF/9k=',
@@ -881,6 +903,7 @@ const DATA = {
     group: 'kuching',
     region: 'sarawak',
     at: { lat: 2.01, lon: 112.93 },
+    setting: 'river',
     near: 'kpi',
     focal: { x: 0.5, y: 0.62 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwEE/8QAIRAAAgEDAwUAAAAAAAAAAAAAAQIRAAMEEhMhBSRBUXH/xAAVAQEBAAAAAAAAAAAAAAAAAAABAv/EABgRAAIDAAAAAAAAAAAAAAAAAAARATFB/9oADAMBAAIRAxEAPwCZOblae3uOAvsBp+8UIudRvsTupbDCJRQprZjKNgECJTUY80ZYgyCRPPBoh6S1R//Z',
@@ -905,6 +928,7 @@ const DATA = {
     group: 'sabah',
     region: 'sabah',
     at: { lat: 4.58, lon: 118.94 },
+    setting: 'island',
     near: 'smm',
     focal: { x: 0.5, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABQAC/8QAHRABAAICAgMAAAAAAAAAAAAAAQAEAxECFFNh4f/EABUBAQEAAAAAAAAAAAAAAAAAAAID/8QAGREAAgMBAAAAAAAAAAAAAAAAAAEDE1Gh/9oADAMBAAIRAxEAPwBbtYVNV7L7OH2aLNbm6MGZR8buKySK5klDr4f/2Q==',
@@ -929,6 +953,7 @@ const DATA = {
     group: 'sabah',
     region: 'sabah',
     at: { lat: 4.96, lon: 117.8 },
+    setting: 'forest',
     near: 'ldu',
     focal: { x: 0.5, y: 0.45 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAMG/8QAHxAAAgIBBAMAAAAAAAAAAAAAAQIAEQMEBSFBImHh/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAWEQEBAQAAAAAAAAAAAAAAAAAAARH/2gAMAwEAAhEDEQA/AEHfcjg2iqOm+XKYt2LsfFCB1zcyYYsnJuN0zGx6iJr/2Q==',
@@ -953,6 +978,7 @@ const DATA = {
     group: 'sabah',
     region: 'sabah',
     at: { lat: 7.03, lon: 116.73 },
+    setting: 'coast',
     near: 'kud',
     focal: { x: 0.5, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAX/xAAiEAACAQMCBwAAAAAAAAAAAAABAgMABBESISIxMkFxctH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAf/EABcRAQEBAQAAAAAAAAAAAAAAAAEAEzH/2gAMAwEAAhEDEQA/AHR3dmE3t0Ix3I+UaaSDqSFgvsCKmxMTIoztjNItuJCzAE6jz801TlMxL//Z',
@@ -977,6 +1003,7 @@ const DATA = {
     group: 'sabah',
     region: 'sabah',
     at: { lat: 5.84, lon: 118.12 },
+    setting: 'coast',
     near: 'sdk',
     focal: { x: 0.65, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwQF/8QAHRAAAQQCAwAAAAAAAAAAAAAAAQACAxEEEjGS0f/EABQBAQAAAAAAAAAAAAAAAAAAAAP/xAAWEQEBAQAAAAAAAAAAAAAAAAAAARH/2gAMAwEAAhEDEQA/AMJsz+Dr1tM3Myo2gRzENF0HCwownHqXaF//2Q==',
@@ -1001,6 +1028,7 @@ const DATA = {
     group: 'peninsula',
     region: 'peninsular',
     at: { lat: 4.47, lon: 101.38 },
+    setting: 'highland',
     focal: { x: 0.6, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAgMF/8QAHRAAAgICAwEAAAAAAAAAAAAAAQIDEQASBAUTIf/EABQBAQAAAAAAAAAAAAAAAAAAAAL/xAAXEQEAAwAAAAAAAAAAAAAAAAAAARET/9oADAMBAAIRAxEAPwBwdtAIh6xsr190AIxz9hweTCyTFxuKtkuswlYisvqPMHDpI0//2Q==',
     credit: {
@@ -1024,6 +1052,7 @@ const DATA = {
     group: 'peninsula',
     region: 'peninsular',
     at: { lat: 2.2, lon: 102.25 },
+    setting: 'river',
     near: 'mkz',
     focal: { x: 0.62, y: 0.45 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAwT/xAAiEAACAgEDBAMAAAAAAAAAAAABAgMRAAQSIQUTFDEiQWH/xAAUAQEAAAAAAAAAAAAAAAAAAAAC/8QAFxEBAAMAAAAAAAAAAAAAAAAAAQACEf/aAAwDAQACEQMRAD8AdNGkeqR4l2xNbspIu7yyV/teyBdfJ8hg1MnjoePbAflHF6gSId6kg3zR94SyOEbUTWf/2Q==',
@@ -1048,6 +1077,7 @@ const DATA = {
     group: 'peninsula',
     region: 'peninsular',
     at: { lat: 5.78, lon: 103.01 },
+    setting: 'island',
     near: 'rdn',
     focal: { x: 0.35, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwAC/8QAIBAAAgEEAQUAAAAAAAAAAAAAAQIDAAQRIRITFCJSYf/EABQBAQAAAAAAAAAAAAAAAAAAAAL/xAAWEQEBAQAAAAAAAAAAAAAAAAABAAP/2gAMAwEAAhEDEQA/AHWRXlKCCXHtx1WLu67UeFpPK28YXQNNGgMHUywPw1K5YbpujAzL/9k=',
@@ -1072,6 +1102,7 @@ const DATA = {
     group: 'peninsula',
     region: 'peninsular',
     at: { lat: 5.92, lon: 102.72 },
+    setting: 'island',
     focal: { x: 0.55, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABQP/xAAhEAACAgECBwAAAAAAAAAAAAABAgMEABIhBRETMkGCkf/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAGBEAAwEBAAAAAAAAAAAAAAAAAAECA1H/2gAMAwEAAhEDEQA/AEeqV7YGb2Aw7idi7HYgnSFokXwWB5/MbpAOmpgCcrYiQQyPpBbSdzvitGyTPT//2Q==',
     credit: {
@@ -1079,6 +1110,58 @@ const DATA = {
       licence: 'CC BY-SA 3.0',
       licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:Coral_Bay,_Perhentian_Kecil.JPG',
+      modified: 'resized and colour-graded',
+    },
+  },
+  // Polish 3 (critique round 10-3, issue 4): Kuantan opened on Redang (225 km away) and Tioman on
+  // the aviation photograph. Both from Wikimedia Commons, processed as docs/design/photography.md.
+  'kuantan-teluk-cempedak': {
+    src: '/images/peninsula/kuantan-teluk-cempedak.jpg',
+    width: 1600,
+    height: 1067,
+    alt: {
+      en: 'Boulders on the beach at Teluk Cempedak, Kuantan, below a forested headland',
+      ms: 'Batu-batan besar di pantai Teluk Cempedak, Kuantan, di bawah tanjung berhutan',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'peninsula',
+    region: 'peninsular',
+    at: { lat: 3.81, lon: 103.37 },
+    setting: 'coast',
+    near: 'kua',
+    focal: { x: 0.35, y: 0.6 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAQG/8QAHxAAAgIDAAIDAAAAAAAAAAAAAQIEEQADBQZREyEx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQP/xAAZEQEAAgMAAAAAAAAAAAAAAAABAAMCIVH/2gAMAwEAAhEDEQA/AIPH+s0aSfmZzqIplAsD0azWQ+npmay+l7UGiKIOByOehtIutSPQrDwYzMoOofX5RIyeNgai1PZ//9k=',
+    credit: {
+      author: 'Dominic Nelson',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Kuantan_-_rocks_on_the_beach_at_Teluk_Cempedak_-_May_2024.jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  'tioman-beach': {
+    src: '/images/peninsula/tioman-beach.jpg',
+    width: 1440,
+    height: 1080,
+    alt: {
+      en: 'Coconut palms on a sandy beach on Pulau Tioman, Pahang, with a small rocky islet offshore',
+      ms: 'Pokok kelapa di pantai berpasir di Pulau Tioman, Pahang, dengan sebuah pulau kecil berbatu di luar pantai',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'peninsula',
+    region: 'peninsular',
+    at: { lat: 2.8, lon: 104.15 },
+    setting: 'island',
+    near: 'tod',
+    focal: { x: 0.45, y: 0.6 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwIE/8QAIRAAAgEEAgIDAAAAAAAAAAAAAQIDAAQRMQUSIkEhUWH/xAAUAQEAAAAAAAAAAAAAAAAAAAAD/8QAFxEAAwEAAAAAAAAAAAAAAAAAAAECIf/aAAwDAQACEQMRAD8AK541J4GkjnMnZlXyJGMn93uivuNNqBJGhfKgHB0R9H2PdTLyt0zRr2QAMHwEGxW+C5mvI+sj9QMHwUDXzQOsEUH/2Q==',
+    credit: {
+      author: 'Matthias Bethke',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:010438_00001_Pulau_Tioman.jpg',
       modified: 'resized and colour-graded',
     },
   },

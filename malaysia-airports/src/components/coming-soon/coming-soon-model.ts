@@ -13,7 +13,7 @@
  */
 import { AIRPORTS, GROUP_CONTACTS, getAirport, getAirportContent, getSource, localizeAirport, pick, type Airport, type Lang } from '@/content';
 import { CLASSIFICATION_LABELS } from '@/content/airports';
-import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES, REGIONAL_IMAGES, heroForAirport, type ImageId, type ImageRegion, type SiteImage } from '@/content/images';
+import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES, REGIONAL_IMAGES, heroForAirport, type ImageId, type ImageRegion, type ImageSetting, type SiteImage } from '@/content/images';
 import { AIRPORT_SECTIONS, getSection, sectionPath, type AirportSectionId } from '@/components/shell/sections';
 import { airportSections } from '@/components/shell/sections.server';
 import type { IconKey } from '@/components/ui/icon';
@@ -140,7 +140,30 @@ export const CLOSE_KM = 150;
  * Kuantan and Tioman with the Melaka River).
  */
 const EAST_COAST_AIRPORTS: ReadonlySet<string> = new Set(['kbr', 'tgg', 'kua', 'rdn', 'tod']);
-const EAST_COAST_PHOTOS: ReadonlySet<string> = new Set(['redang-beach', 'perhentian-coral-bay']);
+const EAST_COAST_PHOTOS: ReadonlySet<string> = new Set(['redang-beach', 'perhentian-coral-bay', 'kuantan-teluk-cempedak', 'tioman-beach']);
+
+/**
+ * Polish 3 (critique round 10-3, issue 4): the kind of place an airport serves, where a photograph
+ * of the wrong kind would mislead (Pangkor, an island, opened on the Cameron Highlands' tea hills).
+ * Only these airports are matched; the rest take the nearest places as before.
+ */
+const AIRPORT_SETTINGS: Readonly<Partial<Record<string, ImageSetting>>> = {
+  lgk: 'island',
+  pen: 'island',
+  pkg: 'island',
+  rdn: 'island',
+  tod: 'island',
+  lbu: 'island',
+  kua: 'coast',
+  tgg: 'coast',
+  kbr: 'coast',
+};
+
+/** The photographs' settings that suit an airport's setting. */
+const SUITS: Readonly<Partial<Record<ImageSetting, readonly ImageSetting[]>>> = {
+  island: ['island', 'coast'],
+  coast: ['coast', 'island', 'river', 'city'],
+};
 
 /** Every section that can be coming soon, in navigation order. */
 const PAGE_SECTIONS = AIRPORT_SECTIONS.map((meta) => meta.id).filter((id): id is PageSection => id !== 'overview');
@@ -177,8 +200,12 @@ export function nearbyPhotos(slug: string): SiteImage[] {
     .filter((entry) => entry.km <= NEAR_KM)
     .sort((a, b) => a.km - b.km || a.image.id.localeCompare(b.image.id));
   const own = pool.filter((entry) => entry.image.near === airport.slug);
-  const close = pool.filter((entry) => entry.km <= CLOSE_KM);
-  const chosen = own.length > 0 ? own.slice(0, 2) : close.length > 0 ? close.slice(0, 2) : pool.slice(0, 1);
+  // Polish 3: beyond its own place, an airport with a setting takes only places of a suitable
+  // kind (an island: islands and coasts); with none near, the aviation photograph.
+  const suits = SUITS[AIRPORT_SETTINGS[airport.slug] ?? ('' as ImageSetting)];
+  const fitting = suits ? pool.filter((entry) => entry.image.setting !== undefined && suits.includes(entry.image.setting)) : pool;
+  const close = fitting.filter((entry) => entry.km <= CLOSE_KM);
+  const chosen = own.length > 0 ? own.slice(0, 2) : close.length > 0 ? close.slice(0, 2) : fitting.slice(0, 1);
   return chosen.map((entry) => entry.image);
 }
 
@@ -239,23 +266,31 @@ export function heroImageFor(slug: string): SiteImage | undefined {
 /**
  * Polish 1 (critique round 10): brighter frames for the photo cards of ready airports, each of the
  * airport's own place (never another airport's): Lebuh Penang, the Langkawi Sky Bridge and the
- * Kuching waterfront. Polish 2 (critique round 10-2, items 10 and 11): Kota Kinabalu on its
- * terminal across the airfield with the Crocker Range behind (the terminal entrance cut its name
- * board on both sides in a card, "NGAN TERBANG ANTARABANGSA KOTA KINAB"), and the coming-soon
- * pages' "Where this page is ready" cards use the same frames as the network pages. Other airports
- * keep their card photograph (`heroImageFor`).
+ * Kuching waterfront. Polish 2 (critique round 10-2, items 10 and 11): the coming-soon pages'
+ * "Where this page is ready" cards use the same frames as the network pages.
+ * Polish 3 (critique round 10-3, issue 2): the frame depends on the section the card opens.
+ * Penang's coconut stall on Lebuh Penang showed on 146 coming-soon pages and five hubs under
+ * "Transport, Parking": it now shows only for shops and food; the Penang Bridge stands for
+ * flights, transport and parking, the airport across its airfield for the rest. KLIA is jets by
+ * day at Terminal 1 (klia2 at its gate on flights, whose hub opens on that photograph), and Kota
+ * Kinabalu is Mount Kinabalu in the evening light (the terminal across the airfield was overcast
+ * grey beside them). Other airports keep their card photograph (`heroImageFor`).
  */
-const CARD_IMAGES: Readonly<Partial<Record<string, ImageId>>> = {
-  pen: 'george-town-street',
+type CardFrames = ImageId | (Partial<Record<PageSection, ImageId>> & { default: ImageId });
+const CARD_IMAGES: Readonly<Partial<Record<string, CardFrames>>> = {
+  pen: { default: 'pen-terminal', flights: 'penang-bridge', transport: 'penang-bridge', parking: 'penang-bridge', 'shop-dine': 'george-town-street' },
   lgk: 'langkawi-sky-bridge',
   kch: 'kuching-waterfront',
-  bki: 'bki-airfield',
+  bki: 'mount-kinabalu',
+  kul: { default: 'aircraft-terminal-1', flights: 'klia2-terminal' },
 };
 
-/** The photograph of a ready airport's card on the network and coming-soon pages, or none. */
-export function cardImageFor(slug: string): SiteImage | undefined {
-  const id = CARD_IMAGES[slug];
-  return id === undefined ? heroImageFor(slug) : IMAGES[id];
+/** The photograph of a ready airport's card for a section on the network and coming-soon pages, or none. */
+export function cardImageFor(slug: string, section?: PageSection): SiteImage | undefined {
+  const frames = CARD_IMAGES[slug];
+  if (frames === undefined) return heroImageFor(slug);
+  const id = typeof frames === 'string' ? frames : ((section ? frames[section] : undefined) ?? frames.default);
+  return IMAGES[id];
 }
 
 /** True when the photograph is of the airport's own terminal (no "illustrative" note needed). */

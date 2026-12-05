@@ -236,8 +236,23 @@ export function FlightBoard({
         </div>
 
         {flights === null && loading ? (
+          // Polish 3 (critique round 10-3, issue 10): the board opened on an empty midnight panel
+          // that read "Loading the board", so the rows' flip landed on a box. The message stays
+          // (it is the block's first paint, which the night state must not outgrow: round 5's
+          // largest-paint rule) and placeholder rows (static markup, no clock) fill the rest of
+          // the block, clipped to it, so its height is unchanged; at night the "No departures"
+          // state fills the same block, as before.
           <div role="status" data-board-state="loading" className={STATE_BLOCK} style={{ minHeight: `calc(var(--spacing-row) * ${skeletonRows})` }}>
-            {loading}
+            <div className="shrink-0">{loading}</div>
+            <div aria-hidden="true" className="min-h-0 flex-1 basis-0 overflow-clip border-t border-line">
+              {Array.from({ length: skeletonRows }, (_, index) => (
+                <div key={index} className="flex h-row items-center gap-4 border-b border-line px-4 sm:px-5">
+                  <Skeleton className="h-5 w-14" />
+                  <Skeleton className="h-5 w-2/5" />
+                  <Skeleton className="ml-auto h-5 w-20" />
+                </div>
+              ))}
+            </div>
           </div>
         ) : flights === null ? (
           <div role="status" className="relative flex flex-col">
