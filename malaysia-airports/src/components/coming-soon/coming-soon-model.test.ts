@@ -4,7 +4,7 @@ import { en } from '@/lib/i18n/en';
 import { ms } from '@/lib/i18n/ms';
 import { AIRPORT_SECTION_IDS, sectionPath } from '@/components/shell/sections';
 import { airportSections } from '@/components/shell/sections.server';
-import { SECTION_COPY_KEY, SECTION_POINTS, airportsReadyFor, comingSoonImage, isRegionalPhoto, officialLinkFor, readyItemsFor, type PageSection } from './coming-soon-model';
+import { NEAR_KM, SECTION_COPY_KEY, SECTION_POINTS, airportsReadyFor, comingSoonImage, isRegionalPhoto, nearbyPhotos, officialLinkFor, readyItemsFor, type PageSection } from './coming-soon-model';
 import { HUBS, hubAirports, type HubId } from './section-hub';
 
 const PAGE_SECTIONS = AIRPORT_SECTION_IDS.filter((section): section is PageSection => section !== 'overview');
@@ -49,6 +49,42 @@ describe('coming-soon pages (round 10, client request 4)', () => {
       }
     }
     for (const dictionary of [en, ms]) expect(lookup(dictionary, 'comingSoonPages.photoNoteRegional')).toEqual(expect.stringContaining('{alt}'));
+  });
+
+  // Polish 1 (critique round 10): Melaka River at Kuala Terengganu, Kapit wharf at Bario, Danum
+  // Valley at Labuan and the Niah Caves at Mulu.
+  it('open on a photograph of a place near the airport (within 250 km), the two nearest taking turns', () => {
+    const rad = (deg: number) => (deg * Math.PI) / 180;
+    const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+      6371 * 2 * Math.asin(Math.sqrt(Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2));
+    for (const airport of AIRPORTS) {
+      const shown = new Set<string>();
+      for (const section of PAGE_SECTIONS) {
+        if (airportSections(airport.slug).includes(section)) continue;
+        const image = comingSoonImage(airport.slug, section);
+        if (!isRegionalPhoto(image)) continue;
+        shown.add(image.id);
+        expect(image.at, image.id).toBeDefined();
+        expect(km(airport.coordinates, image.at!), `${airport.slug}/${section}: ${image.id}`).toBeLessThanOrEqual(NEAR_KM);
+      }
+      expect(shown.size, airport.slug).toBeLessThanOrEqual(2);
+      // Two near places and enough pages: both are used.
+      if (nearbyPhotos(airport.slug).length === 2 && PAGE_SECTIONS.filter((section) => !airportSections(airport.slug).includes(section)).length >= 4) {
+        expect(shown.size, airport.slug).toBe(2);
+      }
+    }
+    expect(comingSoonImage('tgg', 'transport').id).not.toBe('melaka-river');
+    expect(nearbyPhotos('bbn').map((image) => image.id).sort()).toEqual(['bario-morning-mist', 'bario-rice-fields']);
+    expect(nearbyPhotos('mzv').map((image) => image.id)).not.toContain('niah-cave');
+    expect(comingSoonImage('lbu', 'transport').region).toBeUndefined();
+  });
+
+  it('open shops and food at a STOLport on the place, never on a dish from elsewhere', () => {
+    for (const airport of AIRPORTS.filter((entry) => entry.classification === 'stolport')) {
+      if (airportSections(airport.slug).includes('shop-dine')) continue;
+      expect(comingSoonImage(airport.slug, 'shop-dine').subject, airport.slug).not.toBe('food');
+    }
+    expect(comingSoonImage('bbn', 'shop-dine').id).toMatch(/^bario-/);
   });
 
   it('give a STOLport two promises of its own in every section, in both languages', () => {

@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { AIRPORTS } from '@/content/airports';
-import type { Airport } from '@/content/types';
+import { AIRPORTS, CLASSIFICATION_LABELS, localizeAirport } from '@/content/airports';
+import type { Airport, Lang } from '@/content/types';
+import { pick } from '@/content/values';
+import { LocaleLink } from '@/components/common/locale-link';
 import { cn } from '@/lib/cn';
 
 /**
@@ -16,7 +18,17 @@ import { cn } from '@/lib/cn';
  * hub lines below.
  *
  * Registry positions are rounded (`coordinates.approximate`): the caption must say so wherever
- * the map is shown. Markers are not interactive: the directory beside the map is the control.
+ * the map is shown. With `lang`, every marker carries a `<title>` (its name and kind, a pointer
+ * tooltip). With `linkMarkers` (the airports directory), a pointer layer over each drawing makes
+ * every marker a link to its airport that shows its code and name on hover; it is hidden from
+ * assistive technology and out of the tab order, because the directory beside the map is the
+ * accessible control with the same links (WCAG 2.5.8's equivalent-control exception).
+ *
+ * Polish 1 (critique round 10, blockers 1 and 2): a STOLport diamond is a path with no
+ * `transform` attribute (a CSS `transform-origin` also re-centres an SVG transform attribute, so
+ * the marker pop moved every rotated square to twice its coordinates), and the hub lines scale
+ * with the drawing (no `non-scaling-stroke`, whose screen-pixel dashes left `pathLength="1"` lines
+ * at 1/scale of their length); their width comes from the panel's width band (`--nm-px`).
  *
  * Motion (round 10, docs/qa/fixes/round10-motion.md; static without it, and only where motion is
  * allowed): the root is a `reveal-scope`, so once the map scrolls into view the markers pop in
@@ -224,19 +236,32 @@ export interface NetworkMapProps {
   alt: string;
   /** Slugs to draw at full strength; the rest are dimmed. Omit to show all. */
   highlight?: ReadonlySet<string>;
+  /** The dimmed markers' opacity (default 0.22). */
+  dimOpacity?: number;
   /**
    * The sea, land and graticule of each panel, drawn on the server (`NetworkMapBackdrop`), so the
    * coastlines never enter the browser bundle. Without them the markers stand on the plain panel.
    */
   backdrops?: Partial<Record<PanelId, ReactNode>>;
+  /** Names every marker (`<title>`, name and kind) in this language. */
+  lang?: Lang;
+  /** Pointer links from each marker to its airport, over the drawing (the airports directory). */
+  linkMarkers?: boolean;
   className?: string;
 }
 
 const MARKER_HALO = 'stroke-midnight';
 
 /** The network map. Pair it with a caption that names the source and says positions are rounded. */
-export function NetworkMap({ titles, alt, highlight, backdrops, className }: NetworkMapProps) {
+export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrops, lang, linkMarkers, className }: NetworkMapProps) {
   const dim = (slug: string) => (highlight ? !highlight.has(slug) : false);
+  const nameOf = (airport: Airport): string | undefined => {
+    if (!lang) return undefined;
+    const kind = pick(CLASSIFICATION_LABELS[airport.classification], lang);
+    // "International airport" reads "international airport" after the name; "STOLport" stays as it is.
+    const inline = /^.[A-Z]/.test(kind) ? kind : kind.charAt(0).toLowerCase() + kind.slice(1);
+    return `${localizeAirport(airport, lang).name}, ${inline}`;
+  };
   return (
     // Round 10 (motion): `reveal-scope` plays the map once it scrolls into view (globals.css).
     <div className={cn('reveal-scope grid gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,0.53fr)_minmax(0,1fr)] sm:items-end', className)}>
@@ -252,81 +277,116 @@ export function NetworkMap({ titles, alt, highlight, backdrops, className }: Net
         return (
           <div key={panel.id} className={cn('network-panel min-w-0', panel.id === 'peninsular' && 'max-sm:max-w-72')}>
             <p className="type-eyebrow mb-2 text-ink-2">{titles[panel.id]}</p>
-            <svg
-              viewBox={`0 0 ${width} ${height}`}
-              role="img"
-              aria-label={`${alt} ${titles[panel.id]}.`}
-              className="block h-auto w-full overflow-hidden rounded-2xl"
-              focusable="false"
-              style={{ '--nm-units': width } as CSSProperties}
-            >
-              {backdrops?.[panel.id] ?? <rect width={width} height={height} className="fill-[color-mix(in_srgb,var(--color-midnight-2)_70%,transparent)]" />}
-              <g fill="none" strokeLinecap="round">
-                {routes.map((route) => (
-                  <path
-                    key={`${route.route}-${route.leg}`}
-                    d={route.d}
-                    pathLength={1}
-                    data-route={route.route}
-                    data-leg={route.leg}
-                    style={{ '--route-index': route.index } as CSSProperties}
-                    className="network-route stroke-gold-bright transition-opacity duration-base"
-                    strokeWidth={1.25}
-                    vectorEffect="non-scaling-stroke"
-                    opacity={dim(route.from) || dim(route.to) ? 0.14 : 0.6}
-                  />
-                ))}
-              </g>
-              {airports.map((airport) => {
-                const cx = x(panel, airport.coordinates.lon);
-                const cy = y(panel, airport.coordinates.lat);
-                const kind = markerKind(airport);
-                const label = kind === 'hub' || kind === 'international' ? labelPlacement(airport) : undefined;
-                const r = MARKER_RADIUS[kind];
-                return (
-                  <g
-                    key={airport.slug}
-                    data-kind={kind}
-                    className="network-marker transition-opacity duration-base"
-                    opacity={dim(airport.slug) ? 0.22 : 1}
-                    style={{ '--marker-i': sweep.get(airport.slug) ?? 0 } as CSSProperties}
-                  >
-                    {kind === 'hub' ? (
-                      <>
-                        <circle cx={cx} cy={cy} r={13} className="network-hub-ring fill-none stroke-gold-bright" strokeOpacity={0.22} strokeWidth={1} />
-                        <circle cx={cx} cy={cy} r={8.6} className="network-hub-ring fill-[color-mix(in_srgb,var(--color-gold)_18%,transparent)] stroke-gold-bright" strokeOpacity={0.5} strokeWidth={1} />
-                      </>
-                    ) : kind === 'international' ? (
-                      <circle cx={cx} cy={cy} r={7.4} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.4} strokeWidth={0.9} />
-                    ) : null}
-                    {kind === 'hub' || kind === 'international' ? (
-                      <circle cx={cx} cy={cy} r={r} className={cn('fill-gold-bright', MARKER_HALO)} strokeWidth={1.6} />
-                    ) : kind === 'domestic' ? (
-                      <circle cx={cx} cy={cy} r={r} className="fill-midnight stroke-ink" strokeWidth={1.5} />
-                    ) : (
-                      <rect x={cx - r * 0.75} y={cy - r * 0.75} width={r * 1.5} height={r * 1.5} transform={`rotate(45 ${cx} ${cy})`} className={cn('fill-ink-2', MARKER_HALO)} strokeWidth={1} />
-                    )}
-                    {label ? (
-                      <text
-                        x={label.x}
-                        y={label.y}
-                        textAnchor={label.anchor}
-                        className="network-label fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
-                        strokeWidth={3}
+            <div className="relative">
+              <svg
+                viewBox={`0 0 ${width} ${height}`}
+                role="img"
+                aria-label={`${alt} ${titles[panel.id]}.`}
+                className="block h-auto w-full overflow-hidden rounded-2xl"
+                focusable="false"
+                style={{ '--nm-units': width } as CSSProperties}
+              >
+                {backdrops?.[panel.id] ?? <rect width={width} height={height} className="fill-[color-mix(in_srgb,var(--color-midnight-2)_70%,transparent)]" />}
+                <g fill="none" strokeLinecap="round">
+                  {routes.map((route) => (
+                    <path
+                      key={`${route.route}-${route.leg}`}
+                      d={route.d}
+                      pathLength={1}
+                      data-route={route.route}
+                      data-leg={route.leg}
+                      style={{ '--route-index': route.index } as CSSProperties}
+                      className="network-route stroke-gold-bright transition-opacity duration-base"
+                      strokeWidth={1.25}
+                      opacity={dim(route.from) || dim(route.to) ? 0.14 : 0.6}
+                    />
+                  ))}
+                </g>
+                {airports.map((airport) => {
+                  const cx = x(panel, airport.coordinates.lon);
+                  const cy = y(panel, airport.coordinates.lat);
+                  const kind = markerKind(airport);
+                  const label = kind === 'hub' || kind === 'international' ? labelPlacement(airport) : undefined;
+                  const r = MARKER_RADIUS[kind];
+                  return (
+                    <g
+                      key={airport.slug}
+                      data-kind={kind}
+                      data-slug={airport.slug}
+                      className="network-marker transition-opacity duration-base"
+                      opacity={dim(airport.slug) ? dimOpacity : 1}
+                      style={{ '--marker-i': sweep.get(airport.slug) ?? 0 } as CSSProperties}
+                    >
+                      {lang ? <title>{nameOf(airport)}</title> : null}
+                      {kind === 'hub' ? (
+                        <>
+                          <circle cx={cx} cy={cy} r={13} className="network-hub-ring fill-none stroke-gold-bright" strokeOpacity={0.22} strokeWidth={1} />
+                          <circle cx={cx} cy={cy} r={8.6} className="network-hub-ring fill-[color-mix(in_srgb,var(--color-gold)_18%,transparent)] stroke-gold-bright" strokeOpacity={0.5} strokeWidth={1} />
+                        </>
+                      ) : kind === 'international' ? (
+                        <circle cx={cx} cy={cy} r={7.4} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.4} strokeWidth={0.9} />
+                      ) : null}
+                      {kind === 'hub' || kind === 'international' ? (
+                        <circle cx={cx} cy={cy} r={r} className={cn('fill-gold-bright', MARKER_HALO)} strokeWidth={1.6} />
+                      ) : kind === 'domestic' ? (
+                        <circle cx={cx} cy={cy} r={r} className="fill-midnight stroke-ink" strokeWidth={1.5} />
+                      ) : (
+                        <path d={diamond(cx, cy, r * 1.06)} className={cn('fill-ink-2', MARKER_HALO)} strokeWidth={1} />
+                      )}
+                      {label ? (
+                        <text
+                          x={label.x}
+                          y={label.y}
+                          textAnchor={label.anchor}
+                          data-anchor={label.anchor}
+                          className="network-label fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
+                          strokeWidth={3}
+                        >
+                          {label.text}
+                        </text>
+                      ) : null}
+                    </g>
+                  );
+                })}
+              </svg>
+              {linkMarkers ? (
+                <div aria-hidden="true" className="network-links absolute inset-0">
+                  {airports.map((airport) => {
+                    const kind = markerKind(airport);
+                    return (
+                      <LocaleLink
+                        key={airport.slug}
+                        href={`/${airport.slug}`}
+                        tabIndex={-1}
+                        prefetch={false}
+                        data-slug={airport.slug}
+                        className="network-link group/mk absolute size-6 -translate-1/2 rounded-full"
+                        style={{ left: `${(x(panel, airport.coordinates.lon) / width) * 100}%`, top: `${(y(panel, airport.coordinates.lat) / height) * 100}%` }}
                       >
-                        {label.text}
-                      </text>
-                    ) : null}
-                  </g>
-                );
-              })}
-            </svg>
+                        <span
+                          className={cn(
+                            'pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-midnight px-2 py-1 text-xs text-ink shadow-md ring-1 ring-line-strong group-hover/mk:block',
+                            kind === 'hub' || kind === 'international' ? 'font-semibold' : '',
+                          )}
+                        >
+                          <span className="font-mono text-gold-bright">{airport.code}</span> {nameOf(airport) ?? airport.name}
+                        </span>
+                      </LocaleLink>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
           </div>
         );
       })}
     </div>
   );
 }
+
+/** A STOLport's diamond: a square turned 45 degrees, drawn as a path with no transform (polish 1). */
+const diamond = (cx: number, cy: number, s: number): string =>
+  `M${fmt(cx)} ${fmt(cy - s)}L${fmt(cx + s)} ${fmt(cy)}L${fmt(cx)} ${fmt(cy + s)}L${fmt(cx - s)} ${fmt(cy)}Z`;
 
 /** The marker shapes, for the legend: international, domestic, STOLport. */
 export function MapMarker({ kind, className }: { kind: Airport['classification']; className?: string }) {

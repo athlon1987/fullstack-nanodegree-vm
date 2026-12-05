@@ -140,9 +140,10 @@ h1 { position: relative; margin-top: auto; max-width: 520px; font-family: Hanken
 .ms { position: relative; margin-top: 20px; font-family: Fraunces; font-style: italic; font-variation-settings: 'opsz' 72; font-weight: 360; font-size: 30px; color: ${C.inkDim}; letter-spacing: -0.01em; }
 .foot { position: relative; margin-top: 40px; display: flex; align-items: center; gap: 18px; font-size: 19px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: ${C.goldBright}; }
 .foot i { width: 56px; height: 2px; background: ${C.goldBright}; }
-/* Polish 0 (critique round 10, item 11): the map in the right half (the peninsula from x 560, at
-   0.85 of its former size), clear of the text column (520 px), so no line starts behind a word. */
-.map { position: absolute; left: 530px; top: 76px; width: 740px; height: auto; }
+/* Polish 0 (critique round 10, item 11): the map in the right half, clear of the text column
+   (520 px), so no line starts behind a word. Polish 1: at 0.9 of that size and with a 40 px right
+   margin, so Borneo and Sabah's east coast are inside the card (they ran off its right edge). */
+.map { position: absolute; left: 494px; top: 96px; width: 666px; height: auto; }
 .veil { position: absolute; inset: 0; background: linear-gradient(90deg, ${C.midnight} 0%, ${C.midnight}cc 40%, ${C.midnight}00 50%); }
 </style></head><body><div class="frame">
 ${networkMap()}

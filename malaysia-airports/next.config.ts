@@ -24,6 +24,11 @@ const indexable = process.env.SITE_INDEXING === 'allow';
  */
 const appVersion = process.env.APP_VERSION ?? new Date().toISOString().replace(/\D/g, '').slice(0, 12);
 /**
+ * Polish 1 (critique round 10): when this build was made, as a constant, so a page can leave out
+ * notices that ended before it without reading the clock in render (src/components/airport/notice-views.server.ts).
+ */
+const buildTime = new Date().toISOString();
+/**
  * Hashes of our own inline scripts, allowed by the report-only CSP (security-07): the preferences
  * script and, since round 2 (E-09 hand-off), the early-tap, early-mode and saved-flight scripts;
  * since the closing fix, the map's route-names and route-strip scripts.
@@ -52,6 +57,7 @@ const nextConfig: NextConfig = {
   },
   env: {
     NEXT_PUBLIC_APP_VERSION: appVersion,
+    MA_BUILD_TIME: buildTime,
   },
   compiler: {
     // The service worker is compiled in its own chunking context, where `process` cannot be

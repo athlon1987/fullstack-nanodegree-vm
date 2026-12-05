@@ -5,6 +5,20 @@
 import { getAirport, hasTranslation, localizeAirport, pick, resolveSources, terminalLabel, type Lang, type Notice } from '@/content';
 import type { NoticeView } from './notice-utils';
 
+/**
+ * Polish 1 (critique round 10): the time of the build, a constant inlined from next.config.ts (no
+ * clock is read in render). The home's first screen leaves out notices that had ended before the
+ * build, so its HTML no longer opens on an expired notice that the browser then swaps for another;
+ * the browser still drops the ones that end after the build (`currentNoticeViews`).
+ */
+const BUILD_TIME = Date.parse(process.env.MA_BUILD_TIME ?? '');
+
+/** The notices that had not ended when the site was built (all of them when the time is unknown). */
+export function liveAtBuild<T extends { validTo?: string }>(notices: readonly T[]): T[] {
+  if (Number.isNaN(BUILD_TIME)) return [...notices];
+  return notices.filter((notice) => !notice.validTo || Date.parse(notice.validTo) >= BUILD_TIME);
+}
+
 /** Where a notice applies: "KLIA Terminal 1", "Penang", or undefined for the whole network. */
 function scopeOf(notice: Notice, lang: Lang): string | undefined {
   const airport = notice.airport ? getAirport(notice.airport) : undefined;

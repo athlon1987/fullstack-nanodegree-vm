@@ -312,6 +312,8 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
           alt={t('airportsPage.map.altMap', { count: AIRPORTS.length })}
           highlight={filtered ? highlight : undefined}
           backdrops={mapBackdrops}
+          lang={lang}
+          linkMarkers
         />
         <figcaption className="mt-5 border-t border-line-strong pt-4">
           <ul className="type-caption flex flex-wrap gap-x-5 gap-y-1.5 text-ink">

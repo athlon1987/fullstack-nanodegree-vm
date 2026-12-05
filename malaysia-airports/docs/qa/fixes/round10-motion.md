@@ -314,3 +314,90 @@ own formatting with exactly this pass's edits (the last commit's copies, read fr
 store without running git, plus a replay of this pass's edit scripts, each checked to format
 identically to the rewritten copy, so no other agent's change was lost), before any build or test
 counted here.
+
+## Polish 1 (after critique round 10, second look, 7.0 of 10)
+
+Designer-engineer pass on `docs/design/critique-round10-1.md`: both blockers, then the issues in the
+critique's order. Rules kept: every feature, honesty label and the concept banner; no invented facts
+(photographs of places stay captioned "Illustrative", demo data stays labelled); English and Malay
+for every new string; both themes; reduced motion (the new list motion and the map sequence do
+nothing under it); no new dependency; static shell untouched (the map, the hub band and the section
+bar are server-rendered; the build time is a constant inlined by `next.config.ts`, no clock in render).
+
+### Blockers
+
+| # | Item | Status | What changed |
+|---|---|---|---|
+| B1 | With motion allowed, the 17 STOLports are drawn in the wrong place | **Fixed** | `network-map.tsx` draws each diamond as a path (`diamond(cx, cy, r * 1.06)`) with no `transform` attribute, so `transform-box: fill-box` in the marker pop has nothing to re-centre. `/en/airports` at 1440, 8 s after in view: **worst marker 0.00 px** from its reduced-motion place (was up to 496 px, 17 markers off). New e2e test (below). |
+| B2 | With motion allowed, every hub line stops short when the drawing is enlarged | **Fixed** | `vector-effect: non-scaling-stroke` removed from `.network-route`; its width now comes from the same container-query bands as the labels: `--nm-px` is one screen pixel in drawing units for each band (`globals.css`), labels are `--nm-px * 12`, lines `--nm-px * 1.25`. `pathLength`, the dash and the drawing agree at every size; the lines land on KLIA's markers and run to the panel edge. New e2e test (below). |
+
+### Issues
+
+| # | Item | Status | What changed |
+|---|---|---|---|
+| 1 | STOLport diamonds | **Fixed** | Blocker B1. |
+| 2 | Truncated lines | **Fixed** | Blocker B2. The test differs from the critique's suggestion ("a gold pixel within 6 px of each halo"): it takes a point on each line 12 px short of the marker it joins (4 px short of the panel edge for a leg that leaves the panel) and checks that the spot changes when that line is hidden, which holds in both themes and does not depend on the halo's colour. With the old stroke put back, all 6 legs on `/en/airports` at 1440 fail it. |
+| 3 | One place per airport, not a regional carousel | **Fixed** | `images.ts`: the 14 regional photographs gain `at` (rounded coordinates of the place shown). `coming-soon-model.ts`: `nearbyPhotos(slug)` = the airport's region, within `NEAR_KM` (250 km), the two nearest; `NETWORK_CHOICE` alternates them across the airport's coming-soon sections. Shops and food: a dish only at a non-STOLport with no photograph of its own place; STOLports and places with their own photograph open on the place (Bario on its rice fields, Mulu on its caves). Nothing within 250 km: the aviation photograph `wing-window`, captioned "Illustrative" (Labuan, an island, no longer opens on Danum's rainforest). Now: Kuala Terengganu and Kota Bharu on Redang and the Perhentians (were Melaka River), Bario on its rice fields and morning mist (were Kapit wharf and satay), Kudat on the Tip of Borneo and Sandakan (was Danum Valley), Mulu on its caves and pinnacles (were Niah). Most-used photograph 26 of 276 pages (**9.4 %**, under the 10 % test). |
+| 4 | Transport hub hero | **Fixed** (another photograph) | `HUBS.transport.image` is `klia-t1-airfield`: KLIA Terminal 1 by day across the airfield with the hills behind, the journey's end. `klia-t1-canopy` already opens the lounges hub; the library has no daylight photograph of the train on its track, and no new licensed one could be fetched (Wikimedia Commons answered 429). The KLIA transport page keeps the train. Text over it: 7.2:1 (1440) and 7.76:1 (390) at the 1st percentile. |
+| 5 | The hub map's moment, tied to the chips | **Fixed** | `section-hub.tsx`: the map spans the band above the chips (panels 360 and 680 px at 1440, were 187 and 352), coming-soon airports dimmed to 45 % (`dimOpacity`), each marker has `data-slug`, and an inline `:has()` rule lights a marker while its chip is hovered or focused (no script). The heading is split: "36 airports are coming soon" / "36 lapangan terbang akan datang" (plural-aware), then "Each link shows what its page will hold." and, on devices that hover, "Point to one to find it on the map." (Malay: "Setiap pautan menunjukkan apa yang akan dimuatkan dalam halamannya." / "Tuding pada satu untuk mencarinya di peta."). |
+| 6 | Name every airport on the map | **Partly fixed** | Every marker has a `<title>` with its name and kind in the page's language ("Bario Airport, STOLport"). On `/airports` each marker is also a link to its airport (24 px target) that shows its code and name on hover. Not done: keyboard focus on the markers. The links are out of the tab order and hidden from assistive technology because the directory list right under the map is the same 39 links with full names; 39 more tab stops before the filters would slow keyboard users down, and the drawing stays one image with a text alternative. |
+| 7 | The "SOON" flood in the section bar | **Fixed** | `section-nav.tsx`: ready sections first, then a hairline and one "Coming soon" / "Akan datang" caption, then the coming-soon sections in normal weight with the dashed outline. The per-tab "Soon" tags are gone; each link still reads ", Coming soon". The phone "Sections" list already said it once per item; unchanged. |
+| 8 | The home's first screen swaps a notice | **Fixed** | `next.config.ts` sets `MA_BUILD_TIME` (the build's time) in `env`; `liveAtBuild()` in `notice-views.server.ts` drops notices that ended before it from the home strip; the browser's filter still drops the ones that end later. Build 2's `/en` no longer holds the Aerotrain notice of 28 November to 1 December in its strip. The KLIA status row keeps every KLIA notice: its "From notices published up to 7 Oct 2026" line counts them all (`trust.spec.ts` pins it) and it renders nothing until the clock is read, so it never swapped. |
+| 9 | Header chip and section tabs change after hydration | **Not fixed** | The header is in the `[lang]` layout, one prerendered header per language shared by every page, and the chip shows the airport from the client's airport context (the saved choice and the route). Rendering it from the `[airport]` param means a second header per airport layout or a slot threaded through the layout tree: a shell change against the static-shell rules that this polish pass did not risk. Left for the shell owner. |
+| 10 | Motion that explains change | **Partly fixed** | Transport options (`transport-planner.tsx`): when the sort or a filter changes, each card slides from its old place to its new one (420 ms) and new cards rise in (320 ms), with the Web Animations API from a `useLayoutEffect` (FLIP); nothing under reduced motion; +504 B gzip on the airport transport route. View transitions were tried first and dropped: the controlled radio changed a frame late, which `transport.spec.ts` caught (`.check()` "did not change its state"). Not done: the board filters and the terminal-map level tabs change the URL, so their content arrives as a navigation (the board's rows already slide in on mount). |
+| 11 | The promise band's icon at poster size | **Fixed** | `coming-soon-page.tsx`: the 176 px icon is replaced by the airport's line drawing (`AirportVignette`, KLIA's Terminal 1 for `kul`) at 55 % on midnight, desktop only, as on the Explore cards. |
+| 12 | Grey photographs on the hubs' ready cards | **Fixed** | The scrim stands behind the words only (`--scrim-behind-fade: 2rem`), and brighter frames: Penang on Lebuh Penang (`george-town-street`), Langkawi on the Sky Bridge, Kuching on its waterfront, Kota Kinabalu on its terminal. KLIA keeps the aerial (the airfield frame put the terminal under the words). |
+| 13 | The map sequence opens with labels and no dots | **Fixed** | `globals.css`: the hub and the international markers pop together (0 and 90 ms, no stagger); each code is revealed by a clip-path wipe from its marker's side 80 ms after the marker (no fade, so the text is never translucent); domestic airports at 260 ms and STOLports at 360 ms as before. |
+| 14 | OG image: Borneo off the right edge | **Fixed** | `render-brand-assets.mjs`: the map is 666 px wide from x 494, a 40 px margin on the right; Sabah's east coast is inside the card. `opengraph-image.png` regenerated; the icons came out byte-identical. |
+| 15 | Footer e-mail breaks mid-domain | **Fixed** | `site-footer.tsx`: break opportunities only after "@" and "/", and the contacts column is wider (1.3 fr) from 768 to 1023 px and from 1280 px. "info@" / "malaysiaairports.com.my" on two lines at 1920, 1440, 1280, 1024, 768 and 390. |
+
+### Found and fixed on the way
+
+- **Marker names said "stolport"** in the first draft (the kind was lower-cased for "Bario Airport,
+  STOLport"); acronyms keep their case.
+- **The airports directory replaces its map once while it hydrates**, which detached the new
+  test's map in build 1; the test now waits for the network to settle and retries the scroll.
+- **The KLIA status row's notices** were filtered at build time in a first attempt as well; that
+  moved its "published up to" date (`trust.spec.ts`, home strip test, failed on build 2) and was
+  reverted. The final code differs from build 2 only by that revert; the two tests pass again on
+  the dev server.
+
+### Tests
+
+- New `e2e/polish-round10.spec.ts` (desktop 1440 and phone 390; `/en/airports` and `/en`): with
+  motion allowed, after the sequence, every marker is within 1 px of where reduced motion draws it
+  (39 markers); every hub line paints near its end. Both fail on the old code (the second checked
+  by putting the non-scaling stroke back: 6 of 6 legs).
+- New unit tests: `coming-soon-model.test.ts`, regional photographs within 250 km with the two
+  nearest taking turns, and STOLport shops and food on the place, never a dish; new
+  `notice-views.server.test.ts`, `liveAtBuild` drops notices that ended before the build, keeps
+  later and open-ended ones, and keeps all when no build time is set.
+- **No existing test was changed, skipped or loosened.** Unit tests **649 of 649**; `tsc --noEmit`
+  and ESLint (`src`, `e2e`, `next.config.ts`) clean.
+
+### Measurements (production builds 1 and 2 of 2, `.next-polish1-prod`, port 3497, clock 09:10 in Kuala Lumpur)
+
+- **End to end**, build 1 (246 tests in the specs touching this pass, desktop and phone): 235
+  passed, 7 skipped, 4 failed (the new directory test before it waited for hydration, and `transport.spec.ts:69` with
+  the view transition, each on both projects; both fixed). Build 2: polish-round10, transport,
+  shell, polish-round5, smoke, map and trust **227 passed, 7 skipped**, 2 failed (the status-row
+  attempt above, reverted; both pass after the revert); platform and handoffs **61 passed, 1
+  skipped**. Skips are project conditions, by design.
+- **axe** (WCAG 2.0, 2.1, 2.2 A and AA): build 1, 11 pages (`/en/transport`, `/en/facilities`,
+  `/en/parking`, `/ms/flights`, `/en/bbn/shop-dine`, `/en/tgg/transport`, `/en/lbu/transport`,
+  `/ms/mzv/transport`, `/en/kch/parking`, `/en/airports`, `/en`) at 1440 and 390, light and dark;
+  build 2, `/en/kul/transport`, `/ms/kul/transport`, `/en`, `/en/airports`, `/en/bbn/shop-dine`
+  the same way: **0 violations**.
+- **Text over photographs** (pixel check, 1st percentile per text run), same pages: **0 fails**,
+  lowest **5.29:1** (the home hero, untouched); the transport hub 7.2:1 (1440) and 7.76:1 (390).
+- **CLS with a 4x slower CPU** (`scripts/qa/layout-shift.mjs`, 3 runs, 390 / 1440): KLIA transport
+  0.0036 / 0.0009, in Malay 0.0067 / 0.0019; Bario shops and food 0.0036 / 0.0006; airports
+  directory 0 / 0.0012; home 0 / 0; network pages 0 / 0. **Worst 0.0067**, the airport bar's
+  switcher in Malay, as in Polish 0.
+- **First-load JS** (gzip KiB) against Polish 0: airport transport 191.3 → **191.8** (+504 B, the
+  list motion), airports 179.3 → **179.6** (+364 B, marker links and names), terminal map +133 B,
+  every other route at most +90 B, home 197.2 → **197.2**. **All under 2 KB.**
+- **Looked at**, before and after: the directory map at 1440 with motion (diamonds on land, lines to
+  KLIA and to the panel edge), the transport hub in dark with the band and chip hover, the hubs'
+  ready cards, the transport hero, KLIA's transport list, Bario's shops and food at
+  390 and 1440, the footer at six widths, the OG card and the marker names on hover.

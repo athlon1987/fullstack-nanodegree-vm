@@ -116,10 +116,16 @@ const OWN_IMAGES: Readonly<Partial<Record<string, Partial<Record<PageSection, Im
 };
 
 /**
- * Photographs of shops and food for airports the library has no photograph of: two dishes, so
- * neighbouring airports differ (images of Malaysia that show no particular airport).
+ * Photographs of shops and food for town airports with no photograph of their own place: two
+ * dishes, so neighbouring airports differ (images of Malaysia that show no particular airport).
  */
 const FOOD_IMAGES: readonly ImageId[] = ['nasi-lemak', 'satay'];
+
+/** An aviation photograph that shows no particular airport, for an airport with no place near it. */
+const AVIATION_FALLBACK: ImageId = 'wing-window';
+
+/** How far the place a regional photograph shows may be from an airport and still open its pages. */
+export const NEAR_KM = 250;
 
 /** Every section that can be coming soon, in navigation order. */
 const PAGE_SECTIONS = AIRPORT_SECTIONS.map((meta) => meta.id).filter((id): id is PageSection => id !== 'overview');
@@ -127,52 +133,62 @@ const PAGE_SECTIONS = AIRPORT_SECTIONS.map((meta) => meta.id).filter((id): id is
 /** The region whose photographs illustrate an airport (Labuan with Sabah). */
 const regionOf = (airport: Airport): ImageRegion => (airport.region === 'peninsular' ? 'peninsular' : airport.region === 'sarawak' ? 'sarawak' : 'sabah');
 
+/** Great-circle distance in km between two points. */
+function kmBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
 /**
- * Polish 0 (critique round 10, item 1): the other pages open on a photograph of a place in the
- * airport's own region (Mulu's caves, the Kelabit highlands, Danum Valley, the Tip of Borneo,
- * Melaka, Redang...), never of an airport (`place: 'my'`, no terminal in it), captioned as an
- * illustration of the region; shops and food keep the two dishes. Until now one window-seat
- * photograph opened 221 of the 269 pages.
+ * Polish 1 (critique round 10): the regional photographs that may open an airport's pages: at most
+ * the two whose places are nearest the airport, in its own region and within NEAR_KM, nearest
+ * first. Kuala Terengganu gets Redang and the Perhentians (not the Melaka River), Bario its own
+ * rice fields and hills (not Kapit), Mulu its caves (not Niah); Labuan, with nothing in Sabah
+ * that near, gets none.
+ */
+export function nearbyPhotos(slug: string): SiteImage[] {
+  const airport = getAirport(slug);
+  if (!airport) return [];
+  return REGIONAL_IMAGES.filter((image) => image.region === regionOf(airport) && image.at)
+    .map((image) => ({ image, km: kmBetween(airport.coordinates, image.at!) }))
+    .filter((entry) => entry.km <= NEAR_KM)
+    .sort((a, b) => a.km - b.km || a.image.id.localeCompare(b.image.id))
+    .slice(0, 2)
+    .map((entry) => entry.image);
+}
+
+/**
+ * Polish 0 (critique round 10, item 1) and polish 1: the other pages open on a photograph of a
+ * place near the airport (`nearbyPhotos`), never of an airport (`place: 'my'`, no terminal in
+ * it), captioned as an illustration of the region, the two nearest alternating across the
+ * airport's sections. An airport with no such place opens on an aviation photograph captioned as
+ * illustrative. Shops and food: the place itself at a STOLport or where the photograph is of the
+ * place the airport serves (`near`: Bario's rice fields, Mulu's caves, Sandakan's waterfront),
+ * otherwise one of two dishes (alternating along the network, so neighbours differ).
  *
  * The choice is made once, in a fixed order (airports in network order, sections in navigation
- * order), so every build gives the same pages: for each page, the photograph of the place the
- * airport itself serves first (`near`), then one this airport's pages have not used yet, then the
- * one used least across the network so far (ties go round by the airport's place in the network,
- * so neighbours differ). No photograph opens more than a tenth of the coming-soon pages
- * (`coming-soon-model.test.ts`).
+ * order, the coming-soon ones first), so every build gives the same pages. No photograph opens
+ * more than a tenth of the coming-soon pages (`coming-soon-model.test.ts`).
  */
 const NETWORK_CHOICE: ReadonlyMap<string, SiteImage> = (() => {
   const chosen = new Map<string, SiteImage>();
-  const uses = new Map<string, number>();
-  AIRPORTS.forEach((airport, airportIndex) => {
-    const pool = REGIONAL_IMAGES.filter((image) => image.region === regionOf(airport));
+  let food = 0;
+  for (const airport of AIRPORTS) {
+    const near = nearbyPhotos(airport.slug);
+    const serves = near.some((image) => image.near === airport.slug);
     const ready = airportSections(airport.slug);
-    const mine = new Map<string, number>();
-    let food = airportIndex;
-    // The pages that are coming soon first (they are the ones shown), then the others, for completeness.
     const order = [...PAGE_SECTIONS.filter((section) => !ready.includes(section)), ...PAGE_SECTIONS.filter((section) => ready.includes(section))];
+    let turn = 0;
     for (const section of order) {
       const key = `${airport.slug}/${section}`;
-      if (section === 'shop-dine') {
+      if (section === 'shop-dine' && airport.classification !== 'stolport' && !serves) {
         chosen.set(key, IMAGES[FOOD_IMAGES[food++ % FOOD_IMAGES.length]]);
         continue;
       }
-      if (pool.length === 0) continue;
-      const rank = (image: SiteImage, index: number): number[] => [
-        image.near === airport.slug && !mine.has(image.id) ? 0 : 1,
-        mine.get(image.id) ?? 0,
-        uses.get(image.id) ?? 0,
-        (index - airportIndex + pool.length * AIRPORTS.length) % pool.length,
-      ];
-      const best = pool
-        .map((image, index) => ({ image, rank: rank(image, index) }))
-        .sort((a, b) => a.rank.reduce((diff, value, i) => diff || value - b.rank[i], 0))[0].image;
-      chosen.set(key, best);
-      mine.set(best.id, (mine.get(best.id) ?? 0) + 1);
-      // Only pages that are coming soon count towards the share (the others never show it).
-      if (!ready.includes(section)) uses.set(best.id, (uses.get(best.id) ?? 0) + 1);
+      chosen.set(key, near.length > 0 ? near[turn++ % near.length] : IMAGES[AVIATION_FALLBACK]);
     }
-  });
+  }
   return chosen;
 })();
 

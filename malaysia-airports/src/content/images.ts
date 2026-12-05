@@ -89,6 +89,12 @@ export interface SiteImage {
    * airport, so it stays `place: 'my'` and may illustrate other airports of its region.
    */
   near?: string;
+  /**
+   * For a regional photograph: roughly where the place it shows is (to about 10 km, from the place
+   * named in its alt text), so a coming-soon page can choose the photographs nearest its airport
+   * (polish 1, critique round 10). Never shown.
+   */
+  at?: { lat: number; lon: number };
   /** The point to keep in view when the photo is cropped by `object-fit: cover`, 0 to 1. */
   focal: { x: number; y: number };
   /** A 16 px wide JPEG as a data URL, for `placeholder="blur"`. */
@@ -743,6 +749,7 @@ const DATA = {
     subject: 'destination',
     group: 'kuching',
     region: 'sarawak',
+    at: { lat: 4.13, lon: 114.92 },
     near: 'mzv',
     focal: { x: 0.45, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAwQFBv/EAB4QAAIBBAMBAAAAAAAAAAAAAAECEQADBCESMVFx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCTi3bbcWVm7jQjdNXMprTOFyGJURIPX32s/YYg6JFE5MZJJkVB/9k=',
@@ -766,6 +773,7 @@ const DATA = {
     subject: 'destination',
     group: 'kuching',
     region: 'sarawak',
+    at: { lat: 4.03, lon: 114.82 },
     near: 'mzv',
     focal: { x: 0.62, y: 0.5 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAKABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAX/xAAfEAABBAICAwAAAAAAAAAAAAABAAIDEQQFMUESEyH/xAAUAQEAAAAAAAAAAAAAAAAAAAAB/8QAFhEBAQEAAAAAAAAAAAAAAAAAAAER/9oADAMBAAIRAxEAPwCBi4o8myPePSftpWykwTro2wSGScO6FUO7U6Ak47mk2L4RpOUZC//Z',
@@ -790,6 +798,7 @@ const DATA = {
     subject: 'destination',
     group: 'kuching',
     region: 'sarawak',
+    at: { lat: 3.82, lon: 113.78 },
     near: 'myy',
     focal: { x: 0.55, y: 0.45 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAAMG/8QAHxAAAQQBBQEAAAAAAAAAAAAAAQADBBECEyRBY4Gh/8QAFAEBAAAAAAAAAAAAAAAAAAAAAv/EABURAQEAAAAAAAAAAAAAAAAAAAAR/9oADAMBAAIRAxEAPwDNQmmLuRZsGgOPVSblCzb27WnmOy/iIiUf/9k=',
@@ -813,6 +822,7 @@ const DATA = {
     subject: 'destination',
     group: 'kuching',
     region: 'sarawak',
+    at: { lat: 3.74, lon: 115.48 },
     near: 'bbn',
     focal: { x: 0.5, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAQIEBf/EAB4QAAICAgIDAAAAAAAAAAAAAAECAAMRQQQFEiFy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAP/xAAXEQADAQAAAAAAAAAAAAAAAAAAAREC/9oADAMBAAIRAxEAPwCqruqSCiWAp8RbLuMyPa1qeO86mHWigDAxuB1BBBHqTW4If//Z',
@@ -836,6 +846,7 @@ const DATA = {
     subject: 'destination',
     group: 'kuching',
     region: 'sarawak',
+    at: { lat: 3.74, lon: 115.48 },
     near: 'bbn',
     focal: { x: 0.5, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAUG/8QAIBAAAgIBAwUAAAAAAAAAAAAAAQIDEQAEBSESIjFBcv/EABUBAQEAAAAAAAAAAAAAAAAAAAID/8QAFhEBAQEAAAAAAAAAAAAAAAAAAQAC/9oADAMBAAIRAxEAPwC0+5wQilLqT47BgdTrY5xy7181mWZ2ayTZw8kjrfSxHHrJZWSF/9k=',
@@ -859,6 +870,7 @@ const DATA = {
     subject: 'destination',
     group: 'kuching',
     region: 'sarawak',
+    at: { lat: 2.01, lon: 112.93 },
     near: 'kpi',
     focal: { x: 0.5, y: 0.62 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwEE/8QAIRAAAgEDAwUAAAAAAAAAAAAAAQIRAAMEEhMhBSRBUXH/xAAVAQEBAAAAAAAAAAAAAAAAAAABAv/EABgRAAIDAAAAAAAAAAAAAAAAAAARATFB/9oADAMBAAIRAxEAPwCZOblae3uOAvsBp+8UIudRvsTupbDCJRQprZjKNgECJTUY80ZYgyCRPPBoh6S1R//Z',
@@ -882,6 +894,7 @@ const DATA = {
     subject: 'destination',
     group: 'sabah',
     region: 'sabah',
+    at: { lat: 4.58, lon: 118.94 },
     near: 'smm',
     focal: { x: 0.5, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABQAC/8QAHRABAAICAgMAAAAAAAAAAAAAAQAEAxECFFNh4f/EABUBAQEAAAAAAAAAAAAAAAAAAAID/8QAGREAAgMBAAAAAAAAAAAAAAAAAAEDE1Gh/9oADAMBAAIRAxEAPwBbtYVNV7L7OH2aLNbm6MGZR8buKySK5klDr4f/2Q==',
@@ -905,6 +918,7 @@ const DATA = {
     subject: 'destination',
     group: 'sabah',
     region: 'sabah',
+    at: { lat: 4.96, lon: 117.8 },
     near: 'ldu',
     focal: { x: 0.5, y: 0.45 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAMG/8QAHxAAAgIBBAMAAAAAAAAAAAAAAQIAEQMEBSFBImHh/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAH/xAAWEQEBAQAAAAAAAAAAAAAAAAAAARH/2gAMAwEAAhEDEQA/AEHfcjg2iqOm+XKYt2LsfFCB1zcyYYsnJuN0zGx6iJr/2Q==',
@@ -928,6 +942,7 @@ const DATA = {
     subject: 'destination',
     group: 'sabah',
     region: 'sabah',
+    at: { lat: 7.03, lon: 116.73 },
     near: 'kud',
     focal: { x: 0.5, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAX/xAAiEAACAQMCBwAAAAAAAAAAAAABAgMABBESISIxMkFxctH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAf/EABcRAQEBAQAAAAAAAAAAAAAAAAEAEzH/2gAMAwEAAhEDEQA/AHR3dmE3t0Ix3I+UaaSDqSFgvsCKmxMTIoztjNItuJCzAE6jz801TlMxL//Z',
@@ -951,6 +966,7 @@ const DATA = {
     subject: 'destination',
     group: 'sabah',
     region: 'sabah',
+    at: { lat: 5.84, lon: 118.12 },
     near: 'sdk',
     focal: { x: 0.65, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwQF/8QAHRAAAQQCAwAAAAAAAAAAAAAAAQACAxEEEjGS0f/EABQBAQAAAAAAAAAAAAAAAAAAAAP/xAAWEQEBAQAAAAAAAAAAAAAAAAAAARH/2gAMAwEAAhEDEQA/AMJsz+Dr1tM3Myo2gRzENF0HCwownHqXaF//2Q==',
@@ -974,6 +990,7 @@ const DATA = {
     subject: 'destination',
     group: 'peninsula',
     region: 'peninsular',
+    at: { lat: 4.47, lon: 101.38 },
     focal: { x: 0.6, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAgMF/8QAHRAAAgICAwEAAAAAAAAAAAAAAQIDEQASBAUTIf/EABQBAQAAAAAAAAAAAAAAAAAAAAL/xAAXEQEAAwAAAAAAAAAAAAAAAAAAARET/9oADAMBAAIRAxEAPwBwdtAIh6xsr190AIxz9hweTCyTFxuKtkuswlYisvqPMHDpI0//2Q==',
     credit: {
@@ -996,6 +1013,7 @@ const DATA = {
     subject: 'destination',
     group: 'peninsula',
     region: 'peninsular',
+    at: { lat: 2.2, lon: 102.25 },
     near: 'mkz',
     focal: { x: 0.62, y: 0.45 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAwT/xAAiEAACAgEDBAMAAAAAAAAAAAABAgMRAAQSIQUTFDEiQWH/xAAUAQEAAAAAAAAAAAAAAAAAAAAC/8QAFxEBAAMAAAAAAAAAAAAAAAAAAQACEf/aAAwDAQACEQMRAD8AdNGkeqR4l2xNbspIu7yyV/teyBdfJ8hg1MnjoePbAflHF6gSId6kg3zR94SyOEbUTWf/2Q==',
@@ -1019,6 +1037,7 @@ const DATA = {
     subject: 'destination',
     group: 'peninsula',
     region: 'peninsular',
+    at: { lat: 5.78, lon: 103.01 },
     near: 'rdn',
     focal: { x: 0.35, y: 0.6 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAMABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAAAwAC/8QAIBAAAgEEAQUAAAAAAAAAAAAAAQIDAAQRIRITFCJSYf/EABQBAQAAAAAAAAAAAAAAAAAAAAL/xAAWEQEBAQAAAAAAAAAAAAAAAAABAAP/2gAMAwEAAhEDEQA/AHWRXlKCCXHtx1WLu67UeFpPK28YXQNNGgMHUywPw1K5YbpujAzL/9k=',
@@ -1042,6 +1061,7 @@ const DATA = {
     subject: 'destination',
     group: 'peninsula',
     region: 'peninsular',
+    at: { lat: 5.92, lon: 102.72 },
     focal: { x: 0.55, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABQP/xAAhEAACAgECBwAAAAAAAAAAAAABAgMEABIhBRETMkGCkf/EABUBAQEAAAAAAAAAAAAAAAAAAAAB/8QAGBEAAwEBAAAAAAAAAAAAAAAAAAECA1H/2gAMAwEAAhEDEQA/AEeqV7YGb2Aw7idi7HYgnSFokXwWB5/MbpAOmpgCcrYiQQyPpBbSdzvitGyTPT//2Q==',
     credit: {

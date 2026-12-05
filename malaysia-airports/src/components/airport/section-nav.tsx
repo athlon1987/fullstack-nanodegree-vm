@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { getAirport, type AirportSelection } from '@/content/airports';
 import type { TerminalId } from '@/content/types';
 import { cn } from '@/lib/cn';
@@ -83,39 +83,44 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
         style={{ '--fade-start': edges.start ? '3rem' : '0px', '--fade-end': edges.end ? '3rem' : '0px' } as CSSProperties}
         className="scroll-fade-x flex items-center gap-1 overflow-x-auto scroll-px-12 px-gutter py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {AIRPORT_SECTIONS.map((section) => {
+        {/* Polish 1 (critique round 10): the ready sections first, then a hairline and the
+            coming-soon sections under one "Coming soon" caption, in a lighter weight, instead of a
+            "Soon" tag on six or seven tabs. Each keeps its dashed outline and reads out
+            ", Coming soon". */}
+        {[...AIRPORT_SECTIONS.filter((section) => sections.includes(section.id)), ...AIRPORT_SECTIONS.filter((section) => !sections.includes(section.id))].map((section, index, ordered) => {
           const current = section.id === currentId;
           const soon = !sections.includes(section.id);
+          const firstSoon = soon && (index === 0 || sections.includes(ordered[index - 1].id));
           return (
-            <li key={section.id} className="shrink-0">
-              <LocaleLink
-                href={sectionPath(slug, section.id, terminal)}
-                aria-current={current ? 'page' : undefined}
-                data-coming-soon={soon ? '' : undefined}
-                className={cn(
-                  // Redesign round one: app-like pills; the current section is an ink pill (a strong
-                  // selected state, never a tint alone) and is also marked with aria-current.
-                  'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
-                  'aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page aria-[current]:shadow-sm aria-[current]:hover:bg-ink aria-[current]:hover:text-page',
-                  // Round 10: a section that is coming soon is a dashed pill (shape, not colour alone);
-                  // still a link, to its coming-soon page. Polish 0 (critique round 10, item 12): a
-                  // small "Soon" tag replaces the hollow dot, which read as a degree sign.
-                  soon && 'border border-dashed border-line-strong',
-                )}
-              >
-                {/* Labels only: without icons all nine tabs fit at 1280 px and up in both
-                    languages (A-13); the phone "Sections" panel keeps the icons. */}
-                {t(section.labelKey)}
-                {soon ? (
-                  <>
-                    <span aria-hidden="true" className="rounded-pill bg-current/12 px-1.5 text-xs leading-4 font-semibold tracking-[0.04em] uppercase">
-                      {t('shellExtras.comingSoon.short')}
-                    </span>
-                    <span className="sr-only">, {t('shellExtras.comingSoon.badge')}</span>
-                  </>
-                ) : null}
-              </LocaleLink>
-            </li>
+            <Fragment key={section.id}>
+              {firstSoon ? (
+                <li aria-hidden="true" data-soon-caption="" className="flex shrink-0 items-center gap-2.5 pr-1 pl-2">
+                  {index > 0 ? <span className="h-5 w-px bg-line-strong" /> : null}
+                  <span className="text-xs font-semibold tracking-[0.08em] whitespace-nowrap text-ink-2 uppercase">{t('shellExtras.comingSoon.badge')}</span>
+                </li>
+              ) : null}
+              <li className="shrink-0">
+                <LocaleLink
+                  href={sectionPath(slug, section.id, terminal)}
+                  aria-current={current ? 'page' : undefined}
+                  data-coming-soon={soon ? '' : undefined}
+                  className={cn(
+                    // Redesign round one: app-like pills; the current section is an ink pill (a strong
+                    // selected state, never a tint alone) and is also marked with aria-current.
+                    'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
+                    'aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page aria-[current]:shadow-sm aria-[current]:hover:bg-ink aria-[current]:hover:text-page',
+                    // Round 10: a section that is coming soon is a dashed pill (shape, not colour alone);
+                    // still a link, to its coming-soon page.
+                    soon && 'border border-dashed border-line-strong font-normal',
+                  )}
+                >
+                  {/* Labels only: without icons all nine tabs fit at 1280 px and up in both
+                      languages (A-13); the phone "Sections" panel keeps the icons. */}
+                  {t(section.labelKey)}
+                  {soon ? <span className="sr-only">, {t('shellExtras.comingSoon.badge')}</span> : null}
+                </LocaleLink>
+              </li>
+            </Fragment>
           );
         })}
       </ul>

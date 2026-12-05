@@ -1659,6 +1659,17 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     scale: 0.2;
   }
 }
+/* A map code is wiped in from its marker's side as the marker pops (never faded). */
+@keyframes label-wipe-start {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes label-wipe-end {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+}
 @keyframes focus-in {
   from {
     outline-offset: 6px;
@@ -1779,15 +1790,29 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
         /* The network map (src/components/airport/network-map.tsx): the hub pops, the other
            airports follow by kind (international, domestic, STOLport) and from west to east, and
            the lines draw out of KUL; a line to Borneo leaves the peninsular panel and enters the
-           Borneo panel after a beat. Labels never fade (text). */
-        & .reveal-scope .network-marker > :not(text) {
+           Borneo panel after a beat. Labels never fade (text).
+           Polish 1 (critique round 10): no shape carries an SVG transform attribute (the STOLport
+           diamond is a path), because this transform-origin would re-centre it. The hub and the
+           international airports pop at once (no west-to-east stagger), each code wiped in from
+           its marker as it pops, so no code floats over empty land. */
+        & .reveal-scope .network-marker > :not(text, title) {
           transform-box: fill-box;
           transform-origin: center;
           animation: marker-pop 560ms var(--ease-overshoot) backwards;
-          animation-delay: calc(var(--marker-delay, 0ms) + var(--marker-i, 0) * 12ms);
+          animation-delay: calc(var(--marker-delay, 0ms) + var(--marker-i, 0) * var(--marker-step, 12ms));
+        }
+        & .reveal-scope .network-marker > text {
+          animation: label-wipe-end 420ms var(--ease-out) backwards;
+          animation-delay: calc(var(--marker-delay, 0ms) + 80ms);
+        }
+        & .reveal-scope .network-marker > text[data-anchor='start'] {
+          animation-name: label-wipe-start;
+        }
+        & .reveal-scope .network-marker:is([data-kind='hub'], [data-kind='international']) {
+          --marker-step: 0ms;
         }
         & .reveal-scope .network-marker[data-kind='international'] {
-          --marker-delay: 140ms;
+          --marker-delay: 90ms;
         }
         & .reveal-scope .network-marker[data-kind='domestic'] {
           --marker-delay: 260ms;
@@ -1886,53 +1911,62 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   .network-panel {
     container-type: inline-size;
   }
-  .network-label {
-    font-size: calc(var(--nm-units) * 12px / 128);
+  /* Polish 1 (critique round 10, blocker 2): one drawing-unit-per-screen-pixel factor per band,
+     `--nm-px`, sizes both the codes (12 px) and the hub lines (1.25 px), which scale with the
+     drawing (no non-scaling-stroke, so their pathLength dashes cover the whole line). */
+  .network-panel svg {
+    --nm-px: calc(var(--nm-units) * 1px / 128);
   }
   @container (width >= 160px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 160);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 160);
     }
   }
   @container (width >= 200px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 200);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 200);
     }
   }
   @container (width >= 250px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 250);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 250);
     }
   }
   @container (width >= 312px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 312);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 312);
     }
   }
   @container (width >= 390px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 390);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 390);
     }
   }
   @container (width >= 488px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 488);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 488);
     }
   }
   @container (width >= 610px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 610);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 610);
     }
   }
   @container (width >= 762px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 762);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 762);
     }
   }
   @container (width >= 952px) {
-    .network-label {
-      font-size: calc(var(--nm-units) * 12px / 952);
+    .network-panel svg {
+      --nm-px: calc(var(--nm-units) * 1px / 952);
     }
+  }
+  .network-label {
+    font-size: calc(var(--nm-px) * 12);
+  }
+  .network-route {
+    stroke-width: calc(var(--nm-px) * 1.25);
   }
 }
 

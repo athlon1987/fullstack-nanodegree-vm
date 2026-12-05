@@ -354,6 +354,7 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
               titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
               alt={t('airportsPage.map.altMap', { count: AIRPORTS.length })}
               backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
+              lang={lang}
               className="gap-x-5"
             />
             <figcaption className="mt-4">

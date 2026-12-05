@@ -71,7 +71,9 @@ export function SiteFooter({ lang }: { lang: Lang }) {
           {/* Round 6 (review-3 9.1 item 9): as many columns as fit at the text size (two on a
               phone, four on a desktop at 100%, fewer when the device's text is enlarged), so a
               phone number or an address never runs off the page at 200% text. */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-x-8 gap-y-9">
+          {/* Polish 1 (critique round 10): where four columns fit, the contacts column is a little wider, so the
+              e-mail's domain fits on one line. */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-x-8 gap-y-9 min-[48rem]:max-lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)] xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)]">
             <Column
               title={t('footer.passengers')}
               links={[
@@ -141,8 +143,10 @@ export function SiteFooter({ lang }: { lang: Lang }) {
  * A web or e-mail address with a line-break opportunity after each dot, @ or slash; a part longer
  * than the column (at 200% text) breaks where it must instead of running off the page (round 6).
  */
+// Polish 1 (critique round 10): break after an @ or a slash only, so a domain is never split
+// ("info@malaysiaairports." / "com.my" at 1440); `overflow-wrap: anywhere` still saves a narrow column.
 function breakable(value: string) {
-  return value.split(/(?<=[.@/])/).map((part, index) => (
+  return value.split(/(?<=[@/])/).map((part, index) => (
     <span key={index} className="[overflow-wrap:anywhere]">
       {part}
       <wbr />

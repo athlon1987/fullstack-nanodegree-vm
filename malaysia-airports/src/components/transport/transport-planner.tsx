@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useMemo } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { pick, TRANSPORT_MODE_LABELS } from '@/content/values';
 import type { TerminalId } from '@/content/types';
 import { useNow } from '@/lib/hooks';
 import { useLang, useT } from '@/lib/i18n/client';
 import { dateKey } from '@/lib/time';
+import { prefersReducedMotion } from '@/components/map/use-reduced-motion';
 import { compareTransport, type TransportPriority } from '@/lib/transport';
 import { ProvenanceDefault, ProvenanceTag } from '@/components/common/provenance-tag';
 import { sectionSources } from '@/components/common/section-sources';
@@ -93,7 +94,28 @@ export function TransportPlanner({ context, options, state, onStateChange, termi
   const priorityLabel = t(PRIORITY_LABEL[state.priority]);
   const placeLabel = place ? pick(place.name, lang) : '';
   const terminalLabel = terminal ? context.terminals.find((item) => item.id === terminal)?.label : undefined;
-  const set = (patch: Partial<PlannerState>) => onStateChange?.({ ...state, ...patch });
+  /* Polish 1 (critique round 10, motion): a new sort or destination glides the cards to their new
+     places (FLIP: measured before the change, animated from there after it commits), and a card
+     that joins the list rises in. The controls change at once; transform and opacity only; none of
+     it under reduced motion (the system's or the site's own setting). */
+  const list = useRef<HTMLOListElement>(null);
+  const before = useRef<Map<string, DOMRect> | null>(null);
+  const set = (patch: Partial<PlannerState>) => {
+    const items = list.current?.querySelectorAll<HTMLElement>('[data-flip]');
+    before.current = items ? new Map([...items].map((item) => [item.dataset.flip ?? '', item.getBoundingClientRect()])) : null;
+    onStateChange?.({ ...state, ...patch });
+  };
+  useLayoutEffect(() => {
+    const first = before.current;
+    before.current = null;
+    if (!first || !list.current || typeof list.current.animate !== 'function' || prefersReducedMotion()) return;
+    for (const item of list.current.querySelectorAll<HTMLElement>('[data-flip]')) {
+      const was = first.get(item.dataset.flip ?? '');
+      const now = item.getBoundingClientRect();
+      if (!was) item.animate([{ opacity: 0, transform: 'translateY(0.75rem)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      else if (Math.abs(was.top - now.top) > 1) item.animate([{ transform: `translateY(${was.top - now.top}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    }
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -177,9 +199,9 @@ export function TransportPlanner({ context, options, state, onStateChange, termi
         <>
           {/* Round 2 (A-14): the provenance most options share, said once; the others keep their tag. */}
           {listProvenance ? <ProvenanceDefault provenance={listProvenance} className="-mb-2" /> : null}
-          <ol className="flex flex-col gap-4" aria-label={t('transportPages.planner.tableCaption', { airport: context.airportName, destination: placeLabel, priority: priorityLabel })}>
+          <ol ref={list} className="flex flex-col gap-4" aria-label={t('transportPages.planner.tableCaption', { airport: context.airportName, destination: placeLabel, priority: priorityLabel })}>
             {ranked.map(({ option, rank, highlights }) => (
-              <li key={option.id}>
+              <li key={option.id} data-flip={option.id}>
                 <TransportOptionCard option={option} placeKey={key} context={context} day={day} terminal={terminal} rank={rank} highlights={highlights} defaultProvenance={listProvenance} groupedSources />
               </li>
             ))}

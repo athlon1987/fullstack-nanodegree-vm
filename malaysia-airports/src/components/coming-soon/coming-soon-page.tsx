@@ -12,6 +12,7 @@ import { getSection, isAirportSection, sectionPath } from '@/components/shell/se
 import { Container } from '@/components/ui/container';
 import { HeroMedia } from '@/components/ui/hero-media';
 import { Icon } from '@/components/ui/icon';
+import { AirportVignette } from '@/components/art/airport-vignette';
 import { Photo } from '@/components/ui/photo';
 import { toMediaImage } from '@/components/ui/media';
 import {
@@ -211,8 +212,10 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                 {t('comingSoonPages.plan.title')}
               </h2>
               <p className="type-body mt-3 max-w-[34rem] text-ink-2">{stolport ? t(`comingSoonPages.points.${copy}.stol` as TKey, { airport: airport.shortName }) : t('comingSoonPages.plan.lead')}</p>
-              <span aria-hidden="true" className="mt-8 block text-gold-bright/30 max-lg:hidden">
-                <Icon name={meta.icon} strokeWidth={0.75} className="size-44" />
+              {/* Polish 1 (critique round 10): the airport's own line drawing (as on its directory and
+                  Explore cards), not the section's interface icon enlarged to poster size. */}
+              <span aria-hidden="true" className="mt-8 block max-w-[24rem] max-lg:hidden">
+                <AirportVignette code={airport.code} terminal={airport.slug === 'kul' ? 'T1' : undefined} ground="sunken" className="bg-transparent text-on-midnight-dim opacity-55" />
               </span>
             </div>
             <ol className={cn('reveal-group grid min-w-0 gap-x-8 self-center sm:grid-cols-2', stolport && 'lg:grid-cols-1')}>
