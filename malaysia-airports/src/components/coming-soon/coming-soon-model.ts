@@ -127,6 +127,21 @@ const AVIATION_FALLBACK: ImageId = 'wing-window';
 /** How far the place a regional photograph shows may be from an airport and still open its pages. */
 export const NEAR_KM = 250;
 
+/**
+ * Polish 2 (critique round 10-2, item 4): the radius of a "nearby" place. Beyond it, only the one
+ * nearest place within NEAR_KM on the airport's own side of the country, and only when nothing is
+ * closer; otherwise the aviation photograph.
+ */
+export const CLOSE_KM = 150;
+
+/**
+ * The peninsula's east coast, beyond the Titiwangsa range: its airports and its photographs. A
+ * photograph never crosses the range (Ipoh no longer alternates with Perhentian coral bay, nor
+ * Kuantan and Tioman with the Melaka River).
+ */
+const EAST_COAST_AIRPORTS: ReadonlySet<string> = new Set(['kbr', 'tgg', 'kua', 'rdn', 'tod']);
+const EAST_COAST_PHOTOS: ReadonlySet<string> = new Set(['redang-beach', 'perhentian-coral-bay']);
+
 /** Every section that can be coming soon, in navigation order. */
 const PAGE_SECTIONS = AIRPORT_SECTIONS.map((meta) => meta.id).filter((id): id is PageSection => id !== 'overview');
 
@@ -141,21 +156,30 @@ function kmBetween(a: { lat: number; lon: number }, b: { lat: number; lon: numbe
 }
 
 /**
- * Polish 1 (critique round 10): the regional photographs that may open an airport's pages: at most
- * the two whose places are nearest the airport, in its own region and within NEAR_KM, nearest
- * first. Kuala Terengganu gets Redang and the Perhentians (not the Melaka River), Bario its own
- * rice fields and hills (not Kapit), Mulu its caves (not Niah); Labuan, with nothing in Sabah
- * that near, gets none.
+ * Polish 1 (critique round 10): the regional photographs that may open an airport's pages, nearest
+ * first, at most two. Polish 2 (critique round 10-2, item 4), in this order:
+ * 1. photographs of the place the airport itself serves (`near`): Bario's rice fields and hills,
+ *    Mulu's caves, the Melaka River for Melaka, Kuala Lumpur for Subang;
+ * 2. else the two nearest places within CLOSE_KM on the airport's side (region, and the east or
+ *    west coast of the peninsula): Cameron Highlands for Ipoh, Redang and the Perhentians for
+ *    Kota Bharu;
+ * 3. else the one nearest within NEAR_KM on that side (Redang for Kuantan);
+ * 4. else none: the aviation photograph (Tioman, an island far from every place in the library,
+ *    and Labuan).
  */
 export function nearbyPhotos(slug: string): SiteImage[] {
   const airport = getAirport(slug);
   if (!airport) return [];
-  return REGIONAL_IMAGES.filter((image) => image.region === regionOf(airport) && image.at)
+  const sideOf = (region: ImageRegion, east: boolean) => (region === 'peninsular' ? (east ? 'east' : 'west') : region);
+  const side = sideOf(regionOf(airport), EAST_COAST_AIRPORTS.has(airport.slug));
+  const pool = REGIONAL_IMAGES.filter((image) => image.region && image.at && sideOf(image.region, EAST_COAST_PHOTOS.has(image.id)) === side)
     .map((image) => ({ image, km: kmBetween(airport.coordinates, image.at!) }))
     .filter((entry) => entry.km <= NEAR_KM)
-    .sort((a, b) => a.km - b.km || a.image.id.localeCompare(b.image.id))
-    .slice(0, 2)
-    .map((entry) => entry.image);
+    .sort((a, b) => a.km - b.km || a.image.id.localeCompare(b.image.id));
+  const own = pool.filter((entry) => entry.image.near === airport.slug);
+  const close = pool.filter((entry) => entry.km <= CLOSE_KM);
+  const chosen = own.length > 0 ? own.slice(0, 2) : close.length > 0 ? close.slice(0, 2) : pool.slice(0, 1);
+  return chosen.map((entry) => entry.image);
 }
 
 /**
@@ -210,6 +234,28 @@ export function isRegionalPhoto(image: SiteImage): boolean {
 export function heroImageFor(slug: string): SiteImage | undefined {
   const id = DIRECTORY_IMAGES[slug] ?? AIRPORT_HERO_IMAGES[slug]?.[0];
   return id === undefined ? undefined : IMAGES[id];
+}
+
+/**
+ * Polish 1 (critique round 10): brighter frames for the photo cards of ready airports, each of the
+ * airport's own place (never another airport's): Lebuh Penang, the Langkawi Sky Bridge and the
+ * Kuching waterfront. Polish 2 (critique round 10-2, items 10 and 11): Kota Kinabalu on its
+ * terminal across the airfield with the Crocker Range behind (the terminal entrance cut its name
+ * board on both sides in a card, "NGAN TERBANG ANTARABANGSA KOTA KINAB"), and the coming-soon
+ * pages' "Where this page is ready" cards use the same frames as the network pages. Other airports
+ * keep their card photograph (`heroImageFor`).
+ */
+const CARD_IMAGES: Readonly<Partial<Record<string, ImageId>>> = {
+  pen: 'george-town-street',
+  lgk: 'langkawi-sky-bridge',
+  kch: 'kuching-waterfront',
+  bki: 'bki-airfield',
+};
+
+/** The photograph of a ready airport's card on the network and coming-soon pages, or none. */
+export function cardImageFor(slug: string): SiteImage | undefined {
+  const id = CARD_IMAGES[slug];
+  return id === undefined ? heroImageFor(slug) : IMAGES[id];
 }
 
 /** True when the photograph is of the airport's own terminal (no "illustrative" note needed). */

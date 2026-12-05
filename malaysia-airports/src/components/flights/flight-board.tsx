@@ -160,6 +160,7 @@ export function FlightBoard({
   };
   const groupCount = (group: FlightHourGroup) => t.count('flights.board.count', group.flights.length);
   const trackBanner = useBannerOutFlag(!hideBanner);
+  const settleRows = useArrivedRows();
   /*
    * Round 6 (review-3 9.1 item 7, A-14: one Demo marker per view). Every hour header carried its
    * own Demo label, so a view of a filtered board showed up to 18. Now one label floats over
@@ -196,6 +197,7 @@ export function FlightBoard({
       {/* Polish 1b (critique-redesign1b item 17): in dark mode the board is one step above the
           midnight page, with a fine top highlight, so it reads as an object instead of dissolving. */}
       <div
+        ref={settleRows}
         className={cn(
           'surface-board @container relative overflow-clip border border-line',
           'dark:[--color-page:#0c1430] dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.09)]',
@@ -340,6 +342,35 @@ export function FlightBoard({
       </div>
     </div>
   );
+}
+
+/**
+ * Polish 2 (critique round 10-2, item 15): a flight row flips in once. The board renders each row
+ * twice, as a card and as a table row, and CSS shows one of them by the board's width; an element
+ * that goes from `display: none` to shown starts its animations again, so a resize across the
+ * breakpoint (or a capture that resizes the window) replayed the flip on every row. When a row's
+ * flip ends (or is cut short by the switch), both copies of that flight are marked
+ * `data-arrived`, which turns the flip off for them (globals.css). A flight that newly appears
+ * after a filter or a refresh is a new element without the mark, so it still flips.
+ */
+function useArrivedRows() {
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!node) return;
+    const settle = (event: AnimationEvent) => {
+      if (event.animationName !== 'arrive-flip' || !(event.target instanceof HTMLElement)) return;
+      const id = event.target.dataset.flightId;
+      if (!id) return;
+      for (const row of node.querySelectorAll<HTMLElement>(`[data-flight-id="${CSS.escape(id)}"]`)) row.dataset.arrived = '';
+    };
+    node.addEventListener('animationend', settle);
+    node.addEventListener('animationcancel', settle);
+    return () => {
+      node.removeEventListener('animationend', settle);
+      node.removeEventListener('animationcancel', settle);
+    };
+  }, [node]);
+  return setNode;
 }
 
 /**

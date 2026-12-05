@@ -83,6 +83,8 @@ describe('photo library', () => {
       expect(credit.licence, id).not.toMatch(/NC|ND|GFDL/);
       expect(credit.author.trim().length, id).toBeGreaterThan(0);
       expect(credit.author, id).not.toMatch(/[<>]/);
+      // Critique round 10-3: an author is credited in full, never cut short ('Labang Longhouse Lod…').
+      expect(credit.author, id).not.toMatch(/(…|\.\.\.)\s*$/);
       expect(credit.licenceUrl, id).toMatch(/^https:\/\/creativecommons\.org\/(licenses\/by(-sa)?\/[234]\.[05]\/|publicdomain\/(zero|mark)\/1\.0\/)/);
       if (credit.licence.startsWith('CC BY')) {
         const [, kind, version] = credit.licence.match(/^CC (BY(?:-SA)?) (\d\.\d)$/) ?? [];

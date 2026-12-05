@@ -19,7 +19,7 @@ import { toMediaImage } from '@/components/ui/media';
 import { NetworkMap } from '@/components/airport/network-map';
 import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
 import { HERO_SETTLE, HERO_TOP, riseClass } from './coming-soon-page';
-import { airportIntro, heroImageFor, type PageSection } from './coming-soon-model';
+import { airportIntro, cardImageFor, heroImageFor, type PageSection } from './coming-soon-model';
 
 /*
  * Round 10 (client request 4): the network page of a section (`/en/parking`, `/en/flights`...).
@@ -58,18 +58,6 @@ export const HUBS: Readonly<Record<HubId, HubConfig>> = {
   parking: { sections: ['parking'], copy: 'parking', image: 'klia-t1-aerial' },
 };
 
-/**
- * Polish 1 (critique round 10): brighter frames for the "ready now" cards, each of the airport's
- * own place (never another airport's): Lebuh Penang, the Langkawi Sky Bridge, the Kuching
- * waterfront and the Kota Kinabalu terminal entrance. KLIA and the other airports keep their card
- * photograph (`heroImageFor`; the KLIA aerial shows the terminal once the scrim no longer covers it).
- */
-const CARD_IMAGES: Readonly<Partial<Record<string, ImageId>>> = {
-  pen: 'george-town-street',
-  lgk: 'langkawi-sky-bridge',
-  kch: 'kuching-waterfront',
-  bki: 'bki-terminal',
-};
 
 /** The hub's path (`/parking`). */
 export function hubHref(hub: HubId): string {
@@ -178,8 +166,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
               <ul className="reveal-group mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {featured.map(({ airport, sections }, index) => {
                   const intro = airportIntro(airport.slug, lang);
-                  const card = CARD_IMAGES[airport.slug];
-                  const image = card ? IMAGES[card] : heroImageFor(airport.slug)!;
+                  const image = cardImageFor(airport.slug)!;
                   const wide = spans[index] > 1;
                   return (
                     <li
@@ -274,8 +261,10 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
             className="reveal-scope surface-midnight on-media relative isolate overflow-clip rounded-3xl text-ink shadow-lg"
           >
             {/* Polish 1 (critique round 10): pointing at or focusing an airport's chip lights its
-                marker on the map (CSS :has(), no script). One rule per airport on this page. */}
-            <style>{soon.map((airport) => `[data-hub-band]:has([data-chip="${airport.slug}"]:is(:hover,:focus-visible)) .network-marker[data-slug="${airport.slug}"]`).join(',') + '{opacity:1}'}</style>
+                marker on the map (CSS :has(), no script). One rule per airport on this page.
+                Polish 2 (critique round 10-2, item 5): lit is also a gold ring, a larger mark and
+                the airport's code (`--nm-lit`, `.network-marker` in globals.css). */}
+            <style>{soon.map((airport) => `[data-hub-band]:has([data-chip="${airport.slug}"]:is(:hover,:focus-visible)) .network-marker[data-slug="${airport.slug}"]`).join(',') + '{opacity:1;--nm-lit:1}'}</style>
             <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
             <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
             <div className="px-6 py-9 sm:px-10 sm:py-11">

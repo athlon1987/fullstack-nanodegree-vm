@@ -196,6 +196,29 @@ function Generic() {
   );
 }
 
+/**
+ * Polish 2 (critique round 10-2, item 14): a STOLport, for the short-strip airstrips of the
+ * interior (Bario, Mulu, Marudi...): forested hills, a short grass strip with its threshold marks,
+ * a windsock (the gold detail) and a single-storey terminal under a pitched roof. No control
+ * tower, which these airstrips do not have.
+ */
+function Stolport({ fill }: DrawingProps) {
+  return (
+    <>
+      <path className={FAINT} d="M0 106Q40 82 84 96Q128 110 172 90Q220 68 268 92Q296 104 320 96" />
+      <path className={FAINT} d="M0 122Q60 108 124 118Q204 128 320 114" />
+      <circle className={GOLD} cx="264" cy="40" r="12" />
+      <path className={fill} d="M36 150V118L70 100L104 118V150Z" />
+      <path d="M36 150V118L70 100L104 118V150M30 121L70 98L110 121M50 150V130h14v20M78 130h16v10H78z" />
+      <path d="M232 150V84" />
+      <path className={GOLD} d="M232 86L262 90V100L232 104" />
+      <path className={FAINT} d="M242 87.5v15M252 88.8v12.5" />
+      <path d="M0 150H320M120 160H320M120 172H320" />
+      <path className={FAINT} d="M130 163v6M136 163v6M142 163v6M148 163v6M168 166h22M206 166h22M244 166h22M282 166h22" />
+    </>
+  );
+}
+
 type Drawing = (props: DrawingProps) => ReactNode;
 
 const DRAWINGS: Record<string, Drawing> = {
@@ -209,14 +232,16 @@ const DRAWINGS: Record<string, Drawing> = {
   szb: Subang,
 };
 
-/** Airports and terminals that have their own drawing. Everything else gets the generic one. */
-export const VIGNETTE_KEYS = ['kul-t1', 'kul-t2', 'pen', 'bki', 'kch', 'lgk', 'szb', 'generic'] as const;
+/** Airports and terminals that have their own drawing. Everything else gets the generic one (a STOLport, the STOLport one). */
+export const VIGNETTE_KEYS = ['kul-t1', 'kul-t2', 'pen', 'bki', 'kch', 'lgk', 'szb', 'generic', 'stolport'] as const;
 
 export interface AirportVignetteProps {
   /** IATA code in any case (`kul`, `PEN`), or `generic`. */
   code: string;
   /** For KLIA: `T1` or `T2`. Ignored elsewhere. */
   terminal?: string;
+  /** Polish 2: `stolport` draws an airstrip without a tower for an airport with no drawing of its own. */
+  kind?: 'stolport';
   /** The surface the drawing sits on; overlapping shapes are filled with it. */
   ground?: Ground;
   /** Accessible name. Omit for decoration (the default: the airport name is always in text nearby). */
@@ -230,11 +255,11 @@ export interface AirportVignetteProps {
  *
  * @example <AirportVignette code="kul" terminal="T1" className="text-ink" />
  */
-export function AirportVignette({ code, terminal, ground = 'sunken', label, className }: AirportVignetteProps) {
+export function AirportVignette({ code, terminal, kind, ground = 'sunken', label, className }: AirportVignetteProps) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const slug = code.toLowerCase();
   const key = slug === 'kul' && terminal ? `kul-${terminal.toLowerCase()}` : slug;
-  const Art = DRAWINGS[key] ?? Generic;
+  const Art = DRAWINGS[key] ?? (kind === 'stolport' || slug === 'stolport' ? Stolport : Generic);
   const g = GROUNDS[ground];
   return (
     <svg

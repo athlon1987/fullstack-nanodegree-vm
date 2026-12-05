@@ -1365,18 +1365,21 @@
     content: '';
     position: absolute;
     /* Polish 1b: how far the scrim rises above the words (`--scrim-feather-top`, 7rem by default). */
-    inset: calc(-1 * var(--scrim-feather-top, 7rem)) -12rem -2rem -100vw;
+    /* Polish 2 (critique round 10-2, issue 2): the fall to the right is eased over 20rem (it was
+       linear over 12rem, which drew a visible edge on plain skies, measured luminance 65 to 198
+       across 200 px on the transport hub). The flat part stays behind the words' block only. */
+    inset: calc(-1 * var(--scrim-feather-top, 7rem)) -20rem -2rem -100vw;
     z-index: -1;
     pointer-events: none;
     border-radius: 0;
     background-image: none;
     background-color: color-mix(in srgb, var(--color-scrim) var(--scrim-feather-alpha), transparent);
     -webkit-mask-image:
-      linear-gradient(to right, #000 calc(100% - 12rem), transparent),
+      linear-gradient(to right, #000 calc(100% - 20rem), rgb(0 0 0 / 0.92) calc(100% - 17.14rem), rgb(0 0 0 / 0.77) calc(100% - 14.29rem), rgb(0 0 0 / 0.56) calc(100% - 11.43rem), rgb(0 0 0 / 0.36) calc(100% - 8.57rem), rgb(0 0 0 / 0.18) calc(100% - 5.71rem), rgb(0 0 0 / 0.064) calc(100% - 2.86rem), transparent),
       linear-gradient(to bottom, transparent, #000 var(--scrim-feather-top, 7rem), #000 calc(100% - 2rem), transparent);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to right, #000 calc(100% - 12rem), transparent),
+      linear-gradient(to right, #000 calc(100% - 20rem), rgb(0 0 0 / 0.92) calc(100% - 17.14rem), rgb(0 0 0 / 0.77) calc(100% - 14.29rem), rgb(0 0 0 / 0.56) calc(100% - 11.43rem), rgb(0 0 0 / 0.36) calc(100% - 8.57rem), rgb(0 0 0 / 0.18) calc(100% - 5.71rem), rgb(0 0 0 / 0.064) calc(100% - 2.86rem), transparent),
       linear-gradient(to bottom, transparent, #000 var(--scrim-feather-top, 7rem), #000 calc(100% - 2rem), transparent);
     mask-composite: intersect;
   }
@@ -1747,6 +1750,11 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
         animation: arrive-flip var(--duration-slow) var(--ease-settle) backwards;
         animation-delay: calc(min(var(--arrive-i, 0), 10) * 40ms);
       }
+      /* Polish 2 (critique round 10-2, item 15): a row that has arrived (flight-board.tsx marks
+         both its copies) does not flip again when the board's layout switches with its width. */
+      & .arrive-flip[data-arrived] {
+        animation: none;
+      }
       & .bubble-in {
         transform-origin: 100% 100%;
         animation: bubble-in var(--duration-base) var(--ease-settle) backwards;
@@ -1967,6 +1975,47 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   }
   .network-route {
     stroke-width: calc(var(--nm-px) * 1.25);
+  }
+  /* Polish 2 (critique round 10-2, items 5 and 6): a lit marker (`--nm-lit: 1`, set by the hubs'
+     chip rule and the directory's pointer-link rule) grows, takes a gold ring and shows its code.
+     The other codes show on the airports directory from 1280 px where they have room
+     (`data-codes='all'`, `data-placed`). Text never fades: a code appears at once. */
+  .network-shape,
+  .network-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .network-shape {
+    scale: calc(1 + var(--nm-lit, 0) * 0.8);
+  }
+  .network-marker:is([data-kind='hub'], [data-kind='international']) .network-shape {
+    scale: calc(1 + var(--nm-lit, 0) * 0.3);
+  }
+  .network-ring {
+    opacity: var(--nm-lit, 0);
+    scale: calc(0.6 + var(--nm-lit, 0) * 0.4);
+    stroke-width: calc(var(--nm-px) * 1.5);
+  }
+  /* A code that is not shown has no size either, so its box never reaches past the drawing's
+     edge on a small map, where the same 10 px are more drawing units than its placement allows. */
+  .network-code {
+    --nm-code: var(--nm-lit, 0);
+    font-size: calc(var(--nm-px) * 10 * var(--nm-code));
+    stroke-width: calc(var(--nm-px) * 2.6);
+    opacity: var(--nm-code);
+  }
+  @media (min-width: 80rem) {
+    [data-codes='all'] .network-code[data-placed] {
+      --nm-code: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduce'], [data-motion='reduced']) .network-shape,
+    :root:not([data-motion='reduce'], [data-motion='reduced']) .network-ring {
+      transition:
+        scale var(--duration-base) var(--ease-overshoot),
+        opacity var(--duration-base) var(--ease-out);
+    }
   }
 }
 

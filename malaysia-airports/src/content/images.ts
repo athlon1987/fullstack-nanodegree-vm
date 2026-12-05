@@ -639,9 +639,14 @@ const DATA = {
       en: 'The Petronas Twin Towers and Menara Kuala Lumpur rising above the trees of Kuala Lumpur',
       ms: 'Menara Berkembar Petronas dan Menara Kuala Lumpur menjulang di atas pepohon Kuala Lumpur',
     },
-    place: 'kul',
+    // Polish 2 (critique round 10-2, item 4): Kuala Lumpur, not KLIA (50 km away in Sepang), so a
+    // Malaysia photograph of a place; it opens the pages of Subang, Kuala Lumpur's city airport.
+    place: 'my',
     subject: 'destination',
     group: 'kualaLumpur',
+    region: 'peninsular',
+    near: 'szb',
+    at: { lat: 3.16, lon: 101.71 },
     focal: { x: 0.5, y: 0.45 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAALABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAABAb/xAAiEAABAwMDBQAAAAAAAAAAAAABAAIDBBIhETFRBRMUImH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAA//EABcRAQEBAQAAAAAAAAAAAAAAAAEAExT/2gAMAwEAAhEDEQA/AFCpgfJJGD7sdbpz9SOyAbTuVG01VOHiQSG9wyeUiLqNYGzDyH4GNTtlOhKeRf/Z',
     credit: {
@@ -660,9 +665,14 @@ const DATA = {
       en: 'The skybridge between the two Petronas Twin Towers, seen from below, Kuala Lumpur',
       ms: 'Jambatan langit yang menghubungkan kedua-dua Menara Berkembar Petronas, dilihat dari bawah, Kuala Lumpur',
     },
-    place: 'kul',
+    // Polish 2 (critique round 10-2, item 4): Kuala Lumpur, not KLIA (50 km away in Sepang), so a
+    // Malaysia photograph of a place; it opens the pages of Subang, Kuala Lumpur's city airport.
+    place: 'my',
     subject: 'destination',
     group: 'kualaLumpur',
+    region: 'peninsular',
+    near: 'szb',
+    at: { lat: 3.16, lon: 101.71 },
     focal: { x: 0.5, y: 0.4 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAECBf/EACEQAAEDAwQDAAAAAAAAAAAAAAEAAhEDBCEiMTJBUoLB/8QAFAEBAAAAAAAAAAAAAAAAAAAAA//EABYRAQEBAAAAAAAAAAAAAAAAAABCEf/aAAwDAQACEQMRAD8AyaLS55AMY3hFVpY/Lp0zMR2ro4uCB4p3HP1+hPGhp//Z',
     credit: {
@@ -827,7 +837,7 @@ const DATA = {
     focal: { x: 0.5, y: 0.55 },
     blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAALABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAQIEBf/EAB4QAAICAgIDAAAAAAAAAAAAAAECAAMRQQQFEiFy/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAP/xAAXEQADAQAAAAAAAAAAAAAAAAAAAREC/9oADAMBAAIRAxEAPwCqruqSCiWAp8RbLuMyPa1qeO86mHWigDAxuB1BBBHqTW4If//Z',
     credit: {
-      author: 'Labang Longhouse Lod…',
+      author: 'Labang Longhouse Lodge',
       licence: 'CC BY-SA 3.0',
       licenceUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:Bario_Rice_Fields_-_panoramio.jpg',
@@ -1160,14 +1170,18 @@ export const EXPLORE_IMAGES: Readonly<Partial<Record<string, Readonly<Partial<Re
  * band of an airport's service pages, by section. Each is the airport's own photograph of what the
  * page is about, or a Malaysian dish for food; a section that is not listed keeps the airport's
  * first hero photograph (`heroForAirport`). Never another airport's terminal.
- * KLIA: the KLIA Ekspres for transport, the Terminal 1 roof canopies for facilities, nasi lemak for
+ * KLIA: Terminal 1 across the airfield for transport (polish 2), the Terminal 1 roof canopies for facilities, nasi lemak for
  * shops and food (the overview's "Shops and food" card), the timber roof above the C gates for
  * lounges (the overview's "Lounges" card), the jets in front of Terminal 1 for transit. Parking
  * keeps the aerial (the library has no car park).
  */
 export const SERVICE_IMAGES: Readonly<Partial<Record<string, Readonly<Partial<Record<string, ServiceImage>>>>>> = {
   kul: {
-    transport: 'klia-ekspres',
+    // Polish 2 (critique round 10-2, item 3): the band is a 6.5:1 strip, which cut the KLIA Ekspres
+    // photograph down to its cab glass and destination blind. The band now shows Terminal 1's row
+    // of domes across the airfield (the journey's end); the train keeps its own photograph on the
+    // KLIA Ekspres card in the list, where the whole train fits (`optionPhotos`).
+    transport: { id: 'klia-t1-airfield', focal: { x: 0.5, y: 0.7 } },
     // Closing fix (verification VA6 item 8, the phone log's open item 4): the band is a strip
     // much wider than this 4:3 photograph (390 x 140 on a phone, 1440 x 220 on a desktop), so
     // only the focal height matters. At the photograph's own 0.5 a phone showed the underside of

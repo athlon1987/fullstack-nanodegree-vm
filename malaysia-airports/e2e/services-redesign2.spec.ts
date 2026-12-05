@@ -21,14 +21,20 @@ test.describe('service pages, Direction v2 frame', () => {
     await expectNoAxeViolations(page);
   });
 
-  test('transport: the KLIA Ekspres is the page\'s photograph, its own train, and no card repeats it', async ({ page }) => {
+  test('transport: the band shows KLIA, the KLIA Ekspres card its own train, and no photograph repeats', async ({ page }) => {
     await page.goto('/en/kul/transport');
     const results = page.getByRole('main').getByRole('list', { name: /Ways to travel between KLIA and KL Sentral/ });
-    // Intended change (redesign three, V6 item 5): the train opens the page in the place band (it was
-    // the KLIA aerial on all six KLIA service pages), so the KLIA Ekspres card no longer repeats it.
-    await expect(page.getByRole('main').locator('[data-place-band]:visible img[src*="klia-ekspres"]')).toHaveCount(1);
-    await expect(results.getByRole('article', { name: /KLIA Ekspres/ })).toBeVisible();
-    await expect(results.getByRole('article').locator('img')).toHaveCount(0);
+    // Intended change (redesign three, V6 item 5): the train opened the page in the place band (it was
+    // the KLIA aerial on all six KLIA service pages), so the KLIA Ekspres card did not repeat it.
+    // Intended change (polish 2, critique round 10-2 item 3): the band's 6.5:1 strip cut the train
+    // photograph down to its cab glass, so the band shows Terminal 1 across the airfield and the
+    // train returns to the KLIA Ekspres card, the only card with a photograph. Still one each.
+    await expect(page.getByRole('main').locator('[data-place-band]:visible img[src*="terminal-1-airfield"]')).toHaveCount(1);
+    await expect(page.getByRole('main').locator('[data-place-band] img[src*="klia-ekspres"]')).toHaveCount(0);
+    const train = results.getByRole('article', { name: /KLIA Ekspres/ });
+    await expect(train).toBeVisible();
+    await expect(train.locator('img[src*="klia-ekspres"]')).toHaveCount(1);
+    await expect(results.getByRole('article').locator('img')).toHaveCount(1);
   });
 
   test('shops, lounges and an outlet page: no outlet or lounge photograph is invented', async ({ page }) => {

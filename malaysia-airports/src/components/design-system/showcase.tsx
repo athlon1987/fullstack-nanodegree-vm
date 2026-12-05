@@ -804,7 +804,7 @@ export function ArtShowcase({ t }: ShowcaseProps) {
                 <AirportVignette code={code} terminal={terminal?.toUpperCase()} />
                 <p className="flex items-center justify-between gap-3 border-t border-line px-3 py-2.5">
                   <span className="type-title-sm min-w-0 text-ink">
-                    {airport ? airport.shortName : t('nav.airports')}
+                    {airport ? airport.shortName : key === 'stolport' ? t('comingSoonPages.plan.stolTitle') : t('nav.airports')}
                     {terminal ? ` · ${t('common.labels.terminal')} ${terminal.slice(1)}` : ''}
                   </span>
                   {airport ? <AirportCode code={airport.code} size="sm" className="text-ink-2" /> : null}

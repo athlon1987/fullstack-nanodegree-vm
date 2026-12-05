@@ -154,7 +154,8 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
       </div>
     ) : (
       <>
-        <ul className="flex flex-col divide-y divide-line">{lines.map(line)}</ul>
+        {/* Polish 2 (critique round 10-2, item 12): the service rows rise into place on first view. */}
+        <ul className="reveal-group flex flex-col divide-y divide-line">{lines.map(line)}</ul>
         {where}
       </>
     );

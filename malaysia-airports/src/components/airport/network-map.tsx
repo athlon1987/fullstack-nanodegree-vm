@@ -146,6 +146,108 @@ export function labelPlacement(airport: Airport): LabelPlacement {
 }
 
 /* ------------------------------------------------------------------------------------------ */
+/* Codes of the other airports (polish 2)                                                     */
+
+/**
+ * Polish 2 (critique round 10-2, item 6): the code of every domestic airport and STOLport, drawn
+ * beside its marker where it fits. Sizes are in drawing units at the scale the airports directory
+ * draws them from 1280 px (about 11 px on screen, `.network-code` in globals.css): a code takes
+ * the first of eight places around its marker that stays inside its panel and clear of every
+ * marker, every international code and every code already placed (domestic airports first, then
+ * STOLports, each kind north to south). Codes with no room are named on hover only.
+ */
+const CODE_SIZE = 8.3;
+/** The international codes' size at that scale, for their boxes. */
+const LABEL_SIZE_SHOWN = 10;
+
+export interface CodePlacement {
+  slug: string;
+  x: number;
+  y: number;
+  anchor: 'start' | 'middle' | 'end';
+  /** False when every place collides: the code is shown only while its marker is lit. */
+  placed: boolean;
+}
+
+type Box = readonly [number, number, number, number];
+
+/** The box of a code, in drawing units: left, top, right, bottom (capitals and the halo). */
+export function codeBox(code: { x: number; y: number; anchor: CodePlacement['anchor'] }, text: string, size = CODE_SIZE): Box {
+  const width = text.length * size * 0.62 + 2;
+  const left = code.anchor === 'start' ? code.x : code.anchor === 'end' ? code.x - width : code.x - width / 2;
+  return [left, code.y - size * 0.78 - 0.6, left + width, code.y + size * 0.12 + 0.6];
+}
+
+const overlaps = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const hitsCircle = (box: Box, cx: number, cy: number, r: number): boolean =>
+  Math.hypot(cx - Math.min(Math.max(cx, box[0]), box[2]), cy - Math.min(Math.max(cy, box[1]), box[3])) < r;
+/** The ring drawn around a marker when it is lit, and around the hub and gateways always. */
+const haloRadius = (airport: Airport): number => (markerKind(airport) === 'hub' ? 13 : markerKind(airport) === 'international' ? 7.4 : MARKER_RADIUS[markerKind(airport)] + 1.6);
+
+function placeCodes(): ReadonlyMap<string, CodePlacement> {
+  const placements = new Map<string, CodePlacement>();
+  for (const panel of PANELS) {
+    const width = panelWidth(panel);
+    const height = panelHeight(panel);
+    const inPanel = AIRPORTS.filter((airport) => panelOf(airport) === panel);
+    const taken: Box[] = inPanel
+      .filter((airport) => markerKind(airport) === 'hub' || markerKind(airport) === 'international')
+      .map((airport) => codeBox(labelPlacement(airport), airport.code, LABEL_SIZE_SHOWN));
+    const order = inPanel
+      .filter((airport) => airport.classification !== 'international')
+      .sort((a, b) => Number(a.classification === 'stolport') - Number(b.classification === 'stolport') || b.coordinates.lat - a.coordinates.lat);
+    for (const airport of order) {
+      const cx = x(panel, airport.coordinates.lon);
+      const cy = y(panel, airport.coordinates.lat);
+      const gap = MARKER_RADIUS[markerKind(airport)] + 2.4;
+      const mid = cy + CODE_SIZE * 0.33;
+      const candidates: Omit<CodePlacement, 'slug' | 'placed'>[] = [
+        { x: cx + gap, y: mid, anchor: 'start' },
+        { x: cx - gap, y: mid, anchor: 'end' },
+        { x: cx, y: cy - gap, anchor: 'middle' },
+        { x: cx, y: cy + gap + CODE_SIZE * 0.78, anchor: 'middle' },
+        { x: cx + gap * 0.8, y: cy - gap * 0.6, anchor: 'start' },
+        { x: cx - gap * 0.8, y: cy - gap * 0.6, anchor: 'end' },
+        { x: cx + gap * 0.8, y: cy + gap * 0.6 + CODE_SIZE * 0.78, anchor: 'start' },
+        { x: cx - gap * 0.8, y: cy + gap * 0.6 + CODE_SIZE * 0.78, anchor: 'end' },
+      ];
+      const fits = (candidate: (typeof candidates)[number]) => {
+        const box = codeBox(candidate, airport.code);
+        return box[0] >= 1 && box[1] >= 1 && box[2] <= width - 1 && box[3] <= height - 1;
+      };
+      const free = candidates.find((candidate) => {
+        const box = codeBox(candidate, airport.code);
+        return fits(candidate) && taken.every((other) => !overlaps(box, other)) && inPanel.every((other) => !hitsCircle(box, x(panel, other.coordinates.lon), y(panel, other.coordinates.lat), haloRadius(other)));
+      });
+      const chosen = free ?? candidates.find(fits) ?? candidates[0];
+      if (free) taken.push(codeBox(free, airport.code));
+      placements.set(airport.slug, { slug: airport.slug, ...chosen, placed: Boolean(free) });
+    }
+  }
+  return placements;
+}
+
+/** Where each domestic airport's and STOLport's code goes (`placed` false: hover only). */
+export const CODE_PLACEMENTS = placeCodes();
+
+/**
+ * The radius, in drawing units, of the pointer target over a marker on the airports directory:
+ * half the distance to its nearest neighbour in the same panel, so no two targets overlap (the
+ * Kelabit highlands put five pairs of 24 px targets 14 to 22 px apart). On screen the target is
+ * this diameter, at least 12 px and at most 24 px.
+ */
+export function targetRadius(airport: Airport): number {
+  const own = markerCircle(airport);
+  const nearest = Math.min(
+    ...AIRPORTS.filter((other) => other.slug !== airport.slug && panelOf(other) === panelOf(airport)).map((other) => {
+      const circle = markerCircle(other);
+      return Math.hypot(circle.x - own.x, circle.y - own.y);
+    }),
+  );
+  return nearest / 2;
+}
+
+/* ------------------------------------------------------------------------------------------ */
 /* Hub lines                                                                                  */
 
 type Point = readonly [number, number];
@@ -247,13 +349,19 @@ export interface NetworkMapProps {
   lang?: Lang;
   /** Pointer links from each marker to its airport, over the drawing (the airports directory). */
   linkMarkers?: boolean;
+  /**
+   * Polish 2: `all` draws the code of every airport that has room for it (`CODE_PLACEMENTS`) from
+   * 1280 px, the airports directory's size there; otherwise only the gateways' codes show, and
+   * another airport's code appears while its marker is lit (its chip or its pointer link hovered).
+   */
+  codes?: 'all';
   className?: string;
 }
 
 const MARKER_HALO = 'stroke-midnight';
 
 /** The network map. Pair it with a caption that names the source and says positions are rounded. */
-export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrops, lang, linkMarkers, className }: NetworkMapProps) {
+export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrops, lang, linkMarkers, codes, className }: NetworkMapProps) {
   const dim = (slug: string) => (highlight ? !highlight.has(slug) : false);
   const nameOf = (airport: Airport): string | undefined => {
     if (!lang) return undefined;
@@ -264,7 +372,10 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
   };
   return (
     // Round 10 (motion): `reveal-scope` plays the map once it scrolls into view (globals.css).
-    <div className={cn('reveal-scope grid gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,0.53fr)_minmax(0,1fr)] sm:items-end', className)}>
+    <div data-network-map="" data-codes={codes} className={cn('reveal-scope grid gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,0.53fr)_minmax(0,1fr)] sm:items-end', className)}>
+      {/* Polish 2 (critique round 10-2, item 5): pointing at a marker's link lights that marker
+          (a ring, a larger mark and its code; `.network-marker` in globals.css). No script. */}
+      {linkMarkers ? <style>{AIRPORTS.map((airport) => `[data-network-map]:has([data-slug="${airport.slug}"].network-link:hover) .network-marker[data-slug="${airport.slug}"]`).join(',') + '{--nm-lit:1}'}</style> : null}
       {PANELS.map((panel) => {
         const width = panelWidth(panel);
         const height = panelHeight(panel);
@@ -307,6 +418,7 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                   const cy = y(panel, airport.coordinates.lat);
                   const kind = markerKind(airport);
                   const label = kind === 'hub' || kind === 'international' ? labelPlacement(airport) : undefined;
+                  const code = CODE_PLACEMENTS.get(airport.slug);
                   const r = MARKER_RADIUS[kind];
                   return (
                     <g
@@ -318,6 +430,8 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                       style={{ '--marker-i': sweep.get(airport.slug) ?? 0 } as CSSProperties}
                     >
                       {lang ? <title>{nameOf(airport)}</title> : null}
+                      {/* Polish 2: the gold ring of a lit marker (hidden until then). */}
+                      <circle cx={cx} cy={cy} r={kind === 'hub' ? 16 : kind === 'international' ? 10 : r * 1.9 + 3} className="network-ring fill-none stroke-gold-bright" strokeWidth={1.2} />
                       {kind === 'hub' ? (
                         <>
                           <circle cx={cx} cy={cy} r={13} className="network-hub-ring fill-none stroke-gold-bright" strokeOpacity={0.22} strokeWidth={1} />
@@ -327,11 +441,11 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                         <circle cx={cx} cy={cy} r={7.4} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.4} strokeWidth={0.9} />
                       ) : null}
                       {kind === 'hub' || kind === 'international' ? (
-                        <circle cx={cx} cy={cy} r={r} className={cn('fill-gold-bright', MARKER_HALO)} strokeWidth={1.6} />
+                        <circle cx={cx} cy={cy} r={r} className={cn('network-shape fill-gold-bright', MARKER_HALO)} strokeWidth={1.6} />
                       ) : kind === 'domestic' ? (
-                        <circle cx={cx} cy={cy} r={r} className="fill-midnight stroke-ink" strokeWidth={1.5} />
+                        <circle cx={cx} cy={cy} r={r} className="network-shape fill-midnight stroke-ink" strokeWidth={1.5} />
                       ) : (
-                        <path d={diamond(cx, cy, r * 1.06)} className={cn('fill-ink-2', MARKER_HALO)} strokeWidth={1} />
+                        <path d={diamond(cx, cy, r * 1.06)} className={cn('network-shape fill-ink-2', MARKER_HALO)} strokeWidth={1} />
                       )}
                       {label ? (
                         <text
@@ -344,6 +458,21 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                         >
                           {label.text}
                         </text>
+                      ) : code ? (
+                        // Polish 2 (critique round 10-2, item 6): the code of a domestic airport or
+                        // STOLport, shown while the marker is lit and, on the directory from 1280 px,
+                        // wherever it has room (`data-placed`).
+                        <text
+                          x={code.x}
+                          y={code.y}
+                          textAnchor={code.anchor}
+                          data-anchor={code.anchor}
+                          data-placed={code.placed ? '' : undefined}
+                          className="network-code fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
+                          strokeWidth={2.6}
+                        >
+                          {airport.code}
+                        </text>
                       ) : null}
                     </g>
                   );
@@ -353,6 +482,9 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                 <div aria-hidden="true" className="network-links absolute inset-0">
                   {airports.map((airport) => {
                     const kind = markerKind(airport);
+                    // Polish 2 (critique round 10-2, item 7): each target is as wide as the space to
+                    // its nearest neighbour (12 to 24 px), so none hides another.
+                    const size = `clamp(0.75rem, ${Math.round(((targetRadius(airport) * 2) / width) * 10000) / 100}%, 1.5rem)`;
                     return (
                       <LocaleLink
                         key={airport.slug}
@@ -360,8 +492,8 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                         tabIndex={-1}
                         prefetch={false}
                         data-slug={airport.slug}
-                        className="network-link group/mk absolute size-6 -translate-1/2 rounded-full"
-                        style={{ left: `${(x(panel, airport.coordinates.lon) / width) * 100}%`, top: `${(y(panel, airport.coordinates.lat) / height) * 100}%` }}
+                        className="network-link group/mk absolute aspect-square -translate-1/2 rounded-full"
+                        style={{ left: `${(x(panel, airport.coordinates.lon) / width) * 100}%`, top: `${(y(panel, airport.coordinates.lat) / height) * 100}%`, width: size }}
                       >
                         <span
                           className={cn(

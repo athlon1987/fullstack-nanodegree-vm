@@ -401,3 +401,121 @@ bar are server-rendered; the build time is a constant inlined by `next.config.ts
   KLIA and to the panel edge), the transport hub in dark with the band and chip hover, the hubs'
   ready cards, the transport hero, KLIA's transport list, Bario's shops and food at
   390 and 1440, the footer at six widths, the OG card and the marker names on hover.
+
+## Polish 2 (after critique round 10, third look, 8.0 of 10)
+
+Designer-engineer pass on `docs/design/critique-round10-2.md`: the blocker, then the issues in the
+critique's order. Rules kept: every feature, honesty label and the concept banner; no invented facts
+(no new prices, hours or schedules; the coming-soon photographs stay captioned "Illustrative");
+**no new strings** (the STOLport drawing reuses "A STOLport" / "Sebuah STOLport"); both themes;
+reduced motion (the hover highlight and the board change nothing under it; the flip, the reveals and
+the sort motion stay off); no new dependency; static shell untouched (the header chip and the map's
+hover rules are server-rendered CSS, no clock or random value in render).
+
+### Blocker
+
+| # | Item | Status | What changed |
+|---|---|---|---|
+| B1 | The Malay tab bar overflows and hides "Transit" at 1280 to 1920 | **Fixed** | `section-nav.tsx`: from `lg` the "Coming soon" / "Akan datang" caption is the hairline alone (the dashed outline marks each coming-soon tab; each link still reads ", Coming soon" / ", Akan datang"); phones and tablets, which scroll anyway, keep the word. The tabs' side padding is 12 px from `lg` (`lg:px-3`, was 14). Malay bar 1,240 px in a 1,240 px row at 1280, 1440 and 1920 on `/ms/kch/parking`, `/ms/bbn/shop-dine` and `/ms/mzv/transport` (was 1,345 to 1,347); "Transit" shows. The Malay lounges label was not shortened: it fits. New e2e test (below). |
+
+### Issues
+
+| # | Item | Status | What changed |
+|---|---|---|---|
+| 1 | Malay tab bar | **Fixed** | Blocker B1. |
+| 2 | The left scrim's edge | **Fixed** | `globals.css`, `@utility scrim-feather`: the layer reaches 20 rem past the text (was 12) and falls over those 20 rem through eased stops (100, 92, 77, 56, 36, 18, 6.4, 0 % of its strength) instead of a straight fall from `calc(100% - 8rem)`. `/en/transport` at 1440 (production, row y 260): luminance 68 to x 760, then 72, 79, 84, 91, 101, 112, 127, 140 ... 203, 205, 206 by x 1100, no knee (was flat 65 to x 740, then a straight 69 to 198 by x 960). Text over the photographs: below. |
+| 3 | KLIA transport hero | **Fixed** | `images.ts`, `SERVICE_IMAGES.kul.transport` is `klia-t1-airfield` (licensed, in the library) at focal 50 % / 70 %: Terminal 1's row of domes and the hills fill the 6.5:1 band, no cab glass. The train keeps its own photograph on the KLIA Ekspres card in the list (`optionPhotos` drops it only when the band shows the same photograph), the only card with one. No new train photograph: Wikimedia Commons answered 429 again. |
+| 4 | Photographs that are not of the airport's own place | **Partly fixed** | `coming-soon-model.ts`, `nearbyPhotos`: photographs of the airport's own place alone where it has some; otherwise places within `CLOSE_KM` (150 km); otherwise the one nearest within 250 km; otherwise the aviation photograph. East and west of the peninsula are separate pools (`EAST_COAST_AIRPORTS`, `EAST_COAST_PHOTOS`): no page crosses the Titiwangsa range. `images.ts`: `kl-petronas` and `petronas-skybridge` show Kuala Lumpur, not KLIA, so they are `place: 'my'` with Kuala Lumpur's coordinates and `near: 'szb'`. Now Subang opens on Kuala Lumpur (both photographs, alternating), Ipoh on the Cameron Highlands (never Perhentian), Tioman and Labuan on the aviation photograph (never Melaka or Danum), Melaka on its river. Not done: Kuantan opens on Redang (225 km, the nearest east-coast place; an aviation fallback for every airport beyond 150 km put `wing-window` over the 10 % share the photo test allows), and no licensed photograph of Labuan or Tioman was added (Commons 429). Most-used photograph 27 of 276 pages (**9.8 %**). |
+| 5 | Chip-to-marker link | **Fixed** | `network-map.tsx`: each marker has a gold ring (hidden) and every domestic airport and STOLport a code (`.network-code`); `--nm-lit: 1` on a marker scales its shape 1.8x (1.3x for the gateways), shows the ring and the code (`globals.css`; with motion the shape and ring ease in with the overshoot curve, under reduced motion they change at once). The hubs' chip rule (`section-hub.tsx`) sets it; on `/airports` an inline `:has()` rule per airport sets it while that marker's link is hovered (no script). Bario chip hovered on `/en/parking`: ring opacity 1, shape scale 1.8, code shown. |
+| 6 | Name the airports on the drawing | **Fixed** | `network-map.tsx`, `placeCodes()`: a greedy placement in drawing units (eight positions per marker; domestic first, then STOLports, north to south) clear of the panel edges, the gateway labels, every marker's halo and every placed code. On `/airports` from 1280 px (`codes="all"`), **33 of 34** codes are drawn (Long Semado, LSM, has no free place and shows on hover). A code that is not shown has no size, so its box never leaves the drawing on smaller maps. |
+| 7 | Kelabit cluster targets overlap | **Fixed** | `targetRadius()`: each link is as wide as the distance to its nearest neighbour in the same panel (`clamp(0.75rem, x %, 1.5rem)`). `/en/airports` at 1440: no two targets overlap (e2e test); targets measure 14 to 24 px. |
+| 8 | Header chip changes after load | **Fixed** | `src/components/shell/route-airport-chip.tsx` (new, server): the airport layout's header renders a `<style>` that, while the switcher has no airport yet (`[data-no-airport]`), draws the page's airport into it with `::before` (code) and `::after` (short name, by the same container widths as the real chip). With scripts off `/en/kch/parking` first paints "KCH Kuching" (137.36 px, the same as the hydrated chip); no extra header per airport. |
+| 9 | Home stat row misaligned | **Fixed** | `home-sections.tsx`: each stat is `flex-col-reverse justify-end`, so the numbers share a top line whatever the label wraps to ("5" no longer 18 px above the "17"s at 1440). |
+| 10 | Grey photographs on "Where this page is ready" | **Fixed** | `coming-soon-page.tsx`: the cards use the hubs' frames (`cardImageFor`, moved to `coming-soon-model.ts`) and `--scrim-behind-fade: 2rem`; the scrim stands behind the words, the top half of each photograph is clear. |
+| 11 | Cropped signboard on the Kota Kinabalu card | **Fixed** | Kota Kinabalu's card frame is `bki-airfield` (the terminal across the grass, no lettering) on the hubs and the coming-soon cards; `bki-terminal` keeps its own pages. |
+| 12 | Motion where the client will look on KLIA | **Partly fixed** | The transport options list and the "Services now" rows are `reveal-group`s (they rise on first view, transform only). New cards in the sort rise with a transform and a clip from their top (`transport-planner.tsx`), no opacity. Not done: the notice rows on the KLIA overview. Tried: while waiting for the view the rows sit 1.75 rem low and the last one overlapped the "All notices" link under the panel, an axe `target-size` failure (`trust.spec.ts`); reverted. The sort glide stays invisible in the default case: the KLIA Ekspres is first for both price and time in the published data, which is not changed. |
+| 13 | Uneven "Ready now" grids | **Fixed** | `coming-soon-page.tsx`: two columns for two or four cards, three for three or more, one for one. Mulu: two cards side by side at 1440. |
+| 14 | One drawing for every small airport | **Fixed** | `airport-vignette.tsx`: a `Stolport` drawing (forested hills, a short grass strip with threshold marks, a windsock with the gold detail, a single-storey terminal under a pitched roof; no tower), chosen by `kind="stolport"`. Used on the coming-soon promise band (desktop) of every STOLport and shown in the design-system gallery as "A STOLport"; the directory's no-photo card passes the kind too (STOLports are listed as rows there today, so it does not show yet). |
+| 15 | Board rows replay on resize | **Fixed** | The layout switch was already CSS (cards and table both rendered, one shown by the board's width); an element shown again after `display: none` restarts its animations. `flight-board.tsx`, `useArrivedRows`: when a row's flip ends (or is cut short), both copies of that flight get `data-arrived`, and `.arrive-flip[data-arrived]` has no animation. `/en/kul/flights`: **0** flips running after 1440 → 800 → 1440 and after a full-page capture (40 ran after one resize without the marks); a flight that newly appears after a search still flips. Rows carry `data-flight-id`; keys were already the flight id. |
+
+### Found and fixed on the way
+
+- **Hidden map codes reached past the drawing** on small maps (TOD at 720 px, 200 % zoom, in
+  `polish-round5.spec.ts`): the same 10 px are more drawing units there than the placement allows.
+  A code that is not shown now has no size (`font-size` times `--nm-code`).
+- **The directory map is replaced once while it hydrates**: the new directory test retries its
+  scroll, as Polish 1's does.
+- **Turbopack's dev cache served a stale `globals.css`** after edits (even after a restart); the
+  dev folder was deleted and rebuilt after each CSS change. Production builds were unaffected.
+
+### Tests
+
+- **New unit tests**: `src/components/coming-soon/coming-soon-photos.test.ts` (4: no page crosses
+  the peninsula; Subang on both Kuala Lumpur photographs, Ipoh on the Cameron Highlands, Tioman and
+  Labuan on the aviation photograph; own place alone, else within `CLOSE_KM`, else one within
+  `NEAR_KM`; ready cards show the airport's own place, Kota Kinabalu `bki-airfield`) and
+  `src/components/airport/network-map-codes.test.ts` (3: a place for every domestic airport and
+  STOLport, at least 28 drawn; drawn codes inside their panel and clear of markers, codes and gateway
+  labels; pointer targets no wider than the space to the nearest neighbour).
+- **New e2e spec** `e2e/polish2-round10.spec.ts` (desktop project, 16 tests): the section bar's
+  `scrollWidth <= clientWidth` and its last tab inside the bar at 1280, 1440 and 1920 on
+  `/ms/bbn/shop-dine`, `/ms/kch/parking`, `/ms/mzv/transport` and `/en/bbn/shop-dine`; the header chip
+  names the airport with scripts off; the Bario chip lights its marker (ring, code, scale 1.8);
+  the directory draws at least 28 codes and no two hover targets overlap; board rows do not flip
+  again when the board switches layout.
+- **Changed test (deliberate behaviour change, item 3)**: `e2e/services-redesign2.spec.ts`,
+  "transport: the band shows KLIA, the KLIA Ekspres card its own train, and no photograph repeats"
+  (was "the KLIA Ekspres is the page's photograph, its own train, and no card repeats it"). It now
+  asserts the band shows `terminal-1-airfield`, not the train; the KLIA Ekspres card shows the train;
+  exactly one card has a photograph. Equally strict: one photograph each, none repeated.
+- No test skipped, deleted or loosened. `vitest run`: **49 files, 656 passed**. `tsc --noEmit` and
+  `eslint src e2e next.config.ts`: clean.
+
+### Measurements (production builds 1 and 2 of 2, `.next-polish2-prod`, port 3498, clock 09:10 in Kuala Lumpur)
+
+- **End to end** (polish2-round10, polish-round10, shell, map, transport, smoke, polish-round5,
+  trust, flights, flight-round5, services-redesign2, plus platform and handoffs on build 2; desktop
+  and phone): build 1, 334 passed, 28 skipped, 6 failed (the hidden TOD code at 720 px on both
+  projects, the directory test before its retry, `services-redesign2` before its update on both
+  projects, and the notice-row reveal's `target-size` in `trust.spec.ts`; all four causes fixed or
+  reverted above). Build 2, **398 passed, 29 skipped**, 3 failed: `services-redesign2` twice (the
+  updated test looked for the photograph's id in its file name, `terminal-1-airfield.jpg`;
+  corrected, then 2 of 2 passed on both projects) and `polish-round10` "every hub line is drawn to
+  its end" on `/en/airports` (desktop) once: it passed 6 of 6 run alone and 2 of 2 at two workers,
+  and failed 1 of 4 in a four-worker stress run, each time on different lines. See Open. Skips are
+  project conditions, by design.
+- **axe** (WCAG 2.0, 2.1, 2.2 A and AA) and **text over photographs** (1st percentile per text run),
+  15 pages (`/en/kul/transport`, `/ms/kul/transport`, `/en/transport`, `/en/parking`,
+  `/en/kch/parking`, `/ms/kch/parking`, `/ms/bbn/shop-dine`, `/ms/mzv/transport`, `/en/mzv/parking`,
+  `/en/kud/transport`, `/ms/flights`, `/en/airports`, `/en`, `/en/kul/flights`, `/en/kul`) at 1440
+  and 390, light and dark (60 scans): **0 violations, 0 contrast fails**; lowest **5.29:1** (the
+  home hero, untouched). KLIA transport band 8.74:1 (1440) and 8.38:1 (390); the transport hub
+  7.2:1 and 8.08:1; Kuching parking 7.22:1 and 8.13:1; `/ms/flights` 6.91:1 and 7.78:1.
+- **CLS with a 4x slower CPU** (`scripts/qa/layout-shift.mjs`, 3 runs, 390 / 1440), 12 pages:
+  home 0 / 0; airports 0 / 0; KLIA transport 0.0023 / 0.0004, in Malay 0.0043 / 0.0006; transport
+  hub 0 / 0; Kuching parking 0 / 0.0003, in Malay 0 / 0.0006; Bario shops and food (Malay) 0 /
+  0.0006; Mulu transport (Malay) 0 / 0.0006; KLIA flights 0.0009 / 0.0028; KLIA overview 0.0023 /
+  0.0023; `/ms/flights` 0 / 0. **Worst 0.0043.**
+- **First-load JS** (gzip KiB) against Polish 1's figures: airports 179.6 → **180.6** (+1.0 KB: the
+  code placement and the hover rules ship in the directory's client component), airport transport
+  191.8 → **191.9**, airport overview 197.7 → **197.8**, home 197.2 → **197.2**; KLIA flights
+  **203.2** (the arrived-row hook; no Polish 1 figure for this route). **All under 2 KB.** Other
+  agents may have changed shared code between the two measurements.
+- **Looked at**, before and after: the Malay section bar at 1440 before (cut at "Ruang menunggu
+  (loung", "Transit" hidden) and at 1280 after, light and dark; the KLIA transport band (cab glass
+  before, Terminal 1 after) at 1440 and 390 Malay dark; the "Where this page is ready" cards on
+  Kuching parking; Mulu's two ready cards; the transport hub's ready cards (Kota Kinabalu without
+  the cut sign); the home stat row; the directory map in Malay dark at 1440 (33 codes) and at 390;
+  the STOLport drawing on Kudat's promise band and in the design-system gallery.
+
+### Open
+
+- `polish-round10.spec.ts`, "every hub line is drawn to its end" on `/en/airports`, is flaky under
+  four parallel workers (1 of 4; 0 of 8 at one or two workers). The directory's map is replaced once
+  while it hydrates (since round 10) and, on a loaded machine, the replayed line draw can still be
+  running when a line is probed; this pass adds a ring and a code to each marker, which the marker
+  pop and the label wipe also animate. Not loosened. A fix for the map's owner: drop the ring from
+  the marker pop (it is invisible until lit), or have `playMap` wait for the map's animations to
+  finish (`document.getAnimations()`), or keep the directory's map from re-mounting at hydration.
+- Licensed photographs of Labuan, Tioman and the KLIA Ekspres on its track (Commons 429).
+- The notice rows on the KLIA overview have no reveal (item 12, above).

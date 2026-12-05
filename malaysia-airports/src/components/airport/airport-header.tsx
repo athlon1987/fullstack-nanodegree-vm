@@ -13,6 +13,7 @@ import { toMediaImage } from '@/components/ui/media';
 import { AirportBackdrop } from './airport-backdrop';
 import { AirportBar } from './airport-bar';
 import { SyncAirportContext } from './airport-title';
+import { RouteAirportChip } from '@/components/shell/route-airport-chip';
 import { SectionNav, TerminalChips } from './section-nav';
 
 export interface AirportHeaderProps {
@@ -143,6 +144,8 @@ export function AirportHeader({ airport, lang, sections }: AirportHeaderProps) {
   return (
     <>
       <SyncAirportContext slug={airport.slug} />
+      {/* Polish 2: the header's airport control names this airport from the first paint. */}
+      <RouteAirportChip airport={airport} lang={lang} />
       <div data-airport-chrome="compact" className="contents">
         <AirportBar
           slug={airport.slug}

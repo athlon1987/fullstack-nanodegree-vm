@@ -94,9 +94,13 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
           return (
             <Fragment key={section.id}>
               {firstSoon ? (
-                <li aria-hidden="true" data-soon-caption="" className="flex shrink-0 items-center gap-2.5 pr-1 pl-2">
+                // Polish 2 (critique round 10-2, blocker): from lg the caption is the hairline alone.
+                // Its 114 px pushed the Malay bar to 1,345 px in a 1,240 px row and hid "Transit";
+                // the dashed outline still marks each coming-soon tab, and each link still reads
+                // ", Coming soon". Phones and tablets scroll anyway and keep the word.
+                <li aria-hidden="true" data-soon-caption="" className="flex shrink-0 items-center gap-2.5 pr-1 pl-2 lg:gap-0 lg:px-1.5">
                   {index > 0 ? <span className="h-5 w-px bg-line-strong" /> : null}
-                  <span className="text-xs font-semibold tracking-[0.08em] whitespace-nowrap text-ink-2 uppercase">{t('shellExtras.comingSoon.badge')}</span>
+                  <span className="text-xs font-semibold tracking-[0.08em] whitespace-nowrap text-ink-2 uppercase lg:hidden">{t('shellExtras.comingSoon.badge')}</span>
                 </li>
               ) : null}
               <li className="shrink-0">
@@ -107,7 +111,7 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
                   className={cn(
                     // Redesign round one: app-like pills; the current section is an ink pill (a strong
                     // selected state, never a tint alone) and is also marked with aria-current.
-                    'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
+                    'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium lg:px-3 whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
                     'aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page aria-[current]:shadow-sm aria-[current]:hover:bg-ink aria-[current]:hover:text-page',
                     // Round 10: a section that is coming soon is a dashed pill (shape, not colour alone);
                     // still a link, to its coming-soon page.

@@ -204,6 +204,7 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
               <AirportVignette
                 code={airport.code}
                 terminal={airport.slug === 'kul' ? 'T1' : undefined}
+                kind={airport.classification === 'stolport' ? 'stolport' : undefined}
                 ground="sunken"
                 className="absolute top-3 -right-4 w-[85%] bg-transparent text-on-midnight-dim opacity-40 transition-transform duration-slower ease-out motion-ok:group-hover/media:scale-[1.03]"
               />
@@ -314,6 +315,7 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
           backdrops={mapBackdrops}
           lang={lang}
           linkMarkers
+          codes="all"
         />
         <figcaption className="mt-5 border-t border-line-strong pt-4">
           <ul className="type-caption flex flex-wrap gap-x-5 gap-y-1.5 text-ink">

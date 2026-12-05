@@ -21,9 +21,9 @@ import {
   airportIntro,
   airportsReadyFor,
   comingSoonImage,
+  cardImageFor,
   gapsHrefFor,
   groupPhone,
-  heroImageFor,
   isOwnTerminalPhoto,
   isRegionalPhoto,
   officialLinkFor,
@@ -215,7 +215,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
               {/* Polish 1 (critique round 10): the airport's own line drawing (as on its directory and
                   Explore cards), not the section's interface icon enlarged to poster size. */}
               <span aria-hidden="true" className="mt-8 block max-w-[24rem] max-lg:hidden">
-                <AirportVignette code={airport.code} terminal={airport.slug === 'kul' ? 'T1' : undefined} ground="sunken" className="bg-transparent text-on-midnight-dim opacity-55" />
+                <AirportVignette code={airport.code} terminal={airport.slug === 'kul' ? 'T1' : undefined} kind={stolport ? 'stolport' : undefined} ground="sunken" className="bg-transparent text-on-midnight-dim opacity-55" />
               </span>
             </div>
             <ol className={cn('reveal-group grid min-w-0 gap-x-8 self-center sm:grid-cols-2', stolport && 'lg:grid-cols-1')}>
@@ -242,7 +242,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
           <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.ready.lead')}</p>
           {/* Polish 0 (critique round 10): a lone card (most smaller airports have only the overview)
               is one wide card across the row, not a third-width tile beside two holes. */}
-          <ul className={cn('reveal-group mt-6 grid gap-3', ready.length > 1 && 'sm:grid-cols-2 lg:grid-cols-3')}>
+          <ul className={cn('reveal-group mt-6 grid gap-3', ready.length > 1 && 'sm:grid-cols-2', ready.length > 2 && ready.length !== 4 && 'lg:grid-cols-3')}>
             {ready.map((item) => (
               <li
                 key={item.id}
@@ -278,7 +278,8 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             <ul className={cn('reveal-group mt-6 grid gap-4', elsewhere.length > 1 && 'sm:grid-cols-2 lg:grid-cols-3', elsewhere.length === 2 && 'lg:grid-cols-2')}>
               {elsewhere.map((other) => {
                 const otherIntro = airportIntro(other.slug, lang);
-                const image = heroImageFor(other.slug);
+                // Polish 2 (critique round 10-2, item 10): the network pages' card frames.
+                const image = cardImageFor(other.slug);
                 return (
                   <li
                     key={other.slug}
@@ -304,7 +305,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                         </span>
                       </>
                     )}
-                    <div className={cn('scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-8 pb-5 [--scrim-behind-fade:3rem]', elsewhere.length === 1 && 'sm:-mx-7 sm:-mb-7 sm:px-7 sm:pb-7')}>
+                    <div className={cn('scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-5 pb-5 [--scrim-behind-fade:2rem]', elsewhere.length === 1 && 'sm:-mx-7 sm:-mb-7 sm:px-7 sm:pb-7')}>
                       <p className="type-caption font-semibold tracking-[0.12em] text-ink-2 uppercase">{otherIntro?.kind}</p>
                       <h3 className="type-title-lg mt-1 text-ink">
                         <LocaleLink href={sectionPath(other.slug, section)} className="outline-none after:absolute after:inset-0 after:rounded-[inherit]">

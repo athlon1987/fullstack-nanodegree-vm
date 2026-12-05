@@ -96,8 +96,9 @@ export function TransportPlanner({ context, options, state, onStateChange, termi
   const terminalLabel = terminal ? context.terminals.find((item) => item.id === terminal)?.label : undefined;
   /* Polish 1 (critique round 10, motion): a new sort or destination glides the cards to their new
      places (FLIP: measured before the change, animated from there after it commits), and a card
-     that joins the list rises in. The controls change at once; transform and opacity only; none of
-     it under reduced motion (the system's or the site's own setting). */
+     that joins the list rises in. The controls change at once; transform and clip only (polish 2:
+     no opacity); none of it under reduced motion (the system's or the site's own setting).
+     Polish 2: the list also rises into place on first view (`reveal-group`, CSS only). */
   const list = useRef<HTMLOListElement>(null);
   const before = useRef<Map<string, DOMRect> | null>(null);
   const set = (patch: Partial<PlannerState>) => {
@@ -112,7 +113,9 @@ export function TransportPlanner({ context, options, state, onStateChange, termi
     for (const item of list.current.querySelectorAll<HTMLElement>('[data-flip]')) {
       const was = first.get(item.dataset.flip ?? '');
       const now = item.getBoundingClientRect();
-      if (!was) item.animate([{ opacity: 0, transform: 'translateY(0.75rem)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      // Polish 2 (critique round 10-2, item 12): a joining card rises and unveils from its top edge
+      // (transform and a clip); it never fades, so its words keep their contrast throughout.
+      if (!was) item.animate([{ transform: 'translateY(0.75rem)', clipPath: 'inset(0 0 100% 0)' }, { transform: 'none', clipPath: 'inset(0 0 0 0)' }], { duration: 360, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
       else if (Math.abs(was.top - now.top) > 1) item.animate([{ transform: `translateY(${was.top - now.top}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
     }
   });
@@ -199,7 +202,7 @@ export function TransportPlanner({ context, options, state, onStateChange, termi
         <>
           {/* Round 2 (A-14): the provenance most options share, said once; the others keep their tag. */}
           {listProvenance ? <ProvenanceDefault provenance={listProvenance} className="-mb-2" /> : null}
-          <ol ref={list} className="flex flex-col gap-4" aria-label={t('transportPages.planner.tableCaption', { airport: context.airportName, destination: placeLabel, priority: priorityLabel })}>
+          <ol ref={list} className="reveal-group flex flex-col gap-4" aria-label={t('transportPages.planner.tableCaption', { airport: context.airportName, destination: placeLabel, priority: priorityLabel })}>
             {ranked.map(({ option, rank, highlights }) => (
               <li key={option.id} data-flip={option.id}>
                 <TransportOptionCard option={option} placeKey={key} context={context} day={day} terminal={terminal} rank={rank} highlights={highlights} defaultProvenance={listProvenance} groupedSources />

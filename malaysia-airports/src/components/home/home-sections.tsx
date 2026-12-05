@@ -335,7 +335,10 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
             <p className="type-body mt-3 max-w-reading text-ink-2">{t('home.network.bandLead')}</p>
             <dl className="reveal-group mt-7 grid max-w-xl grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-8 gap-y-5">
               {stats.map((stat) => (
-                <div key={stat.label} className="flex flex-col-reverse gap-1.5">
+                // Polish 2 (critique round 10-2, item 9): column-reverse packs from the bottom, so a
+                // label on two lines pushed its number 18 px above its neighbours'; `justify-end`
+                // packs from the top, and every number sits on one line.
+                <div key={stat.label} className="flex flex-col-reverse justify-end gap-1.5">
                   <dt className="type-caption text-ink-2">{stat.label}</dt>
                   <dd className="type-data-lg text-gold-bright">{stat.value}</dd>
                 </div>

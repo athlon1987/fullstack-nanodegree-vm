@@ -115,7 +115,7 @@ function FlightRowView({ flight, layout = 'card', showAirport = false, onNavigat
     // Redesign round one: the airline's code badge with the flight number, the place in large
     // type, the gate with its terminal, and a colour status pill (icon and words always).
     return (
-      <Tr muted={cancelled} className={className}>
+      <Tr muted={cancelled} data-flight-id={flight.id} className={className}>
         <Td mono className="whitespace-nowrap">
           <span aria-hidden="true">
             {moved && !cancelled ? (
@@ -177,6 +177,7 @@ function FlightRowView({ flight, layout = 'card', showAirport = false, onNavigat
   // second line for long city names, so the status column does not zig-zag.
   return (
     <li
+      data-flight-id={flight.id}
       className={cn(
         'relative grid grid-cols-[3.75rem_minmax(0,1fr)] gap-x-2.5 gap-y-0.5 rounded-xl border border-line bg-surface px-3.5 py-2 transition-[border-color,background-color,box-shadow,translate] duration-fast hover:border-line-strong hover:bg-surface-raised has-[a:focus-visible]:focus-ring motion-ok:hover:-translate-y-px sm:px-4',
         cancelled && 'text-ink-3',
