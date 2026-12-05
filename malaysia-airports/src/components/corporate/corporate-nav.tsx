@@ -32,8 +32,9 @@ export function CorporateNav({ current, t }: { current: CorporateNavId; t: Trans
     <nav aria-label={t('corporatePages.nav.label')} className="relative bg-inverse text-on-inverse">
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-gold/60" />
       <Container>
-        {/* Phones and tablets: register name, way back, and a disclosure with the sections. */}
-        <div className="lg:hidden">
+        {/* Phones, tablets and small laptops: register name, way back, and a disclosure with the sections.
+            Round 11: up to 1280 px, since the tenth section (Leadership) no longer fits one row at 1024. */}
+        <div className="xl:hidden">
           <div className="flex items-center justify-between gap-3">
             <LocaleLink
               href="/corporate"
@@ -66,8 +67,8 @@ export function CorporateNav({ current, t }: { current: CorporateNavId; t: Trans
         </div>
 
         {/* Desktop: one row of sections, the way back on the right. */}
-        <div className="hidden items-center justify-between gap-6 lg:flex">
-          <ul className="-ml-2.5 flex flex-wrap items-center gap-x-1">
+        <div className="hidden items-center justify-between gap-4 xl:flex">
+          <ul className="-ml-2.5 flex flex-wrap items-center">
             {items.map((item) => (
               <li key={item.id}>
                 <LocaleLink

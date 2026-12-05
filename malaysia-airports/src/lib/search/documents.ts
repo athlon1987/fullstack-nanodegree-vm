@@ -23,6 +23,7 @@ import {
   type LocalizedText,
 } from '@/content';
 import { FEATURED_AIRPORT_SLUGS } from '@/content/airports';
+import { LEADERS } from '@/content/leadership';
 import { getT } from '@/lib/i18n';
 import { CORPORATE_SECTIONS } from '@/components/corporate/corporate-sections';
 import type { SearchDocument } from './engine';
@@ -68,6 +69,12 @@ const SECTION_GAP_TEMPLATES = [
 /** Words of corporate pages that passengers' words do not reach (round 6: "advertising" led with the privacy FAQ). */
 const CORPORATE_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   business: ['advertising', 'advertise', 'retail space', 'commercial space', 'tender', 'tenders', 'procurement', 'supplier', 'cargo', 'aeropolis', 'route development', 'iklan', 'pengiklanan', 'ruang runcit', 'perolehan', 'pembekal', 'kargo'],
+  // Round 11: the leadership page, found by role and by every published name.
+  leadership: [
+    'board of directors', 'board', 'directors', 'chairman', 'managing director', 'management team', 'CEO', 'CFO', 'executives', 'committees',
+    'lembaga pengarah', 'pengerusi', 'pengarah urusan', 'pasukan pengurusan', 'jawatankuasa',
+    ...LEADERS.map((leader) => leader.name),
+  ],
 };
 
 /** Car parks by how a long-stay driver should meet them: long-stay first, premium last (A-12). */
@@ -210,7 +217,9 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
     // page says so; the search result only names the place and its level.
     for (const map of content.maps) {
       for (const poi of map.pois) {
-        if (poi.ref || poi.kind === 'gate') continue;
+        // Round 11: the floor plans' published shops and facilities (they carry a `precision`) are not
+        // search results yet: how search lists one brand at several lots is the floor-plan interface's call.
+        if (poi.ref || poi.kind === 'gate' || poi.precision) continue;
         // Map places repeat by level ("Toilets" on Levels 5 and 3): the level tells them apart.
         const levelName = map.levels.find((level) => level.id === poi.level)?.name;
         places.set(`place:${map.id}:${poi.id}`, levelName ? pick(levelName, lang).split(':')[0].trim() : poi.level);

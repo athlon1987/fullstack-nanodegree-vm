@@ -122,6 +122,8 @@ export function latestNews(limit?: number): NewsItem[] {
  * ========================================================================================== */
 
 const RETRIEVED = '2026-11-16';
+/** Round 11: the corporate pages read first hand (leadership, profile, reports, integrity menu). */
+const RETRIEVED_ROUND11 = '2026-12-05';
 const MAHB = 'Malaysia Airports Holdings Berhad';
 
 /** Build a source. A source with no stated date is marked `undated: true` (D-12). */
@@ -138,8 +140,12 @@ export const CORPORATE_SOURCES: readonly Source[] = [
   /* ---- Malaysia Airports ------------------------------------------------------------------ */
   source('corp-mahb-corporate-site', 'official', MAHB, 'Malaysia Airports corporate website', 'https://corporate.malaysiaairports.com.my/'),
   source('corp-mahb-our-brand', 'official', MAHB, 'Our Core Values / Our Brand', 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-profile/our-brand', undefined, { note: NOTES.corporateSearchSummary }),
-  source('corp-mahb-management-team', 'official', MAHB, 'Management Team', 'https://corporate.malaysiaairports.com.my/en/about-us/organisation/management-team', undefined, { note: NOTES.corporateSearchSummary }),
-  source('corp-mahb-board', 'official', MAHB, 'Board of Directors', 'https://corporate.malaysiaairports.com.my/en/about-us/organisation/board-directors', undefined, { note: NOTES.corporateFoundNotRead }),
+  // Round 11: both leadership pages read first hand on 5 December 2026 (src/content/leadership.ts).
+  { ...source('corp-mahb-management-team', 'official', MAHB, 'Management Team', 'https://corporate.malaysiaairports.com.my/en/about-us/organisation/management-team'), retrieved: RETRIEVED_ROUND11 },
+  { ...source('corp-mahb-board', 'official', MAHB, 'Board of Directors', 'https://corporate.malaysiaairports.com.my/en/about-us/organisation/board-directors'), retrieved: RETRIEVED_ROUND11 },
+  { ...source('corp-mahb-our-profile', 'official', MAHB, 'Our Profile', 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-profile/our-profile'), retrieved: RETRIEVED_ROUND11 },
+  { ...source('corp-mahb-annual-reports', 'official', MAHB, 'Annual Report', 'https://corporate.malaysiaairports.com.my/en/about-us/reports/annual-report'), retrieved: RETRIEVED_ROUND11 },
+  { ...source('corp-mahb-integrity', 'official', MAHB, 'Corporate Integrity', 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-integrity/whistleblowing-program', undefined, { note: NOTES.corporateIntegrityMenu }), retrieved: RETRIEVED_ROUND11 },
   source('corp-mahb-subsidiaries', 'official', MAHB, 'Subsidiaries', 'https://www.malaysiaairports.com.my/about-us/subsidiaries', undefined, { note: NOTES.mahbSearchSummary }),
   source('corp-mahb-sustainability', 'official', MAHB, 'Memorable Airport Experiences', 'https://corporate.malaysiaairports.com.my/en/sustainability/memorable-airport-experiences', undefined, { note: NOTES.corporateSustainability }),
   source('corp-mahb-careers-portal', 'official', MAHB, 'Malaysia Airports careers portal', 'https://careers.malaysiaairports.com.my/'),
@@ -369,6 +375,12 @@ export const CORPORATE_KEY_FIGURES: CorporateFact[] = [
 /** Milestones the research could source. Earlier history is not verified and is left out. */
 export const CORPORATE_MILESTONES: CorporateMilestone[] = [
   {
+    id: 'corporatised',
+    date: '1992',
+    title: lt('Corporatised as Malaysia Airports Berhad', 'Dikorporatkan sebagai Malaysia Airports Berhad'),
+    sources: ['corp-mahb-our-profile'],
+  },
+  {
     id: 'niaga-incorporated',
     date: '1993',
     title: lt('Retail subsidiary incorporated', 'Anak syarikat runcit diperbadankan'),
@@ -393,6 +405,16 @@ export const CORPORATE_MILESTONES: CorporateMilestone[] = [
     date: '1998',
     title: lt('KL International Airport opens', 'Lapangan Terbang Antarabangsa KL dibuka'),
     sources: ['paultan-aerotrain-resumes-2025'],
+  },
+  {
+    id: 'listed',
+    date: '1999',
+    title: lt('Listed on Bursa Malaysia', 'Disenaraikan di Bursa Malaysia'),
+    body: lt(
+      'Restructured as Malaysia Airports Holdings Berhad and listed, the first Asian airport operator to be publicly listed on Bursa Malaysia.',
+      'Disusun semula sebagai Malaysia Airports Holdings Berhad dan disenaraikan, pengendali lapangan terbang Asia pertama yang disenaraikan secara awam di Bursa Malaysia.',
+    ),
+    sources: ['corp-mahb-our-profile'],
   },
   {
     id: 'operating-agreements-agreed',
@@ -574,53 +596,73 @@ export const OWNERSHIP_FACTS: CorporateFact[] = [
 
 /* ---- Leadership --------------------------------------------------------------------------- */
 
-/** Date the leadership below was last checked against the sources. */
-export const LEADERSHIP_CHECKED = '2026-11-16';
+// Round 11: the Board of Directors and the management team live in `./leadership` (read first
+// hand from the corporate website on 5 December 2026), with portraits and biographies.
 
-/** Chairman and Managing Director. */
-export const LEADERSHIP_BOARD: CorporatePerson[] = [
+/* ---- Corporate profile (round 11) --------------------------------------------------------- */
+
+/** What the company is and does, from the corporate website's "Our Profile" page. */
+export const PROFILE_FACTS: CorporateFact[] = [
   {
-    id: 'azmil-khalid',
-    name: 'Tan Sri Dr. Azmil Khalid',
-    role: lt('Chairman (non-independent, non-executive)', 'Pengerusi (bukan bebas, bukan eksekutif)'),
-    since: '2026-06-18',
-    note: lt(
-      'Succeeded Dr. Nungsari Ahmad Radhi, who stepped down after more than two years as Chairman following his appointment to the board of Khazanah Nasional Berhad.',
-      'Menggantikan Dr. Nungsari Ahmad Radhi, yang berundur selepas lebih dua tahun sebagai Pengerusi berikutan pelantikannya ke lembaga Khazanah Nasional Berhad.',
+    id: 'profile-network',
+    label: lt('What Malaysia Airports runs', 'Apa yang diuruskan Malaysia Airports'),
+    value: lt(
+      '39 airports in Malaysia: five international airports, 17 domestic airports and 17 STOLports (short take-off and landing airports), plus Istanbul Sabiha Gökçen International Airport in Türkiye',
+      '39 lapangan terbang di Malaysia: lima lapangan terbang antarabangsa, 17 lapangan terbang domestik dan 17 STOLport (lapangan terbang berlepas dan mendarat jarak pendek), serta Lapangan Terbang Antarabangsa Istanbul Sabiha Gökçen di Türkiye',
     ),
-    sources: ['corp-mahb-news-1787', 'corp-thestar-chairman-2026', 'corp-edge-chairman-2026', 'corp-nst-chairman-2026'],
+    asOf: '2026-12-05',
+    sources: ['corp-mahb-our-profile'],
   },
   {
-    id: 'izani-ghani',
-    name: "Dato' Mohd Izani Ghani",
-    role: lt('Managing Director', 'Pengarah Urusan'),
-    since: '2024-08-01',
-    note: lt(
-      'Tenure extended for two years from 1 August 2026, with the approval of the Ministry of Finance (Incorporated). He served on the Malaysia Airports Board from 2011 to 2019.',
-      'Tempoh perkhidmatan dilanjutkan dua tahun mulai 1 Ogos 2026, dengan kelulusan Menteri Kewangan (Diperbadankan). Beliau pernah menganggotai Lembaga Malaysia Airports dari 2011 hingga 2019.',
+    id: 'profile-business',
+    label: lt('Core business', 'Perniagaan teras'),
+    value: lt(
+      'Managing, operating, maintaining and developing airports',
+      'Mengurus, mengendali, menyelenggara dan membangunkan lapangan terbang',
     ),
-    sources: ['corp-mahb-news-1401', 'corp-mahb-careers-leaders', 'corp-nst-chairman-2026', 'corp-mahb-news-1787'],
+    note: lt(
+      'Revenue comes from aeronautical operations (landing and parking fees, passenger service charges and other airline charges) and from commercial activities such as duty-free and other retail, hotels and commercial leasing. The company says this model lets it cross-subsidise smaller airstrips that rural communities depend on, especially in Sabah and Sarawak.',
+      'Hasil datang daripada operasi aeronautik (caj pendaratan dan parkir pesawat, caj perkhidmatan penumpang dan caj syarikat penerbangan lain) dan aktiviti komersial seperti bebas cukai dan runcit lain, hotel dan pajakan komersial. Syarikat menyatakan model ini membolehkannya memberi subsidi silang kepada lapangan terbang kecil yang diharapkan masyarakat luar bandar, terutamanya di Sabah dan Sarawak.',
+    ),
+    asOf: '2026-12-05',
+    sources: ['corp-mahb-our-profile'],
   },
 ];
 
-/** Chief officers as listed on the corporate management team page (read through search results). */
-export const LEADERSHIP_MANAGEMENT: CorporatePerson[] = [
-  { id: 'zeid-abdul-razak', name: 'Zeid Abdul Razak', role: lt('Chief Financial Officer', 'Ketua Pegawai Kewangan'), sources: ['corp-mahb-management-team'] },
-  { id: 'bryan-thompson', name: 'Bryan John Thompson', role: lt('Chief Airports Officer', 'Ketua Pegawai Lapangan Terbang'), sources: ['corp-mahb-management-team'] },
-  { id: 'maureen-bannerman', name: 'Maureen Mary Bannerman', role: lt('Chief Commercial Officer', 'Ketua Pegawai Komersial'), sources: ['corp-mahb-management-team'] },
-  { id: 'steven-andersen', name: 'Steven Andersen', role: lt('Chief Development Officer', 'Ketua Pegawai Pembangunan'), sources: ['corp-mahb-management-team'] },
-  { id: 'nadiah-tan', name: 'Nadiah Tan Abdullah', role: lt('Chief Human Capital Officer', 'Ketua Pegawai Modal Insan'), sources: ['corp-mahb-management-team'] },
-  { id: 'ahmad-zaky-ismail', name: 'Ahmad Zaky Ismail', role: lt('Chief Legal Officer', 'Ketua Pegawai Undang-undang'), sources: ['corp-mahb-management-team'] },
+/* ---- Reports (round 11) ------------------------------------------------------------------- */
+
+export type CorporateReportKind = 'annual' | 'financial' | 'governance' | 'sustainability' | 'statistics';
+
+/** A year of published reports on the corporate website's Annual Report page. */
+export interface CorporateReportYear {
+  year: string;
+  reports: { kind: CorporateReportKind; url: string }[];
+}
+
+const REPORTS = 'https://mahbseadrmprodsa.blob.core.windows.net/corporate-prod-cms/2026-07/';
+
+/** The report library as published (2014 to 2023), newest first. Every link is a PDF on the corporate website. */
+export const REPORT_LIBRARY: readonly CorporateReportYear[] = [
+  { year: '2023', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2023.pdf` }, { kind: 'financial', url: `${REPORTS}financial-statements-2023.pdf` }, { kind: 'governance', url: `${REPORTS}corporate-governance-report-2023.pdf` }, { kind: 'statistics', url: `${REPORTS}airport-statistics-2023.pdf` }] },
+  { year: '2022', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2022.pdf` }, { kind: 'financial', url: `${REPORTS}financial-statements-2022.pdf` }, { kind: 'governance', url: `${REPORTS}corporate-governance-report-2022.pdf` }, { kind: 'statistics', url: `${REPORTS}airport-statistics-2022.pdf` }] },
+  { year: '2021', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2021.pdf` }, { kind: 'financial', url: `${REPORTS}financial-statements-2021.pdf` }, { kind: 'governance', url: `${REPORTS}corporate-governance-report-2021.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2021.pdf` }, { kind: 'statistics', url: `${REPORTS}airport-statistics-2021.pdf` }] },
+  { year: '2020', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2020.pdf` }, { kind: 'financial', url: `${REPORTS}financial-statements-2020.pdf` }, { kind: 'governance', url: `${REPORTS}corporate-governance-report-2020.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2020.pdf` }, { kind: 'statistics', url: `${REPORTS}airport-statistics-2020.pdf` }] },
+  { year: '2019', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2019.pdf` }, { kind: 'financial', url: `${REPORTS}financial-statements-2019.pdf` }, { kind: 'governance', url: `${REPORTS}corporate-governance-report-2019.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2019.pdf` }, { kind: 'statistics', url: `${REPORTS}airport-statistics-2019.pdf` }] },
+  { year: '2018', reports: [{ kind: 'annual', url: `${REPORTS}annual-report-2018.pdf` }, { kind: 'financial', url: `${REPORTS}financial-statement-2018.pdf` }, { kind: 'governance', url: `${REPORTS}corporate-governance-report-2018.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2018.pdf` }, { kind: 'statistics', url: `${REPORTS}airports-statistics-2018.pdf` }] },
+  { year: '2017', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2017.pdf` }, { kind: 'governance', url: `${REPORTS}Corporate-governance-report-2017.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2017.pdf` }] },
+  { year: '2016', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2016.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2016.pdf` }] },
+  { year: '2015', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2015.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2015.pdf` }] },
+  { year: '2014', reports: [{ kind: 'annual', url: `${REPORTS}annual-reports-2014.pdf` }, { kind: 'sustainability', url: `${REPORTS}sustainability-reports-2014.pdf` }] },
 ];
 
-/** Roles the management team page lists without names in our research. */
-export const LEADERSHIP_UNNAMED_ROLES: LocalizedText[] = [
-  lt('Chief Operating Officer, Malaysia Airports Sdn Bhd', 'Ketua Pegawai Operasi, Malaysia Airports Sdn Bhd'),
-  lt('Chief Operating Officer, KL International Airport', 'Ketua Pegawai Operasi, Lapangan Terbang Antarabangsa KL'),
-  lt('Chief Information Officer', 'Ketua Pegawai Maklumat'),
-  lt('Chief Procurement Officer', 'Ketua Pegawai Perolehan'),
-  lt('Chief Aviation Development Officer', 'Ketua Pegawai Pembangunan Penerbangan'),
-];
+/** Corporate Integrity pages the corporate website lists in its menu (their text loads in the browser and was not read). */
+export const INTEGRITY_LINKS = {
+  managementMessage: 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-integrity/management-integrity-message',
+  antiBribery: 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-integrity/anti-bribery-and-corruption-policy-statement',
+  whistleblowingProgram: 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-integrity/whistleblowing-program',
+  whistleblowingPolicy: 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-integrity/whistleblowing-policy',
+  reportConcern: 'https://corporate.malaysiaairports.com.my/en/about-us/corporate-integrity/reporting-concern-form',
+} as const;
 
 /* ---- Brand -------------------------------------------------------------------------------- */
 

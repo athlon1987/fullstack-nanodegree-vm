@@ -125,4 +125,5 @@ export * from './planning-rules';
 export * from './faqs';
 export * from './notices';
 export * from './corporate';
+export * from './leadership';
 export { CORE_SOURCES } from './sources';

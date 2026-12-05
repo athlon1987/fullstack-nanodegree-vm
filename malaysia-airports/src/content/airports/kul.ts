@@ -45,6 +45,10 @@
  */
 import { NOTES, type SourceExtras } from '../source-notes';
 import { createEdgeBuilder } from '@/lib/map/build';
+import { KUL_T1_FLOOR_JUNCTIONS, KUL_T1_FLOOR_LEVELS, KUL_T1_FLOOR_LINKS, KUL_T1_FLOOR_POIS, KUL_T1_FLOOR_ZONES, KUL_T1_UNPLACED } from '../floorplans/kul-t1';
+import { KUL_T2_MAP } from '../floorplans/kul-t2';
+import { FLOOR_PLAN_BASIS } from '../floorplans/shared';
+import { FLOOR_PLAN_SOURCES_KUL } from '../floorplans/sources';
 import {
   defineAirportContent,
   lt,
@@ -1480,12 +1484,11 @@ const guidesNotes: GuideNote[] = [
     topic: 'coverage',
     title: lt('What this prototype has not verified at KLIA', 'Perkara yang belum disahkan oleh prototaip ini di KLIA'),
     body: lt(
-      'Checked against this site on 21 November 2026. Not published here because we could not verify them: first and last trains and how often KLIA Ekspres and KLIA Transit run; the train time between terminals; KLIA Transit fares before 2027; coach fares by operator and coach boarding bays; the official taxi fare table; official parking rate cards; who may use the immigration autogates, including the rules for Malaysian citizens; current opening hours of the Jungle Boardwalk; most Terminal 2 facilities and a Terminal 2 map; Terminal 2 airlines other than AirAsia and AirAsia X; opening hours and prices of shops and restaurants, and outlets beyond the few listed; the Lost & Found phone number and location; where toilets, accessible toilets, lifts and nursing rooms are; Wi-Fi details. For these, use the official Malaysia Airports website or ask at an information counter.',
-      'Disemak dengan laman ini pada 21 November 2026. Tidak diterbitkan di sini kerana belum dapat disahkan: tren pertama dan terakhir serta kekerapan KLIA Ekspres dan KLIA Transit; tempoh perjalanan tren antara terminal; tambang KLIA Transit sebelum 2027; tambang bas ekspres mengikut pengendali dan petak menaiki bas ekspres; jadual tambang teksi rasmi; kadar parkir rasmi; siapa yang boleh menggunakan autogate imigresen, termasuk peraturan bagi warganegara Malaysia; waktu operasi semasa Jungle Boardwalk; kebanyakan kemudahan Terminal 2 dan peta Terminal 2; syarikat penerbangan Terminal 2 selain AirAsia dan AirAsia X; waktu operasi dan harga kedai serta restoran, dan kedai selain yang sedikit disenaraikan; nombor telefon dan lokasi Barang Hilang & Dijumpai; lokasi tandas, tandas OKU, lif dan bilik penjagaan bayi; butiran Wi-Fi. Untuk perkara ini, gunakan laman web rasmi Malaysia Airports atau tanya di kaunter pertanyaan.',
+      'Checked against this site on 5 December 2026. Not published here because we could not verify them: first and last trains and how often KLIA Ekspres and KLIA Transit run; the train time between terminals; KLIA Transit fares before 2027; coach fares by operator and coach boarding bays; the official taxi fare table; official parking rate cards; who may use the immigration autogates, including the rules for Malaysian citizens; current opening hours of the Jungle Boardwalk; most Terminal 2 facilities in the facilities directory; Terminal 2 airlines other than AirAsia and AirAsia X; prices at shops and restaurants (their names, lots and published opening hours are on the terminal floor plans, not yet in the shop and dine directory); the Lost & Found phone number; where toilets, accessible toilets, lifts and nursing rooms are; Wi-Fi details. For these, use the official Malaysia Airports website or ask at an information counter.',
+      'Disemak dengan laman ini pada 5 Disember 2026. Tidak diterbitkan di sini kerana belum dapat disahkan: tren pertama dan terakhir serta kekerapan KLIA Ekspres dan KLIA Transit; tempoh perjalanan tren antara terminal; tambang KLIA Transit sebelum 2027; tambang bas ekspres mengikut pengendali dan petak menaiki bas ekspres; jadual tambang teksi rasmi; kadar parkir rasmi; siapa yang boleh menggunakan autogate imigresen, termasuk peraturan bagi warganegara Malaysia; waktu operasi semasa Jungle Boardwalk; kebanyakan kemudahan Terminal 2 dalam direktori kemudahan; syarikat penerbangan Terminal 2 selain AirAsia dan AirAsia X; harga di kedai dan restoran (nama, lot dan waktu operasi yang diterbitkan ada pada pelan lantai terminal, belum dalam direktori kedai dan makanan); nombor telefon Barang Hilang & Dijumpai; lokasi tandas, tandas OKU, lif dan bilik penjagaan bayi; butiran Wi-Fi. Untuk perkara ini, gunakan laman web rasmi Malaysia Airports atau tanya di kaunter pertanyaan.',
     ),
     gaps: [
       { area: 'parking-rates' },
-      { area: 'maps', terminal: 'T2' },
       { area: 'outlet-hours' },
       { area: 'toilet' },
       { area: 'accessible-toilet' },
@@ -1493,7 +1496,7 @@ const guidesNotes: GuideNote[] = [
       { area: 'wifi' },
     ],
     provenance: 'suggestion',
-    asOf: '2026-11-21',
+    asOf: '2026-12-05',
     sources: ['prototype-method', 'mahb-klia-t1-home'],
   },
 ];
@@ -1895,7 +1898,7 @@ const POI_INPUTS: PoiInput[] = [
   { id: 'l5-row-d', level: 'L5', zone: 'l5-hall', x: 340, y: 360, name: lt('Check-in Row D (Malaysia Airlines Business)', 'Barisan daftar masuk D (Perniagaan Malaysia Airlines)'), kind: 'check-in', provenance: 'official', sources: MH_JOURNEY },
   { id: 'l5-rows-f-g', level: 'L5', zone: 'l5-hall', x: 500, y: 360, name: lt('Rows F and G (Malaysia Airlines self-service bag drop)', 'Barisan F dan G (serahan bagasi layan diri Malaysia Airlines)'), kind: 'check-in', provenance: 'official', sources: MH_JOURNEY },
   { id: 'l5-row-h', level: 'L5', zone: 'l5-hall', x: 660, y: 360, name: lt('Check-in Row H (Malaysia Airlines international Economy)', 'Barisan daftar masuk H (Ekonomi antarabangsa Malaysia Airlines)'), kind: 'check-in', provenance: 'official', sources: MH_JOURNEY },
-  { id: 'l5-calm-room', level: 'L5', zone: 'l5-hall', x: 860, y: 300, name: lt('Calm Room', 'Bilik Tenang'), kind: 'calm-room', ref: { type: 'facility', id: 'kul-t1-calm-room' }, provenance: 'official', sources: ['mahb-butterfly-effect', 'says-calm-room-sensory-walls'] },
+  { id: 'l5-calm-room', level: 'L5', zone: 'l5-hall', x: 724, y: 244, name: lt('Calm Room', 'Bilik Tenang'), kind: 'calm-room', ref: { type: 'facility', id: 'kul-t1-calm-room' }, location: lt('Level 5, Main Terminal Building (behind Din by Din Tai Fung)', 'Aras 5, Bangunan Terminal Utama (di belakang Din by Din Tai Fung)'), precision: 'landmark', landmark: lt('Din by Din Tai Fung', 'Din by Din Tai Fung'), provenance: 'official', sources: ['mahb-klia1-facilities-locations', 'mahb-butterfly-effect', 'says-calm-room-sensory-walls'] },
   { id: 'l5-lifts', level: 'L5', zone: 'l5-hall', x: 860, y: 450, name: lt('Lifts to Levels 3 and 1', 'Lif ke Aras 3 dan 1'), kind: 'lift', provenance: 'demo' },
   { id: 'l5-toilets', level: 'L5', zone: 'l5-hall', x: 140, y: 290, name: lt('Toilets (illustrative position)', 'Tandas (kedudukan ilustrasi)'), kind: 'toilet', provenance: 'demo' },
   { id: 'l5-prayer-room', level: 'L5', zone: 'l5-hall', x: 780, y: 250, name: lt('Prayer room (illustrative position)', 'Surau (kedudukan ilustrasi)'), kind: 'prayer-room', ref: { type: 'facility', id: 'kul-t1-prayer-rooms' }, provenance: 'demo' },
@@ -1919,14 +1922,14 @@ const POI_INPUTS: PoiInput[] = [
   { id: 'l1-car-park-link', level: 'L1', zone: 'l1-links', x: 760, y: 380, name: lt('To Terminal 1 Car Park, Blocks A to D (illustrative position)', 'Ke Tempat Letak Kereta Terminal 1, Blok A hingga D (kedudukan ilustrasi)'), kind: 'parking', ref: { type: 'car-park', id: 'kul-t1-car-park' }, provenance: 'demo' },
 
   // Gates concept level: Contact Pier and Satellite Building
-  { id: 'g-gates-a', level: 'GATES', zone: 'g-contact-pier', x: 160, y: 410, name: lt('Gates A (domestic)', 'Pintu A (domestik)'), kind: 'gate', provenance: 'official', sources: ['mh-klia-t1-passenger-journey', 'kliainfo-domestic-departures'] },
-  { id: 'g-gates-b', level: 'GATES', zone: 'g-contact-pier', x: 300, y: 410, name: lt('Gates B (domestic)', 'Pintu B (domestik)'), kind: 'gate', provenance: 'official', sources: ['mh-klia-t1-passenger-journey', 'kliainfo-domestic-departures'] },
-  { id: 'g-gates-g', level: 'GATES', zone: 'g-contact-pier', x: 700, y: 410, name: lt('Gates G (international)', 'Pintu G (antarabangsa)'), kind: 'gate', provenance: 'official', sources: MH_JOURNEY },
-  { id: 'g-gates-h', level: 'GATES', zone: 'g-contact-pier', x: 840, y: 410, name: lt('Gates H (international)', 'Pintu H (antarabangsa)'), kind: 'gate', provenance: 'official', sources: MH_JOURNEY },
-  { id: 'g-golden-lounge-domestic', level: 'GATES', zone: 'g-contact-pier', x: 160, y: 350, name: lt('Malaysia Airlines Golden Lounge (Domestic)', 'Golden Lounge Malaysia Airlines (Domestik)'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-golden-lounge-domestic' }, provenance: 'official', sources: MH_JOURNEY },
-  { id: 'g-plaza-premium', level: 'GATES', zone: 'g-contact-pier', x: 660, y: 350, name: lt('Plaza Premium Lounge', 'Plaza Premium Lounge'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-plaza-premium-lounge' }, provenance: 'estimated', sources: ['dragonpass-plaza-premium-kul'] },
-  { id: 'g-plaza-premium-first', level: 'GATES', zone: 'g-contact-pier', x: 740, y: 350, name: lt('Plaza Premium First', 'Plaza Premium First'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-plaza-premium-first' }, provenance: 'estimated', sources: ['layoverindex-kul-lounges'] },
-  { id: 'g-golden-lounge-regional', level: 'GATES', zone: 'g-contact-pier', x: 840, y: 350, name: lt('Malaysia Airlines Golden Lounge (Regional)', 'Golden Lounge Malaysia Airlines (Serantau)'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-golden-lounge-regional' }, provenance: 'official', sources: MH_JOURNEY },
+  { id: 'g-gates-a', level: 'GATES', zone: 'g-cp-domestic', x: 160, y: 410, name: lt('Gates A (domestic)', 'Pintu A (domestik)'), kind: 'gate', provenance: 'official', sources: ['mh-klia-t1-passenger-journey', 'kliainfo-domestic-departures'] },
+  { id: 'g-gates-b', level: 'GATES', zone: 'g-cp-domestic', x: 300, y: 410, name: lt('Gates B (domestic)', 'Pintu B (domestik)'), kind: 'gate', provenance: 'official', sources: ['mh-klia-t1-passenger-journey', 'kliainfo-domestic-departures'] },
+  { id: 'g-gates-g', level: 'GATES', zone: 'g-cp-international', x: 700, y: 410, name: lt('Gates G (international)', 'Pintu G (antarabangsa)'), kind: 'gate', provenance: 'official', sources: MH_JOURNEY },
+  { id: 'g-gates-h', level: 'GATES', zone: 'g-cp-international', x: 840, y: 410, name: lt('Gates H (international)', 'Pintu H (antarabangsa)'), kind: 'gate', provenance: 'official', sources: MH_JOURNEY },
+  { id: 'g-golden-lounge-domestic', level: 'GATES', zone: 'g-cp-domestic', x: 160, y: 350, name: lt('Malaysia Airlines Golden Lounge (Domestic)', 'Golden Lounge Malaysia Airlines (Domestik)'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-golden-lounge-domestic' }, provenance: 'official', sources: MH_JOURNEY },
+  { id: 'g-plaza-premium', level: 'GATES', zone: 'g-cp-international', x: 660, y: 350, name: lt('Plaza Premium Lounge', 'Plaza Premium Lounge'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-plaza-premium-lounge' }, provenance: 'estimated', sources: ['dragonpass-plaza-premium-kul'] },
+  { id: 'g-plaza-premium-first', level: 'GATES', zone: 'g-cp-international', x: 740, y: 350, name: lt('Plaza Premium First', 'Plaza Premium First'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-plaza-premium-first' }, provenance: 'estimated', sources: ['layoverindex-kul-lounges'] },
+  { id: 'g-golden-lounge-regional', level: 'GATES', zone: 'g-cp-international', x: 840, y: 350, name: lt('Malaysia Airlines Golden Lounge (Regional)', 'Golden Lounge Malaysia Airlines (Serantau)'), kind: 'lounge', ref: { type: 'facility', id: 'kul-t1-golden-lounge-regional' }, provenance: 'official', sources: MH_JOURNEY },
   { id: 'g-aerotrain-main', level: 'GATES', zone: 'g-contact-pier', x: 500, y: 350, name: lt('Aerotrain station (Main Terminal Building)', 'Stesen Aerotrain (Bangunan Terminal Utama)'), kind: 'train', ref: { type: 'transport', id: 'kul-t1-aerotrain' }, provenance: 'official', sources: ['malaymail-aerotrain-software-oct-2026', 'mh-klia-t1-passenger-journey'] },
   { id: 'g-bus-lounge', level: 'GATES', zone: 'g-contact-pier', x: 580, y: 370, name: lt('Bus lounge (transfer buses when the Aerotrain is closed)', 'Ruang menunggu bas (bas pemindahan semasa Aerotrain ditutup)'), kind: 'bus', provenance: 'estimated', sources: ['malaymail-aerotrain-software-oct-2026', 'soyacincau-aerotrain-software-oct-2026'] },
   { id: 'g-aerotrain-satellite', level: 'GATES', zone: 'g-satellite', x: 500, y: 215, name: lt('Aerotrain station (Satellite Building)', 'Stesen Aerotrain (Bangunan Satelit)'), kind: 'train', ref: { type: 'transport', id: 'kul-t1-aerotrain' }, provenance: 'official', sources: ['malaymail-aerotrain-software-oct-2026', 'mh-klia-t1-passenger-journey'] },
@@ -1947,7 +1950,12 @@ const JUNCTIONS: MapNode[] = [
   { id: 'g-airside-domestic', level: 'GATES', x: 400, y: 440 },
 ];
 
-const NODES: MapNode[] = [...POI_INPUTS.map(({ id, level, x, y }) => ({ id, level, x, y })), ...JUNCTIONS];
+const NODES: MapNode[] = [
+  ...POI_INPUTS.map(({ id, level, x, y }) => ({ id, level, x, y })),
+  ...JUNCTIONS,
+  ...KUL_T1_FLOOR_JUNCTIONS,
+  ...KUL_T1_FLOOR_POIS.map(({ id, level, x, y }) => ({ id, level, x, y })),
+];
 const edge = createEdgeBuilder(NODES);
 
 const KUL_T1_MAP: MapModel = {
@@ -1960,14 +1968,17 @@ const KUL_T1_MAP: MapModel = {
     'This is a schematic demonstration map, not a floor plan. Positions, distances and walking times are illustrative. For navigation use the official KLIA Terminal 1 map and the signs in the terminal.',
     'Ini peta demonstrasi skematik, bukan pelan lantai. Kedudukan, jarak dan masa berjalan adalah ilustrasi. Untuk navigasi, gunakan peta rasmi KLIA Terminal 1 dan papan tanda di terminal.',
   ),
+  basis: FLOOR_PLAN_BASIS,
+  // Round 11: orders in tens so the published Levels 4 and 2 and the satellite mezzanine fit between.
   levels: [
-    { id: 'L5', name: lt('Level 5: departures', 'Aras 5: berlepas'), order: 5 },
-    { id: 'L3', name: lt('Level 3: arrivals', 'Aras 3: ketibaan'), order: 3 },
-    { id: 'L1', name: lt('Level 1: transport', 'Aras 1: pengangkutan'), order: 1 },
+    { id: 'L5', name: lt('Level 5: departures', 'Aras 5: berlepas'), order: 50, published: ['MTB LEVEL 5 - DEPARTURE LANDSIDE'], sources: ['mahb-klia1-shop-dine-listing'] },
+    { id: 'L3', name: lt('Level 3: arrivals', 'Aras 3: ketibaan'), order: 30, published: ['MTB LEVEL 3 - ARRIVAL LANDSIDE', 'MTB LEVEL 3 - ARRIVAL AIRSIDE'], sources: ['mahb-klia1-shop-dine-listing'] },
+    { id: 'L1', name: lt('Level 1: transport', 'Aras 1: pengangkutan'), order: 10 },
+    ...KUL_T1_FLOOR_LEVELS,
     {
       id: 'GATES',
       name: lt('Gates: Contact Pier and Satellite', 'Pintu: Contact Pier dan Satelit'),
-      order: 4,
+      order: 40,
       note: lt(
         'A concept view of the gate areas. The floor of each gate area is not published in our sources.',
         'Paparan konsep kawasan pintu. Aras bagi setiap kawasan pintu tidak diterbitkan dalam sumber kami.',
@@ -1976,20 +1987,24 @@ const KUL_T1_MAP: MapModel = {
   ],
   zones: [
     { id: 'l5-kerb-zone', level: 'L5', name: lt('Departures kerb', 'Laluan menurunkan penumpang'), kind: 'kerb', shape: { type: 'rect', x: 60, y: 520, width: 880, height: 50 } },
-    { id: 'l5-hall', level: 'L5', name: lt('Departure hall and check-in', 'Balai berlepas dan daftar masuk'), kind: 'landside', shape: { type: 'rect', x: 60, y: 220, width: 880, height: 290 } },
+    { id: 'l5-hall', level: 'L5', name: lt('Departure hall and check-in', 'Balai berlepas dan daftar masuk'), kind: 'landside', shape: { type: 'rect', x: 60, y: 220, width: 880, height: 290 }, published: ['MTB LEVEL 5 - DEPARTURE LANDSIDE'], sources: ['mahb-klia1-shop-dine-listing'] },
     { id: 'l5-screening', level: 'L5', name: lt('Immigration and security', 'Imigresen dan keselamatan'), kind: 'airside', shape: { type: 'rect', x: 300, y: 130, width: 400, height: 80 } },
-    { id: 'l3-arrivals-airside', level: 'L3', name: lt('Immigration, baggage reclaim and customs', 'Imigresen, tuntutan bagasi dan kastam'), kind: 'airside', shape: { type: 'rect', x: 60, y: 110, width: 880, height: 200 } },
-    { id: 'l3-hall', level: 'L3', name: lt('Arrival hall', 'Balai ketibaan'), kind: 'landside', shape: { type: 'rect', x: 60, y: 320, width: 880, height: 190 } },
+    { id: 'l3-arrivals-airside', level: 'L3', name: lt('Immigration, baggage reclaim and customs', 'Imigresen, tuntutan bagasi dan kastam'), kind: 'airside', shape: { type: 'rect', x: 60, y: 110, width: 880, height: 200 }, published: ['MTB LEVEL 3 - ARRIVAL AIRSIDE'], sources: ['mahb-klia1-shop-dine-listing'] },
+    { id: 'l3-hall', level: 'L3', name: lt('Arrival hall', 'Balai ketibaan'), kind: 'landside', shape: { type: 'rect', x: 60, y: 320, width: 880, height: 190 }, published: ['MTB LEVEL 3 - ARRIVAL LANDSIDE'], sources: ['mahb-klia1-shop-dine-listing'] },
     { id: 'l3-kerb-zone', level: 'L3', name: lt('Arrivals kerb', 'Laluan mengambil penumpang'), kind: 'kerb', shape: { type: 'rect', x: 60, y: 520, width: 880, height: 50 } },
     { id: 'l1-bus-zone', level: 'L1', name: lt('Bus terminal', 'Terminal bas'), kind: 'transport', shape: { type: 'rect', x: 60, y: 330, width: 520, height: 200 } },
     { id: 'l1-links', level: 'L1', name: lt('Car park and shuttle links', 'Laluan ke tempat letak kereta dan bas ulang-alik'), kind: 'link', shape: { type: 'rect', x: 620, y: 330, width: 320, height: 200 } },
-    { id: 'g-contact-pier', level: 'GATES', name: lt('Contact Pier: gates A, B, G and H', 'Contact Pier: pintu A, B, G dan H'), kind: 'pier', shape: { type: 'rect', x: 80, y: 320, width: 840, height: 150 } },
-    { id: 'g-satellite', level: 'GATES', name: lt('Satellite Building: C gates', 'Bangunan Satelit: pintu C'), kind: 'satellite', shape: { type: 'polygon', points: [[500, 50], [720, 150], [500, 240], [280, 150]] } },
-    { id: 'g-aerotrain-track', level: 'GATES', name: lt('Aerotrain', 'Aerotrain'), kind: 'link', shape: { type: 'rect', x: 485, y: 240, width: 30, height: 80 } },
+    { id: 'g-contact-pier', level: 'GATES', name: lt('Contact Pier: link to the Main Terminal Building and the Aerotrain', 'Contact Pier: laluan ke Bangunan Terminal Utama dan Aerotrain'), kind: 'pier', shape: { type: 'rect', x: 440, y: 320, width: 160, height: 150 } },
+    { id: 'g-satellite', level: 'GATES', name: lt('Satellite Building: C gates', 'Bangunan Satelit: pintu C'), kind: 'satellite', shape: { type: 'polygon', points: [[500, 20], [800, 150], [500, 280], [200, 150]] }, published: ['SATELLITE BUILDING PASSENGER'], sources: ['mahb-klia1-shop-dine-listing'] },
+    { id: 'g-aerotrain-track', level: 'GATES', name: lt('Aerotrain', 'Aerotrain'), kind: 'link', shape: { type: 'rect', x: 485, y: 280, width: 30, height: 40 } },
+    ...KUL_T1_FLOOR_ZONES,
   ],
-  pois: POI_INPUTS.map((poi) => ({ ...poi, node: poi.id })),
+  pois: [...POI_INPUTS.map((poi) => ({ ...poi, node: poi.id })), ...KUL_T1_FLOOR_POIS],
   nodes: NODES,
+  unplaced: KUL_T1_UNPLACED,
   edges: [
+    // Round 11 floor plan: every new point is a leaf on one node, so routes between the earlier points are unchanged.
+    ...KUL_T1_FLOOR_LINKS.map(([from, to, options]) => edge(from, to, options)),
     // Level 5
     edge('l5-kerb', 'l5-information'),
     edge('l5-information', 'l5-hall-west'),
@@ -2063,8 +2078,8 @@ const KUL_T1_MAP: MapModel = {
     edge('g-gates-c', 'g-sama-sama-express'),
     edge('g-gates-c', 'g-golden-lounge-satellite'),
   ],
-  asOf: '2026-11-16',
-  sources: ['mh-klia-t1-passenger-journey', 'malaymail-aerotrain-software-oct-2026', 'klia2info-level-guide', 'mahb-klia-t1-map'],
+  asOf: '2026-12-05',
+  sources: ['mahb-klia1-shop-dine-listing', 'mahb-klia1-facilities-locations', 'mh-klia-t1-passenger-journey', 'malaymail-aerotrain-software-oct-2026', 'klia2info-level-guide', 'mahb-klia-t1-map'],
 };
 
 /** Everything published about KUL. Registered in `src/content/index.ts`. */
@@ -2076,7 +2091,7 @@ export const KUL_CONTENT = defineAirportContent({
   carParks,
   airlines,
   notices,
-  maps: [KUL_T1_MAP],
+  maps: [KUL_T1_MAP, KUL_T2_MAP],
   guidesNotes,
-  sources: KUL_SOURCES,
+  sources: [...KUL_SOURCES, ...FLOOR_PLAN_SOURCES_KUL],
 });

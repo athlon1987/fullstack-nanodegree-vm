@@ -125,6 +125,8 @@ describe('client dictionary (performance-09)', () => {
       creditsPages: [],
       // Round 10: the coming-soon and network section pages are Server Components; no Client Component may read it.
       comingSoonPages: [],
+      // Round 11: the hero Pause/Play names are read by a Server Component (`HeroMotionControl`) only.
+      heroMotion: [],
     };
     const offenders: string[] = [];
     const walk = (dir: string) => {

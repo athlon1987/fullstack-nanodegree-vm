@@ -110,7 +110,9 @@ export function PageHero({ title, lead, eyebrow, breadcrumbs, meta, actions, ima
   if (image) {
     return (
       <>
-        <HeroMedia image={image} preload scrim="left" size="medium" as="header" className={className} contentClassName="pt-16 md:pt-28">
+        {/* Round 11 (client request 2): the large page hero with a photograph (the corporate home,
+            the guides hub) is a key page's hero: its photograph drifts slowly, with a Pause button. */}
+        <HeroMedia image={image} preload scrim="left" size="medium" as="header" className={className} contentClassName="pt-16 md:pt-28" motion={size === 'lg' ? {} : undefined}>
           {breadcrumbs ? <div className="mb-8 [&_[data-breadcrumbs]]:text-ink-2">{breadcrumbs}</div> : null}
           {words}
         </HeroMedia>

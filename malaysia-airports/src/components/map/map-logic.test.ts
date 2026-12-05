@@ -43,7 +43,8 @@ const context = {
 
 describe('map view', () => {
   it('orders levels highest first and splits their names', () => {
-    expect(view.levels.map((level) => level.id)).toEqual(['L5', 'GATES', 'L3', 'L1']);
+    // Round 11 floor plan: MAHB's published Levels 4 and 2 and the satellite mezzanine join the earlier four.
+    expect(view.levels.map((level) => level.id)).toEqual(['L5', 'L4', 'SATM', 'GATES', 'L3', 'L2', 'L1']);
     expect(splitLevelName('Level 5: departures')).toEqual({ label: 'Level 5', hint: 'departures' });
     expect(view.levels[0]).toMatchObject({ label: 'Level 5', hint: 'departures' });
   });
@@ -80,7 +81,8 @@ describe('filters and search', () => {
     expect(filterForKind('aerotrain' as never)).toBe('other');
     const counts = filterCounts(view.pois);
     expect(counts.gates).toBe(5);
-    expect(counts.food).toBe(0);
+    // Round 11 floor plan: the 51 restaurants and cafes MAHB lists for Terminal 1 are on the map.
+    expect(counts.food).toBe(51);
     expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(view.pois.length);
   });
 

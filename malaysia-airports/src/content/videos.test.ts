@@ -1,0 +1,94 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ALLOWED_LICENCES } from './images';
+import { ALL_VIDEOS, HERO_MOTION, VIDEOS, heroMotionFor, type HeroMotionKey } from './videos';
+
+/**
+ * Round 11 (client request 2): the key pages' hero clips (docs/qa/fixes/round11.md, "Hero motion";
+ * docs/design/photography.md, "Video (round 11)").
+ */
+const PUBLIC = join(__dirname, '..', '..', 'public');
+const MB = 1024 * 1024;
+/** The whole of public/video (clips and posters): at most 15 MB. */
+const VIDEO_BUDGET = 15 * MB;
+
+function filesUnder(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)]));
+}
+
+/** Width and height from a JPEG's start-of-frame marker. */
+function jpegSize(path: string): { width: number; height: number } {
+  const bytes = readFileSync(path);
+  let offset = 2;
+  while (offset < bytes.length) {
+    const marker = bytes[offset + 1];
+    const length = bytes.readUInt16BE(offset + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
+    offset += 2 + length;
+  }
+  throw new Error(`no frame header in ${path}`);
+}
+
+describe('hero clips', () => {
+  it('every key page moves, and every clip it names exists', () => {
+    const keys: HeroMotionKey[] = ['home', 'airport:kul', 'airport:pen', 'airport:lgk', 'airport:bki', 'airport:kch', 'transport:kul', 'hub:flights', 'hub:facilities', 'hub:map', 'hub:lounges', 'hub:shop-dine', 'hub:transport', 'hub:parking'];
+    expect(Object.keys(HERO_MOTION).sort()).toEqual([...keys].sort());
+    for (const key of keys) expect(heroMotionFor(key), key).toBeDefined();
+    for (const motion of Object.values(HERO_MOTION)) if (motion !== 'drift') expect(VIDEOS[motion], motion).toBeDefined();
+    // Any other page: no motion.
+    expect(heroMotionFor('airport:szb')).toBeUndefined();
+    expect(heroMotionFor('hub:nope')).toBeUndefined();
+  });
+
+  it('every clip and poster is in public/video, the sizes match, and the folder is within 15 MB', () => {
+    for (const video of ALL_VIDEOS) {
+      for (const file of [video.desktop.webm, video.desktop.mp4, video.phone.webm, video.phone.mp4, video.poster.src]) {
+        expect(existsSync(join(PUBLIC, file)), `${video.id}: ${file}`).toBe(true);
+      }
+      expect(jpegSize(join(PUBLIC, video.poster.src)), video.id).toEqual({ width: video.poster.width, height: video.poster.height });
+      expect(video.poster.width, video.id).toBe(video.desktop.width);
+      // Desktop about 1280 wide, at most 2.5 MB a file; the phone crop under 1 MB a file.
+      expect(video.desktop.width).toBeGreaterThanOrEqual(1280);
+      for (const file of [video.desktop.webm, video.desktop.mp4]) expect(statSync(join(PUBLIC, file)).size, file).toBeLessThanOrEqual(2.5 * MB);
+      for (const file of [video.phone.webm, video.phone.mp4]) expect(statSync(join(PUBLIC, file)).size, file).toBeLessThan(1 * MB);
+      expect(video.phone.width / video.phone.height).toBeCloseTo(4 / 3, 1);
+      expect(video.poster.blurDataURL).toMatch(/^data:image\/jpeg;base64,/);
+      expect(video.duration).toBeGreaterThanOrEqual(6);
+      expect(video.duration).toBeLessThanOrEqual(12);
+    }
+    const total = filesUnder(join(PUBLIC, 'video')).reduce((sum, file) => sum + statSync(file).size, 0);
+    expect(total).toBeLessThanOrEqual(VIDEO_BUDGET);
+  });
+
+  it('no clip file has a sound track', () => {
+    for (const video of ALL_VIDEOS) {
+      for (const file of [video.desktop.mp4, video.phone.mp4]) {
+        // An MP4 sound track has a handler box of type "soun".
+        expect(readFileSync(join(PUBLIC, file)).includes(Buffer.from('soun')), file).toBe(false);
+      }
+      for (const file of [video.desktop.webm, video.phone.webm]) {
+        const bytes = readFileSync(join(PUBLIC, file));
+        // A WebM sound track names its codec (Opus or Vorbis).
+        expect(bytes.includes(Buffer.from('A_OPUS')) || bytes.includes(Buffer.from('A_VORBIS')), file).toBe(false);
+      }
+    }
+  });
+
+  it('every clip is credited: an accepted licence, the author, the Commons file page and the part used', () => {
+    for (const video of ALL_VIDEOS) {
+      const { credit } = video;
+      expect(ALLOWED_LICENCES, video.id).toContain(credit.licence);
+      expect(credit.licence).not.toMatch(/NC|ND/);
+      expect(credit.author.trim(), video.id).not.toBe('');
+      expect(credit.licenceUrl, video.id).toMatch(/^https:\/\/creativecommons\.org\/.+\/$/);
+      expect(credit.sourceUrl, video.id).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      expect(credit.modified).toMatch(/^trimmed, (cropped, )?colour-graded and re-encoded$/);
+      expect(credit.segment.end - credit.segment.start, video.id).toBeGreaterThanOrEqual(video.duration);
+      expect(video.alt.en.trim()).not.toBe('');
+      expect(video.alt.ms.trim()).not.toBe('');
+      expect(video.alt.ms).not.toBe(video.alt.en);
+    }
+  });
+});

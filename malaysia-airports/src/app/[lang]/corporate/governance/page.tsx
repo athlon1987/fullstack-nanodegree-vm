@@ -1,8 +1,11 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { CORPORATE_IDENTITY, CORPORATE_LINKS } from '@/content';
+import { CORPORATE_IDENTITY, CORPORATE_LINKS, INTEGRITY_LINKS, REPORT_LIBRARY } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
+import type { TKey } from '@/lib/i18n/translate';
+import { ExternalLink } from '@/components/common/external-link';
+import { FactMeta } from '@/components/corporate/fact-meta';
 import { CorporateHeader } from '@/components/corporate/corporate-header';
 import { factViews, resolveCorporateSources } from '@/components/corporate/corporate-data.server';
 import { FactList } from '@/components/corporate/fact-list';
@@ -34,7 +37,7 @@ export default async function CorporateGovernancePage() {
               title={t('corporatePages.governance.ownershipTitle')}
               links={[
                 { href: '/corporate/about#ownership', label: t('corporatePages.governance.ownershipAction') },
-                { href: CORPORATE_LINKS.board.url, label: t('corporatePages.about.leadership.boardAction') },
+                { href: '/corporate/leadership', label: t('corporatePages.governance.boardAction') },
               ]}
             >
               {t('corporatePages.governance.ownershipBody')}
@@ -51,12 +54,31 @@ export default async function CorporateGovernancePage() {
             </LinkOutCard>
           </li>
           <li className="flex">
-            <LinkOutCard className="w-full" icon="megaphone" title={t('corporatePages.governance.whistleTitle')} notPublished={{ officialUrl: CORPORATE_LINKS.contact.url, t }}>
+            <LinkOutCard
+              className="w-full"
+              icon="megaphone"
+              title={t('corporatePages.governance.whistleTitle')}
+              links={[
+                { href: INTEGRITY_LINKS.whistleblowingProgram, label: t('corporatePages.governance.whistleProgram') },
+                { href: INTEGRITY_LINKS.whistleblowingPolicy, label: t('corporatePages.governance.whistlePolicy') },
+                { href: INTEGRITY_LINKS.reportConcern, label: t('corporatePages.governance.whistleForm') },
+              ]}
+              sources={sources(['corp-mahb-integrity'])}
+            >
               {t('corporatePages.governance.whistleBody')}
             </LinkOutCard>
           </li>
           <li className="flex">
-            <LinkOutCard className="w-full" icon="ban" title={t('corporatePages.governance.briberyTitle')} notPublished={{ officialUrl: CORPORATE_LINKS.corporateSite.url, t }}>
+            <LinkOutCard
+              className="w-full"
+              icon="ban"
+              title={t('corporatePages.governance.briberyTitle')}
+              links={[
+                { href: INTEGRITY_LINKS.antiBribery, label: t('corporatePages.governance.briberyStatement') },
+                { href: INTEGRITY_LINKS.managementMessage, label: t('corporatePages.governance.briberyMessage') },
+              ]}
+              sources={sources(['corp-mahb-integrity'])}
+            >
               {t('corporatePages.governance.briberyBody')}
             </LinkOutCard>
           </li>
@@ -75,6 +97,30 @@ export default async function CorporateGovernancePage() {
             </LinkOutCard>
           </li>
         </ul>
+
+        <PageSection id="reports" title={t('corporatePages.governance.reportsTitle')} lead={t('corporatePages.governance.reportsLead')}>
+          <ul aria-label={t('corporatePages.governance.reportsCaption')} className="flex flex-col border-t border-line">
+            {REPORT_LIBRARY.map((entry) => (
+              <li key={entry.year} className="grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
+                <h3 className="type-title-md text-ink tabular-nums">{entry.year}</h3>
+                <ul className="flex flex-wrap gap-x-6 gap-y-1">
+                  {entry.reports.map((report) => {
+                    const name = t(`corporatePages.governance.reportKinds.${report.kind}` as TKey);
+                    return (
+                      <li key={report.kind}>
+                        <ExternalLink variant="action" href={report.url} className="type-body-sm min-h-11 text-ink">
+                          {name}
+                          <span className="sr-only"> {t('corporatePages.governance.reportsPdf', { year: entry.year })}</span>
+                        </ExternalLink>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <FactMeta className="mt-4" provenance="official" sources={sources(['corp-mahb-annual-reports'])} />
+        </PageSection>
 
         <PageSection id="company" title={t('corporatePages.governance.identityTitle')}>
           <FactList facts={factViews(CORPORATE_IDENTITY.filter((fact) => fact.id === 'registration-number'), lang)} t={t} layout="rows" />

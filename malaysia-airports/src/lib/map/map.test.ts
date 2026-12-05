@@ -97,7 +97,9 @@ describe('map lookups and authoring helpers', () => {
   it('finds the nearest point of a kind', () => {
     expect(nearestPoi(map, 'l5-row-b', 'toilet')?.poi.id).toBe('l5-toilets');
     expect(nearestPoi(map, 'l3-arrival-hall', 'toilet')?.poi.id).toBe('l3-toilets');
-    expect(nearestPoi(map, 'l5-row-b', 'smoking')).toBeNull();
+    // Round 11 floor plan: MAHB publishes a smoking lounge in the Satellite Building (before, none was on the map).
+    expect(nearestPoi(map, 'l5-row-b', 'smoking')?.poi.id).toBe('kul-t1-smoking-lounge-satellite');
+    expect(nearestPoi(map, 'l5-row-b', 'water')).toBeNull();
   });
 
   it('measures schematic distances and refuses edges to unknown nodes', () => {

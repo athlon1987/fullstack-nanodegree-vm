@@ -2,7 +2,7 @@ import type { IconName } from '@/components/ui/icon';
 import type { TKey } from '@/lib/i18n/translate';
 
 /** Pages of the corporate section, in navigation order. */
-export const CORPORATE_SECTION_IDS = ['about', 'network', 'business', 'sustainability', 'careers', 'media', 'governance', 'contact'] as const;
+export const CORPORATE_SECTION_IDS = ['about', 'leadership', 'network', 'business', 'sustainability', 'careers', 'media', 'governance', 'contact'] as const;
 export type CorporateSectionId = (typeof CORPORATE_SECTION_IDS)[number];
 export type CorporateNavId = 'overview' | CorporateSectionId;
 
@@ -18,6 +18,7 @@ export interface CorporateSectionMeta {
 
 export const CORPORATE_SECTIONS: readonly CorporateSectionMeta[] = [
   { id: 'about', href: '/corporate/about', label: 'corporatePages.nav.about', description: 'corporatePages.home.sections.about', icon: 'landmark' },
+  { id: 'leadership', href: '/corporate/leadership', label: 'corporatePages.nav.leadership', description: 'corporatePages.home.sections.leadership', icon: 'id-card' },
   { id: 'network', href: '/corporate/network', label: 'corporatePages.nav.network', description: 'corporatePages.home.sections.network', icon: 'plane' },
   { id: 'business', href: '/corporate/business', label: 'corporatePages.nav.business', description: 'corporatePages.home.sections.business', icon: 'building-2' },
   { id: 'sustainability', href: '/corporate/sustainability', label: 'corporatePages.nav.sustainability', description: 'corporatePages.home.sections.sustainability', icon: 'leaf' },

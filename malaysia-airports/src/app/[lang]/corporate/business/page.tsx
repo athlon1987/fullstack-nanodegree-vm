@@ -1,7 +1,7 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { CORPORATE_LINKS, GROUP_COMPANIES, LEADERSHIP_CHECKED, LEADERSHIP_UNNAMED_ROLES, SUSTAINABILITY_TARGETS, pick, type CorporateFact, type Lang } from '@/content';
+import { CORPORATE_LINKS, GROUP_COMPANIES, LEADERSHIP_RETRIEVED, MANAGEMENT, SUSTAINABILITY_TARGETS, pick, type CorporateFact, type Lang } from '@/content';
 import { getT, toLang, type Translator } from '@/lib/i18n';
 import type { TKey } from '@/lib/i18n/translate';
 import { ExternalLink } from '@/components/common/external-link';
@@ -36,18 +36,18 @@ const AREAS: readonly { id: AreaId; icon: IconName }[] = [
   { id: 'consultancy', icon: 'compass' },
 ];
 
-/** A role the management team page lists, as a fact ("The management team page lists a Chief Procurement Officer."). */
+/** Who holds a role on the management team page, as a fact ("Chief Procurement Officer: Sr Azita Mohamed Tahir"). Round 11: named. */
 function roleFact(en: string, lang: Lang, t: Translator): FactView[] {
-  const role = LEADERSHIP_UNNAMED_ROLES.find((item) => item.en === en);
-  if (!role) return [];
+  const leader = MANAGEMENT.find((item) => item.title.en === en);
+  if (!leader) return [];
   return [
     {
-      id: `role-${role.en.toLowerCase().replace(/[^a-z]+/g, '-')}`,
+      id: `role-${en.toLowerCase().replace(/[^a-z]+/g, '-')}`,
       label: t('corporatePages.about.leadership.managementTitle'),
-      value: t('corporatePages.business.roleKnown', { role: pick(role, lang) }),
-      asOf: formatPartialDate(LEADERSHIP_CHECKED, lang),
+      value: t('corporatePages.business.roleNamed', { role: pick(leader.title, lang), name: leader.name }),
+      asOf: formatPartialDate(LEADERSHIP_RETRIEVED, lang),
       provenance: 'official',
-      sources: resolveCorporateSources(CORPORATE_LINKS.managementTeam.sources),
+      sources: resolveCorporateSources(leader.sources),
     },
   ];
 }

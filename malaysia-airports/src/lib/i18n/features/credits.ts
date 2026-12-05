@@ -54,6 +54,23 @@ export const creditsPagesEn = {
     mapBody: 'The coastlines on the airports map and on the image shown when a page is shared come from Natural Earth (1:10m countries and minor islands), which is in the public domain. Airport positions are rounded from the airport list.',
     mapLink: 'Natural Earth terms of use',
   },
+  // Round 11 (client request 2): the clips behind the key pages' heroes (src/content/videos.ts).
+  videos: {
+    heading: 'Video',
+    lead: 'Some page headings show a short, silent clip from Wikimedia Commons instead of a still photograph. Each is listed here with its author, licence and source.',
+    count: { one: '{count} clip', other: '{count} clips' },
+    author: 'Filmed by',
+    licence: 'Licence',
+    used: 'Part used',
+    usedValue: '{start} to {end} of the original, looped',
+    changes: 'Changes',
+    modified: {
+      trimmed: 'Trimmed, colour-graded and re-encoded',
+      cropped: 'Trimmed, cropped, colour-graded and re-encoded',
+    },
+    source: 'Original on Wikimedia Commons',
+    changesBody: 'Each clip is a few seconds of the original, its end blended into its start so it loops without a jump, given the photographs’ colour grade, and re-encoded at two sizes without sound. Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
+  },
 };
 
 export const creditsPagesMs: typeof creditsPagesEn = {
@@ -100,5 +117,22 @@ export const creditsPagesMs: typeof creditsPagesEn = {
     mapHeading: 'Data peta',
     mapBody: 'Garis pantai pada peta lapangan terbang dan pada imej yang dipaparkan apabila halaman dikongsi diambil daripada Natural Earth (negara dan pulau kecil 1:10m), yang berada dalam domain awam. Kedudukan lapangan terbang dibundarkan daripada senarai lapangan terbang.',
     mapLink: 'Syarat penggunaan Natural Earth',
+  },
+  // Pusingan 11 (permintaan pelanggan 2): klip di bahagian atas halaman utama.
+  videos: {
+    heading: 'Video',
+    lead: 'Sesetengah bahagian atas halaman memaparkan klip pendek tanpa bunyi dari Wikimedia Commons dan bukannya gambar pegun. Setiap klip disenaraikan di sini bersama perakam, lesen dan sumbernya.',
+    count: { one: '{count} klip', other: '{count} klip' },
+    author: 'Dirakam oleh',
+    licence: 'Lesen',
+    used: 'Bahagian digunakan',
+    usedValue: '{start} hingga {end} daripada video asal, diulang',
+    changes: 'Perubahan',
+    modified: {
+      trimmed: 'Dipendekkan, warna dilaraskan dan dikodkan semula',
+      cropped: 'Dipendekkan, dipangkas, warna dilaraskan dan dikodkan semula',
+    },
+    source: 'Video asal di Wikimedia Commons',
+    changesBody: 'Setiap klip ialah beberapa saat daripada video asal, dengan penghujungnya dicampurkan ke permulaannya supaya ia berulang tanpa lompatan, diberi pelarasan warna yang sama seperti gambar, dan dikodkan semula dalam dua saiz tanpa bunyi. Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
   },
 };

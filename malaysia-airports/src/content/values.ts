@@ -333,7 +333,26 @@ export const MAP_POI_KINDS = [
   'shuttle',
   'dine',
   'shop',
+  'car-rental',
 ] as const;
+
+/**
+ * How a floor-plan point's drawn position follows its source (round 11):
+ *  - `exact`: where a published map draws it;
+ *  - `landmark`: near a landmark the source names ("behind Din by Din Tai Fung"), position approximate;
+ *  - `zone`: the source names only the area (a level, pier or hall), so the point sits somewhere
+ *    inside that area and the interface says "approximate position within <zone>".
+ * Illustrative points (provenance `demo`) leave it out.
+ */
+export const MAP_PRECISIONS = ['exact', 'landmark', 'zone'] as const;
+export type MapPrecision = (typeof MAP_PRECISIONS)[number];
+
+/** Wording for each precision; `{place}` is the zone name or the published landmark. */
+export const MAP_PRECISION_LABELS: Record<MapPrecision, LocalizedText> = {
+  exact: lt('Position as shown on the published map', 'Kedudukan seperti pada peta yang diterbitkan'),
+  landmark: lt('Approximate position, near {place} as published', 'Kedudukan anggaran, berhampiran {place} seperti yang diterbitkan'),
+  zone: lt('Approximate position within {place}', 'Kedudukan anggaran dalam {place}'),
+};
 
 /** Labels for the map-only point kinds (facility kinds use `FACILITY_CATEGORY_META`). */
 export const MAP_POI_KIND_LABELS: Record<Exclude<MapPoiKind, FacilityCategory>, LocalizedText> = {
@@ -353,6 +372,7 @@ export const MAP_POI_KIND_LABELS: Record<Exclude<MapPoiKind, FacilityCategory>, 
   shuttle: lt('Shuttle', 'Bas ulang-alik'),
   dine: lt('Food and drink', 'Makanan dan minuman'),
   shop: lt('Shops', 'Kedai'),
+  'car-rental': lt('Car rental', 'Kereta sewa'),
 };
 
 /** Label for any map point kind in the given language. */

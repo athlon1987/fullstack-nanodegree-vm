@@ -427,7 +427,8 @@ block after the utilities); the reasoning, the full list of places and the measu
    scroll never leaves half-revealed cards and a stopped scroll never freezes one.
 6. **Short, and almost nothing loops.** The only infinite animations are three small status marks:
    the live ring on boarding and final-call statuses, the concierge's thinking dots and the
-   coming-soon dot.
+   coming-soon dot, and (round 11, section 7.8) the key pages' moving heroes, which always carry a
+   Pause button.
 7. **Reduced motion everywhere.** Every rule sits inside
    `@media (prefers-reduced-motion: no-preference)` and
    `:root:not([data-motion='reduce'], [data-motion='reduced'])` (or the `motion-ok:` variant), so the
@@ -518,8 +519,9 @@ a little script, and both do nothing under reduced motion (either source):
 - Text opacity, anywhere; the `h1`, the hero words and the first screen.
 - Page transitions (view transitions between routes): they take pointer events away while they run
   and add a frame to every navigation, and this site is used against the clock.
-- Parallax, autoplaying video, background loops, a pulsing hub ring, numbers counting up, typewriter
-  text.
+- Parallax, background loops other than the key pages' heroes (section 7.8), a pulsing hub ring,
+  numbers counting up, typewriter text. Video plays only in those heroes, muted, after the page has
+  loaded, and never under reduced motion, Save-Data or 2G.
 - The board filters' and airport switchers' own responses; the "More on phones" sheet and the
   corporate navigation's `<details>` (closed by script, or with shadows the content clip would cut).
 - Dialogs, sheets and popovers keep the entrances they already had.
@@ -538,6 +540,56 @@ lowest 5.29:1 (R10-5). The motion block measured about 1.5 KB gzip when it was a
 stylesheet grew 3.2 KB gzip over the whole round, with the coming-soon, network-page and map styles
 (R10-8). The transport sort glide added 504 B gzip to its route (polish 1); the board's hook was not
 measured on its own.
+
+### 7.8 Moving heroes (round 11)
+
+Client request 2 of round eleven: "The homepage, main image need to be a motion rather than a still
+frame. In fact do so for all key sites pages". The code is `src/components/ui/hero-motion*.ts(x)`, the
+clips and the list of key pages `src/content/videos.ts`, the rules in `src/app/globals.css` (motion
+block); the log, the footage search and the measurements are in `docs/qa/fixes/round11.md`, "Hero
+motion", and `docs/design/photography.md`, "Video (round 11)".
+
+**Which pages.** The key pages: the home, the overviews of the five full airports (KLIA, Penang,
+Langkawi, Kota Kinabalu, Kuching), KLIA transport, the seven network pages (flights, transport,
+parking, shops and food, facilities, terminal maps, lounges) and the corporate home (a large
+`PageHero` with a photograph always moves, so the guides hub does too). Coming-soon pages, the
+service pages' bands elsewhere and every other photograph stay still.
+
+**Two kinds of movement.**
+
+| Kind | What moves | Where |
+|---|---|---|
+| Clip | A licensed Commons clip (6 to 12 s, its seam cross-faded, graded like the photographs, no sound) plays over its poster, its own first frame. The poster is the page's LCP element; the clip is attached only after the window's `load`, while the hero is in view, and fades in on its first frame (700 ms opacity on the picture, never on text). | The pages listed in `HERO_MOTION` with a clip id (section 7.8 table in round11.md) |
+| Drift | The picture (and the clip, where there is one) pushes in from 103 % to 110 % and drifts under 2 % up and to the left over 26 s (`--duration-drift`), then back, ease-in-out, `transform` only, never showing an edge. | Every moving hero |
+
+**Rules.**
+
+1. **Nothing in the first paint waits for motion.** The poster or photograph is server-rendered,
+   preloaded and painted from its first frame as before; the `h1` and the words are static HTML; the
+   `<video>` is in the HTML with no source (`preload="none"`). No layout depends on motion, so CLS is
+   unchanged.
+2. **The clip loads only when it should**: after `load`, in view, the tab visible, not paused, and
+   never under reduced motion (the system setting or the Display setting), Save-Data or a 2G-class
+   connection (`hero-motion-rules.ts`, unit-tested). Under Save-Data or 2G the poster still drifts
+   (no extra bytes); under reduced motion nothing moves and there is no button.
+3. **Pause is always there** (WCAG 2.2.2): a 40 px (44 px on touch) dark glass disc with a light
+   pause or play icon, in a corner of the picture (top right; the home from 768 px: bottom right
+   beside the credit), shown only where motion is allowed. Its name says what pressing does ("Pause
+   the background video" / "Jeda video latar"; "... motion" / "gerakan latar" for a drift), a polite
+   status line confirms the change, and the choice holds for the session on every key page.
+4. **It rests when nobody sees it**: out of view or in a hidden tab the clip pauses and the drift
+   stops (`data-offscreen`).
+5. **Text over moving pictures keeps 4.5:1 on every frame**: the scrims are the photographs' scrims;
+   each clip was sampled at 12 frames with the pixel contrast method behind every word that sits on
+   it, and a clip's framing and shade are tuned like a photograph's (`HERO_FRAMING`,
+   `HOME_HERO_FRAMING`).
+6. **Credited like a photograph**: a short "Video: author, licence" line on the hero, the full credit
+   on `/credits` (author, licence, the part of the original used, "Trimmed, colour-graded and
+   re-encoded"), and a network page under a clip says "Illustrative video: ..." as it says
+   "Illustrative photograph: ..." under a photograph.
+7. **Small**: the button is the only client code (one component; its look is in CSS), and every clip
+   file is at most 2.5 MB (desktop) or under 1 MB (phone); `public/video` stays within 15 MB
+   (`videos.test.ts`).
 
 ## 8. Imagery
 

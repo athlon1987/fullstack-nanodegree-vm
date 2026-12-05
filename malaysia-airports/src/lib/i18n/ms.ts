@@ -21,6 +21,7 @@ import { corporatePagesMs } from './features/corporate';
 import { platformPagesMs } from './features/platform';
 import { creditsPagesMs } from './features/credits';
 import { comingSoonPagesMs } from './features/coming-soon';
+import { heroMotionMs } from './features/hero-motion';
 
 export const ms: Dictionary = {
   common: {
@@ -1082,6 +1083,8 @@ export const ms: Dictionary = {
   creditsPages: creditsPagesMs,
   // Round 10 (client request 4): coming-soon and network section pages (server only, see SCOPED_NAMESPACES).
   comingSoonPages: comingSoonPagesMs,
+  // Pusingan 11: butang Jeda/Main bagi wira yang bergerak (di pelayan sahaja).
+  heroMotion: heroMotionMs,
   // Pusingan 6: teks untuk dokumen carian sahaja (dibina di pelayan, tidak dihantar ke pelayar).
   searchIndex: {
     gaps: {

@@ -1,0 +1,50 @@
+import type { CSSProperties, ReactNode } from 'react';
+import type { SiteVideo } from '@/content/videos';
+import { cn } from '@/lib/cn';
+
+/**
+ * Round 11 (client request 2): the moving layers of a key page's hero, as plain server markup (no
+ * client code, no server-only imports: some heroes, such as the service pages' place band, are
+ * also rendered inside Client Components). The hero's Pause/Play button (`HeroMotionToggle`) is the
+ * only client code: it attaches and plays the clip and pauses the drift.
+ */
+
+/**
+ * The layer that drifts (`.hero-drift` in globals.css: a 26 s push and drift, transform only,
+ * back and forth, only where motion is allowed; it rests while paused or out of view). The
+ * picture, and the clip where there is one, go inside, so the clip fades in exactly over its
+ * poster. It fills its positioned parent.
+ */
+export function HeroDrift({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('hero-drift absolute inset-0', className)}>{children}</div>;
+}
+
+/**
+ * A clip, over its poster: in the static HTML with no source (`preload="none"`), its four files in
+ * `data-files` (see `VideoFiles`); `HeroMotionToggle` attaches one only when the loading rules
+ * allow it (`hero-motion-rules.ts`). Muted, looped, inline and decorative (hidden from assistive
+ * technology); the files have no audio track. Frame it like its poster (`className`, `style`).
+ *
+ * `phoneCrop={false}` gives phones the desktop rendition too: the phone crop (about 4:3) matches a
+ * poster framed in a band of about that shape (the home's and the airports' phone bands); a wider
+ * band (`HeroMedia phoneBand`, about 1.6:1) shows more of the poster than the crop holds, so the clip
+ * would zoom in as it fades over the poster.
+ */
+export function HeroClip({ video, className, style, phoneCrop = true }: { video: SiteVideo; className?: string; style?: CSSProperties; phoneCrop?: boolean }) {
+  const phone = phoneCrop ? video.phone : video.desktop;
+  return (
+    <video
+      muted
+      loop
+      playsInline
+      preload="none"
+      disablePictureInPicture
+      aria-hidden="true"
+      tabIndex={-1}
+      data-hero-video=""
+      data-files={[video.desktop.webm, video.desktop.mp4, phone.webm, phone.mp4].join(' ')}
+      className={cn('hero-video', className)}
+      style={style}
+    />
+  );
+}

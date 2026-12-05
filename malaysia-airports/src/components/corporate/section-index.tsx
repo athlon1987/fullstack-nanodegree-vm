@@ -7,7 +7,7 @@ import { CORPORATE_SECTIONS } from './corporate-sections';
 export function SectionIndex({ t }: { t: Translator }) {
   return (
     // Redesign stage two: cards with the section's emblem, the whole card one link; no number prefixes.
-    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
       {CORPORATE_SECTIONS.map((section) => (
         <li
           key={section.id}

@@ -1,7 +1,7 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { BRAND_FACTS, CORPORATE_KEY_FIGURES, CORPORATE_LINKS } from '@/content';
+import { BOARD, BRAND_FACTS, CORPORATE_KEY_FIGURES, CORPORATE_LINKS, LEAD_LEADER_IDS, pick } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
 import { JsonLd, organizationJsonLd } from '@/lib/seo';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -28,6 +28,7 @@ export default async function CorporateHomePage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
   const brand = factViews([BRAND_FACTS.vision, BRAND_FACTS.promise], lang);
+  const leads = BOARD.filter((leader) => (LEAD_LEADER_IDS as readonly string[]).includes(leader.id));
 
   return (
     <>
@@ -52,6 +53,48 @@ export default async function CorporateHomePage() {
           {t('corporatePages.home.purposeEyebrow')}
         </h2>
         <BrandStatement statements={brand} asOfLabel={(date) => t('corporatePages.common.asOf', { date })} />
+      </Section>
+
+      {/* Round 11 (client request 1): the Chairman and the Managing Director, leading to the leadership page. */}
+      <Section spacing="lg" aria-labelledby="corporate-leaders">
+        <SectionHeading
+          id="corporate-leaders"
+          eyebrow={t('corporatePages.home.leadersEyebrow')}
+          title={t('corporatePages.home.leadersTitle')}
+          action={
+            <LocaleLink href="/corporate/leadership" className="link-action text-ink">
+              {t('corporatePages.home.leadersAction')}
+              <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
+            </LocaleLink>
+          }
+        />
+        <ul className="grid gap-4 md:grid-cols-2">
+          {leads.map((leader) => (
+            <li key={leader.id}>
+              <LocaleLink
+                href={`/corporate/leadership#${leader.id}`}
+                className="group flex items-center gap-5 rounded-2xl border border-line bg-surface p-4 shadow-sm transition-shadow duration-fast hover:shadow-md sm:p-5"
+              >
+                {leader.portrait ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a 6 KB AVIF at its display size (see LeaderCard); decorative: the link text names the person
+                  <img
+                    src={leader.portrait.src}
+                    width={leader.portrait.width}
+                    height={leader.portrait.height}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="size-20 shrink-0 rounded-xl bg-page-subtle object-cover sm:size-24"
+                  />
+                ) : null}
+                <span className="min-w-0">
+                  <span className="type-title-md block text-ink group-hover:underline">{leader.name}</span>
+                  <span className="type-body-sm mt-1 block text-ink-2">{pick(leader.title, lang)}</span>
+                </span>
+              </LocaleLink>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section spacing="lg" aria-labelledby="corporate-index">

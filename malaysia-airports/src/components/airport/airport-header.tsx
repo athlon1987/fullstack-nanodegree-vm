@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CLASSIFICATION_LABELS, isMultiTerminal, pick, type Airport, type Lang } from '@/content';
 import { heroForAirport } from '@/content/images';
+import { airportMotionFor } from '@/content/videos';
 import { getT } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
 import { AirportCode } from '@/components/common/airport-code';
@@ -9,6 +10,7 @@ import { LocaleLink } from '@/components/common/locale-link';
 import type { AirportSectionId } from '@/components/shell/sections';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
+import { HeroMotionControl } from '@/components/ui/hero-motion';
 import { toMediaImage } from '@/components/ui/media';
 import { AirportBackdrop } from './airport-backdrop';
 import { AirportBar } from './airport-bar';
@@ -68,12 +70,17 @@ export function AirportBanner({ airport, lang, sections, search }: AirportHeader
   const place = airport.city === airport.state ? airport.city : `${airport.city}, ${airport.state}`;
   const terminals = isMultiTerminal(airport) ? airport.terminals.map((terminal) => ({ id: terminal.id, label: pick(terminal.shortName, lang) })) : [];
   const photo = heroForAirport(airport.slug);
-  const credit = photo ? toMediaImage(photo, lang, { credit: true }).credit : undefined;
+  // Round 11 (client request 2): a key airport's picture moves (AirportBackdrop); its credit names the clip.
+  const motion = photo ? airportMotionFor(airport.slug) : undefined;
+  const video = motion?.video;
+  const credit = video ? `Video: ${video.credit.author}, ${video.credit.licence}` : photo ? toMediaImage(photo, lang, { credit: true }).credit : undefined;
 
   return (
     <div data-airport-chrome="full" className="contents">
-      <div className="relative isolate overflow-hidden bg-midnight">
+      <div className="relative isolate overflow-hidden bg-midnight" data-hero-motion={motion ? (video ? 'video' : 'drift') : undefined}>
         <AirportBackdrop slug={airport.slug} code={airport.code} lang={lang} variant="hero" />
+        {/* Round 11: the Pause/Play button, in the photograph's top right corner (on a phone, its band). */}
+        {motion ? <HeroMotionControl video={Boolean(video)} className="top-3 right-3" /> : null}
         {/* Redesign 1b: over a photograph the words and the search heading sit on one feathered
             scrim (no visible box; 4.5:1 or more over the brightest part of any photograph). On a
             phone the photograph has the top of the banner to itself, then fades under the words,

@@ -89,6 +89,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
               title={t('footer.company')}
               links={[
                 { href: '/corporate', label: t('nav.corporate') },
+                { href: '/corporate/leadership', label: t('corporatePages.nav.leadership') },
                 { href: '/corporate/network', label: t('home.network.eyebrow') },
               ]}
             />

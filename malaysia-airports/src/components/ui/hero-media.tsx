@@ -1,6 +1,8 @@
 import type { ElementType, HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import type { MediaImage } from './media';
+import type { SiteVideo } from '@/content/videos';
+import { HeroClip, HeroDrift, HeroMotionControl } from './hero-motion';
+import { objectPosition, type MediaImage } from './media';
 import { Photo } from './photo';
 
 /** Reserved heights. The box grows with its content, never shrinks below these. */
@@ -47,6 +49,13 @@ export interface HeroMediaProps extends HTMLAttributes<HTMLElement> {
   phoneBand?: boolean;
   /** Shown as a small, quiet credit in the corner. Defaults to `image.credit`. Pass `null` to hide. */
   credit?: ReactNode;
+  /**
+   * Round 11 (client request 2): a key page's moving hero (`heroMotionFor()` in
+   * `src/content/videos.ts`). `{}`: the photograph drifts slowly; `{ video }`: its clip plays over
+   * `image`, which is then the clip's poster (`videoPosterImage`). Either way a Pause/Play button
+   * sits in the top right corner (shown only where motion is allowed).
+   */
+  motion?: { video?: SiteVideo };
   children?: ReactNode;
 }
 
@@ -74,11 +83,22 @@ export function HeroMedia({
   contentClassName,
   phoneBand = false,
   credit,
+  motion,
   className,
   children,
   ...rest
 }: HeroMediaProps) {
   const creditText = credit === undefined ? image.credit : credit;
+  const photo = (
+    <Photo
+      image={image}
+      sizes={sizes ?? (inset ? '(min-width: 80rem) 77.5rem, 100vw' : '100vw')}
+      quality={65}
+      phoneQuality={55}
+      priority={preload}
+      className="hero-settle object-cover"
+    />
+  );
   return (
     <Comp
       className={cn(
@@ -87,19 +107,21 @@ export function HeroMedia({
         inset && 'mx-gutter overflow-hidden rounded-3xl shadow-lg',
         className,
       )}
+      data-hero-motion={motion ? (motion.video ? 'video' : 'drift') : undefined}
       {...rest}
     >
       <div className={cn('absolute inset-0 -z-10 overflow-hidden', inset && 'rounded-[inherit]', phoneBand && 'max-md:bottom-auto max-md:h-60')}>
         {/* Redesign 3: a server-rendered `<img>` (`Photo`), so a page with a hero ships no image
             script. On a phone the words cover most of the photograph on their scrim: quality 55. */}
-        <Photo
-          image={image}
-          sizes={sizes ?? (inset ? '(min-width: 80rem) 77.5rem, 100vw' : '100vw')}
-          quality={65}
-          phoneQuality={55}
-          priority={preload}
-          className="hero-settle object-cover"
-        />
+        {motion ? (
+          // Round 11: the picture (and its clip) drift together, so the clip fades in exactly over its poster.
+          <HeroDrift>
+            {photo}
+            {motion.video ? <HeroClip video={motion.video} phoneCrop={!phoneBand} style={{ objectPosition: objectPosition(image.focal) }} /> : null}
+          </HeroDrift>
+        ) : (
+          photo
+        )}
         {scrim === 'full' ? <span aria-hidden="true" className="absolute inset-0 scrim-full" /> : null}
         {/* A soft top veil keeps the photograph calm under the header. */}
         {scrim !== 'none' ? <span aria-hidden="true" className={cn('absolute inset-x-0 top-0 h-28 scrim-top opacity-60', phoneBand && 'max-md:hidden')} /> : null}
@@ -131,6 +153,7 @@ export function HeroMedia({
           </div>
         </div>
       ) : null}
+      {motion ? <HeroMotionControl video={Boolean(motion.video)} className="top-3 right-3" /> : null}
       {creditText ? (
         // Phones: under the words (never over them); wider screens: the bottom-right corner.
         <p className="type-caption relative z-10 mx-gutter mb-3 self-end rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim md:absolute md:right-3 md:bottom-3 md:m-0 md:max-w-[60%]">

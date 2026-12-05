@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react';
 import type { Lang } from '@/content';
 import { heroForAirport } from '@/content/images';
+import { airportMotionFor } from '@/content/videos';
 import { cn } from '@/lib/cn';
 import { AirportVignette } from '@/components/art/airport-vignette';
 import { TaburField } from '@/components/art/patterns';
-import { ART_DIRECTED_POSITION, artDirection, objectPosition, toMediaImage } from '@/components/ui/media';
+import { HeroClip, HeroDrift } from '@/components/ui/hero-motion-layers';
+import { ART_DIRECTED_POSITION, artDirection, objectPosition, toMediaImage, videoPosterImage } from '@/components/ui/media';
 import { Photo } from '@/components/ui/photo';
 
 export interface AirportBackdropProps {
@@ -59,6 +61,11 @@ const HERO_FRAMING: Partial<Record<string, Parameters<typeof artDirection>[1] & 
   // Langkawi: frame low on wide screens, so the band shows the entrance doors under the
   // departures sign rather than the roof above it.
   'lgk-terminal': { md: { x: 0.55, y: 0.8 } },
+  // Round 11, the clips (phones keep each clip's focal point, around which its phone crop is cut):
+  // KLIA's approach keeps the engine and the river in the open right half; Langkawi's Pantai
+  // Cenang keeps the beach and the resorts beside it. Shades checked frame by frame (round11.md).
+  'klia-approach': { md: { x: 0.5, y: 0.55 } },
+  'langkawi-cenang': { md: { x: 0.5, y: 0.5 } },
   // The fallback (a wing above islands): bright sea and cloud behind the words.
   'wing-window': { shade: 0.7 },
 };
@@ -67,8 +74,27 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
   const entry = heroForAirport(slug);
   const hero = variant === 'hero';
   if (entry && hero) {
-    const image = toMediaImage(entry, lang, { decorative: true });
-    const framing = HERO_FRAMING[entry.id];
+    // Round 11 (client request 2): the five full airports' overviews are key pages, so their
+    // picture moves (`airportMotionFor`): a licensed clip over its poster where there is one, else
+    // the photograph's slow drift. The Pause/Play button is the banner's (`AirportBanner`).
+    const motion = airportMotionFor(slug);
+    const video = motion?.video;
+    const image = video ? videoPosterImage(video, lang, { decorative: true }) : toMediaImage(entry, lang, { decorative: true });
+    const framing = HERO_FRAMING[video ? video.id : entry.id];
+    const position = artDirection(image.focal, framing);
+    const photo = (
+      <Photo
+        image={image}
+        alt=""
+        sizes="100vw"
+        quality={65}
+        phoneQuality={55}
+        priority
+        artDirected
+        style={position}
+        className={cn('hero-settle object-cover', ART_DIRECTED_POSITION)}
+      />
+    );
     // The overview's hero (redesign 1b): in the static HTML, preloaded with high priority, quality
     // 65, AVIF or WebP. Round 10: it settles from a slight zoom once (`hero-settle`, a transform
     // only: it is painted at its first frame, so the largest paint is not delayed). The words carry their own feathered scrim
@@ -80,17 +106,14 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
       <div aria-hidden="true" className="on-media absolute inset-0 -z-10 overflow-hidden bg-midnight max-sm:bottom-auto max-sm:h-[19rem]">
         {/* Redesign 3: `Photo` (no image script); the phone renditions (a 19rem band above the
             words) at quality 55. */}
-        <Photo
-          image={image}
-          alt=""
-          sizes="100vw"
-          quality={65}
-          phoneQuality={55}
-          priority
-          artDirected
-          style={artDirection(image.focal, framing)}
-          className={cn('hero-settle object-cover', ART_DIRECTED_POSITION)}
-        />
+        {motion ? (
+          <HeroDrift>
+            {photo}
+            {video ? <HeroClip video={video} style={position} className={ART_DIRECTED_POSITION} /> : null}
+          </HeroDrift>
+        ) : (
+          photo
+        )}
         {/* Redesign 1c (verification SA5 item 4): from 1024 px one cinematic shade over the whole
             photograph (dark under the words, an eased fall to the right edge, a bottom sinking into
             the band, a light top veil), instead of a feathered panel behind the words whose edge

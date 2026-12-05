@@ -17,7 +17,7 @@
  * here: this module builds every schema when it loads (round 2, E-03).
  */
 import { z } from 'zod';
-import { LANGS, onHost, PROVENANCES, SOURCE_KINDS, AUTHORITATIVE_SOURCE_KINDS, RELAY_HOSTS, sourceHost, isAuthoritativeSource, TERMINAL_IDS, AIRPORT_CLASSIFICATIONS, AIRPORT_DEPTHS, AIRPORT_REGIONS, FACILITY_CATEGORIES, ZONES, TRANSPORT_MODES, CAR_PARK_TYPES, AUDIENCES, GUIDE_NOTE_TOPICS, COVERAGE_AREAS, NOTICE_SEVERITIES, CORPORATE_SECTIONS, MAP_VIEWBOX, MAP_POI_KINDS } from './values';
+import { LANGS, onHost, PROVENANCES, SOURCE_KINDS, AUTHORITATIVE_SOURCE_KINDS, RELAY_HOSTS, sourceHost, isAuthoritativeSource, TERMINAL_IDS, AIRPORT_CLASSIFICATIONS, AIRPORT_DEPTHS, AIRPORT_REGIONS, FACILITY_CATEGORIES, ZONES, TRANSPORT_MODES, CAR_PARK_TYPES, AUDIENCES, GUIDE_NOTE_TOPICS, COVERAGE_AREAS, NOTICE_SEVERITIES, CORPORATE_SECTIONS, MAP_VIEWBOX, MAP_POI_KINDS, MAP_PRECISIONS } from './values';
 
 export * from './values';
 
@@ -692,12 +692,33 @@ const MapCoordSchema = {
   y: z.number().min(0).max(MAP_VIEWBOX.height),
 };
 
+/** Published details a floor-plan point or listing carries (round 11). All optional. */
+const FloorPlanDetailSchema = {
+  /** A brand or trading name as published: the same in every language, so `name.ms` may be left out. */
+  brand: z.literal(true).optional(),
+  /** The published category ("Cafes", "Bureau de Change") in both languages. */
+  category: LocalizedTextSchema.optional(),
+  /** Before (`landside`) or after (`airside`) security, as the source publishes it. */
+  side: z.enum(['landside', 'airside']).optional(),
+  /** The most precise location the source publishes, in words ("Main Terminal Building, Level 5"). */
+  location: LocalizedTextSchema.optional(),
+  /** Published lot or unit codes, unchanged ("MTB-5-L22"). */
+  lots: z.array(z.string().min(1)).optional(),
+  /** Opening hours, only when the source publishes them. */
+  hours: HoursSchema.optional(),
+  note: LocalizedTextSchema.optional(),
+  asOf: AsOfSchema.optional(),
+};
+
 export const MapLevelSchema = z.strictObject({
   id: z.string().min(1),
   name: LocalizedTextSchema,
   /** Display order, low to high. */
   order: z.number().int(),
   note: LocalizedTextSchema.optional(),
+  /** The level's names as the sources publish them ("MTB LEVEL 5 - DEPARTURE LANDSIDE"), unchanged. */
+  published: z.array(z.string().min(1)).optional(),
+  sources: z.array(z.string().min(1)).optional(),
 });
 export type MapLevel = z.infer<typeof MapLevelSchema>;
 
@@ -722,6 +743,9 @@ export const MapZoneSchema = z.strictObject({
   name: LocalizedTextSchema,
   kind: z.enum(['landside', 'airside', 'pier', 'satellite', 'transport', 'kerb', 'link']),
   shape: MapShapeSchema,
+  /** The area's names as the sources publish them (zone, level or lot prefix), unchanged. Needs `sources`. */
+  published: z.array(z.string().min(1)).optional(),
+  sources: z.array(z.string().min(1)).optional(),
 });
 /** A named area on one level, drawn as a rectangle or polygon. */
 export type MapZone = z.infer<typeof MapZoneSchema>;
@@ -748,9 +772,34 @@ export const MapPoiSchema = z.strictObject({
    */
   provenance: ProvenanceSchema,
   sources: z.array(z.string().min(1)).optional(),
+  ...FloorPlanDetailSchema,
+  /**
+   * Floor-plan points (round 11): how the drawn position follows the source (`MAP_PRECISIONS`).
+   * Needs `zone` and `sources`; with `zone` the point lies inside the zone's shape.
+   */
+  precision: z.enum(MAP_PRECISIONS).optional(),
+  /** For `landmark` precision: the landmark the source names, for example "Din by Din Tai Fung". */
+  landmark: LocalizedTextSchema.optional(),
 });
 /** A point of interest on a map. */
 export type MapPoi = z.infer<typeof MapPoiSchema>;
+
+export const MapListingSchema = z.strictObject({
+  id: IdSchema,
+  name: LocalizedTextSchema,
+  kind: MapPoiKindSchema,
+  /** A `MapLevel.id`, only when the source names the level. */
+  level: z.string().min(1).optional(),
+  ...FloorPlanDetailSchema,
+  /** Required here: the location exactly as far as it is published, or that none is published. */
+  location: LocalizedTextSchema,
+  sources: SourceIdsSchema,
+});
+/**
+ * A published place the floor plan cannot draw: its location is not published, or is too vague to
+ * place on one level and area (for example "Arrival Level, Main Terminal Building"). Listed, never drawn.
+ */
+export type MapListing = z.infer<typeof MapListingSchema>;
 
 export const MapNodeSchema = z.strictObject({
   id: z.string().min(1),
@@ -791,6 +840,13 @@ export const MapModelSchema = z.strictObject({
   pois: z.array(MapPoiSchema),
   nodes: z.array(MapNodeSchema),
   edges: z.array(MapEdgeSchema),
+  /**
+   * What the drawing rests on, shown with it (round 11), for example "Schematic, not to scale, based on
+   * the levels, areas and lot numbers Malaysia Airports publishes". Required once a point has `precision`.
+   */
+  basis: LocalizedTextSchema.optional(),
+  /** Published places the drawing cannot place (see `MapListing`). */
+  unplaced: z.array(MapListingSchema).optional(),
   asOf: AsOfSchema.optional(),
   asOfNote: LocalizedTextSchema.optional(),
   sources: SourceIdsSchema,
@@ -915,6 +971,73 @@ function duplicateIssues(ids: readonly string[], label: string): ContentIssue[] 
   return issues;
 }
 
+/** True when (x, y) lies inside or on the edge of a map shape (ray casting for polygons). */
+export function insideMapShape(shape: MapShape, x: number, y: number): boolean {
+  if (shape.type === 'rect') return x >= shape.x && x <= shape.x + shape.width && y >= shape.y && y <= shape.y + shape.height;
+  let inside = false;
+  const points = shape.points;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    const onSegment = Math.abs((xj - xi) * (y - yi) - (yj - yi) * (x - xi)) < 1e-6 && x >= Math.min(xi, xj) && x <= Math.max(xi, xj) && y >= Math.min(yi, yj) && y <= Math.max(yi, yj);
+    if (onSegment) return true;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Floor-plan rules (round 11): precision, published details, both languages, listings. */
+function floorPlanIssues(map: MapModel, at: string, levels: Set<string>): ContentIssue[] {
+  const issues: ContentIssue[] = [];
+  const zoneById = new Map(map.zones.map((zone) => [zone.id, zone]));
+  const generic = (item: { brand?: true; name: LocalizedText; category?: LocalizedText }, where: string) => {
+    if (!item.brand && !item.name.ms) issues.push({ path: where, message: 'A generic label needs a Malay name (or `brand: true` for a published brand name)' });
+    if (item.category && !item.category.ms) issues.push({ path: where, message: 'A category needs both languages' });
+  };
+  for (const level of map.levels) {
+    if (!level.name.ms) issues.push({ path: `${at}.levels[${level.id}]`, message: 'A level name needs both languages' });
+    if (level.published && !level.sources?.length) issues.push({ path: `${at}.levels[${level.id}]`, message: 'A published level name needs sources' });
+  }
+  for (const zone of map.zones) {
+    if (!zone.name.ms) issues.push({ path: `${at}.zones[${zone.id}]`, message: 'A zone name needs both languages' });
+    if (zone.published && !zone.sources?.length) issues.push({ path: `${at}.zones[${zone.id}]`, message: 'A published zone name needs sources' });
+  }
+  for (const poi of map.pois) {
+    const where = `${at}.pois[${poi.id}]`;
+    generic(poi, where);
+    const published = poi.precision !== undefined;
+    if ((poi.hours || poi.lots || poi.location || poi.category || poi.side) && !published) {
+      issues.push({ path: where, message: 'Published details (hours, lots, location, category, side) belong to a point with a precision' });
+    }
+    if (!published) continue;
+    if (poi.provenance === 'demo') issues.push({ path: where, message: 'A point with a precision is published, not demo' });
+    if (!poi.sources?.length) issues.push({ path: where, message: 'A point with a precision needs sources' });
+    if (!poi.location) issues.push({ path: where, message: 'A point with a precision needs its published location' });
+    if (poi.precision === 'landmark' && !poi.landmark) issues.push({ path: where, message: 'A landmark position needs the published landmark' });
+    if (poi.landmark && !poi.landmark.ms) issues.push({ path: where, message: 'A landmark needs both languages' });
+    const zone = poi.zone ? zoneById.get(poi.zone) : undefined;
+    if (!zone) {
+      issues.push({ path: where, message: 'A point with a precision needs a known zone' });
+    } else {
+      if (zone.level !== poi.level) issues.push({ path: where, message: `Zone ${zone.id} is on another level` });
+      if (!insideMapShape(zone.shape, poi.x, poi.y)) issues.push({ path: where, message: `Point lies outside its zone ${zone.id}` });
+    }
+  }
+  if (map.pois.some((poi) => poi.precision) && !map.basis) issues.push({ path: at, message: 'A floor plan needs its basis line (schematic, not to scale, based on ...)' });
+  if (map.basis && !map.basis.ms) issues.push({ path: at, message: 'The basis line needs both languages' });
+  const ids = new Set(map.pois.map((poi) => poi.id));
+  for (const item of map.unplaced ?? []) {
+    const where = `${at}.unplaced[${item.id}]`;
+    generic(item, where);
+    if (ids.has(item.id)) issues.push({ path: where, message: 'Listing id repeats a point id' });
+    ids.add(item.id);
+    if (item.level && !levels.has(item.level)) issues.push({ path: where, message: `Unknown level ${item.level}` });
+    if (!item.location.ms) issues.push({ path: where, message: 'A listing location needs both languages' });
+  }
+  issues.push(...duplicateIssues((map.unplaced ?? []).map((item) => item.id), `${at}.unplaced`));
+  return issues;
+}
+
 function mapIssues(map: MapModel, refIds: Record<'facility' | 'outlet' | 'transport' | 'car-park', Set<string>>): ContentIssue[] {
   const issues: ContentIssue[] = [];
   const at = `maps[${map.id}]`;
@@ -922,9 +1045,11 @@ function mapIssues(map: MapModel, refIds: Record<'facility' | 'outlet' | 'transp
   const zones = new Set(map.zones.map((zone) => zone.id));
   const nodes = new Set(map.nodes.map((node) => node.id));
 
+  issues.push(...duplicateIssues(map.levels.map((l) => l.id), `${at}.levels`));
   issues.push(...duplicateIssues(map.nodes.map((n) => n.id), `${at}.nodes`));
   issues.push(...duplicateIssues(map.pois.map((p) => p.id), `${at}.pois`));
   issues.push(...duplicateIssues(map.zones.map((z) => z.id), `${at}.zones`));
+  issues.push(...floorPlanIssues(map, at, levels));
 
   for (const zone of map.zones) {
     if (!levels.has(zone.level)) issues.push({ path: `${at}.zones[${zone.id}]`, message: `Unknown level ${zone.level}` });
@@ -974,6 +1099,30 @@ function mapIssues(map: MapModel, refIds: Record<'facility' | 'outlet' | 'transp
     }
   }
   return issues;
+}
+
+/**
+ * Every rule `validateContent` applies to one map, for a map that is not registered yet (a floor-plan
+ * candidate): the schema, the map rules, and that every source id is in `sourceIds`. Content refs
+ * (`poi.ref`) must point into `refIds` when given.
+ */
+export function mapModelIssues(
+  map: MapModel,
+  sourceIds: ReadonlySet<string>,
+  refIds: Record<'facility' | 'outlet' | 'transport' | 'car-park', Set<string>> = { facility: new Set(), outlet: new Set(), transport: new Set(), 'car-park': new Set() },
+): ContentIssue[] {
+  const issues = schemaIssues(MapModelSchema, [map], 'maps');
+  if (issues.length > 0) return issues;
+  const at = `maps[${map.id}]`;
+  const all = [
+    ...map.sources.map((id) => [at, id] as const),
+    ...map.levels.flatMap((level) => (level.sources ?? []).map((id) => [`${at}.levels[${level.id}]`, id] as const)),
+    ...map.zones.flatMap((zone) => (zone.sources ?? []).map((id) => [`${at}.zones[${zone.id}]`, id] as const)),
+    ...map.pois.flatMap((poi) => (poi.sources ?? []).map((id) => [`${at}.pois[${poi.id}]`, id] as const)),
+    ...(map.unplaced ?? []).flatMap((item) => item.sources.map((id) => [`${at}.unplaced[${item.id}]`, id] as const)),
+  ];
+  for (const [path, id] of all) if (!sourceIds.has(id)) issues.push({ path, message: `Unknown source id "${id}"` });
+  return [...issues, ...mapIssues(map, refIds)];
 }
 
 /**
@@ -1228,6 +1377,9 @@ export function validateContent(bundle: ContentBundle): ContentIssue[] {
         checkSources(`${where}.pois[${poi.id}]`, poi.sources);
         checkOfficial(`${where}.pois[${poi.id}]`, poi.provenance, poi.sources);
       }
+      for (const level of map.levels) checkSources(`${where}.levels[${level.id}]`, level.sources);
+      for (const zone of map.zones) checkSources(`${where}.zones[${zone.id}]`, zone.sources);
+      for (const item of map.unplaced ?? []) checkSources(`${where}.unplaced[${item.id}]`, item.sources);
       issues.push(...mapIssues(map, refIds));
     }
     allNotices.push(...content.notices);

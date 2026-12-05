@@ -195,7 +195,8 @@ test.describe('fix round D', () => {
     await page.goto('/en/about-this-prototype#gaps-kul');
     const kul = page.locator('#gaps-kul');
     await expect(kul.getByRole('heading', { name: 'What this prototype has not verified at KLIA' })).toBeVisible();
-    await expect(kul.getByText(/Checked against this site on 21 November 2026/)).toBeVisible();
+    // Round 11 (floor plans: data): the KLIA note was re-checked when the floor plans were added.
+    await expect(kul.getByText(/Checked against this site on 5 December 2026/)).toBeVisible();
     await expect(page.locator('#gaps-pen')).toBeAttached();
     await expectNoAxeViolations(page);
   });

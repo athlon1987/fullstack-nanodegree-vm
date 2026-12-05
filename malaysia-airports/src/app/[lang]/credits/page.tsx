@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { lang as routeLang } from 'next/root-params';
 import { imagesByGroup, IMAGE_COUNT, type SiteImage } from '@/content/images';
+import { ALL_VIDEOS, type SiteVideo } from '@/content/videos';
+import { LEADERS, LEADERSHIP_PORTRAITS, LEADERSHIP_RETRIEVED } from '@/content/leadership';
+import { formatPartialDate } from '@/components/corporate/corporate-data.server';
 import { getT, toLang, type Lang, type Translator } from '@/lib/i18n';
 import { languageAlternates } from '@/lib/seo/metadata';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
@@ -81,6 +84,45 @@ export default async function CreditsPage() {
           </section>
         ))}
 
+        {/* Round 11 (client request 1): the leadership portraits, Malaysia Airports' own photographs. */}
+        <section aria-labelledby="credits-leadership" className="max-w-wide">
+          <h2 id="credits-leadership" className="type-title-md text-ink">
+            {t('corporatePages.leadership.creditsTitle')}
+          </h2>
+          <p className="type-body mt-3 max-w-reading text-ink-2">{t('corporatePages.leadership.creditsBody', { count: LEADERSHIP_PORTRAITS.length })}</p>
+          <p className="type-body-sm mt-2 text-ink-2">{t('corporatePages.leadership.creditsRetrieved', { date: formatPartialDate(LEADERSHIP_RETRIEVED, lang) })}</p>
+          <ul className="mt-4 grid gap-x-10 border-t border-line lg:grid-cols-2">
+            {LEADERSHIP_PORTRAITS.map((portrait) => {
+              const name = LEADERS.find((leader) => leader.portrait?.src === portrait.src)?.name ?? '';
+              return (
+                <li key={portrait.src} className="type-body-sm flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-line py-2.5">
+                  <span className="min-w-0 font-semibold text-ink">{name}</span>
+                  <span className="text-ink-2">
+                    {t('corporatePages.leadership.photoCredit')} · <ExternalLink href={portrait.sourceUrl}>{t('corporatePages.leadership.creditsOriginal')}</ExternalLink>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/* Round 11 (client request 2): the clips behind the key pages' heroes, credited as the photographs are. */}
+        {ALL_VIDEOS.length > 0 ? (
+          <section aria-labelledby="credits-videos">
+            <h2 id="credits-videos" className="type-title-md text-ink">
+              {t('creditsPages.videos.heading')}
+            </h2>
+            <p className="type-body mt-3 max-w-reading text-ink-2">{t('creditsPages.videos.lead')}</p>
+            <p className="type-body-sm mt-2 text-ink-2">{t.count('creditsPages.videos.count', ALL_VIDEOS.length)}</p>
+            <ul className="mt-4 grid gap-x-10 lg:grid-cols-2">
+              {ALL_VIDEOS.map((video) => (
+                <VideoCreditItem key={video.id} video={video} lang={lang} t={t} />
+              ))}
+            </ul>
+            <p className="type-body-sm mt-2 max-w-reading text-ink-2">{t('creditsPages.videos.changesBody')}</p>
+          </section>
+        ) : null}
+
         {IMAGE_COUNT > 0 ? (
           <section aria-labelledby="credits-reuse" className="max-w-reading">
             <h2 id="credits-reuse" className="type-title-md text-ink">
@@ -132,6 +174,57 @@ function CreditItem({ image, lang, t }: { image: SiteImage; lang: Lang; t: Trans
         <p className="type-body-sm mt-2">
           <ExternalLink href={credit.sourceUrl} aria-describedby={descriptionId}>
             {t('creditsPages.source')}
+          </ExternalLink>
+        </p>
+      </div>
+    </li>
+  );
+}
+
+/** `75` seconds as `1:15`. */
+function clock(seconds: number): string {
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+function VideoCreditItem({ video, lang, t }: { video: SiteVideo; lang: Lang; t: Translator }) {
+  const descriptionId = `credit-video-${video.id}`;
+  const { credit } = video;
+  return (
+    <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-t border-line py-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+      {/* The clip's poster (its first frame); the description beside it says what it shows. */}
+      <Image
+        src={video.poster.src}
+        width={video.poster.width}
+        height={video.poster.height}
+        alt=""
+        sizes="(min-width: 640px) 160px, 96px"
+        placeholder="blur"
+        blurDataURL={video.poster.blurDataURL}
+        className="aspect-[3/2] h-auto w-full rounded-md bg-page-subtle object-cover"
+        style={{ objectPosition: `${video.focal.x * 100}% ${video.focal.y * 100}%` }}
+      />
+      <div className="min-w-0">
+        <p id={descriptionId} className="type-body text-ink">
+          {video.alt[lang]}
+        </p>
+        <dl className="type-body-sm mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ink-2">
+          <dt className="font-medium text-ink">{t('creditsPages.videos.author')}</dt>
+          <dd className="min-w-0 break-words">{credit.author}</dd>
+          <dt className="font-medium text-ink">{t('creditsPages.videos.licence')}</dt>
+          <dd className="min-w-0">
+            <ExternalLink href={credit.licenceUrl} aria-describedby={descriptionId}>
+              {credit.licence}
+            </ExternalLink>
+          </dd>
+          <dt className="font-medium text-ink">{t('creditsPages.videos.used')}</dt>
+          <dd className="min-w-0">{t('creditsPages.videos.usedValue', { start: clock(credit.segment.start), end: clock(credit.segment.end) })}</dd>
+          <dt className="font-medium text-ink">{t('creditsPages.videos.changes')}</dt>
+          <dd className="min-w-0">{t(credit.modified.includes('cropped') ? 'creditsPages.videos.modified.cropped' : 'creditsPages.videos.modified.trimmed')}</dd>
+        </dl>
+        <p className="type-body-sm mt-2">
+          <ExternalLink href={credit.sourceUrl} aria-describedby={descriptionId}>
+            {t('creditsPages.videos.source')}
           </ExternalLink>
         </p>
       </div>

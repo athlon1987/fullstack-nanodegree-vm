@@ -1,7 +1,9 @@
 import type { SiteImage } from '@/content/images';
 import type { Lang } from '@/content/types';
+import type { SiteVideo } from '@/content/videos';
 import { cn } from '@/lib/cn';
-import { ART_DIRECTED_POSITION, artDirection } from '@/components/ui/media';
+import { HeroClip, HeroDrift } from '@/components/ui/hero-motion-layers';
+import { ART_DIRECTED_POSITION, artDirection, videoPosterImage } from '@/components/ui/media';
 import { Photo } from '@/components/ui/photo';
 import { HeroArt } from './hero-art';
 
@@ -32,30 +34,59 @@ const HOME_HERO_FRAMING: Partial<Record<string, Parameters<typeof artDirection>[
   // Polish 1b: the Terminal 1 roof canopies against the sky. Phones (a band about as tall as it is
   // wide) keep the first canopies and the sky beside them; wide screens keep the canopy tops.
   'klia-t1-roof': { base: { x: 0.3, y: 0.45 }, md: { x: 0.5, y: 0.4 } },
+  // Round 11: the home's clip, Langkawi's bay at Kuah. Phones keep the clip's focal point (its phone
+  // crop is cut around it, so the poster and the clip show the same part); wide screens keep the
+  // bay and the cape to the right of the headline, the town and hills above.
+  'langkawi-coast': { md: { x: 0.6, y: 0.45 } },
   // Redesign 1c: Mount Kinabalu at sunset. Phones (a band a little narrower than the photograph)
   // keep the whole summit; wide screens keep the sunlit ridge above the forest, the summit to the
   // right of the headline.
   'mount-kinabalu': { base: { x: 0.5, y: 0.4 }, md: { x: 0.6, y: 0.42 } },
 };
 
-export function HeroBackdrop({ photo, lang }: { photo?: SiteImage; lang: Lang }) {
+/**
+ * Round 11 (client request 2): `motion` makes the picture move (the home is a key page): with a
+ * clip, its poster is the picture (the LCP element, framed like a photograph) and the clip plays
+ * over it once the page has loaded; either way the picture drifts slowly until paused. The
+ * Pause/Play button is the hero's (`HomeHero`).
+ */
+export function HeroBackdrop({ photo, lang, motion }: { photo?: SiteImage; lang: Lang; motion?: { video?: SiteVideo } }) {
+  const video = motion?.video;
+  const framing = artDirection(video ? video.focal : photo?.focal, HOME_HERO_FRAMING[video ? video.id : (photo?.id ?? '')]);
+  const picture = video ? (
+    <>
+      <Photo
+        image={videoPosterImage(video, lang)}
+        sizes="100vw"
+        quality={65}
+        phoneQuality={55}
+        priority
+        artDirected
+        style={framing}
+        className={cn('hero-settle object-cover', ART_DIRECTED_POSITION)}
+      />
+      <HeroClip video={video} style={framing} className={ART_DIRECTED_POSITION} />
+    </>
+  ) : photo ? (
+    <Photo
+      image={{ src: photo.src, alt: photo.alt[lang], blurDataURL: photo.blurDataURL }}
+      sizes="100vw"
+      quality={65}
+      phoneQuality={55}
+      priority
+      artDirected
+      style={framing}
+      className={cn('hero-settle object-cover', ART_DIRECTED_POSITION)}
+    />
+  ) : null;
   return (
     // Polish 1b (critique-redesign1b item 2): on phones the photograph is a band at the top of the
     // hero (`--hero-band`, set by the hero), not a slice behind every control; the controls below
     // it sit on midnight.
-    <div aria-hidden={photo ? undefined : true} className="absolute inset-0 -z-10 overflow-hidden bg-midnight max-md:bottom-auto max-md:h-[var(--hero-band,100%)]">
-      {photo ? (
+    <div aria-hidden={picture ? undefined : true} className="absolute inset-0 -z-10 overflow-hidden bg-midnight max-md:bottom-auto max-md:h-[var(--hero-band,100%)]">
+      {picture ? (
         <>
-          <Photo
-            image={{ src: photo.src, alt: photo.alt[lang], blurDataURL: photo.blurDataURL }}
-            sizes="100vw"
-            quality={65}
-            phoneQuality={55}
-            priority
-            artDirected
-            style={artDirection(photo.focal, HOME_HERO_FRAMING[photo.id])}
-            className={cn('hero-settle object-cover', ART_DIRECTED_POSITION)}
-          />
+          {motion ? <HeroDrift>{picture}</HeroDrift> : picture}
           <span aria-hidden="true" className="scrim-header absolute inset-x-0 top-0 h-[calc(var(--spacing-header)+6rem)]" />
           {/* Polish 1b (critique-redesign1b item 3): depth only in the bottom third, behind the tiles
               (solid glass panels of their own), so the rest of the photograph is at full strength;

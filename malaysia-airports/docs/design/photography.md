@@ -377,3 +377,70 @@ Photos for airports without one (Subang, Ipoh, Tawau and the rest) are added the
 - **Unused photo**: none since Polish 0 (`aircraft-terminal-1` opens the flights hub).
 - **Platform**: AVIF is on (`images.formats` in `next.config.ts`); every `quality` a `Photo` or `<Image>` uses must be in `images.qualities` (50, 55, 60, 65, 75, from `image-config.ts`).
 - **Before a public launch** (verification SA5 item 7): compare the Langkawi departures entrance (2014) and the Kota Kinabalu terminal front (2015) with the airports today, and tell the client these are Wikimedia Commons photographs under CC licences, credited on `/credits`, until Malaysia Airports' own photography replaces them.
+
+## Video (round 11)
+
+Client request 2 of round eleven: "The homepage, main image need to be a motion rather than a still frame. In fact do
+so for all key sites pages". Decision: the key pages' heroes become muted, looping, licensed clips, or, where no
+suitable licensed footage exists, a slow drift of their photograph (`docs/design/design-system.md` 7.8). The clips and
+the list of key pages are in `src/content/videos.ts`; the log is `docs/qa/fixes/round11.md`, "Hero motion".
+
+### Search (5 December 2026)
+
+The Commons API answered HTTP 429 from the first request (this environment shares its address), so, as in
+"Procedure", the search used ordinary pages: `Special:Search` with `filetype:video` (34 queries: KLIA, Kuala Lumpur
+airport, Malaysia Airlines and AirAsia landings, Penang, Penang Bridge, George Town, Kota Kinabalu, Kinabalu, Sabah,
+Kuching, Sarawak, Sarawak River, Langkawi, Borneo rainforest, Malaysia drone, aerial, timelapse, sunset, island, beach,
+clouds, aircraft window, KLIA Ekspres, Putrajaya, Melaka River and others) and the categories "Videos from Malaysia",
+"Drone videos from Malaysia" and "Videos of transport in Malaysia", at least 2.5 s between requests, the agreed
+User-Agent and nothing else. Files were downloaded from upload.wikimedia.org as Commons' own transcodes (originals
+answer 429, "use thumbnail sizes"); after about 115 MB the host answered 429 for about 25 minutes.
+
+| File | Licence, author | Verdict |
+|---|---|---|
+| Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv | CC BY-SA 4.0, Meandkancil2020 (own work, 2020) | **Chosen** (`klia-approach`): from a passenger window, sunny, calm, over plantations, a solar farm and a river. Only the 854 px transcode could be downloaded (the 720p original answered 429), so the desktop rendition is upscaled and soft |
+| DJI Phantom 3 Pro - Langkawi ,Malaysia.webm | CC BY 3.0, Tommy Creation (YouTube, licence confirmed by YouTubeReviewBot on 5 December 2019) | **Chosen twice** (`langkawi-coast`, `langkawi-cenang`): steady gimbal drone shots, 1080p. Titles and a logo at its start and end, and cuts between shots: both clips are taken from inside single shots (cuts found by scene detection) |
+| Malaysia-Airlines- Negaraku -MH89-A350-941-Landing-Kuala-Lumpur- KLIA -from-Tokyo- Narita - ZAM.ogv | CC BY-SA 4.0, Meandkancil2020 | Rejected: overcast, rain on the window for the landing and the taxi past the KLIA tower |
+| Maswings-ATR-72-takeoff-at-Lahad-Datu- -Landing-in-Kota-Kinabalu.ogv | CC BY-SA 4.0, Meandkancil2020 | Rejected: a turning propeller (rolling-shutter distortion) in every frame, titles over the take-off and the landing, the Kota Kinabalu landing overcast. So Kota Kinabalu drifts |
+| Google Timelapse- Kuala Lumpur, Malaysia.webm; Segamat District, Malaysia.webm | CC BY 3.0, Google Earth | Rejected: satellite time-lapses with a year counter; nothing an airport page should open on |
+| Discovering Tenggol- Aerial Views and Submerged Delights in 4K.webm | CC BY 3.0, Steven Lee | Not used: a 30-minute, 3.3 GB dive film; no key page is about Pulau Tenggol |
+| Thunderstorm Kuala Lumpur skyline.webm | CC BY-SA 4.0, Pradana Aumars | Rejected: a storm, not a calm opening for an airport operator |
+| Prai Swing Bridge 1.webm; Kwasa Damansara Station; Driverless Metro Train (LRT); KL Monorail; KTM Train | various | Rejected: trains that do not serve the airports (no KLIA Ekspres footage exists on Commons); the LRT film is 360p |
+| Sunset in Pantai Kukup.webm | CC BY 4.0, Joaquim Baeta | Rejected: its own description points at litter on the beach |
+| Clouds from Airplane Window 1 2016-08-29.webm; Up in the Clouds - May 2019.webm; Aerial view of clouds from airplane window (V21).webm | CC BY-SA 4.0 | Not needed: generic clouds, one filmed on a Philippine Airlines flight, one uploaded the same day |
+| Kuala Lumpur Tower light show.webm; Tambunan Sabah Batu-Gong-01.webm; Y2mate.com - RB Link Travel guide to Kuching ….ogv | various | Rejected: portrait 7 s night clip; a deletion notice; a downloaded YouTube travel guide with titles |
+
+No usable footage was found for Penang, Kuching, Kota Kinabalu, KLIA's terminals, car parks or the KLIA Ekspres: those
+key pages drift their photograph.
+
+### The clips
+
+| Clip | Part of the original | Used on |
+|---|---|---|
+| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | 1:34 to 1:43 (8 s loop) | Home |
+| `langkawi-cenang`: Pantai Cenang, the beach beside the airport's runway, and its resorts | 2:04 to 2:11 (6 s loop) | Langkawi overview |
+| `klia-approach`: plantations, a solar farm and a river below the wing and engine on the approach to KLIA | 0:32 to 0:41 (8 s loop) | KLIA overview, Flights network page |
+
+Processing (ffmpeg 6.1, script in the session scratch folder): trim one second longer than the loop; that last second
+is cross-faded into the first, so the loop has no jump (the frame difference across the seam is at or under the clip's
+median); the photo library's grade, approximated with ffmpeg filters (highlight roll-off to 0.96, a little warmth, +4 %
+contrast, +7 % saturation); the Langkawi film's letterbox removed and the frame cut to 16:9; 1280 × 720 for screens from
+768 px, and a 720 × 540 crop around the clip's focal point for phones; each as VP9 WebM (two-pass, constant quality) and
+H.264 MP4 (High profile, `faststart`), no audio track. Poster: the loop's first frame through the photo library's export
+settings (sharp, mozjpeg quality 80, progressive, sRGB, no metadata) and its 16 px blur placeholder. Sizes: 0.81 to 1.74
+MB per desktop file, 0.42 to 0.78 MB per phone file, posters 71 to 135 KB; `public/video` 10.99 MB in all (budget 15 MB,
+checked by `videos.test.ts`).
+
+To replace a clip with Malaysia Airports' own footage, process it the same way, keep the id or add one, and update its
+entry and `HERO_MOTION`; to give a drifting key page a clip, add the clip and point its `HERO_MOTION` key at it.
+
+## Leadership portraits (round 11, client request 1)
+
+**Client-supplied material, not Creative Commons.** The 28 portraits on `/corporate/leadership` (and the Chairman's and Managing Director's on `/corporate` and `/corporate/about`) are Malaysia Airports' own photographs as published on its corporate website, used in this private prototype with a credit, like the logo. They are outside the Commons library above: they are not in `src/content/images.ts`, carry no CC licence, are not colour-graded, and never appear as page heroes.
+
+- **Source**: the Board of Directors and Management Team pages of `corporate.malaysiaairports.com.my`, read on **5 December 2026**. Each portrait's published image address is in `src/content/leadership.ts` (`portrait.sourceUrl`, on `mahbseadrmprodsa.blob.core.windows.net`) and on `/credits` ("Leadership portraits").
+- **Credit**: "Photograph: Malaysia Airports Holdings Berhad" (Malay "Gambar: Malaysia Airports Holdings Berhad"), in each biography and on `/credits` with the published image link and the retrieval date.
+- **Files**: `public/images/corporate/<name>.avif`, 360 × 360 px (the published files are square, 362 to 3,375 px), centre crop, AVIF quality 52 with `sharp` from the project's `node_modules` (`flatten` on white for the one PNG with transparency). 28 files, 158,171 bytes in all (4.3 to 8.4 KB each). The Managing Director appears in both groups with one file (his Board portrait).
+- **Budget**: the photographs' 14 MiB budget (`images.test.ts`) does not count `public/images/corporate`; that folder has its own list and budget in `leadership.test.ts` (only the listed AVIF files, each under 12 KB, under 256 KB in all). Reason: the photograph folder had about 31 KB of headroom, and these files are client material with different rules.
+- **Shown** as plain `<img>` at 80 to 160 CSS px (`LeaderCard`), lazy, with width and height, so no layout shift; alt "Portrait of <name>, <title>" (Malay "Potret <nama>, <jawatan>"); decorative (`alt=""`) only inside a link whose text already names the person (the corporate home).
+- **If a portrait is withdrawn**: remove `portrait` from the person's entry; `LeaderCard` shows a monogram instead, and the test asks for the file list to match.

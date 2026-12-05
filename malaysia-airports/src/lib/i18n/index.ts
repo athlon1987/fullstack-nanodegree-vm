@@ -54,6 +54,8 @@ export const SCOPED_NAMESPACES = [
   // Round 10: the coming-soon and network section pages are Server Components; the navigation's
   // "Coming soon" mark reads `shellExtras.comingSoon`.
   'comingSoonPages',
+  // Round 11: the moving heroes' Pause/Play names, passed to the button as props by a Server Component.
+  'heroMotion',
 ] as const satisfies readonly (keyof Dictionary)[];
 
 /**

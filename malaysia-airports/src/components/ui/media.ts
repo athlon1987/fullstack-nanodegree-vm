@@ -56,6 +56,30 @@ export function toMediaImage(entry: LibraryImageLike, lang: Lang, options: { dec
   };
 }
 
+/** The fields of a clip (`src/content/videos.ts`) that the heroes read for its poster. */
+export interface VideoPosterLike {
+  poster: { src: string; width: number; height: number; blurDataURL?: string };
+  alt: Record<Lang, string>;
+  focal: { x: number; y: number };
+  credit: { author: string; licence: string };
+}
+
+/**
+ * Round 11: a clip's poster (its loop's first frame, graded) as the hero's `MediaImage`, with the
+ * clip's alt text and a short "Video: author, licence" credit, as `toMediaImage` does for a photograph.
+ */
+export function videoPosterImage(video: VideoPosterLike, lang: Lang, options: { decorative?: boolean; credit?: boolean } = {}): MediaImage {
+  return {
+    src: video.poster.src,
+    width: video.poster.width,
+    height: video.poster.height,
+    alt: options.decorative ? '' : video.alt[lang],
+    focal: video.focal,
+    blurDataURL: video.poster.blurDataURL,
+    credit: options.credit ? `Video: ${video.credit.author}, ${video.credit.licence}` : undefined,
+  };
+}
+
 /** CSS `object-position` for a focal point (fractions 0 to 1). */
 export function objectPosition(focal?: MediaImage['focal']): string {
   if (!focal) return '50% 50%';

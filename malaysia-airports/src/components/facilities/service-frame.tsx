@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Container } from '@/components/ui/container';
+import { HeroDrift } from '@/components/ui/hero-motion-layers';
 import type { MediaImage } from '@/components/ui/media';
 import { Photo } from '@/components/ui/photo';
 
@@ -52,6 +53,12 @@ export interface ServiceIntroProps {
    */
   place?: MediaImage;
   /**
+   * Round 11 (client request 2): a key page's place band moves (KLIA transport): its photograph
+   * drifts slowly, and this is its Pause/Play button (`<HeroMotionControl video={false} />`, built
+   * by the server page: this file is also imported by Client Components).
+   */
+  placeMotion?: ReactNode;
+  /**
    * A tool page whose product must be in the first view (the terminal map, critique-redesign2
    * item 4): breadcrumbs, then the title and the meta chips on one row; the summary is read by
    * screen readers but not shown, and there is no eyebrow.
@@ -71,16 +78,18 @@ export interface ServiceIntroProps {
  * high), drawn by `Photo` without next/image's client code, and a phone's 140 px strip asks for
  * quality 50.
  */
-function PlaceBand({ image, className }: { image: MediaImage; className?: string }) {
+function PlaceBand({ image, motion, className }: { image: MediaImage; motion?: ReactNode; className?: string }) {
+  const photo = <Photo image={image} sizes="100vw" quality={60} phoneQuality={50} priority className={cn('hero-settle object-cover', !motion && '-z-10')} />;
   return (
-    <div data-place-band="" className={cn('relative isolate h-[8.75rem] overflow-hidden bg-midnight sm:h-44 lg:h-[13.75rem]', className)}>
-      <Photo image={image} sizes="100vw" quality={60} phoneQuality={50} priority className="hero-settle -z-10 object-cover" />
+    <div data-place-band="" data-hero-motion={motion ? 'drift' : undefined} className={cn('relative isolate h-[8.75rem] overflow-hidden bg-midnight sm:h-44 lg:h-[13.75rem]', className)}>
+      {motion ? <HeroDrift className="-z-10">{photo}</HeroDrift> : photo}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-[color-mix(in_srgb,var(--color-scrim)_38%,transparent)] to-transparent" />
       {image.credit ? (
-        <p className="type-caption absolute top-2.5 right-3 max-w-[70%] truncate rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim">
+        <p className={cn('type-caption absolute top-2.5 right-3 max-w-[70%] truncate rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim', motion && 'top-3.5 right-15 max-w-[calc(100%-5rem)]')}>
           {image.credit}
         </p>
       ) : null}
+      {motion}
     </div>
   );
 }
@@ -91,7 +100,7 @@ function PlaceBand({ image, className }: { image: MediaImage; className?: string
  * the cool page grey separates it from the sections below without a rule. Static: the `h1` is in
  * the first HTML and never revealed by a script.
  */
-export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadcrumbs, answer, answerClassName, meta, actions, place, compact, className }: ServiceIntroProps) {
+export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadcrumbs, answer, answerClassName, meta, actions, place, placeMotion, compact, className }: ServiceIntroProps) {
   if (compact) {
     return (
       <header data-service-intro="" className={cn('bg-linear-to-b from-surface to-page', className)}>
@@ -120,7 +129,7 @@ export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadc
       {/* From 640 px the band opens the page; on a phone it follows the title (A-01: a section page
           starts with its own heading on the first phone screen), full bleed, before the answer. One
           image URL for both, so the phone downloads it once. */}
-      {place ? <PlaceBand image={place} className="max-sm:hidden" /> : null}
+      {place ? <PlaceBand image={place} motion={placeMotion} className="max-sm:hidden" /> : null}
       <Container className={cn('pb-8 sm:pb-12', breadcrumbs ? 'pt-3 sm:pt-4' : 'pt-8 sm:pt-12', place && 'pt-4 sm:pt-5')}>
         {/* With a place band the breadcrumbs open the words' column, so the answer can rise over
             the photograph's lower edge (the help centre's "rises into the band" move). */}
@@ -144,7 +153,7 @@ export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadc
             {meta ? <div className="mt-5 flex flex-wrap items-center gap-2">{meta}</div> : null}
             {actions ? <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div> : null}
           </div>
-          {place ? <PlaceBand image={place} className="-mx-gutter sm:hidden" /> : null}
+          {place ? <PlaceBand image={place} motion={placeMotion} className="-mx-gutter sm:hidden" /> : null}
           {answer ? (
             // Polish 3 (critique round 10-3, issue 9): over a place band, the answer rises out of
             // the photograph's lower edge as the page opens (`.answer-rise`, transform only).

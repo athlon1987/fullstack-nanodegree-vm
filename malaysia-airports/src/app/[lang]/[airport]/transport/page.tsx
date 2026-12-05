@@ -19,6 +19,8 @@ import { TransportPlannerFromUrl } from '@/components/transport/transport-planne
 import { Button } from '@/components/ui/button';
 import { ServiceBody, ServiceHeading, ServiceIntro, SERVICE_CARD, SERVICE_ICON, SERVICE_ICON_SM, SERVICE_JUMP, SERVICE_WELL } from '@/components/facilities/service-frame';
 import { servicePlace } from '@/components/facilities/service-place';
+import { heroMotionFor } from '@/content/videos';
+import { HeroMotionControl } from '@/components/ui/hero-motion';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
@@ -82,6 +84,8 @@ async function Transport({ params }: { params: AirportPageParams }) {
       <ServiceIntro
         eyebrow={t('transportPages.frame.group')}
         place={servicePlace(airport.slug, lang, 'transport')}
+        // Round 11 (client request 2): KLIA transport is a key page: its place band drifts, with a Pause button.
+        placeMotion={heroMotionFor(`transport:${airport.slug}`) ? <HeroMotionControl video={false} className="top-2 right-3" /> : undefined}
         title={t('transportPages.transport.title', { airport: airport.shortName })}
         summary={t('transportPages.frame.transportSummary')}
         summaryClassName="max-sm:sr-only"

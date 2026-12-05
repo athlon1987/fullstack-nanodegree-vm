@@ -21,6 +21,7 @@ import { corporatePagesEn } from './features/corporate';
 import { platformPagesEn } from './features/platform';
 import { creditsPagesEn } from './features/credits';
 import { comingSoonPagesEn } from './features/coming-soon';
+import { heroMotionEn } from './features/hero-motion';
 
 export const en = {
   common: {
@@ -1092,6 +1093,8 @@ export const en = {
   creditsPages: creditsPagesEn,
   // Round 10 (client request 4): coming-soon and network section pages (server only, see SCOPED_NAMESPACES).
   comingSoonPages: comingSoonPagesEn,
+  // Round 11 (client request 2): the moving heroes' Pause/Play button (server only, see SCOPED_NAMESPACES).
+  heroMotion: heroMotionEn,
   // Round 6 (third review 9.1 item 5, package ask): copy for the search documents only. Built on
   // the server (`src/lib/search/documents.ts`) and never sent with the root dictionary
   // (`SCOPED_NAMESPACES`), so it adds nothing to every page's HTML.

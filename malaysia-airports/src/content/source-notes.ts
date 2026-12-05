@@ -22,6 +22,7 @@ export const NOTES = {
   asIndexed: { en: "As indexed by search engines", ms: "Seperti diindeks oleh enjin carian" },
   blog: { en: "Blog", ms: "Blog" },
   corporateFoundNotRead: { en: "Corporate website; page found in search results, content not read", ms: "Laman web korporat; halaman ditemui dalam hasil carian, kandungan tidak dibaca" },
+  corporateIntegrityMenu: { en: "Corporate website, Corporate Integrity menu; the pages are listed there, their text was not read", ms: "Laman web korporat, menu Integriti Korporat; halaman disenaraikan di situ, teksnya tidak dibaca" },
   corporateSearchSummary: { en: "Corporate website, as summarised in search results", ms: "Laman web korporat, seperti diringkaskan dalam hasil carian" },
   corporateSustainability: { en: "Corporate website, Sustainability section", ms: "Laman web korporat, bahagian Kelestarian" },
   directory: { en: "Shop, dine and services directory", ms: "Direktori kedai, makanan dan perkhidmatan" },

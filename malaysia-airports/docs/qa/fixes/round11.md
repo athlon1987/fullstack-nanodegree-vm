@@ -153,3 +153,212 @@ Owner: the page-defect items of round eleven (assignment items 1 to 11). Builds:
 11. **Skip links.** `focus:not-sr-only` resets padding to 0; `focus:px-4 focus:py-3` (site) and `focus:px-4 focus:py-2.5` (map) restore it. Before: 148 × 25 px, padding 0; after: 181 × 49 px, padding 12 px 16 px (map: 183 × 41, 10 px 16 px); screenshots looked at. e2e: padding ≥ 16 px and height ≥ 44 px when focused.
 
 Checks: `vitest` 50 files, 694 tests pass (with the new and changed tests above); `tsc --noEmit` clean; `eslint` clean on every changed file; two production builds clean. e2e on build 2 (4 workers): `pages-round11`, `map`, `flights`, `shell`, `handoffs`, `layout-round4`, `polish2-round10`, `platform`, `guides`, `transport`, `polish-round5`: 374 passed, 26 skipped, 2 failed, both `layout-round4` "Malay at 360 px and 125% text: no word breaks mid-word on the home" (desktop and phone): the word is "Semenanjung" in the home's network map panel (`[data-network-map]`, "Semenanjung Malaysia"), which the map package is reworking; not changed here. `corporate.spec.ts` and `polish-round10.spec.ts` passed on build 1. First-load JS was not measured here: the client code that changed is one effect in `connection-notice.tsx`, three lines in `map-explorer.tsx`, a filter in `transport-glance.tsx` and class strings in `flight-row.tsx` and `flight-board.tsx` (a few hundred bytes before compression); the rest is server-rendered.
+
+## Floor plans: data
+
+Owner: the map data in `src/content/airports/kul.ts`, the map schema and its validation in `src/content/types.ts` (and the map enums in `src/content/values.ts`), and the new files in `src/content/floorplans/`. Client request: "a detailed map of the floorplan showing all the shops, amenities, info etc." Nothing here is invented: every shop, restaurant, facility, lot number and opening hour comes from Malaysia Airports' own pages, read on 2026-12-05; positions are ours and say how precise they are.
+
+### Sources (all `official`, MAHB's own site, retrieved 2026-12-05, undated)
+
+- **Shop, Dine & Services** (`/en/klia1/shop-dine-services/all`, `/en/klia2/...`): the outlet listing each page loads for every visitor (read in a normal browser, clicking "Load More" like a visitor; no login, no key handled by us). Per outlet: name, type, category, zone (Public/Passenger), level name, lot number(s), store hours. KLIA T1: 161 records; klia2: 125 of the 126 the page announces.
+- **Facilities** (`/en/<airport>/air-travel/facilities`) for KLIA T1, klia2, Penang, Langkawi, Kota Kinabalu, Kuching: each facility's level and area, sometimes a landmark ("behind Din by Din Tai Fung", "near Gate C1").
+- **Lost & Found**, **Public transport**, **Rental services** pages (KLIA T1 and klia2; Lost & Found and Rental for the four others): counter locations where given (T1 taxi counters, T1 car-rental counters B10 to C6, klia2 Transport Hub, KK car-rental lots L1L02(C1 to C17)).
+- Not published anywhere we could find: a terminal floor-plan drawing or PDF. `/en/klia1/map` (source `mahb-klia-t1-map`) is a Google map of the airports network, not a terminal map; `/air-travel/location-map` is an empty heading. Shop & Dine pages exist for KLIA only (the page code 404s other airports). MAHB's site fails to load its `(amenities)` page chunks in Chromium (the percent-encoded route folder 404s); the captures fetched MAHB's own chunk file by its literal path so the page could run.
+
+### What changed
+
+1. **Schema** (`types.ts`, `values.ts`), all additive and optional: `MapPoi` gains `brand`, `category`, `side`, `location`, `lots`, `hours`, `note`, `asOf`, `precision` (`exact` | `landmark` | `zone`, `MAP_PRECISIONS`) and `landmark`; `MapLevel` and `MapZone` gain `published` (the names as MAHB prints them) and `sources`; `MapModel` gains `basis` (the "Schematic, not to scale, ..." line, `FLOOR_PLAN_BASIS`) and `unplaced` (new `MapListing`: published places the plan cannot draw, with the location as published). New point kind `car-rental` (icon alias existed). `MAP_PRECISION_LABELS` gives the interface "Approximate position within {place}" / "Kedudukan anggaran dalam {place}" and the landmark and exact wording.
+2. **Validation** (`floorPlanIssues` in `mapIssues`, plus `mapModelIssues()` for unregistered maps and `insideMapShape()`): unique level, zone, point and listing ids; a point with a precision is not `demo`, has sources, its published location, a known zone on its own level, and lies inside the zone's rectangle or polygon; a landmark position names its landmark; published details only on published points; every generic label, category, landmark, level and zone name in both languages (brand names exempt via `brand: true`); listings on known levels with both-language locations; a plan with published points needs its basis line; level, zone and listing sources resolve (`validateContent`).
+3. **KLIA Terminal 1** (`floorplans/kul-t1.ts`, merged into `kul-t1-schematic`): new levels L4, L2 and SATM ("Satellite mezzanine") from MAHB's level names; level orders now in tens (L5 50, L4 45, SATM 42, GATES 40, L3 30, L2 20, L1 10); the Contact Pier split into its two published areas (domestic, lots CPD-3; international, lots CPI-4) and the link between them; the satellite drawn larger; Level 1 gets its public area. 143 outlets and 16 facilities and counters drawn; 13 listed. The Calm Room moves next to Din Tai Fung (`landmark`, as MAHB publishes). Every new point is a leaf on one node, so earlier routes are unchanged; lift cores for the new levels are walk-graph nodes only (not drawn or searchable: their position is not published).
+4. **KLIA Terminal 2** (`floorplans/kul-t2.ts`, `KUL_T2_MAP`, registered): five published levels (3A, 3, 2, 1A, 1), 15 published areas by MAHB's zone names and lot prefixes, 122 outlets and 11 facilities drawn, 21 listed; security and arrival immigration are illustrative (`demo`). The KLIA gaps note no longer lists "a Terminal 2 map" (`maps` T2 gap removed), the Lost & Found location or shop hours (now on the plans); re-dated 5 December 2026.
+5. **Penang, Langkawi, Kota Kinabalu, Kuching** (`floorplans/candidates.ts`, `FLOOR_PLAN_CANDIDATES`): validated plans, **not registered** in `maps`: registering one turns on the airport's map section and changes its section pages (`section-agreement.test.ts` depth labels, `map.spec.ts` "an airport without a map"), which is the interface's call.
+6. **Search** (`src/lib/search/documents.ts`, one condition): published floor-plan points are not search results yet (how search lists one brand at many lots is the interface's call); illustrative places are indexed as before.
+
+Merges reviewed by hand (one outlet listed twice under two categories or names at one lot): T1 Coach, Tory Burch, Smart Storage, Boost Juice, O'Briens, Jamie Oliver Pizzeria, Flight Club, Travelex (L15/L16), Kashkha, CIMB (ATM and bureau at MTB-3-A23); T2 Clinic Menara, Little Malaysia (S1-1a-A06). SoxWorld (S3-1a-A16) is listed by MAHB under T1 but its lot is klia2 gate K: drawn there with a note. Seven same-name outlets in one area carry their lot in the name ("Little Malaysia (SAT-P-A22)") so every place has its own label. Kota Kinabalu's Lost & Found text is word for word klia2's ("near check-in Counter Z"): listed, not placed.
+
+### Counts (asserted in `src/content/floor-plans.test.ts`)
+
+| Plan | Drawn (published) | Listed, not drawn |
+| --- | --- | --- |
+| KLIA T1 | 160: shop 59, dine 51, money changer 11, sim 5, car rental 5, rest 4, assistance (sensory walls) 4, ATM 3, baggage 3, taxi 3, clinic 2, lounge 2, calm room 1, lost and found 1, parking 1, porter 1, prayer room 1, shower 1, smoking 1, other 1 | 13: ATM 5, car rental 2, nursing 2, lounge 1, prayer 1, rest 1, smoking 1 |
+| klia2 | 133: shop 55, dine 43, money changer 7, assistance 4, rest 4, baggage 3, ATM 2, clinic 2, lounge 2, sim 2, bus 1, calm room 1, lost and found 1, other 1, pharmacy 1, porter 1, shower 1, smoking 1, taxi 1 | 21: car rental 9, shower 3, charging 2, nursing 2, prayer 2, assistance 1, hotel 1, lounge 1 |
+| Penang (candidate) | 10: prayer 3, charging 2, smoking 2, clinic 1, nursing 1, play area 1 | 20: car rental 17, lost and found 1, prayer 1, shower 1 |
+| Langkawi (candidate) | 5: charging 2, prayer 2, nursing 1 | 22: car rental and tours 21, lost and found 1 |
+| Kota Kinabalu (candidate) | 20: car rental 12, prayer 3, charging 2, clinic 1, nursing 1, smoking 1 | 3: lost and found 2, prayer 1 |
+| Kuching (candidate) | 7: nursing 3, charging 2, prayer 2 | 15: car rental 11, lost and found 2, prayer 2 |
+
+Hours: 146 T1 points and 119 klia2 points carry MAHB's published hours (24 hours or daily open and close; car-rental counters as text). Not sourced anywhere: toilets, accessible toilets, lifts, escalators, travelators, Wi-Fi and charging positions at KLIA, ATMs and information counters beyond the listing, check-in rows other than Malaysia Airlines', gate positions, KLIA Ekspres station positions, gateway@klia2's own shops (not in MAHB's listing).
+
+### Tests changed (deliberate behaviour changes)
+
+- `src/components/map/map-logic.test.ts`: level order now `['L5', 'L4', 'SATM', 'GATES', 'L3', 'L2', 'L1']`; `counts.food` 0 → 51.
+- `src/lib/map/map.test.ts`: the nearest smoking room from Row B is now the published Satellite smoking lounge (was none); `water` stays none.
+- `src/content/content.test.ts`: "ships one schematic map for KLIA Terminal 1 with 25 to 40 points" becomes T1 and T2 floor plans (198 and 135 places).
+- `e2e/guides.spec.ts`: the KLIA gaps note says "Checked against this site on 5 December 2026".
+- New: `src/content/floor-plans.test.ts` (18 tests: counts, sources, landmarks, spacing, routes through the right checkpoints, every validation rule failing on purpose).
+
+Checks: `vitest` 53 files, 719 tests pass; `tsc --noEmit` clean; `eslint` clean on every changed file; production build clean (`.next-r11floordata`, removed). e2e on that build: `map.spec.ts` 24 passed, 3 skipped, 1 failed; `guides`, `layout-round4`, `access-round6` (map and About-this-prototype tests) 7 passed, 3 failed. The four failures are the current map interface meeting floor-plan data, for the floor-plan interface work: (1) `map.spec` "no map control is cut by the phone bar": the page header now lists two terminal chips (T1 and T2), pushing the pan/zoom row about 30 px under the phone bar at 390 × 844; (2) `layout-round4` "each level's shared tag once" (desktop and phone): 31 provenance tags in the place list, limit 24; (3) `access-round6` "a chosen route into view" (phone): the "To Gates" chip did not appear after choosing From and To with the selects (the deep-link route shows it). Looked at the phone screenshot: at the default zoom Level 5's 40-odd markers overlap; the plan needs the interface's density handling (clusters or per-category layers) and its own label instead of "Schematic demonstration map, not a floor plan", which the e2e tests still assert. Search still answers "Money changers / Pharmacies: not published yet" while the plans now show them (item 6): the interface should close those gaps when it indexes the published points.
+
+## Hero motion
+
+Owner: client request 2, "The homepage, main image need to be a motion rather than a still frame. In fact do so for
+all key sites pages". Decision applied: key-page heroes become muted, looping, licensed video, or, where no suitable
+licensed footage exists, a slow cinematic motion of the photograph, each with a Pause control. Design rules:
+`docs/design/design-system.md` 7.8 (and 7.1 rule 6, 7.6 updated); footage search, verdicts and processing:
+`docs/design/photography.md`, "Video (round 11)". No corporate, header or footer file was touched (the corporate home
+moves through `PageHero`).
+
+### Which pages move, and how
+
+| Key page | Motion | Clip (`src/content/videos.ts`) |
+|---|---|---|
+| Home | Video | `langkawi-coast`: the bay at Kuah, Langkawi, from a drone (Tommy Creation, CC BY 3.0), 8 s loop |
+| KLIA overview | Video | `klia-approach`: the approach to KLIA from a passenger window (Meandkancil2020, CC BY-SA 4.0), 8 s loop |
+| Langkawi overview | Video | `langkawi-cenang`: Pantai Cenang beside the runway (Tommy Creation, CC BY 3.0), 6 s loop |
+| Flights network page | Video | `klia-approach` (under the phone band it plays the desktop rendition: see below) |
+| Penang, Kota Kinabalu, Kuching overviews | Photo drift | none suitable (Kota Kinabalu's only landing film is shot through a turning propeller, with titles) |
+| KLIA transport (place band) | Photo drift | no KLIA Ekspres footage on Commons |
+| Network pages: transport, parking, shops and food, facilities, terminal maps, lounges | Photo drift | none of KLIA's terminals or car parks |
+| Corporate home (and the guides hub: every large `PageHero` with a photograph) | Photo drift | the company's own airport photograph is kept |
+
+### What changed
+
+1. **Clips** (`public/video/`, 10.99 MB of 15): three loops cut from inside single shots (the Langkawi film is a
+   montage; cuts found by scene detection), the last second cross-faded into the first (seam difference at or under
+   the clip's median frame difference), graded like the photo library, 1280 × 720 and a 720 × 540 phone crop around
+   the clip's focal point, each VP9 WebM and H.264 MP4 (`faststart`), no audio track. Poster = the loop's first frame
+   through the library's export settings (sharp, mozjpeg 80) with a blur placeholder; it is the hero's preloaded,
+   high-priority `Photo` (the LCP element). Desktop files 0.81 to 1.74 MB, phone 0.42 to 0.78 MB, posters 71 to 135 KB.
+2. **Content layer** (`src/content/videos.ts`, new): `SiteVideo` entries (files, poster, alt text in both languages,
+   focal point, credit with licence, source, the part used and the changes) and `HERO_MOTION`, the key pages and how
+   each moves; `heroMotionFor()`, `airportMotionFor()`.
+3. **One client component** (`src/components/ui/hero-motion-toggle.tsx`): the Pause/Play button, which also attaches
+   and plays the clip. It is in the static HTML, shown only where motion is allowed (CSS), named for what pressing
+   does ("Pause the background video" / "Jeda video latar"; "... motion" / "gerakan latar" for a drift), confirmed by
+   a polite status line, remembered for the session (`hero-motion-store.ts`, `sessionStorage`), 40 px (44 on touch).
+   The loading rules are pure and unit-tested (`hero-motion-rules.ts`): attach only after `load`, in view, tab
+   visible, not paused, never under reduced motion (system or Display setting), Save-Data or 2G; phone crop below
+   768 px; VP9 where playable, else MP4. Out of view or in a hidden tab the clip pauses and the drift rests
+   (`data-offscreen`); reduced motion switched on later hides the clip, which the observer reports as out of view.
+4. **Server markup** (`hero-motion-layers.tsx`: `HeroDrift`, `HeroClip`; `hero-motion.tsx`: `HeroMotionControl`, the
+   button with its names from root params): wired into `HeroMedia` (`motion` prop; network pages, large `PageHero`),
+   `HeroBackdrop`/`HomeHero`, `AirportBackdrop`/`AirportBanner`, and the service frame's `PlaceBand` (`placeMotion`,
+   KLIA transport). The `<video>` is in the HTML with no source (`preload="none"`, `data-files`), decorative and
+   muted; under `HeroMedia phoneBand` (about 1.6:1) phones get the desktop rendition, because the 4:3 crop would zoom
+   in as it fades over the poster. Framings for the clips in `HOME_HERO_FRAMING` and `HERO_FRAMING`.
+5. **CSS** (`globals.css`, motion block): `@keyframes hero-drift` (103 % to 110 % with a drift under 2 %, 26 s each
+   way, `--duration-drift`, transform only), the paused/offscreen `:has()` rule, `.hero-video` (fades in on its first
+   frame, hidden under reduced motion), `.hero-motion-toggle` (hidden unless motion is allowed); print hides both.
+6. **Credits** (`/credits`, both languages): a "Video" section from the content layer (poster, what it shows, author,
+   licence, the part used, "Trimmed, cropped, colour-graded and re-encoded"), and the short "Video: author, licence"
+   line on each hero; the Flights network page says "Illustrative video: ..." / "Video hiasan: ...".
+7. **Copy**: `src/lib/i18n/features/hero-motion.ts` (new namespace `heroMotion`, server only, in `SCOPED_NAMESPACES`);
+   `creditsPages.videos` in `features/credits.ts`.
+
+### Measured (production builds in `.next-r11motion-prod`; before = this tree with `heroMotionFor` returning nothing)
+
+- **Text over moving pictures** (pixel method of R10-5, per frame: `clip-contrast.mjs`, session scratch; the clip
+  paused at 12 evenly spaced times and the drift set to the same fraction; drift pages at 12 drift positions): 15
+  pages (home, KLIA, Langkawi, Flights in both languages; Penang, Kuching, Kota Kinabalu, KLIA transport, corporate in
+  both languages, parking), light and dark, 1440 and 390: **0 runs under 4.5:1 (or 3:1 large) on any frame**; lowest
+  **5.69:1** (the home's gold headline line at 1440, frame 9; round ten's lowest there was 5.23), lowest at 390
+  **6.45:1** (the corporate home's section menu in Malay, dark). No scrim needed strengthening.
+- **Lighthouse mobile** (`scripts/qa/lighthouse.mjs`, simulated slow 4G, before on 3532 and after on 3533, run back to
+  back, then three interleaved rounds of two): LCP medians home **3,329 → 3,335 ms** and **3,331.5 → 3,334.5 ms**
+  (same within noise), KLIA **3,106 → 3,334 ms** and **3,482 → 3,115 ms** (the runs overlap: 2,962 to 3,703 before,
+  3,103 to 3,554 after); the LCP element is the poster in every after-run; hero image bytes home 33.8 → 31.5 KB, KLIA
+  23.2 → 16.7 KB. The clip (0.42 to 0.78 MB on a phone) loads after `load` and is not in the LCP path. CLS 0 (KLIA
+  0.003 in one set before and after: the clock).
+- **First-load JS**: the toggle module adds **0.86 to 0.95 KB gzip** inside its chunk (measured by removing it from the
+  built chunk); it is shared by every route that renders `PageHero`/`HeroMedia`, so those routes carry it even
+  without motion. Build-to-build, every route went down 0.35 to 0.44 KB (build 1 still had a first, larger two-component
+  version). CSS 38.3 → 38.4 KB gzip.
+- **Static shell**: `$RC` scan 302 pages, **0** `h1` revealed by `$RC`, none without an `h1`; the button and the empty
+  `<video>` are in the static HTML.
+- Screens looked at: first frame, mid-loop and paused at 1440 and 390 for the home, KLIA, Langkawi, Flights,
+  Penang, KLIA transport and the corporate home (before and after for the four video pages), and `/credits` in English
+  light and Malay dark.
+- **Other widths** (build 3): at 768 × 1024, 1024 × 768, 1280 × 800 and 1920 × 1080 the button overlaps no visible text
+  or control on the home (English and Malay), KLIA, Langkawi, Flights, the corporate home and KLIA transport (the only
+  boxes it crosses are the corporate menu's links inside its closed dropdown, at 768 and 1024); the home's sits under
+  the notice strip at 1024 × 768.
+
+### Tests
+
+- New `src/components/ui/hero-motion-rules.test.ts` (3): the loading rules and the rendition choice.
+- New `src/content/videos.test.ts` (4): every key page moves and its clip exists; files, sizes (desktop ≤ 2.5 MB,
+  phone < 1 MB, 4:3 phone crop), poster size, the 15 MB budget; no sound track in any file; every credit complete
+  with an accepted licence.
+- New `e2e/motion-round11.spec.ts` (24 per project, 48 in all): static HTML (poster preloaded, `h1`, sourceless
+  `<video>`); the clip requested only after `load`, one rendition (phone crop or desktop), muted, looped, hidden from
+  assistive technology, no audio decoded; never attached under system reduced motion, the Display setting, Save-Data
+  or 2G (no button under reduced motion, drift and button under Save-Data/2G); Pause by keyboard, its name and status,
+  clip and drift paused, 40 px target, the next key page paused and its clip not loaded, Play resumes; pause out of
+  view and in a hidden tab; the drift pages' button; Malay names; CLS ≤ 0.01 while the clip arrives; axe on 9 pages.
+- Changed: `src/lib/i18n/i18n.test.ts`, the scoped-namespace map gains `heroMotion: []` (asserts that no Client
+  Component reads the new namespace). No test was skipped, deleted or loosened.
+
+Results on build 2: unit **54 files, 726 tests pass**; `tsc` and `eslint` (src, e2e) clean; e2e `motion-round11`
+**48 of 48**; `services-redesign2`, `shell`, `smoke`, `polish-round10`, `pages-round11`: **129 passed, 6 skipped by
+design, 5 failed** under machine load (three A-01 phone section-page timeouts, A-02 and A-03 with "session closed");
+those five **passed 10 of 10** when re-run alone.
+
+### Open
+
+- `klia-approach` is upscaled from Commons' 854 px transcode (the 720p original answered 429 all afternoon): soft on a
+  1440 px screen. Re-encode from the original when it can be downloaded (same segment, `photography.md`).
+- The AirAsia X logo is visible, small, on the winglet in `klia-approach` (the airline is not the subject).
+- On the Langkawi overview at 1440 the beach sits under the words' shade, so the open right half shows the resorts;
+  phones show the beach, the sea and the resorts.
+- The toggle's 0.9 KB also ships on routes whose `PageHero` has no motion; splitting `HeroMedia` would avoid it.
+- Penang, Kuching, Kota Kinabalu, KLIA transport and six network pages drift their photograph: Malaysia Airports' own
+  footage would replace each by adding a clip and pointing its `HERO_MOTION` key at it.
+
+## Corporate pages
+
+Client request 1 ("Corporate pages look very incomplete, take from mahb corporate site for details about the leadership team"). Sources read first hand on **5 December 2026** with a generic client name, 10 pages spaced 3 to 4 s apart, plus the 28 published portrait files (1.5 s apart) and two report PDFs checked with HEAD: the Board of Directors and Management Team pages (English and Malay), Our Profile (English and Malay), Anti-Bribery & Corruption Policy Statement, Whistleblowing Program, Annual Report and Sustainability pages of `corporate.malaysiaairports.com.my`. The pages are Next.js apps: names, titles, biographies and image addresses were read from the data each page ships, not from search summaries as before. The Malay pages carry the same English titles and biographies, so every Malay title and biography here is ours.
+
+### 1. Audit (before)
+
+| Page | What was thin or missing, against the corporate site's own structure |
+|---|---|
+| About, leadership | Chairman and Managing Director, 6 chief officers named from search results, 5 roles "names not captured", and "Full Board of Directors after the 2025 delisting: not published". The corporate site publishes 11 directors and 18 managers with portraits and biographies. |
+| (none) | No leadership page; no Board committees. |
+| About, history | Started in 1993; "The founding years are not covered yet". Our Profile gives 1992 (corporatised) and 1999 (listed, the first Asian airport operator on Bursa Malaysia). |
+| About | No statement of what the company runs and does (Our Profile: 39 airports, 5 international, 17 domestic, 17 STOLports, plus Istanbul Sabiha Gökçen; core business and revenue model). |
+| Governance | Whistleblowing and anti-bribery "not published here", while the site's Corporate Integrity menu lists a management integrity message, an anti-bribery and corruption policy statement, a whistleblowing programme and policy, and a reporting concern form. No annual reports. |
+| Business | "The management team page lists a Chief Procurement Officer" (unnamed). |
+| Still thin, not changed | Sustainability (the official page's text loads in the browser: only banners are in its HTML), careers programmes, media contact, and the official sections not mirrored here: Business Opportunities (airline services and incentives, commercial leasing, consultancy and overseas ventures), Stakeholders (agencies, airlines, cargo, ground handlers), the Academy, Awards, Operating Statistics, Our Policies, Branding Guidelines. The finished site would hold these; nothing was invented for them. |
+
+### 2. What changed
+
+- **New page `/[lang]/corporate/leadership`** (`○` for en and ms): Board of Directors (Chairman and Managing Director as large cards with their first paragraph, then 9 directors), **Board committees** (7, each with its chair and members, linked to the director's card; taken from the directors' own biographies, and the page says the site publishes no separate list), and the **Management team** (18, the Managing Director first with "Also on the Board"). Every card: published portrait, name as published, title (Malay ours), appointment date where the biography gives one, and the biography summarised in 2 to 4 short paragraphs behind a button (`BioToggle`: `aria-expanded`, `aria-controls`, label "Read biography" plus the hidden name; closed in the server HTML so nothing moves). Above each list: "Source: Malaysia Airports corporate website, Board of Directors page, retrieved 5 December 2026. The list may have changed since. The official page is the record." with the official link. In each biography: "Summarised from the biography on the corporate website. Photograph: Malaysia Airports Holdings Berhad", Official tag, retrieval date and source.
+- **Content** `src/content/leadership.ts`: zod schema (both languages required for titles and every paragraph), 29 entries (28 people; the Managing Director is in both groups), committees, portraits with their published image address, sources `corp-mahb-board` and `corp-mahb-management-team` (now read first hand, retrieved 2026-12-05, the "found in search results, not read" notes removed). The old `LEADERSHIP_BOARD`, `LEADERSHIP_MANAGEMENT`, `LEADERSHIP_UNNAMED_ROLES`, `LEADERSHIP_CHECKED`, `PersonList` and their unused strings are removed.
+- **Names**: spelling exactly as published; names the site prints in capitals ("DATO’ NORMAH OSMAN", "MICHAEL MCGHEE") are written as each person's own biography writes them, and honorifics use ’. Spot-check at the end (script against the parsed pages): **29 of 29 names, 29 of 29 titles and 28 of 28 image addresses match**; none could not be confirmed. Two published titles differ from the wording of the person's biography, and both are shown as published: Adam Nicholas Wilson's title is "Chief Operating Officer, KL International Airport" while his biography says he joined as "Chief Operations Officer" overseeing the network (no appointment date shown for the title); Hani Ezra Hussin's title is "Deputy Chief Commercial Officer" while her biography dates only her 2021 appointment as Senior General Manager, Commercial Services (no date shown).
+- **Portraits**: 28 AVIF files, 360 px, 158,171 bytes in all, in `public/images/corporate`; credited on `/credits` ("Leadership portraits": each name, "Photograph: Malaysia Airports Holdings Berhad", the published image link, retrieved 5 December 2026) and in `docs/design/photography.md` as client-supplied material. Alt "Portrait of <name>, <title>" / "Potret <nama>, <jawatan>". A monogram replaces any portrait that is withdrawn.
+- **About**: new section 2 "What Malaysia Airports does" (two facts from Our Profile, each Official with its source and date); history adds 1992 and 1999 and says "from corporatisation in 1992"; leadership becomes the Chairman and Managing Director cards, one sentence on the 11-member Board and 18-member team, and "Meet the Board and the management team".
+- **Governance**: "Ownership and board" links the leadership page; Whistleblowing links the programme, policy and concern form, and Anti-bribery the policy statement and management integrity message, each saying the text is on the corporate site (source note: listed in the Corporate Integrity menu, text not read, because it loads in the browser); new "Annual reports and statements" (2014 to 2023: annual reports, financial statements, corporate governance, sustainability reports and airport statistics as published, 37 PDF links, screen-reader names "Annual report 2023, PDF").
+- **Business**: procurement and airline cards name the holders ("Chief Procurement Officer: Sr Azita Mohamed Tahir").
+- **Links**: corporate navigation and the corporate home index (now 3 × 3), a "Who leads Malaysia Airports" band on the corporate home (two portrait links), one footer link (Company column; a one-line exact edit in `site-footer.tsx`, nothing else there touched), search keywords (roles in both languages and all 28 names: "Izani" and "board of directors" find the page), sitemap (automatic: 8 entries with alternates), canonical and hreflang through `languageAlternates`.
+- **Navigation width**: ten sections no longer fit one row at 1024 px (Governance and Contact wrapped) and the Malay row wrapped at 1280 and 1440. The one-row navigation now starts at 1280 px (the "Sections" menu below that), the Malay labels for Overview and Our airports are "Ringkasan" and "Lapangan terbang", and the row's 4 px item gap is gone: one row at 1280 and 1440 in both languages (measured: Malay items 953 px in 965 available).
+
+### 3. Tests changed (deliberate) and added
+
+- `e2e/corporate.spec.ts` "about states leadership with a date, ownership after privatisation and what is not published" becomes "… and what the company does": it asserted "Leadership as of 16 November 2026", "Tan Sri Dr. Azmil Khalid" and "Full Board of Directors after the 2025 delisting" (not published); it now asserts the 5 December 2026 date, the names as published ("Tan Sri (Dr) Azmil Khalid"), the Our Profile network fact and the link to the leadership page. The page list (one h1, current item, axe), the home index list and the 360 px list each gain the leadership page. New: leadership (11 and 18 cards, source lines, 29 images with "Portrait of …" alt, the Chairman's biography opened with Enter and closed with Space with focus kept on the button, axe with it open, committee links), leadership in Malay (axe), governance (integrity links, report library, leadership link).
+- `src/content/images.test.ts` "keeps public/images to the listed files and under 14 MB": `public/images/corporate` is left out of the photographs' list and 14 MB budget (unchanged for every other file) because it has its own list and budget in the new `src/content/leadership.test.ts` (6 tests: schema, 11 and 18 people, both languages and no empty or placeholder paragraph, appointment dates in the biography, committees with one chair each, only the listed AVIF files, each under 12 KB and under 256 KB in all).
+- `src/components/corporate/corporate-content.test.ts`: the source check reads the people from `LEADERS`; new test for the report library (newest first, every link a PDF of its year on the corporate site); profile facts join the dated, bilingual facts.
+
+### 4. Results
+
+- Unit: 54 files, 726 tests pass (one earlier full run had `concierge/engine.test.ts` property test time out at 6.2 s while other agents were building; it passes alone and in the next full run). `tsc --noEmit` and `eslint` clean on every changed file.
+- Production build 2 (`.next-r11corp-prod`): `/en/corporate/leadership` and `/ms/corporate/leadership` are `○`. `e2e/corporate.spec.ts` 28 of 28 (desktop and phone, axe on every corporate page); after the navigation-width change, 28 of 28 again on my dev server (no third build allowed). `pages-round11` offline-footer test 2 of 2.
+- Corporate link crawl (22 pages en and ms, plus `/credits`): 90 internal targets, 744 links and anchors, 0 broken, 0 missing anchors; leadership has a self canonical and en, ms and x-default alternates.
+- Layout shift: 0 on `/en/corporate/leadership`, `/en/corporate/about` and `/en/corporate` (phone, Pixel 7, desktop, 2 runs each); `/ms/corporate/leadership` desktop worst 0.0036.
+- First-load JS (gzip): leadership 169.6 KB and about 169.9 KB against 169.4 for corporate pages without the biography button: `BioToggle` adds 0.2 KB.
+- Looked at: leadership at 390 (light; Malay dark), 1024, 1280 and 1440 (light; dark with a biography open), the corporate home band and index, About's leadership and profile at 390 and 1440, governance at 390 and 1440, credits in dark.
+
+### 5. Open
+
+- With JavaScript off the biographies stay closed (the button needs it); everything else, including the first paragraph for the Chairman and Managing Director, is in the HTML.
+- The Corporate Integrity, Sustainability and Awards pages render their text in the browser, so their content is linked, not summarised. The Malay corporate pages are not translated, so all Malay titles and summaries are ours and need the native-speaking editor.
+- The leadership list is a snapshot of 5 December 2026 (two appointments in it date from October and November 2026); the page says so and links the official pages.

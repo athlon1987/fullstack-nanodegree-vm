@@ -69,7 +69,12 @@ describe('photo library', () => {
   });
 
   it('keeps public/images to the listed files and under 14 MB', () => {
-    const files = filesUnder(join(PUBLIC, 'images')).filter((file) => !file.endsWith('.gitkeep'));
+    // Round 11 (client request 1): `public/images/corporate` holds the published leadership
+    // portraits, client-supplied material outside this Creative Commons library. They have their
+    // own list and budget (28 AVIF files, under 256 KB in all, each under 12 KB) in
+    // `leadership.test.ts`, so this 14 MB budget for the photographs stays exactly as it was.
+    const corporate = join(PUBLIC, 'images', 'corporate');
+    const files = filesUnder(join(PUBLIC, 'images')).filter((file) => !file.endsWith('.gitkeep') && !file.startsWith(`${corporate}/`));
     const listed = new Set(ALL_IMAGES.map((image) => join(PUBLIC, image.src)));
     expect(files.filter((file) => !listed.has(file))).toEqual([]);
     const bytes = files.reduce((sum, file) => sum + statSync(file).size, 0);

@@ -204,13 +204,13 @@ describe('airport content', () => {
     expect(content?.airlines.find((airline) => airline.code === 'EK')?.basis).toBe('third-party');
   });
 
-  it('ships one schematic map for KLIA Terminal 1 with 25 to 40 points of interest', () => {
+  it('ships schematic floor plans for KLIA Terminals 1 and 2 (round 11; counts in floor-plans.test.ts)', () => {
     const maps = getAirportContent('kul')?.maps ?? [];
-    expect(maps).toHaveLength(1);
-    expect(maps[0].schematic).toBe(true);
-    expect(maps[0].pois.length).toBeGreaterThanOrEqual(25);
-    expect(maps[0].pois.length).toBeLessThanOrEqual(40);
-    expect(maps[0].levels.map((level) => level.id)).toEqual(['L5', 'L3', 'L1', 'GATES']);
+    expect(maps.map((map) => map.terminal)).toEqual(['T1', 'T2']);
+    expect(maps.every((map) => map.schematic)).toBe(true);
+    expect(maps[0].pois).toHaveLength(198);
+    expect(maps[1].pois).toHaveLength(135);
+    expect(maps[0].levels.map((level) => level.id)).toEqual(['L5', 'L3', 'L1', 'L4', 'L2', 'SATM', 'GATES']);
   });
 
   it('resolves every source id used by KLIA content', () => {

@@ -1,0 +1,185 @@
+/**
+ * Round 11 (client request 2: "The homepage, main image need to be a motion rather than a still
+ * frame. In fact do so for all key sites pages"): the clips behind the key pages' heroes, and which
+ * key page moves how.
+ *
+ * Source: Wikimedia Commons, free licences only (the photo library's `ALLOWED_LICENCES`: CC0,
+ * public domain, CC BY, CC BY-SA; never NC or ND). Each clip is a short part of the original,
+ * trimmed to a loop (its seam cross-faded), colour-graded like the photographs and re-encoded
+ * twice: about 1280 px wide for screens from 768 px, and a crop for the phone heroes' band, each as
+ * VP9 WebM and H.264 MP4 with no audio track. Its poster is the loop's first frame, graded the same
+ * way and served through the image optimizer like a photograph (it is the page's LCP element).
+ * Every clip is credited on `/[lang]/credits` with its author, licence, source and the changes.
+ * Selection, rejected candidates and the encoding: `docs/design/photography.md`, "Video (round 11)".
+ * `videos.test.ts` checks the files, sizes, licences, credits and the 15 MB budget.
+ *
+ * A key page without a suitable licensed clip gets a slow drift of its photograph instead
+ * (`'drift'`): the Commons search (5 December 2026) found no usable footage of Penang, Kuching,
+ * the KLIA Ekspres or KLIA's terminals and car parks, and the only Kota Kinabalu landing is filmed
+ * through a turning propeller with titles over it. The clips: the home, Langkawi's bay at Kuah;
+ * KLIA and the Flights page, the approach to KLIA from a passenger window; Langkawi, Pantai Cenang.
+ */
+import type { ImageLicence, ImagePlace } from './images';
+
+export interface VideoRendition {
+  webm: `/video/${string}.webm`;
+  mp4: `/video/${string}.mp4`;
+  width: number;
+  height: number;
+}
+
+export interface VideoCredit {
+  /** The author as the Commons file credits them, without markup. */
+  author: string;
+  licence: ImageLicence;
+  licenceUrl: string;
+  /** The file page on Wikimedia Commons. */
+  sourceUrl: string;
+  /** What we changed (the credits page says it in the page's language). */
+  modified: 'trimmed, colour-graded and re-encoded' | 'trimmed, cropped, colour-graded and re-encoded';
+  /** The part of the original used, in seconds from its start. */
+  segment: { start: number; end: number };
+  /** The crop, in words, when there is one (the phone rendition's crop is not counted: it is a framing). */
+  crop?: string;
+}
+
+export interface SiteVideo {
+  id: string;
+  /** From 768 px up. */
+  desktop: VideoRendition;
+  /** Below 768 px: cropped around `focal` to the phone heroes' band (about 4:3). */
+  phone: VideoRendition;
+  /** The loop's first frame, graded, at the desktop rendition's size. */
+  poster: { src: `/video/${string}.jpg`; width: number; height: number; blurDataURL: string };
+  /** Loop length in seconds. */
+  duration: number;
+  /** What it shows, plainly (the poster's alt text where the picture is not decorative). */
+  alt: { en: string; ms: string };
+  /** The point kept in view when the frame is cropped (as the photo library's), 0 to 1. */
+  focal: { x: number; y: number };
+  place: ImagePlace;
+  credit: VideoCredit;
+}
+
+const DATA = {
+  // Round 11: the home. Langkawi from a drone: the bay at Kuah, its beach and the town under the hills.
+  'langkawi-coast': {
+    desktop: { webm: '/video/langkawi-coast.webm', mp4: '/video/langkawi-coast.mp4', width: 1280, height: 720 },
+    phone: { webm: '/video/langkawi-coast-phone.webm', mp4: '/video/langkawi-coast-phone.mp4', width: 720, height: 540 },
+    poster: { src: '/video/langkawi-coast.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAwT/xAAcEAACAgMBAQAAAAAAAAAAAAABAgAEAxExMnH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAA//EABoRAAICAwAAAAAAAAAAAAAAAAABAgMSITH/2gAMAwEAAhEDEQA/AI9qF2hYHvSTAe3YUFQ+RV+nUbDwQrvpYm2uEa5ZaZ//2Q==' },
+    duration: 8,
+    alt: {
+      en: 'A drone flies over the bay at Kuah, Langkawi: turquoise sea, a curved beach, the town and the forested hills behind it',
+      ms: 'Dron terbang di atas teluk di Kuah, Langkawi: laut biru kehijauan, pantai yang melengkung, pekan dan bukit berhutan di belakangnya',
+    },
+    focal: { x: 0.6, y: 0.5 },
+    place: 'my',
+    credit: {
+      author: 'Tommy Creation',
+      licence: 'CC BY 3.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:DJI_Phantom_3_Pro_-_Langkawi_,Malaysia.webm',
+      modified: 'trimmed, cropped, colour-graded and re-encoded',
+      segment: { start: 94, end: 103 },
+      crop: 'The letterbox bars removed and the frame cut to 16:9 around the bay (1,451 of the 1,920 pixels across).',
+    },
+  },
+  // Langkawi's overview: Pantai Cenang, the beach beside the airport's runway, with its resorts.
+  'langkawi-cenang': {
+    desktop: { webm: '/video/langkawi-cenang.webm', mp4: '/video/langkawi-cenang.mp4', width: 1280, height: 720 },
+    phone: { webm: '/video/langkawi-cenang-phone.webm', mp4: '/video/langkawi-cenang-phone.mp4', width: 720, height: 540 },
+    poster: { src: '/video/langkawi-cenang.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABgQF/8QAIRAAAgEDAwUAAAAAAAAAAAAAAQMCAAQRBSExMjM2cYL/xAAVAQEBAAAAAAAAAAAAAAAAAAABAv/EABgRAQADAQAAAAAAAAAAAAAAAAEAAhEh/9oADAMBAAIRAxEAPwC7VdTciyW+36ZkxkTvg0eN457SZMkSRznG1a95499ijqO5H0aLPZNDQn//2Q==' },
+    duration: 6,
+    alt: {
+      en: 'A drone glides along Pantai Cenang, Langkawi: white sand, shallow turquoise water and red-roofed resorts among the palms',
+      ms: 'Dron meluncur di sepanjang Pantai Cenang, Langkawi: pasir putih, air cetek biru kehijauan dan resort berbumbung merah di celah pokok kelapa',
+    },
+    focal: { x: 0.35, y: 0.5 },
+    place: 'lgk',
+    credit: {
+      author: 'Tommy Creation',
+      licence: 'CC BY 3.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:DJI_Phantom_3_Pro_-_Langkawi_,Malaysia.webm',
+      modified: 'trimmed, cropped, colour-graded and re-encoded',
+      segment: { start: 123.7, end: 130.7 },
+      crop: 'The letterbox bars removed and the frame cut to 16:9 along the beach (1,451 of the 1,920 pixels across).',
+    },
+  },
+  // KLIA's overview and the Flights network page: the approach to KLIA from a passenger window.
+  'klia-approach': {
+    desktop: { webm: '/video/klia-approach.webm', mp4: '/video/klia-approach.mp4', width: 1280, height: 720 },
+    phone: { webm: '/video/klia-approach-phone.webm', mp4: '/video/klia-approach-phone.mp4', width: 720, height: 540 },
+    poster: { src: '/video/klia-approach.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAgMEBv/EACEQAAIBAwMFAAAAAAAAAAAAAAECAwAEEUFxsQUSMTQ1/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAWEQEBAQAAAAAAAAAAAAAAAAABAAL/2gAMAwEAAhEDEQA/ACXrLuCA7lguc58VRZ3U09hNeNcRNHHnujJIcEaZ0rNx+vPsOac3ybndOKDS0Bf/2Q==' },
+    duration: 8,
+    alt: {
+      en: 'Oil palm plantations, a solar farm and a river pass below an aircraft wing and engine on the approach to Kuala Lumpur International Airport',
+      ms: 'Ladang kelapa sawit, ladang solar dan sebatang sungai di bawah sayap dan enjin pesawat ketika menghampiri Lapangan Terbang Antarabangsa Kuala Lumpur',
+    },
+    focal: { x: 0.3, y: 0.5 },
+    place: 'kul',
+    credit: {
+      author: 'Meandkancil2020',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv',
+      modified: 'trimmed, colour-graded and re-encoded',
+      segment: { start: 32, end: 41 },
+    },
+  },
+} satisfies Record<string, Omit<SiteVideo, 'id'>>;
+
+export type VideoId = keyof typeof DATA;
+
+export const VIDEOS = Object.fromEntries(Object.entries(DATA as Record<string, Omit<SiteVideo, 'id'>>).map(([id, video]) => [id, { id, ...video }])) as Record<VideoId, SiteVideo>;
+
+export const ALL_VIDEOS: readonly SiteVideo[] = Object.values(VIDEOS);
+
+/**
+ * The key pages (client request 2) and how each one's hero moves. The corporate home moves too: a
+ * large `PageHero` with a photograph (the corporate home and the guides hub) always drifts.
+ */
+export type HeroMotionKey =
+  | 'home'
+  | 'airport:kul'
+  | 'airport:pen'
+  | 'airport:lgk'
+  | 'airport:bki'
+  | 'airport:kch'
+  | 'transport:kul'
+  | 'hub:flights'
+  | 'hub:facilities'
+  | 'hub:map'
+  | 'hub:lounges'
+  | 'hub:shop-dine'
+  | 'hub:transport'
+  | 'hub:parking';
+
+export const HERO_MOTION: Readonly<Record<HeroMotionKey, VideoId | 'drift'>> = {
+  home: 'langkawi-coast',
+  'airport:kul': 'klia-approach',
+  'airport:pen': 'drift',
+  'airport:lgk': 'langkawi-cenang',
+  'airport:bki': 'drift',
+  'airport:kch': 'drift',
+  'transport:kul': 'drift',
+  'hub:flights': 'klia-approach',
+  'hub:facilities': 'drift',
+  'hub:map': 'drift',
+  'hub:lounges': 'drift',
+  'hub:shop-dine': 'drift',
+  'hub:transport': 'drift',
+  'hub:parking': 'drift',
+};
+
+/** How a key page's hero moves: `{ video }` with its clip, `{}` for the photograph's drift; `undefined` for any other page. */
+export function heroMotionFor(key: string): { video?: SiteVideo } | undefined {
+  const motion = (HERO_MOTION as Partial<Record<string, VideoId | 'drift'>>)[key];
+  if (motion === undefined) return undefined;
+  return motion === 'drift' ? {} : { video: VIDEOS[motion] };
+}
+
+/** The key page of an airport overview, or `undefined` for an airport whose overview is not a key page. */
+export function airportMotionFor(slug: string): { video?: SiteVideo } | undefined {
+  return heroMotionFor(`airport:${slug.toLowerCase()}`);
+}

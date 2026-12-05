@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AIRPORTS, type Airport, type Lang } from '@/content';
 import { IMAGES, type ImageId } from '@/content/images';
+import { heroMotionFor } from '@/content/videos';
 import { getT, toLang } from '@/lib/i18n';
 import type { PluralKey, TKey } from '@/lib/i18n/translate';
 import { pageMetadata } from '@/lib/seo/metadata';
@@ -15,7 +16,7 @@ import { Container } from '@/components/ui/container';
 import { HeroMedia } from '@/components/ui/hero-media';
 import { Icon } from '@/components/ui/icon';
 import { Photo } from '@/components/ui/photo';
-import { toMediaImage } from '@/components/ui/media';
+import { toMediaImage, videoPosterImage } from '@/components/ui/media';
 import { MapMarker, MapSoonKey, NetworkMap } from '@/components/airport/network-map';
 import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
 import { HERO_SETTLE, HERO_TOP, riseClass } from './coming-soon-page';
@@ -107,6 +108,10 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
   const primary = config.sections[0];
   const title = t(`comingSoonPages.hub.${copy}.title` as TKey);
   const photo = IMAGES[config.image];
+  // Round 11 (client request 2): every network page's hero moves; Flights plays a licensed clip
+  // over its poster, the others drift their photograph (`HERO_MOTION` in src/content/videos.ts).
+  const motion = heroMotionFor(`hub:${hub}`);
+  const video = motion?.video;
   const { ready, soon } = hubAirports(hub);
   // Photo cards for the ready airports the library has a photograph of (never another airport's);
   // the other ready airports in a compact list under them.
@@ -128,7 +133,8 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
     <>
       <HeroMedia
         as="header"
-        image={toMediaImage(photo, lang, { credit: true })}
+        image={video ? videoPosterImage(video, lang, { credit: true }) : toMediaImage(photo, lang, { credit: true })}
+        motion={motion}
         preload
         scrim="left"
         size="medium"
@@ -151,7 +157,9 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
           <AirportSwitcherButton variant="desk" then={primary} className="mt-2 shadow-md" />
           <p className="type-caption mt-2 text-ink-2">{t('comingSoonPages.hub.pickerLead')}</p>
         </div>
-        <p className="type-caption mt-6 max-w-[36rem] text-ink-2">{t('comingSoonPages.photoNote', { alt: photo.alt[lang] })}</p>
+        <p className="type-caption mt-6 max-w-[36rem] text-ink-2">
+          {video ? t('heroMotion.videoNote', { alt: video.alt[lang] }) : t('comingSoonPages.photoNote', { alt: photo.alt[lang] })}
+        </p>
       </HeroMedia>
 
       <Container className="flex flex-col gap-16 pt-12 pb-section sm:gap-20 sm:pt-16">

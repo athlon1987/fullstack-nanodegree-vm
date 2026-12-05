@@ -295,6 +295,7 @@
   --duration-reveal: 760ms; /* a card or a heading rising into place as it scrolls into view */
   --duration-draw: 1100ms; /* a line drawing itself (the network map's hub lines, a planned route) */
   --duration-hero: 1800ms; /* a hero photograph settling, once, as the page opens (polish 0: 2.4 s was too slow to notice) */
+  --duration-drift: 26s; /* round 11: one leg of a key page's hero picture drifting, back and forth, until paused */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
@@ -1604,6 +1605,16 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     scale: var(--motion-hero-zoom);
   }
 }
+/* Round 11 (client request 2): a slow push in and drift up and to the left, run back and forth.
+   It never shows an edge: the picture is at least 3 % larger than its box and moves under 2 %. */
+@keyframes hero-drift {
+  from {
+    transform: scale(1.03);
+  }
+  to {
+    transform: translate3d(-1.5%, -1%, 0) scale(1.1);
+  }
+}
 @keyframes reveal-trigger {
   from {
     --reveal-play: paused;
@@ -1732,11 +1743,73 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     --arrive-i: 10;
   }
 
+  /* Round 11 (design-system.md 7.8): a key page's clip, over its poster (the same frame), fades in
+     on its first frame (`data-ready`, set by HeroVideo); a photograph, not text, changes opacity.
+     The Pause/Play button shows only where motion is allowed (below). */
+  .hero-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 700ms var(--ease-out);
+  }
+  .hero-video[data-ready] {
+    opacity: 1;
+  }
+  /* The Pause/Play button (HeroMotionToggle): 40 px (44 on touch), a dark glass disc with a light
+     icon and ring, in the corner its hero places it in (`absolute` plus the hero's own offsets). */
+  .hero-motion-toggle {
+    display: none;
+    position: absolute;
+    z-index: 10;
+    width: 2.5rem;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: var(--color-on-midnight);
+    background: color-mix(in srgb, var(--color-scrim) 70%, transparent);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+    backdrop-filter: blur(8px);
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    &:hover {
+      background: color-mix(in srgb, var(--color-scrim) 86%, transparent);
+    }
+    @media (width < 48rem), (pointer: coarse) {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-video {
+      display: none;
+    }
+  }
+  html:where([data-motion='reduce'], [data-motion='reduced']) .hero-video {
+    display: none;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-motion='reduce'], [data-motion='reduced']) {
       /* On page open (no trigger): the hero photograph and the first screen's gold hairline. */
       & .hero-settle {
         animation: hero-settle var(--duration-hero) var(--ease-settle) backwards;
+      }
+      /* Round 11: a key page's hero picture (and its clip) drifts until the visitor pauses it; it
+         rests while the hero is out of view. Its button appears only here. */
+      & .hero-drift {
+        animation: hero-drift var(--duration-drift) var(--ease-in-out) infinite alternate;
+      }
+      & [data-hero-motion]:has([data-hero-toggle]:is([data-paused], [data-offscreen])) .hero-drift {
+        animation-play-state: paused;
+      }
+      & .hero-motion-toggle {
+        display: inline-flex;
       }
       & .draw-in {
         transform-origin: left center;
@@ -1896,6 +1969,11 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
 }
 /* Printing shows the final state. */
 @media print {
+  .hero-video,
+  .hero-motion-toggle {
+    display: none !important;
+  }
+  .hero-drift,
   .hero-settle,
   .draw-in,
   .answer-rise,

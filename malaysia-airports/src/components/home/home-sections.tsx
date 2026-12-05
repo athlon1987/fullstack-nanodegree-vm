@@ -37,6 +37,8 @@ import { DemoMarkedList } from '@/components/common/demo-tag';
 import { ArrivalChecklist, type ArrivalChecklistItem } from './arrival-checklist';
 import { DestinationCard } from './destination-card';
 import { HeroBackdrop } from './hero-backdrop';
+import { heroMotionFor } from '@/content/videos';
+import { HeroMotionControl } from '@/components/ui/hero-motion';
 import { JourneyModes } from './journey-modes';
 import type { TeaserOfficialFact } from './journey-teaser';
 import { ModeQuickActions } from './mode-quick-actions';
@@ -102,16 +104,20 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
   const photoId = HOME_HERO_IMAGES[0];
   // Typed as a library photo: while the library is empty the id type is `never`.
   const photo: SiteImage | undefined = photoId === undefined ? undefined : (IMAGES[photoId] as SiteImage);
+  // Round 11 (client request 2): the home's picture moves (`HERO_MOTION.home` in src/content/videos.ts).
+  const motion = photo ? heroMotionFor('home') : undefined;
+  const video = motion?.video;
   return (
     <section
       aria-labelledby="home-title"
       data-hero-under-header=""
+      data-hero-motion={motion ? (video ? 'video' : 'drift') : undefined}
       // Polish 1b: `--hero-band` is the photograph's band on phones (the header and 14.5rem under it).
       // Closing fix: `--hero-min` is the hero's height from 768 px (the backdrop's lower scrim is
       // placed from it too), and the content is top-anchored (no `justify-end`): see above.
       className="relative isolate -mt-header flex flex-col overflow-x-clip bg-midnight [--hero-band:calc(var(--spacing-header)+14.5rem)] md:min-h-(--hero-min) md:[--hero-min:calc(100svh-2rem)] lg:[--hero-min:min(62rem,calc(100svh-2rem))]"
     >
-      <HeroBackdrop photo={photo} lang={lang} />
+      <HeroBackdrop photo={photo} lang={lang} motion={motion} />
       <Container className="flex flex-col gap-[clamp(0.625rem,1.5vh,1rem)] pt-[calc(var(--spacing-header)+clamp(1rem,3.5vh,3.5rem))] pb-[clamp(1.25rem,3.5vh,3rem)]">
         {/* Redesign round one (critique item 5): from 1440 px the headline and the search share the
             left of the hero with a glass "Departing now" panel on the right (live status in the
@@ -179,9 +185,12 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
         <NoticeStrip notices={notices} status={<HomeOpsStatus {...kliaStatusData()} />} />
         {arrival ? <ArrivalChecklist item={arrival} /> : null}
       </Container>
+      {/* Round 11: the Pause/Play button. Phones: the photograph's band, under the header's right
+          end; from 768 px: the bottom right corner, with the credit beside it. */}
+      {motion ? <HeroMotionControl video={Boolean(video)} className="top-[calc(var(--spacing-header)+0.75rem)] right-3 md:top-auto md:bottom-2" /> : null}
       {photo ? (
-        <p className="type-caption absolute right-3 bottom-2 z-10 rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden">
-          {`${lang === 'ms' ? 'Foto' : 'Photo'}: ${photo.credit.author}, ${photo.credit.licence}`}
+        <p className={cn('type-caption absolute right-3 bottom-2 z-10 rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden', motion && 'right-15 bottom-[1.0625rem]')}>
+          {video ? `Video: ${video.credit.author}, ${video.credit.licence}` : `${lang === 'ms' ? 'Foto' : 'Photo'}: ${photo.credit.author}, ${photo.credit.licence}`}
         </p>
       ) : null}
     </section>

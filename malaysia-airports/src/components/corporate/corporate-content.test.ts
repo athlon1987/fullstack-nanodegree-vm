@@ -9,14 +9,15 @@ import {
   CORPORATE_SOURCES,
   CORE_SOURCES,
   GROUP_COMPANIES,
-  LEADERSHIP_BOARD,
-  LEADERSHIP_MANAGEMENT,
+  LEADERS,
   MEDIA_ITEMS,
   NETWORK_PROJECTS,
   NEWS_ITEMS,
   OPERATING_AGREEMENT_FACTS,
   OWNERSHIP_FACTS,
+  PROFILE_FACTS,
   RECOGNITION_FACTS,
+  REPORT_LIBRARY,
   SUSTAINABILITY_TARGETS,
   TRAFFIC_FIGURES,
   TRAFFIC_RELEASE_PATTERN,
@@ -48,14 +49,15 @@ const facts: CorporateFact[] = [
   ...NETWORK_PROJECTS.flatMap((project) => project.facts),
   ...SUSTAINABILITY_TARGETS,
   ...CORPORATE_IDENTITY,
+  ...PROFILE_FACTS,
   TRAFFIC_RELEASE_PATTERN,
 ];
 
 const allSourceIds = [
   ...facts.flatMap((fact) => fact.sources),
   ...CORPORATE_MILESTONES.flatMap((item) => item.sources),
-  ...LEADERSHIP_BOARD.flatMap((person) => person.sources),
-  ...LEADERSHIP_MANAGEMENT.flatMap((person) => person.sources),
+  // Round 11: the Board and the management team moved to src/content/leadership.ts.
+  ...LEADERS.flatMap((person) => person.sources),
   ...TRAFFIC_FIGURES.flatMap((figure) => figure.sources),
   ...CARBON_ACCREDITATIONS.flatMap((item) => item.sources),
   ...MEDIA_ITEMS.flatMap((item) => item.sources),
@@ -65,6 +67,19 @@ const allSourceIds = [
 const DATE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 
 describe('corporate content', () => {
+  it('lists the published report library newest first, every link a PDF on the corporate website (round 11)', () => {
+    const years = REPORT_LIBRARY.map((entry) => entry.year);
+    expect(years).toEqual([...years].sort().reverse());
+    expect(years[0]).toBe('2023');
+    for (const entry of REPORT_LIBRARY) {
+      expect(entry.reports.some((report) => report.kind === 'annual'), entry.year).toBe(true);
+      for (const report of entry.reports) {
+        expect(report.url, entry.year).toMatch(/^https:\/\/mahbseadrmprodsa\.blob\.core\.windows\.net\/corporate-prod-cms\/2026-07\/[A-Za-z-]+-\d{4}\.pdf$/);
+        expect(report.url, entry.year).toContain(entry.year);
+      }
+    }
+  });
+
   it('registers well-formed corporate sources with unique ids that do not shadow core sources', () => {
     for (const source of CORPORATE_SOURCES) expect(SourceSchema.safeParse(source).success, source.id).toBe(true);
     const ids = CORPORATE_SOURCES.map((source) => source.id);
