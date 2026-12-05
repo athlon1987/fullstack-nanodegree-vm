@@ -692,7 +692,7 @@ export const ms: Dictionary = {
       vignettes: 'Satu keluarga lukisan garisan dalam warna teks semasa, supaya setiap satu sesuai dalam kedua-dua tema.',
       mark: 'Tanda asli untuk prototaip ini. Ia bukan logo rasmi Malaysia Airports.',
       // Pusingan 10: pelanggan meminta logo MAHB sendiri menggantikan tanda prototaip.
-      logo: 'Logo Malaysia Airports, digunakan atas permintaan pelanggan dalam konsep peribadi ini. Warna penuh hanya pada permukaan cerah; versi songsang (huruf putih, menara jingga) pada latar tengah malam, gambar dan tema gelap; simbol sahaja pada saiz kecil. Kekalkan ruang kosong sekurang-kurangnya suku daripada tingginya, dan jangan sekali-kali menukar warna, meregang atau melukis semula logo ini.',
+      logo: 'Logo Malaysia Airports, digunakan atas permintaan pelanggan dalam konsep peribadi ini. Sentiasa dalam warna penuh rasminya (tiada versi songsang putih), sentiasa di atas putih: pada latar tengah malam, gambar dan tema gelap, logo diletakkan pada plat atau tab putih; simbol sahaja pada saiz kecil. Kekalkan ruang kosong sekurang-kurangnya suku daripada tingginya, dan jangan sekali-kali menukar warna, meregang atau melukis semula logo ini.',
       display: 'Taip paparan hanya untuk tajuk editorial.',
       mono: 'Angka mono untuk waktu, pintu, kod dan jumlah.',
     },
@@ -947,7 +947,7 @@ export const ms: Dictionary = {
     fastTrackBook: 'Laman tempahan',
     sections: {
       flights: 'Penerbangan berlepas dan tiba, dengan carian dan penapis.',
-      map: 'Peta terminal skematik dengan laluan tanpa tangga.',
+      map: 'Pelan lantai setiap aras, dengan tempat yang diterbitkan oleh Malaysia Airports dan laluan tanpa tangga.',
       facilities: 'Surau, bantuan, penjagaan bayi dan banyak lagi.',
       transport: 'Rel, bas, teksi dan e-hailing, dibandingkan.',
       parking: 'Tempat letak kereta, kadar dan nota lokasi kereta anda.',

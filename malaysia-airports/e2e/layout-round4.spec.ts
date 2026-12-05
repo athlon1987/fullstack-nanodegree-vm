@@ -62,7 +62,8 @@ test.describe('answer first and placement (6.1.6)', () => {
     const main = page.getByRole('main');
     const from = main.getByRole('combobox', { name: 'From' });
     const disclaimer = main.locator('[data-map-disclaimer]');
-    await expect(disclaimer).toHaveText('Schematic demonstration map, not a floor plan');
+    // Round 11 (floor plans): the plan's own honesty label.
+    await expect(disclaimer).toHaveText('Schematic floor plan, not to scale');
     const fromBox = await from.boundingBox();
     const discBox = await disclaimer.boundingBox();
     const drawingBox = await main.locator('[data-map-surface]').boundingBox();
@@ -169,8 +170,16 @@ test.describe('density (6.1.7, A-14)', () => {
     await expect(lounges.locator('[data-source-cited-by]').first()).toContainText('For: ');
   });
 
-  test('the map list states each level’s shared tag once instead of a tag per place', async ({ page }) => {
+  test('the map list states each level’s shared tag once instead of a tag per place', async ({ page, isMobile }) => {
     await page.goto('/en/kul/map');
+    // Round 11 (floor plans): on a phone the list is a sheet over the plan, opened from its handle;
+    // the list follows the plan's level (Level 5 here).
+    if (isMobile) {
+      await expect(async () => {
+        await page.getByRole('main').getByRole('button', { name: /^List of places/ }).click();
+        await expect(page.locator('#map-places')).toBeVisible({ timeout: 2_000 });
+      }).toPass();
+    }
     // Before: 42 tags in the place list, 18 of them "Demo".
     expect(await count(page, '#map-places [data-provenance]')).toBeLessThanOrEqual(24);
     await expect(page.locator('#map-places [data-provenance-default]').first()).toBeVisible();

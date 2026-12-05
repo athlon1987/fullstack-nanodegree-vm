@@ -5,6 +5,7 @@
  */
 import {
   FACILITY_CATEGORY_META,
+  MAP_PRECISION_LABELS,
   facilityCategoryLabel,
   getSource,
   hasTranslation,
@@ -22,7 +23,7 @@ import {
   type Source,
 } from '@/content';
 import type { FacilityView, HoursView } from '@/components/facilities/facility-view';
-import { edgeKey, filterForKind, shortName, sideFor, splitLevelName, zoneTone, type MapView } from './map-logic';
+import { CHECKPOINT_KINDS, edgeKey, filterForKind, shortName, sideFor, splitLevelName, zoneTone, type MapView } from './map-logic';
 
 const PASSENGER_SITE = 'https://airports.malaysiaairports.com.my/';
 
@@ -95,6 +96,7 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
     })
     .sort((a, b) => b.order - a.order);
   const levelNames = new Map(levels.map((level) => [level.id, level.name]));
+  const checkpointZones = new Set(model.pois.filter((poi) => poi.zone && CHECKPOINT_KINDS.includes(poi.kind)).map((poi) => poi.zone as string));
 
   return {
     id: model.id,
@@ -104,7 +106,16 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
     name: pick(model.name, lang),
     note: pick(model.note, lang),
     levels,
-    zones: model.zones.map((zone) => ({ id: zone.id, level: zone.level, name: pick(zone.name, lang), tone: zoneTone(zone.kind), shape: zone.shape })),
+    zones: model.zones.map((zone) => ({
+      id: zone.id,
+      level: zone.level,
+      name: pick(zone.name, lang),
+      tone: zoneTone(zone.kind),
+      kind: zone.kind,
+      // Round 11: a zone with a security, immigration or customs point is drawn as a control area.
+      ...(checkpointZones.has(zone.id) ? { checkpoint: true } : {}),
+      shape: zone.shape,
+    })),
     pois: model.pois.map((poi) => {
       const facility = poi.ref?.type === 'facility' ? facilities.get(poi.ref.id) : undefined;
       const zone = poi.zone ? zones.get(poi.zone) : undefined;
@@ -125,8 +136,36 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
         provenance: poi.provenance,
         sourceIds: poi.sources ?? [],
         facility: facility ? facilityView(facility, content, lang) : undefined,
+        // Round 11 floor plans: what Malaysia Airports publishes about the place, and how precise
+        // the drawn position is ("Approximate position within <zone>").
+        ...(poi.precision
+          ? {
+              precision: poi.precision,
+              positionNote: pick(MAP_PRECISION_LABELS[poi.precision], lang).replace('{place}', poi.precision === 'landmark' && poi.landmark ? pick(poi.landmark, lang) : (zone ? pick(zone.name, lang) : '')),
+            }
+          : {}),
+        ...(poi.location ? { location: pick(poi.location, lang) } : {}),
+        ...(poi.category ? { category: pick(poi.category, lang) } : {}),
+        ...(poi.lots?.length ? { lots: poi.lots } : {}),
+        ...(poi.hours ? { hours: hoursView(poi.hours, lang) } : {}),
+        ...(poi.brand ? { brand: true } : {}),
+        ...(poi.note ? { note: pick(poi.note, lang) } : {}),
+        ...(poi.asOf ? { asOf: poi.asOf } : {}),
       };
     }),
+    unplaced: (model.unplaced ?? []).map((item) => ({
+      id: item.id,
+      name: pick(item.name, lang),
+      kind: item.kind,
+      kindLabel: mapPoiKindLabel(item.kind, lang),
+      filter: filterForKind(item.kind),
+      ...(item.level ? { level: item.level } : {}),
+      location: pick(item.location, lang),
+      ...(item.category ? { category: pick(item.category, lang) } : {}),
+      ...(item.hours ? { hours: hoursView(item.hours, lang) } : {}),
+      sourceIds: item.sources,
+    })),
+    ...(model.basis ? { basis: pick(model.basis, lang) } : {}),
     nodes: model.nodes,
     edges: model.edges.map((edge) => ({ from: edge.from, to: edge.to, metres: edge.metres, accessible: edge.accessible, kind: edge.kind, ...(edge.fixedMinutes !== undefined ? { fixedMinutes: edge.fixedMinutes } : {}) })),
     edgeNotes: Object.fromEntries(model.edges.filter((edge) => edge.note).map((edge) => [edgeKey(edge.from, edge.to), pick(edge.note as LocalizedText, lang)])),
@@ -143,7 +182,11 @@ export function sourceLookup(ids: Iterable<string>): Record<string, Source> {
 
 /** All source ids a map view and its facilities refer to. */
 export function mapSourceIds(views: readonly MapView[]): string[] {
-  return views.flatMap((view) => [...view.sourceIds, ...view.pois.flatMap((poi) => [...poi.sourceIds, ...(poi.facility?.sourceIds ?? [])])]);
+  return views.flatMap((view) => [
+    ...view.sourceIds,
+    ...view.pois.flatMap((poi) => [...poi.sourceIds, ...(poi.facility?.sourceIds ?? [])]),
+    ...view.unplaced.flatMap((item) => item.sourceIds),
+  ]);
 }
 
 /**

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getT } from '@/lib/i18n';
-import { MahbLogo } from '@/components/art/mahb-logo';
+import { MAHB_LOGO_TAB, MahbLogo } from '@/components/art/mahb-logo';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { controlClasses } from '@/components/ui/field';
@@ -16,11 +16,12 @@ export function NotFoundContent() {
   const ms = getT('ms');
   return (
     <>
-      <header className="on-media border-b border-[rgb(255_255_255/0.1)] bg-midnight text-ink">
+      {/* Round 11 (client request 3): the site header's look, white in the light theme and
+          midnight in the dark theme, with the full-colour logo on its white tab. */}
+      <header className="border-b border-line bg-surface text-ink dark:border-[rgb(255_255_255/0.1)] dark:bg-midnight">
         <Container className="flex h-header items-center justify-between gap-4">
-          <Link href="/en" aria-label={en('shell.homeLabel', { name: en('common.appName') })} className="rounded-sm">
-            {/* Round 10 (client request 3): Malaysia Airports' own logo, reversed for the midnight bar. */}
-            <MahbLogo tone="reversed" className="h-9 sm:h-11" />
+          <Link href="/en" aria-label={en('shell.homeLabel', { name: en('common.appName') })} data-logo-tab="" className={MAHB_LOGO_TAB}>
+            <MahbLogo className="h-9 sm:h-11" />
           </Link>
           <nav aria-label={en('nav.languageLabel')} className="hidden items-center gap-1 sm:flex">
             <Link href="/en" hrefLang="en" className="type-body-sm link-action rounded-pill px-2 font-semibold text-ink-2 hover:text-ink">

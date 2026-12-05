@@ -43,6 +43,8 @@ import {
   type TransportOption,
 } from '../types';
 import { MAHB, RETRIEVED_16_NOV, contentGapsNote, source } from './_helpers';
+import { FLOOR_PLAN_CANDIDATES } from '../floorplans/candidates';
+import { FLOOR_PLAN_SOURCES_OTHERS } from '../floorplans/sources';
 
 /** The day the research run checked these pages. */
 const CHECKED = '2026-11-16';
@@ -555,6 +557,9 @@ const sources: Source[] = [
 /** Everything published about PEN. Registered in `src/content/index.ts`. */
 export const PEN_CONTENT = defineAirportContent({
   airport: 'pen',
+  // Round 11 (floor plans: interface): Penang's plan is switched on, the first airport after KLIA
+  // (10 places drawn from Malaysia Airports' Facilities page, 20 listed with their published location).
+  maps: FLOOR_PLAN_CANDIDATES.filter((map) => map.airport === 'pen'),
   facilities,
   outlets: [],
   transport,
@@ -562,5 +567,5 @@ export const PEN_CONTENT = defineAirportContent({
   airlines,
   notices,
   guidesNotes,
-  sources,
+  sources: [...sources, ...FLOOR_PLAN_SOURCES_OTHERS.filter((source) => source.id.startsWith('mahb-penang-'))],
 });

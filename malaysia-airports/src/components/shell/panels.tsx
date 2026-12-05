@@ -61,8 +61,9 @@ function MenuLink({ href, icon, children }: { href: string; icon: IconName; chil
 /**
  * The menu: the airport, primary navigation, more destinations, language, and the display
  * settings (theme, text size, contrast, motion). Full screen on phones, a side panel on tablets
- * and narrow desktops where the navigation row does not fit. Direction v2: a midnight sheet (an
- * `on-media` scope, so every control inside takes the light ink) with large, app-like rows.
+ * and narrow desktops where the navigation row does not fit, with large, app-like rows. Round 11:
+ * it follows the header, white in the light theme and midnight in the dark theme (it was a
+ * midnight `on-media` sheet in both), so the full-colour logo heads it on white.
  */
 /** The group phone line from the content layer (client-safe registry), one tap from the menu. */
 const GROUP_PHONE = GROUP_CONTACTS.find((contact) => contact.kind === 'phone' && contact.href);
@@ -80,12 +81,16 @@ export function MenuPanel() {
         // header row, beside Close; "Menu" stays the dialog's accessible name.
         hideTitle
         headerStart={
-          <LocaleLink href="/" onClick={() => closeOverlay()} aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="mt-0.5 rounded-sm py-1">
-            <MahbLogo tone="reversed" lazy className="h-10" />
+          // Round 11 (client request 3): the full-colour logo, never the white reversed one. The
+          // sheet is white in the light theme; in the dark theme the logo has its white plate,
+          // whose padding is its clear space (the plate reaches into the sheet's margin in the
+          // light theme, so the logo lines up with the rows below).
+          <LocaleLink href="/" onClick={() => closeOverlay()} aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="-ml-2.5 rounded-xl dark:ml-0">
+            <MahbLogo plate="dark" lazy className="h-10" />
           </LocaleLink>
         }
         onCloseAutoFocus={dialog.onCloseAutoFocus}
-        className="on-media border-[rgb(255_255_255/0.1)] bg-midnight max-sm:top-0 max-sm:max-h-none max-sm:rounded-none max-sm:border-0"
+        className="max-sm:top-0 max-sm:max-h-none max-sm:rounded-none max-sm:border-0 dark:border-[rgb(255_255_255/0.1)] dark:bg-midnight"
       >
         {/* Round 10 (motion): as the panel opens, its sections follow it in, 45 ms apart (a rise
             only; nothing fades). */}

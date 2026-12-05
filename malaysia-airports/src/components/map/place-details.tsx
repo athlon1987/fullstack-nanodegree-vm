@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import type { Source } from '@/content/types';
-import { useT } from '@/lib/i18n/client';
+import { sourcePublisher } from '@/content/values';
+import { useLang, useT } from '@/lib/i18n/client';
+import { formatDate } from '@/lib/time';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { SourceNote } from '@/components/common/source-note';
@@ -33,6 +35,7 @@ export const DETAILS_HEADING_ID = 'map-place-title';
  */
 export function PlaceDetails({ poi, level, sources, facilitiesHref, isDestination, isStart, onClose, onRouteHere, onRouteFrom }: PlaceDetailsProps) {
   const t = useT();
+  const lang = useLang();
   const [copied, setCopied] = useState(false);
   const facility = poi.facility;
   const placeSources = sourcesFor(poi.sourceIds, sources);
@@ -71,10 +74,15 @@ export function PlaceDetails({ poi, level, sources, facilitiesHref, isDestinatio
       <div className="flex flex-col gap-4 px-4 pb-4 sm:px-5 sm:pb-5">
         <FactList
           facts={[
+            // Round 11 floor plans: the published category, the part of the terminal and the
+            // location in Malaysia Airports' own words, with its lot numbers and hours.
+            ...(poi.category ? [{ label: t('mapPages.plan.category'), value: poi.category }] : []),
             { label: t('mapPages.details.level'), value: position.level ? (level?.name ?? poi.level) : undefined },
+            ...(poi.precision && poi.zoneName ? [{ label: t('mapPages.plan.zone'), value: poi.zoneName }] : []),
             { label: t('mapPages.details.area'), value: position.area && poi.side !== 'unknown' ? <AreaValue side={poi.side} /> : undefined },
-            ...(facility?.locationNote ? [{ label: t('mapPages.details.location'), value: facility.locationNote }] : []),
-            { label: t('mapPages.details.hours'), value: facility?.hours ? <HoursValue hours={facility.hours} /> : undefined },
+            ...(poi.location ? [{ label: t('mapPages.plan.published'), value: poi.location }] : facility?.locationNote ? [{ label: t('mapPages.details.location'), value: facility.locationNote }] : []),
+            ...(poi.lots?.length ? [{ label: t('mapPages.plan.lots'), value: poi.lots.join(', ') }] : []),
+            { label: t('mapPages.details.hours'), value: (poi.hours ?? facility?.hours) ? <HoursValue hours={poi.hours ?? facility?.hours} /> : undefined },
             { label: t('mapPages.details.accessibility'), value: facility?.accessible !== undefined ? <AccessibleValue accessible={facility.accessible} /> : undefined },
             ...(facility?.access ? [{ label: t('mapPages.details.access'), value: facility.access }] : []),
             ...(facility?.operator ? [{ label: t('mapPages.details.operator'), value: facility.operator }] : []),
@@ -110,13 +118,24 @@ export function PlaceDetails({ poi, level, sources, facilitiesHref, isDestinatio
             <h3 className="type-title-sm text-ink">{t('mapPages.details.positionTitle')}</h3>
             <ProvenanceTag provenance={poi.provenance} />
           </div>
-          <p className="type-body-sm mt-2 text-ink-2" data-position={position.unpublished ? 'unpublished' : poi.provenance === 'demo' ? 'illustrative' : 'sourced'}>
-            {position.unpublished
-              ? t('mapPages.details.positionUnpublished')
-              : poi.provenance === 'demo'
-                ? t('mapPages.details.positionIllustrative')
-                : t('mapPages.details.positionSourced')}
+          <p className="type-body-sm mt-2 text-ink-2" data-position={poi.precision ?? (position.unpublished ? 'unpublished' : poi.provenance === 'demo' ? 'illustrative' : 'sourced')}>
+            {poi.precision === 'exact'
+              ? t('mapPages.plan.exactPosition')
+              : poi.positionNote
+                ? `${poi.positionNote}.`
+                : position.unpublished
+                  ? t('mapPages.details.positionUnpublished')
+                  : poi.provenance === 'demo'
+                    ? t('mapPages.details.positionIllustrative')
+                    : t('mapPages.details.positionSourced')}
           </p>
+          {/* Round 11: who publishes the place and when we read it, in words (the list holds the rest). */}
+          {placeSources.slice(0, 1).map((source) => (
+            <p key={source.id} data-source-read="" className="type-caption mt-1 text-ink-2">
+              {t('mapPages.plan.sourceRead', { publisher: sourcePublisher(source, lang), date: formatDate(source.retrieved, lang, 'long') })}
+            </p>
+          ))}
+          {poi.note ? <p className="type-body-sm mt-1 text-ink-2">{poi.note}</p> : null}
           <SourceNote sources={placeSources} className="mt-1" />
         </div>
 

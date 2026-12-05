@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { AIRPORTS, AIRPORT_CHOICES, CLASSIFICATION_LABELS, localizeAirport } from '@/content/airports';
 import { AIRPORT_CLASSIFICATIONS, pick } from '@/content/values';
@@ -191,6 +191,10 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
                     : '(min-width: 80rem) 33vw, (min-width: 40rem) 50vw, 100vw'
               }
               quality={60}
+              // Round 11 (speed): the lead photograph is the page's largest paint on a phone and a
+              // desktop, so it is preloaded and fetched first instead of waiting for the lazy-load
+              // pass after the first layout (Lighthouse: 170 to 310 ms of resource load delay).
+              priority={shape === 'lead'}
               className={cn(
                 // The mosaic is the first thing on the page (its lead photo is the LCP), so it
                 // never fades in; grid cards further down fade in as they scroll into view.
@@ -427,8 +431,33 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
   );
 }
 
-/** Reads `?then=` and renders the directory. Wrap it in `<Suspense>` (it uses `useSearchParams`). */
+/**
+ * Reads `?then=` and hands it to the directory once the page has hydrated. Round 11 (speed): it is
+ * the only part that reads `useSearchParams`, so it alone sits in a Suspense boundary that the
+ * browser renders (it draws nothing). Before, the whole directory was that boundary: its static
+ * HTML was the fallback, and the browser built every card and the map again and swapped them in
+ * after the scripts loaded (one 100 ms render task and a 90 ms restyle and relayout of the page at
+ * full speed, four times that on Lighthouse's phone).
+ */
+function ThenParam({ onChange }: { onChange: (then: AirportSectionId | undefined) => void }) {
+  const raw = useSearchParams().get('then');
+  const then = isAirportSection(raw) ? raw : undefined;
+  useEffect(() => onChange(then), [then, onChange]);
+  return null;
+}
+
+/**
+ * The directory, hydrated from its static HTML (the same directory without the continuation,
+ * which is also what visitors without JavaScript get); `?then=` applies after hydration.
+ */
 export function AirportDirectory({ photos, mapBackdrops }: Pick<AirportDirectoryViewProps, 'photos' | 'mapBackdrops'>) {
-  const then = useSearchParams().get('then');
-  return <AirportDirectoryView then={isAirportSection(then) ? then : undefined} photos={photos} mapBackdrops={mapBackdrops} />;
+  const [then, setThen] = useState<AirportSectionId>();
+  return (
+    <>
+      <Suspense fallback={null}>
+        <ThenParam onChange={setThen} />
+      </Suspense>
+      <AirportDirectoryView then={then} photos={photos} mapBackdrops={mapBackdrops} />
+    </>
+  );
 }

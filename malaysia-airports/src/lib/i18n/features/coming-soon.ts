@@ -208,7 +208,7 @@ export const comingSoonPagesEn = {
     },
     map: {
       title: 'Terminal maps',
-      lead: 'Plans of each terminal, with step-free routes and the places you need.',
+      lead: 'Floor plans of each terminal: the shops, food and services Malaysia Airports publishes, level by level, with step-free routes.',
       metaDescription: 'Terminal maps across Malaysia Airports: where they are ready in this prototype, and where they are coming soon.',
     },
     lounges: {
@@ -421,7 +421,7 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
     },
     map: {
       title: 'Peta terminal',
-      lead: 'Pelan setiap terminal, dengan laluan tanpa tangga dan tempat yang anda perlukan.',
+      lead: 'Pelan lantai setiap terminal: kedai, makanan dan perkhidmatan yang diterbitkan oleh Malaysia Airports, aras demi aras, dengan laluan tanpa tangga.',
       metaDescription: 'Peta terminal di seluruh Malaysia Airports: yang sudah tersedia dalam prototaip ini, dan yang akan datang.',
     },
     lounges: {

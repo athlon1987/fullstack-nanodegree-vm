@@ -362,3 +362,160 @@ Client request 1 ("Corporate pages look very incomplete, take from mahb corporat
 - With JavaScript off the biographies stay closed (the button needs it); everything else, including the first paragraph for the Chairman and Managing Director, is in the HTML.
 - The Corporate Integrity, Sustainability and Awards pages render their text in the browser, so their content is linked, not summarised. The Malay corporate pages are not translated, so all Malay titles and summaries are ours and need the native-speaking editor.
 - The leadership list is a snapshot of 5 December 2026 (two appointments in it date from October and November 2026); the page says so and links the official pages.
+
+## Full-colour logo
+
+Client request 3 (round 11): "Some strapline that shows mahb logo is white, make it consistently the dark blue color". Decision: the logo only ever appears in its official full-colour form (orange tower, blue "AIRPORTS" and runway, near-black "MALAYSIA", as traced from the official PNG in round 10), always on a white ground; the white reversed version is retired.
+
+**Before** (dev build, looked at 390, 1024 and 1440, light and dark, English and Malay, home hero and /help): the reversed logo (white lettering, orange tower) on a midnight bar in the site header of every page, in both themes, including over the home photograph, the sticky header and the phone header; also in the phone menu, the footer, the global 404 header and the Open Graph card. Full colour appeared only on /credits and the design-system specimen.
+
+**What changed**
+
+1. `MahbLogo` (`src/components/art/mahb-logo.tsx`): full-colour files only; the `tone` prop (`colour`, `reversed`, `auto`) is gone. New `plate` (`true` or `'dark'`) and `plateClassName` give the logo a white plate whose padding is its clear space; `MAHB_LOGO_TAB` is the header's logo tab; each image carries `data-mahb-logo`. New token `--color-logo-plate: #ffffff` in `globals.css` (`@theme`, the same in every theme and scope; plates and tab use `forced-color-adjust: none`). `mahb-logo-reversed.svg` and `mahb-symbol-reversed.svg` deleted after a search found no reference left.
+2. Site header (`site-header.tsx`): the bar is white in the light theme (97 % white frosted glass, navy ink, hairline and soft shadow, like MAHB's own sites) and stays midnight (92 %) in the dark theme; it is no longer an `on-media` scope, so its words and controls take the page's ink. The home link is a white tab the full height of the bar with rounded lower corners: in the light theme it all but vanishes and the logo lines up with the page edge; in the dark theme it hangs from the prototype strip, so the logo keeps a white ground and its clear space (12 px above and below the 44 px logo, 10 px around the 36 px phone logo and the symbol). The bar no longer turns transparent over the top of the home hero (navy words need its ground); over the hero it measures #F7F8F9 against the tab's #FFFFFF. The prototype strip ("Concept prototype, not an official Malaysia Airports website", Assistance, Corporate site, EN/BM, Display settings) is unchanged and midnight in both themes. Navigation: hover pill `bg-fill` (was a white tint), current-section rule `gold-ink` (6.2:1 on white; was `gold-bright`). Airport pill (`airport-switcher.tsx`): unset = gold edge, `gold-soft` fill, `gold-ink` pin; chosen = `line-strong` outline on `surface` (were white tints for midnight). `ScrollChrome` no longer sets `data-scrolled` (it only fed the retired fade).
+3. Phone menu (`panels.tsx`): the sheet follows the theme, white in the light theme with the logo on white, midnight in the dark theme with the logo on a white plate (`plate="dark"`, 10 px padding for the 40 px logo; same padding in both themes, so nothing moves).
+4. Footer (`site-footer.tsx`): the logo 48 px on a white plate with 12 px padding, on the midnight band (was the 56 px reversed logo). The trademark line is unchanged.
+5. Global 404 (`not-found-content.tsx`): the header is white (light) or midnight (dark) with the logo tab. The `[lang]` 404 and offline pages use the shell header.
+6. /credits uses `<MahbLogo plate>`; the design-system specimen shows the logo on white, on a plate over midnight, and the symbol; the logo note in `designSystem.notes.logo` is rewritten in English and Malay; `docs/design/design-system.md` section 10.4 describes the round-11 rules and every place.
+7. Brand assets: `render-brand-assets.mjs` now draws the Open Graph card with the full-colour logo, 64 px on a white plate with 16 px padding; `src/app/[lang]/opengraph-image.png` regenerated (looked at). The favicon, `icon.svg`, app icons and Apple icon were re-rendered byte-identical (they already used the colour symbol on white); the alt text is unchanged and still true.
+
+**Measurements** (production build, Chromium)
+
+- The logo on white: near-black 16.3:1, blue 6.1:1, orange 3.0:1 (3.005, the official artwork). On 97 % white over black the orange would drop to 2.8:1, which is why the logo always has a solid white tab or plate rather than sitting on glass. White plate or tab against midnight: 19.4:1.
+- Header words and controls, computed in the browser against the bar composited over the worst backdrop (black for the light bar, white for the dark bar), at 390, 1024 and 1440, `/en` and `/ms/help`: lowest 8.86:1 in the light theme ("Flights", "Penerbangan"), 9.71:1 in the dark theme; the airport pill 16.4 to 18.4:1.
+- Layout shift on `/en`, `/en/help` and `/ms` at 390 and 1440 in both themes: 0.0000, except 0.0017 on `/ms` at 1440 in the dark theme.
+- Also looked at: 320 px (the symbol on its tab), 1280 and 1920, keyboard focus on the logo tab (orchid ring visible in both themes), nav hover, high contrast light and dark, the phone menu in both themes and languages, the footer at 390, 1024 and 1440, the global and `[lang]` 404s, offline and corporate pages.
+- First-load JS: the client-side edits are class strings (`panels.tsx`, `airport-switcher.tsx`, `primary-nav.tsx`) and the removal of `markScrolled` from `ScrollChrome`; no new client code or dependency. The header logo is still one preloaded SVG (the same 5.2 KB gzip file).
+
+**Tests**
+
+- New `e2e/logo-round11.spec.ts` (both themes, desktop and phone): no page among `/en`, `/ms`, `/en/help`, `/ms/help`, `/en/corporate`, `/en/offline`, `/en/credits`, `/en/no-such-page` and the global 404 shows a reversed file, and every shown logo sits on solid white; the header logo file has exactly MAHB's three fills (no white), and its pixels on screen are mostly white with blue, near-black and orange areas; every header word and control keeps 4.5:1 against the bar over its worst backdrop; the phone menu's logo is on white. 14 passed, 2 skipped by design (the menu test runs on the phone project only).
+- No existing test changed. On production build 1 (`.next-r11logo-prod`, port 3535): `shell`, `smoke`, `layout-round4`, `platform`, `access-round6`, `ask-round6`, `polish-round5`, `polish-round10`, `polish2-round10`, `speed-round5` and `corporate` at 4 workers: 398 passed, 39 skipped, 5 failed, none in the header, footer, menu or logo: `layout-round4` "Malay at 360 px and 125% text" (desktop and phone; the word is "Semenanjung" in the home's network map panel, already reported under "Page defects") and three map-page tests ("map on a phone ... disclaimer", desktop and phone, and "the map list states each level's shared tag once", phone), which follow the floor-plan work in progress (the disclaimer now reads "Schematic floor plan, not to scale").
+- Unit tests: 725 of 726; the one failure is `src/components/map/map-logic.test.ts` "fits a level and keeps the view inside it", in the floor-plan code, which this section does not touch. Types clean at build time; ESLint clean on every changed file.
+
+**Open**
+
+- The orange of the official artwork is 3.0:1 on white and cannot be raised without recolouring the logo (not allowed); the logo's meaning rests on its lettering (16.3:1 and 6.1:1).
+- In the light theme the logo tab shows faintly (#FFFFFF on #F7F8F9) where the bar crosses the home's dark hero; intended, as the light twin of the dark theme's tab.
+- `README.md`'s round-10 table still describes round 10's four SVG files; it is a history of that round and was left as written.
+
+## Floor plans: interface
+
+Owner: the terminal map interface (`src/components/map/*`), the map page (`src/app/[lang]/[airport]/map/page.tsx`)
+and its new per-terminal plan route (`map/plan/[terminal]/route.ts`), the map copy (`src/lib/i18n/features/map.ts`,
+the map line of `airport.sections` in `en.ts`/`ms.ts`, the map hub's lead in `features/coming-soon.ts`), and
+Penang's registration (`src/content/airports/pen.ts`). Client request: "a detailed map of the floorplan showing all
+the shops, amenities, info etc." Built on the data section above; no fact was added (every place, category, lot,
+hour and location is the data section's, from Malaysia Airports' pages read 5 December 2026). Builds: dev on 3538
+(`.next-r11floor`), production on 3539 (`.next-r11floor-prod`, two builds) plus one baseline build of a scratch copy
+with round ten's map interface (for first-load JS); all removed.
+
+### What changed
+
+1. **A drawn plan per level** (`map-canvas.tsx`). Public areas are white halls with walls and a soft footprint
+   shadow; passenger-only areas (piers, satellite) are tinted and hatched; an area holding a security, immigration
+   or customs point is a control area (gold stripes, dashed gold line; `ZoneView.checkpoint`); kerbs are roads with
+   a centre line; links dashed. Walkways are drawn only between areas: the walk graph's spokes to each published
+   shop and its dead ends to unpublished lift cores are routing only (they were a fan of 60 dotted lines).
+2. **Every place as a category icon, decluttered by zoom.** Markers are discs in one Direction v2 ink per family
+   (`TONE_FILL`: shops info blue, food warning orange, money positive green, health critical red, information
+   primary ink, prayer/toilets/family teal, lounges gold ink, travel slate, gates an ink square), the icon in the
+   surface colour (4.5:1 or more in both themes); illustrative positions keep a dashed ring. `declutterMarkers`
+   gives full markers (buttons with labels) to places that do not crowd one another at the current zoom, by
+   priority (gates, transport, checkpoints, lounges, information first); the rest are small dots (`aria-hidden`; a
+   click zooms in on one) until zoomed in. Labels: placed by `placeLabels` (no overlaps, inside the frame, off the
+   route); shops, food and money are named from zoom 1.4 (`labelAllowed`); zone names keep off markers and are
+   dropped where cut by the frame. Max zoom 8 (was 6).
+3. **Interaction.** Hand-written pan and zoom: mouse drag, one-finger drag and two-finger pinch on touch
+   (`pinchView`, `touch-action: none` on the drawing), Ctrl/Cmd + wheel, double-click, +/- and reset buttons,
+   keyboard arrows, + - 0 on the drawing; animations only where motion is allowed (reduced motion: instant). The
+   markers are one tab stop (roving `tabindex`): arrow keys move to the nearest marker in that direction, Enter
+   selects. Terminal switcher (Terminal 1 / Terminal 2, full name for screen readers), level tabs (scroll sideways
+   on a phone with the chosen one kept in view, wrap from 640 px), category chips with counts (each icon in its
+   markers' colour: the chips are the colour key; new **Money and exchange** and **Clinics and pharmacy**; car
+   rental under Transport, play areas under **Family and nursing**, porters under Baggage), search over name, type,
+   published category, location and lot numbers with everyday words ("currency", "doctor", "coffee", "pengurup").
+4. **Synchronised list** (`place-list.tsx`): the plan's level by default, or **All levels**; places grouped by the
+   area they are in, each with its type, published category, side, published location and hours. A place hovered or
+   focused in the list is drawn in full with its label; the place chosen on the plan is marked (`aria-current`) and
+   scrolled into view in the list. It stays the screen-reader path to every place.
+5. **Details card** over the plan (right side on a desktop, foot of the plan on a phone; nothing on the page moves
+   when a place or deep link opens one): category, level, part of the terminal, side, published location, lots,
+   hours as published, "Approximate position within <area>." (or "near <landmark> as published"), the source's
+   publisher and the date we read it ("From Malaysia Airports Holdings Berhad, read 5 December 2026"), the source
+   list, Route here / Start a route here into the existing planner.
+6. **Phones first.** The plan's card is the height of the screen between the sticky header and the phone bar
+   (`100svh - 8rem`), the drawing taking what its bars leave; the list and filters are a bottom sheet over the
+   plan, opened from the handle under the drawing ("List of places · 50 places on Level 5"), which takes focus and
+   gives it back (Back to the plan, Escape). Under 640 px the four pan buttons give way to dragging, a tap on a dot
+   and the list (zoom buttons stay). Desktop: search, directions and the side list on the left, the plan sticky
+   on the right (under the section pills).
+7. **Per-terminal plan data.** The page carries the first terminal's plan; another terminal's loads on demand from
+   `/[lang]/[airport]/map/plan/[terminal]` (static JSON, `generateStaticParams`; KLIA T2 119 KB raw), with a
+   "Loading the KLIA Terminal 2 plan" status over the drawing and a Try again on failure.
+8. **Honesty.** The chip above the drawing reads "Schematic floor plan, not to scale" / "Pelan lantai skematik,
+   bukan mengikut skala" where the plan has a basis line (`map.basis`; old schematic maps keep the old words);
+   About this map gains "How this plan is drawn" (the basis); "Published, without a position on the plan" lists the
+   plan's `unplaced` places with their published location (13 at T1, 21 at T2, 20 at Penang). Brand names no longer
+   trigger the Malay "partly in English" notice (they are the same in every language).
+9. **Deep links:** `?poi=`, `?level=`, `?t=`, `?category=` (written; `?cat=` still read), `?from=&to=&sf=1`, `?gate=`.
+10. **Penang's plan is switched on** (the first airport after KLIA; 10 places drawn, 20 listed). Kota Kinabalu was
+    tried first: switching it on made Mount Kinabalu the card photograph on 25.6 % of coming-soon pages, over the
+    25 % limit of `coming-soon-photos.test.ts` (page-defects work), so it stays a candidate with Langkawi and Kuching.
+
+### Measured (production builds)
+
+- **First-load JS**, `/[lang]/[airport]/map` (gzip, `scripts/qa/first-load-js.mjs`): baseline (this tree with round
+  ten's map interface) 200.9 KB, after **205.7 KB (+4.8 KB, route chunks 72.2 → 77.1)**, under the 12 KB allowance.
+  Reason: pinch and roving-marker handling, declutter and label rules, the list sheet, the terminal loader and the
+  published-detail fields in the card and list. No new dependency. `/[lang]/map` unchanged (166.1).
+- **Page weight:** `/en/kul/map` HTML 681 KB raw, 86 KB gzip, carrying Terminal 1 only (Terminal 2's places are not
+  in it; e2e checks this).
+- **CLS** (`scripts/qa/layout-shift.mjs`, 2 runs, 390 / 412 / 1440): `/en/kul/map`, `/ms/kul/map`, `?poi=`,
+  `?t=T2&level=L2` (fetched plan), `/en/pen/map`, `?from=l5-kerb&to=g-gates-c`: worst **0.0015** (T2 at 1440), most 0.
+- **Static shell:** `h1` in the first flush on `/en/kul/map`, `/ms/kul/map`, `/en/pen/map` (before any hidden
+  segment); no page-level Suspense; the page stays `○`.
+- **Looked at** (390 × 844 and 1440 × 900, light and dark, English and Malay): KLIA T1 Level 5, Satellite mezzanine,
+  Gates (with a selected shop), Level 3; KLIA T2 Levels 3A, 3, 2, 1; Penang Level 2, departure areas, Level 1; the
+  phone sheet; a route deep link. Before: at Gates 100 markers overlapped in a solid cluster on a phone and the
+  level tabs wrapped into the honesty chip at 1440.
+
+### Tests
+
+- **Changed deliberately (each asserts the new behaviour):**
+  - `src/components/map/map-logic.test.ts`: the zoom limit in "fits a level and keeps the view inside it" is 8 (was 6).
+  - `src/content/floor-plans.test.ts`: "validate ... and are not registered yet" becomes "only Penang is registered"
+    (Penang's plan equals the registered map; the three others still have none).
+  - `e2e/map.spec.ts`: the honesty chip's words; "filters apply ..." opens the list sheet on a phone and expects
+    `category=gates` (was `cat=`); "an airport without a map" uses Kota Kinabalu (Penang has its plan); "no map
+    control is cut by the phone bar" no longer counts the drawing itself (one tab stop that runs on under the bar
+    by design) and now also asserts that the plan's card fits between the sticky header and the phone bar
+    (at most the room, more than 80 % of it).
+  - `e2e/layout-round4.spec.ts`: the chip's words; "each level's shared tag once" opens the sheet on a phone.
+- **Added:** `map-logic.test.ts` "round 11: floor plans" (14 tests: filters and counts, published details and the
+  approximate-position words in both languages, unplaced listings and control areas, search by category, lot and
+  everyday words, declutter spacing and priority and stability, labels by zoom, no label overlaps on the densest
+  level at 390 px, pinch zoom about the fingers, two-finger pan, zoom limits, list order, `category`/`cat`);
+  `e2e/floor-plan-round11.spec.ts` (terminal switching and per-terminal loading, level switching, a category
+  filter on plan and list and in the address, search to a shop's card with source and date, deep links and the
+  route hand-off, keyboard zoom and the single marker tab stop, list-to-plan sync, the phone sheet's focus,
+  unplaced places, Penang, axe on three plan pages in English and Malay, light and dark).
+- **Run:** `vitest run` 54 files, 738 tests passed; `tsc --noEmit` and `eslint` clean on every changed file.
+  Production e2e (final build): `floor-plan-round11` 46 passed, 6 skipped by design (run twice); `map`,
+  `layout-round4`, `access-round6`, `guides`, `flight-round5`, `shell` (both projects): every map test passed.
+  Failures seen outside the map, not touched: `/ms` home "Semenanjung" broken mid-word at 360 px and 125 %
+  (`layout-round4`), the guides hub's two status regions (`guides`), the home's "Try again" timeout
+  (`access-round6`), a delayed flight page's CLS (`flight-round5`).
+
+### Open
+
+- Positions stay approximate within published areas: Malaysia Airports publishes no floor-plan drawing. Toilets,
+  lifts, escalators and gates' exact positions are not published, so the plan shows only what the data has.
+- Site search still leaves the published floor-plan places out and answers "not published yet" for money changers
+  and pharmacies (`documents.ts`, the data section's choice; for the search owner).
+- Kota Kinabalu, Langkawi and Kuching stay candidates (see item 10); Kota Kinabalu needs a fourth photograph or a
+  rotation change in the coming-soon cards before it is switched on.
+- On a desktop the first view frames a level's places, so at Satellite mezzanine the diamond's top and bottom tips
+  fall outside the first view (zoom 1 is the minimum); every place is in view.
+- The terminal switcher is rendered twice (the side column on a desktop, the plan's bar on a phone), one hidden.
+- I ran one read-only `git status` by mistake early in the session; it changed nothing.

@@ -7,8 +7,10 @@
  * Round 10 (client request 3): they carry Malaysia Airports' own logo (`src/components/art/mahb/`,
  * vector traces of the official PNG; see `src/components/art/mahb-logo.tsx`) in place of the
  * prototype's retired mark. The icons show the symbol (tower and aircraft) in full colour on a
- * white tile, the ground the official logo is drawn for; the Open Graph card shows the reversed
- * logo on midnight beside the network map's coastlines (Natural Earth, public domain).
+ * white tile, the ground the official logo is drawn for; the Open Graph card shows the logo on
+ * midnight beside the network map's coastlines (Natural Earth, public domain). Round 11 (client
+ * request 3, "make it consistently the dark blue color"): the card's logo is the full-colour one on
+ * a white plate, as in the site's footer; the white reversed version is retired.
  *
  * Writes: src/app/icon.svg, src/app/favicon.ico (16, 32, 48), src/app/icon1.png (192),
  * src/app/icon2.png (512), src/app/apple-icon.png (512, full bleed: Apple touch icon and the
@@ -47,7 +49,7 @@ const svgParts = (file) => {
   return { inner, width: viewBox[2], height: viewBox[3] };
 };
 const symbol = svgParts('mahb-symbol.svg');
-const logoReversed = svgParts('mahb-logo-reversed.svg');
+const logo = svgParts('mahb-logo.svg');
 
 /** The symbol centred in a `size` box, `height` tall (in the box's units). */
 const placeSymbol = (size, height, dy = 0) => {
@@ -135,7 +137,9 @@ const ogHtml = `<!doctype html><html><head><style>
 body { width: 1200px; height: 630px; overflow: hidden; color: ${C.ink}; font-family: Hanken;
   background: radial-gradient(70% 90% at 92% 8%, ${C.midnight2} 0%, transparent 70%), radial-gradient(50% 60% at 0% 110%, #0d1636 0%, transparent 60%), ${C.midnight}; }
 .frame { position: relative; width: 1200px; height: 630px; padding: 60px 72px 56px; display: flex; flex-direction: column; }
-.logo { width: ${Math.round((logoReversed.width / logoReversed.height) * 76)}px; height: 76px; }
+/* The logo 64 px tall on a white plate whose 16 px padding is its clear space (a quarter of its height). */
+.plate { position: relative; align-self: flex-start; padding: 16px; border-radius: 18px; background: #fff; box-shadow: 0 18px 40px -22px #000; }
+.logo { display: block; width: ${Math.round((logo.width / logo.height) * 64)}px; height: 64px; }
 h1 { position: relative; margin-top: auto; max-width: 520px; font-family: Hanken; font-weight: 650; font-size: 70px; line-height: 1; letter-spacing: -0.035em; }
 .ms { position: relative; margin-top: 20px; font-family: Fraunces; font-style: italic; font-variation-settings: 'opsz' 72; font-weight: 360; font-size: 30px; color: ${C.inkDim}; letter-spacing: -0.01em; }
 .foot { position: relative; margin-top: 40px; display: flex; align-items: center; gap: 18px; font-size: 19px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: ${C.goldBright}; }
@@ -148,7 +152,7 @@ h1 { position: relative; margin-top: auto; max-width: 520px; font-family: Hanken
 </style></head><body><div class="frame">
 ${networkMap()}
 <div class="veil"></div>
-<svg class="logo" viewBox="0 0 ${logoReversed.width} ${logoReversed.height}" role="img" aria-label="Malaysia Airports" style="position:relative">${logoReversed.inner}</svg>
+<div class="plate"><svg class="logo" viewBox="0 0 ${logo.width} ${logo.height}" role="img" aria-label="Malaysia Airports">${logo.inner}</svg></div>
 <h1>Your journey, beautifully connected.</h1>
 <p class="ms" lang="ms">Perjalanan anda, terhubung dengan indah.</p>
 <div class="foot"><i></i>Concept prototype · Prototaip konsep</div>

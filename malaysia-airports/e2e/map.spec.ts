@@ -34,7 +34,8 @@ test.describe('terminal map', () => {
     await page.goto('/en/kul/map');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Terminal map' })).toBeVisible();
-    await expect(main.getByText('Schematic demonstration map, not a floor plan').first()).toBeVisible();
+    // Round 11 (floor plans): the plan's own honesty label (it was "Schematic demonstration map, not a floor plan").
+    await expect(main.getByText('Schematic floor plan, not to scale').first()).toBeVisible();
     await expect(main.getByRole('group', { name: 'Level', exact: true })).toBeVisible();
     await expect(main.getByRole('group', { name: /Schematic map: Level 5/ })).toBeVisible();
 
@@ -103,14 +104,23 @@ test.describe('terminal map', () => {
     await expectNoAxeViolations(page);
   });
 
-  test('filters apply to the map and to the list view', async ({ page }) => {
+  test('filters apply to the map and to the list view', async ({ page, isMobile }) => {
     await page.goto('/en/kul/map?level=GATES');
     const main = page.getByRole('main');
     const list = main.getByRole('region', { name: 'All places on this map' });
+    // Round 11 (floor plans): on a phone the list and its filters are a sheet over the plan, opened
+    // from the handle under the drawing.
+    if (isMobile) {
+      await expect(async () => {
+        await main.getByRole('button', { name: /^List of places/ }).click();
+        await expect(list).toBeVisible({ timeout: 2_000 });
+      }).toPass();
+    }
     await expect(list).toBeVisible();
     await expect(async () => {
       await main.getByRole('button', { name: /^Gates 5$/ }).click();
-      await expect(page).toHaveURL(/cat=gates/, { timeout: 2_000 });
+      // Round 11: the filters are written as `category` (`cat` is still read).
+      await expect(page).toHaveURL(/category=gates/, { timeout: 2_000 });
     }).toPass();
     await expect(list.getByText('5 places')).toBeVisible();
     await expect(list.getByRole('heading', { name: /Gates: Contact Pier and Satellite/ })).toBeVisible();
@@ -120,12 +130,13 @@ test.describe('terminal map', () => {
     await expect(main.getByRole('button', { name: /Gates C \(Satellite Building\)\. Gates\./ })).toBeFocused();
   });
 
+  // Round 11 (floor plans): Penang's plan is switched on; Kota Kinabalu (facilities, no plan) says so.
   test('an airport without a map says so and points elsewhere', async ({ page }) => {
-    await page.goto('/en/pen/map');
+    await page.goto('/en/bki/map');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Terminal map' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'No map for Penang International Airport yet' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Open the facilities directory' })).toHaveAttribute('href', '/en/pen/facilities');
+    await expect(main.getByRole('heading', { name: 'No map for Kota Kinabalu International Airport yet' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Open the facilities directory' })).toHaveAttribute('href', '/en/bki/facilities');
     await expectNoAxeViolations(page);
   });
 
@@ -269,7 +280,10 @@ test.describe('terminal map: closing fix', () => {
       const cut = await page.evaluate(() => {
         const bar = [...document.querySelectorAll('nav')].find((nav) => getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().top > innerHeight / 2);
         const top = bar ? bar.getBoundingClientRect().top : innerHeight;
-        return [...document.querySelectorAll('main a[href], main button, main select, main input, main [tabindex="0"]')]
+        // Round 11 (floor plans): the plan's card is the height of the screen between the sticky bars,
+        // so on the first screen its drawing (one tab stop, scrolled into view when focused) runs on
+        // under the phone bar by design; no other control may be cut (the card itself is checked below).
+        return [...document.querySelectorAll('main a[href], main button, main select, main input, main [tabindex="0"]:not([data-map-surface])')]
           .filter((element) => {
             const box = element.getBoundingClientRect();
             return box.height > 0 && box.top < top - 0.5 && box.bottom > top + 0.5;
@@ -280,6 +294,12 @@ test.describe('terminal map: closing fix', () => {
       // The pan and zoom buttons are all on the first screen, above the bar.
       const group = page.getByRole('main').getByRole('group', { name: /^(Map controls|Kawalan peta)$/ });
       for (const button of await group.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
+      // Round 11: the plan's card fits the screen between the sticky header and the phone bar, so
+      // scrolled to, the whole plan, its controls and its list handle are on one screen.
+      const card = (await page.locator('[data-map-disclaimer]').locator('..').boundingBox())!;
+      const room = await page.evaluate(() => innerHeight - 56 - 72);
+      expect(card.height, path).toBeLessThanOrEqual(room);
+      expect(card.height, path).toBeGreaterThan(room * 0.8);
     }
   });
 });

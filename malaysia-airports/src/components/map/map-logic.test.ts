@@ -28,6 +28,18 @@ import {
   zoomAround,
   baseScale,
   segmentHitsBox,
+  declutterMarkers,
+  kindPriority,
+  labelAllowed,
+  LABEL_ZOOM,
+  MAP_FILTERS,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  pinchFrame,
+  pinchView,
+  sortForList,
+  toneFor,
+  type MapFilterId,
 } from './map-logic';
 import { buildMapView, facilityViews, officialPages } from './map-view.server';
 
@@ -150,7 +162,9 @@ describe('view maths', () => {
     expect(bounds.minX).toBeLessThan(100);
     const fit = fitView(bounds);
     expect(fit.k).toBe(1);
-    expect(clampView({ k: 99, cx: -500, cy: 9999 }, bounds)).toEqual({ k: 6, cx: bounds.minX, cy: bounds.maxY });
+    // Round 11 (floor plans): up to 8 times the first view, so 36 map units between two shops
+    // are wide enough for both their names on a phone.
+    expect(clampView({ k: 99, cx: -500, cy: 9999 }, bounds)).toEqual({ k: 8, cx: bounds.minX, cy: bounds.maxY });
   });
 
   it('frames the places on a tall phone frame and keeps the whole drawing on a wide one (redesign three)', () => {
@@ -330,5 +344,203 @@ describe('fix round: positions, option labels and step-free directions', () => {
     const steps = buildRouteSteps(path, { ...context, checkpoints });
     expect(steps.find((step) => step.kind === 'checkpoint')?.place).toMatch(/Immigration and security/);
     expect(steps.some((step) => step.kind === 'through' && step.toLevel === 'GATES' && step.levelDirection === 'down')).toBe(true);
+  });
+});
+
+describe('round 11: floor plans', () => {
+  const t2 = kul.maps.find((map) => map.terminal === 'T2');
+  if (!t2) throw new Error('KLIA T2 floor plan missing');
+  const t2View = buildMapView(t2, kul, 'en');
+
+  describe('filtering', () => {
+    it('gives money and health their own filters, car rental to transport and play areas to family', () => {
+      expect(filterForKind('money-changer')).toBe('money');
+      expect(filterForKind('atm')).toBe('money');
+      expect(filterForKind('clinic')).toBe('health');
+      expect(filterForKind('pharmacy')).toBe('health');
+      expect(filterForKind('car-rental')).toBe('transport');
+      expect(filterForKind('play-area')).toBe('nursing');
+      expect(filterForKind('porter')).toBe('baggage');
+      // Every filter has its own colour family, and every kind in a filter is counted once.
+      for (const filter of MAP_FILTERS) expect(toneFor(filter.id)).toBe(filter.tone);
+      const kinds = MAP_FILTERS.flatMap((filter) => filter.kinds);
+      expect(new Set(kinds).size).toBe(kinds.length);
+    });
+
+    it('counts every published place of both terminals under one filter', () => {
+      for (const plan of [view, t2View]) {
+        const counts = filterCounts(plan.pois);
+        expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(plan.pois.length);
+      }
+      // KLIA T1 as Malaysia Airports lists it: 11 money changers and 3 ATMs drawn (plus the earlier
+      // illustrative ATMs pin on Level 3), 2 clinics.
+      const t1 = filterCounts(view.pois);
+      expect(t1.money).toBe(15);
+      expect(t1.shops).toBe(59);
+      expect(t1.health).toBe(2);
+      // Filters combine as "any of": shops or food.
+      const active: MapFilterId[] = ['shops', 'food'];
+      expect(view.pois.filter((poi) => passesFilters(poi, active)).length).toBe(t1.shops + t1.food);
+    });
+  });
+
+  describe('published details in the view', () => {
+    it('carries the published location, category, hours and an "approximate position within" note', () => {
+      const starbucks = view.pois.find((poi) => poi.id === 'starbucks-cpi-4-a03');
+      expect(starbucks).toMatchObject({ precision: 'zone', category: 'Cafes', side: 'airside', brand: true });
+      expect(starbucks?.location).toContain('CPI-4-A03');
+      expect(starbucks?.positionNote).toBe('Approximate position within Contact Pier, international area: gates G and H');
+      expect(starbucks?.hours).toBeDefined();
+      // The Calm Room is placed by the landmark Malaysia Airports names.
+      const calm = view.pois.find((poi) => poi.id === 'l5-calm-room');
+      expect(calm?.positionNote).toMatch(/^Approximate position, near Din by Din Tai Fung/);
+      // Malay page: the same note in Malay; brand names stay as published.
+      const ms = buildMapView(kul.maps[0], kul, 'ms');
+      const starbucksMs = ms.pois.find((poi) => poi.id === 'starbucks-cpi-4-a03');
+      expect(starbucksMs?.name).toBe('Starbucks');
+      expect(starbucksMs?.positionNote).toMatch(/^Kedudukan anggaran dalam /);
+      // Illustrative points keep no precision.
+      expect(view.pois.find((poi) => poi.id === 'l5-prayer-room')?.precision).toBeUndefined();
+    });
+
+    it('lists the published places the plan cannot draw, and marks the zones with a checkpoint', () => {
+      expect(view.unplaced.length).toBe(13);
+      expect(t2View.unplaced.length).toBe(21);
+      for (const item of [...view.unplaced, ...t2View.unplaced]) {
+        expect(item.location.length).toBeGreaterThan(0);
+        expect(item.sourceIds.length).toBeGreaterThan(0);
+      }
+      expect(view.basis).toMatch(/^Schematic, not to scale/);
+      expect(view.zones.find((zone) => zone.id === 'l5-screening')?.checkpoint).toBe(true);
+      expect(view.zones.find((zone) => zone.id === 'l5-hall')?.checkpoint).toBeUndefined();
+    });
+  });
+
+  describe('search', () => {
+    const haystack = (plan: typeof view, id: string) => {
+      const poi = plan.pois.find((item) => item.id === id);
+      return poi ? searchText([poi.name, poi.kindLabel, poi.zoneName, poi.category, poi.location, poi.lots?.join(' ')]) : '';
+    };
+    it('finds places by name, published category, lot number and everyday words', () => {
+      expect(scoreMatch('starbucks', 'Starbucks', haystack(view, 'starbucks-cpi-4-a03'))).toBeGreaterThan(0);
+      expect(scoreMatch('cafe', 'Starbucks', haystack(view, 'starbucks-cpi-4-a03'))).toBeGreaterThan(0);
+      expect(scoreMatch('coffee', 'Starbucks', haystack(view, 'starbucks-cpi-4-a03'))).toBeGreaterThan(0);
+      expect(scoreMatch('cpi-4-a03', 'Starbucks', haystack(view, 'starbucks-cpi-4-a03'))).toBeGreaterThan(0);
+      expect(scoreMatch('currency exchange', 'Travelex', haystack(view, 'travelex-cpd-3-a03'))).toBeGreaterThan(0);
+      expect(scoreMatch('pengurup', 'Travelex', haystack(view, 'travelex-cpd-3-a03'))).toBeGreaterThan(0);
+      expect(scoreMatch('doctor', 'Menara Clinic', haystack(view, 'menara-clinic-sat-p-a07'))).toBeGreaterThan(0);
+      expect(scoreMatch('starbucks', 'Travelex', haystack(view, 'travelex-cpd-3-a03'))).toBe(0);
+    });
+  });
+
+  describe('decluttering and labels', () => {
+    it('keeps full markers apart, by priority, and turns the rest into dots', () => {
+      const points = [
+        { id: 'shop-a', x: 100, y: 100, priority: kindPriority('shop') },
+        { id: 'gate', x: 110, y: 100, priority: kindPriority('gate') },
+        { id: 'shop-b', x: 160, y: 100, priority: kindPriority('shop') },
+        { id: 'food', x: 100, y: 125, priority: kindPriority('dine') },
+      ];
+      const full = declutterMarkers(points, 30);
+      // The gate wins the crowded spot; the shop 50 px away keeps its marker.
+      expect([...full].sort()).toEqual(['gate', 'shop-b']);
+      // Any two full markers are at least the spacing apart.
+      const placed = points.filter((point) => full.has(point.id));
+      for (const a of placed) for (const b of placed) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(30);
+      // Zoomed in twice as far, everything has room.
+      expect(declutterMarkers(points.map((point) => ({ ...point, x: point.x * 3, y: point.y * 3 })), 30).size).toBe(4);
+      // Stable: the same input gives the same choice whatever its order.
+      expect([...declutterMarkers([...points].reverse(), 30)].sort()).toEqual([...full].sort());
+    });
+
+    it('names shops and food only once the plan is zoomed in', () => {
+      expect(labelAllowed(kindPriority('gate'), 1)).toBe(true);
+      expect(labelAllowed(kindPriority('information'), 1)).toBe(true);
+      expect(labelAllowed(kindPriority('shop'), 1)).toBe(false);
+      expect(labelAllowed(kindPriority('dine'), LABEL_ZOOM)).toBe(true);
+    });
+
+    it('keeps every label of a crowded level apart and inside the frame', () => {
+      const frame = { width: 390, height: 420 };
+      const level = levelBounds(view, 'GATES');
+      const box = viewBoxFor(fitView(level, frame), level, frame);
+      const screen = view.pois.filter((poi) => poi.level === 'GATES').map((poi) => ({ id: poi.id, x: (poi.x - box.x) * box.scale, y: (poi.y - box.y) * box.scale, priority: kindPriority(poi.kind), text: poi.short }));
+      const full = declutterMarkers(screen, 30);
+      const candidates = screen.filter((point) => full.has(point.id));
+      const sides = placeLabels(candidates, frame, { radius: 14 });
+      const boxes = [...sides].map(([id, side]) => {
+        const c = candidates.find((item) => item.id === id)!;
+        const width = c.text.length * 6.9 + 4;
+        if (side === 'right') return { x1: c.x + 20, x2: c.x + 20 + width, y1: c.y - 9, y2: c.y + 9 };
+        if (side === 'left') return { x1: c.x - 20 - width, x2: c.x - 20, y1: c.y - 9, y2: c.y + 9 };
+        if (side === 'below') return { x1: c.x - width / 2, x2: c.x + width / 2, y1: c.y + 16, y2: c.y + 34 };
+        return { x1: c.x - width / 2, x2: c.x + width / 2, y1: c.y - 34, y2: c.y - 16 };
+      });
+      for (const [i, a] of boxes.entries()) {
+        expect(a.x1).toBeGreaterThanOrEqual(0);
+        expect(a.x2).toBeLessThanOrEqual(frame.width);
+        for (const b of boxes.slice(i + 1)) expect(a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2).toBe(false);
+      }
+      // The densest level has more places than room at the first view: some are dots.
+      expect(full.size).toBeLessThan(screen.length);
+      expect(full.size).toBeGreaterThan(5);
+    });
+  });
+
+  describe('pinch maths', () => {
+    const frame = { width: 400, height: 300 };
+    const level = levelBounds(view, 'GATES');
+    const start = fitView(level, frame);
+    const box = viewBoxFor(start, level, frame);
+    const toMap = (b: typeof box, p: { x: number; y: number }) => ({ x: b.x + p.x / b.scale, y: b.y + p.y / b.scale });
+
+    it('zooms by the change in finger spread and keeps the point under the fingers', () => {
+      const from = pinchFrame({ x: 150, y: 150 }, { x: 250, y: 150 });
+      const to = pinchFrame({ x: 100, y: 150 }, { x: 300, y: 150 });
+      const next = pinchView(start, box, frame, from, to, level);
+      expect(next.k).toBeCloseTo(start.k * 2, 5);
+      const after = viewBoxFor(next, level, frame);
+      const before = toMap(box, from.mid);
+      const now = toMap(after, to.mid);
+      expect(now.x).toBeCloseTo(before.x, 5);
+      expect(now.y).toBeCloseTo(before.y, 5);
+    });
+
+    it('pans with two fingers moved together, and stays within the zoom limits', () => {
+      const zoomed = { ...start, k: 3 };
+      const zoomedBox = viewBoxFor(zoomed, level, frame);
+      const from = pinchFrame({ x: 150, y: 150 }, { x: 250, y: 150 });
+      const moved = pinchFrame({ x: 170, y: 160 }, { x: 270, y: 160 });
+      const next = pinchView(zoomed, zoomedBox, frame, from, moved, level);
+      expect(next.k).toBe(3);
+      expect(next.cx).toBeCloseTo(zoomed.cx - 20 / zoomedBox.scale, 5);
+      expect(next.cy).toBeCloseTo(zoomed.cy - 10 / zoomedBox.scale, 5);
+      const far = pinchView(start, box, frame, from, pinchFrame({ x: 0, y: 0 }, { x: 4000, y: 0 }), level);
+      expect(far.k).toBe(MAX_ZOOM);
+      const near = pinchView(start, box, frame, from, pinchFrame({ x: 199, y: 150 }, { x: 201, y: 150 }), level);
+      expect(near.k).toBe(MIN_ZOOM);
+    });
+  });
+
+  describe('list order and deep links', () => {
+    it('groups a level\'s places by area in drawing order, then by name', () => {
+      const sorted = sortForList(
+        [
+          { name: 'Zeta', zoneName: 'B' },
+          { name: 'Alpha', zoneName: 'B' },
+          { name: 'Mid', zoneName: 'A' },
+          { name: 'Loose' },
+        ],
+        ['A', 'B'],
+      );
+      expect(sorted.map((item) => item.name)).toEqual(['Mid', 'Alpha', 'Zeta', 'Loose']);
+    });
+
+    it('reads ?category= (and the earlier ?cat=) and writes ?category=', () => {
+      expect(parseMapQuery(new URLSearchParams('category=money,health&poi=x')).filters).toEqual(['money', 'health']);
+      expect(parseMapQuery(new URLSearchParams('cat=shops')).filters).toEqual(['shops']);
+      expect(parseMapQuery(new URLSearchParams('category=food&cat=shops')).filters).toEqual(['food']);
+      expect(applyQueryPatch('?cat=shops&level=GATES', { category: 'food', cat: null })).toBe('?level=GATES&category=food');
+    });
   });
 });

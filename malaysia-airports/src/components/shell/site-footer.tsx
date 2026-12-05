@@ -43,9 +43,11 @@ export function SiteFooter({ lang }: { lang: Lang }) {
       <Container className="py-12 sm:py-16">
         <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
           <div className="min-w-0">
-            <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="inline-flex max-w-full rounded-sm">
-              {/* Round 10 (client request 3): Malaysia Airports' own logo, reversed for the midnight band. */}
-              <MahbLogo tone="reversed" lazy className="h-14 max-w-full object-contain object-left" />
+            <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="inline-flex max-w-full rounded-xl">
+              {/* Round 10 (client request 3): Malaysia Airports' own logo. Round 11: in full colour
+                  on a white plate over the midnight band (never the white reversed version); the
+                  plate's 12 px padding is the 48 px logo's clear space. */}
+              <MahbLogo plate lazy plateClassName="max-w-full p-3" className="h-12 max-w-full object-contain object-left" />
             </LocaleLink>
             <p className="type-body mt-4 max-w-sm text-ink-2">{t('common.tagline')}</p>
             <div className="mt-8 rounded-2xl bg-[rgb(255_255_255/0.04)] p-5 ring-1 ring-[rgb(255_255_255/0.1)] sm:p-6">

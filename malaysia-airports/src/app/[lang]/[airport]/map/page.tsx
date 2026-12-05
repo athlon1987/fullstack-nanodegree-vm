@@ -70,7 +70,8 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
   const official = officialPages(content);
   const facilitiesHref = sections.includes('facilities') ? `/${airport.slug}/facilities` : undefined;
   const translationMissing = needsTranslationNotice(
-    content.maps.flatMap((model) => [model.name, model.note, ...model.pois.map((poi) => poi.name), ...model.levels.map((level) => level.name)]),
+    // Round 11: a brand name (`brand: true`) is the same in every language, so it does not count as untranslated.
+    content.maps.flatMap((model) => [model.name, model.note, ...model.pois.filter((poi) => !poi.brand).map((poi) => poi.name), ...model.levels.map((level) => level.name)]),
     lang,
   );
   const terminalLabels = Object.fromEntries(airport.terminals.map((terminal) => [terminal.id, terminalLabel(airport, terminal.id, lang)]));
@@ -103,8 +104,11 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
         {translationMissing ? <TranslationNotice className="-mb-8 sm:-mb-12" /> : null}
         {maps.length > 0 ? (
           <MapExplorer
-            maps={maps}
-            sources={sourceLookup(mapSourceIds(maps))}
+            // Round 11: the page carries the first terminal's plan; the others load when asked for
+            // (`map/plan/[terminal]`), so a terminal's 130 to 200 places are not in every page.
+            maps={maps.slice(0, 1)}
+            terminals={maps.map((map) => ({ terminal: map.terminal, label: map.terminalLabel, short: terminalLabel(airport.slug, map.terminal, lang, { short: true }) }))}
+            sources={sourceLookup(mapSourceIds(maps.slice(0, 1)))}
             airportSlug={airport.slug}
             terminalLabels={terminalLabels}
             facilitiesHref={facilitiesHref}

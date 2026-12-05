@@ -123,10 +123,13 @@ describe('KLIA floor plans', () => {
 });
 
 describe('floor-plan candidates (Penang, Langkawi, Kota Kinabalu, Kuching)', () => {
-  it('validate against every map rule and are not registered yet', () => {
+  // Round 11 (floor plans: interface): Penang's plan is registered (its map section is on);
+  // Langkawi, Kota Kinabalu and Kuching stay candidates.
+  it('validate against every map rule; only Penang is registered', () => {
     for (const map of FLOOR_PLAN_CANDIDATES) {
       expect(mapModelIssues(map, ALL_SOURCE_IDS), map.id).toEqual([]);
-      expect(getAirportContent(map.airport)?.maps ?? [], map.id).toHaveLength(0);
+      if (map.airport === 'pen') expect(getAirportContent(map.airport)?.maps, map.id).toEqual([map]);
+      else expect(getAirportContent(map.airport)?.maps ?? [], map.id).toHaveLength(0);
     }
   });
 

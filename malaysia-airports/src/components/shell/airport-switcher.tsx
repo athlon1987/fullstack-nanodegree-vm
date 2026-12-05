@@ -83,14 +83,15 @@ export function AirportSwitcherButton({ variant = 'header', then, labelClassName
       // Lets the header make room for "Choose airport" on narrow screens (see `SiteHeader`).
       data-no-airport={choice ? undefined : ''}
       className={cn(
-        // The header is a midnight bar: with no airport chosen the control is a solid gold pill
-        // (v1 requirement 4, a solid unset state); once chosen, a quiet glass pill.
+        // With no airport chosen the control is a solid pill (v1 requirement 4, a solid unset
+        // state); once chosen, a quiet outlined pill.
         'inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-pill border px-3 text-left text-sm font-semibold transition-colors duration-fast sm:px-3.5',
-        // Redesign round one (critique item 13, less gold): unset is a solid midnight fill with a
-        // gold edge and a gold pin (still the solid unset state of v1 requirement 4), not a gold slab.
+        // Redesign round one (critique item 13, less gold): unset has a gold edge and a gold pin,
+        // not a gold slab. Round 11: the header is white in the light theme and midnight in the
+        // dark theme, so the pill takes theme tokens (a soft gold fill) instead of white tints.
         unset
-          ? 'border-gold bg-fill text-ink shadow-sm hover:border-gold-bright hover:bg-fill-hover'
-          : 'border-[rgb(255_255_255/0.2)] bg-[rgb(255_255_255/0.06)] text-ink hover:border-[rgb(255_255_255/0.4)] hover:bg-[rgb(255_255_255/0.12)]',
+          ? 'border-gold bg-gold-soft text-ink shadow-xs hover:border-gold-ink hover:bg-fill-hover'
+          : 'border-line-strong bg-surface text-ink hover:border-line-control hover:bg-fill',
         className,
       )}
     >
@@ -105,7 +106,7 @@ export function AirportSwitcherButton({ variant = 'header', then, labelClassName
         </>
       ) : (
         <>
-          <Icon name="map-pin" size="sm" strokeWidth={2} className={cn('shrink-0', unset && 'text-gold-bright')} />
+          <Icon name="map-pin" size="sm" strokeWidth={2} className={cn('shrink-0', unset && 'text-gold-ink')} />
           {/* At 320 px and 125% text the header shows the logo's symbol alone to make room, and the
               label wraps between words if it must, never letter by letter (A-16). Redesign round
               one (critique item 12): one line from 36rem; beside the Malay navigation (84 to 96rem)

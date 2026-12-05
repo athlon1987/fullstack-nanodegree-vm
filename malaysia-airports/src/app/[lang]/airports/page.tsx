@@ -1,10 +1,9 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { Suspense } from 'react';
 import { AIRPORTS } from '@/content';
 import { getT } from '@/lib/i18n';
-import { AirportDirectory, AirportDirectoryView } from '@/components/airport/airport-directory';
+import { AirportDirectory } from '@/components/airport/airport-directory';
 import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { PageHeader } from '@/components/common/page-header';
@@ -21,8 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * The airport chooser and directory. It is also the "choose an airport first" step:
  * `/airports?then=parking` continues to that section once an airport is chosen. The parameter is
- * read on the client inside the Suspense boundary, so the page stays static; the fallback is the
- * same directory without the continuation, which is also what visitors without JavaScript get.
+ * read on the client after hydration (`AirportDirectory`), so the page stays static and the
+ * directory hydrates from its static HTML: the same directory without the continuation, which is
+ * also what visitors without JavaScript get.
  */
 export default async function AirportsPage() {
   const lang = toLang(await routeLang());
@@ -46,9 +46,7 @@ export default async function AirportsPage() {
         breadcrumbs={<Breadcrumbs items={[{ label: t('nav.airports') }]} />}
       />
       <Container className="pb-section">
-        <Suspense fallback={<AirportDirectoryView photos={photos} mapBackdrops={mapBackdrops} />}>
-          <AirportDirectory photos={photos} mapBackdrops={mapBackdrops} />
-        </Suspense>
+        <AirportDirectory photos={photos} mapBackdrops={mapBackdrops} />
       </Container>
     </>
   );

@@ -782,44 +782,55 @@ official PNG (malaysiaairports.com.my/Logo.png), kept in `src/components/art/mah
 | File | Version | Artwork (SVG units) |
 |---|---|---|
 | `mahb-logo.svg` | Full colour, in the three colours sampled from the PNG: orange `#F26D24` (the tower), blue `#1664A8` (the runway and "AIRPORTS") and black `#231F20` | 5496 x 2059 (13,135 bytes, 5,225 gzip) |
-| `mahb-logo-reversed.svg` | Reversed: the orange tower kept, the blue and the black turned white | 5496 x 2059 |
 | `mahb-symbol.svg` | Symbol in full colour: the tower and aircraft alone | 1644 x 2059 |
-| `mahb-symbol-reversed.svg` | Symbol reversed | 1644 x 2059 |
 
 Each colour layer was traced on its own (potrace, then svgo) and compared with the PNG: every layer
 scored 0.991 to 0.993 on soft overlap and on hard overlap at 4x, against a 0.98 target (orange is
 0.956 at a hard 1x threshold, an artefact of its half-pixel edges that untouched potrace output
 shares). Method and measurements: `docs/qa/fixes/round10-brand-map.md`.
 
-**Which version.** Measured contrast on the header's navy (`#070C22` to `#0B1640`): the blue 2.8 to
-3.2:1, the orange 5.8 to 6.4:1, white 17 to 19:1; the black would be 1.1:1. So:
+**Which version (round 11, client request 3: "Some strapline that shows mahb logo is white, make
+it consistently the dark blue color").** Only the official full-colour logo is used, always on white.
+Round 10's reversed version (white lettering, orange tower) and its two files are retired. On white
+the logo's colours measure: near-black 16.3:1, blue 6.1:1, orange 3.0:1 (the official artwork; its
+orange is 2.8:1 already on 97 % white, so the logo never sits on glass or a tint, only on solid white).
 
-- **Full colour on white only**, where its blue gives 6.1:1. Never on midnight, a photograph or the
-  dark theme.
-- **Reversed** everywhere dark: the midnight header, footer and menu, the global 404, photographs,
-  the Open Graph card and the dark theme. Of the four reversed options tried (A orange and blue
-  kept, B orange kept, C all white, D blue kept on the symbol only), B keeps MAHB's most
-  recognisable colour and loses nothing to the navy; the blue sank into it in A and D.
+- **On white surfaces** (the light theme's header bar, menu sheet, the global 404's header) it sits
+  directly on white.
+- **On dark surfaces** (the midnight footer, the dark theme's header and menu, the Open Graph card)
+  it sits on a white plate: the `logo-plate` token (`#ffffff` in every theme and scope, kept white
+  in forced colours), with the plate's padding as the clear space. `<MahbLogo plate>` gives a
+  plate in both themes, `plate="dark"` in the dark theme only (same padding in both, so nothing moves).
+- **The header** turns the home link into a white tab the full height of the bar, with rounded
+  lower corners (`MAHB_LOGO_TAB`): 12 px of white above and below the 44 px logo (10 px around the
+  36 px phone logo), so the clear space holds inside the bar. In the light theme the bar is 97 %
+  white and the tab all but vanishes, and the logo lines up with the page's left edge; in the dark
+  theme the bar stays midnight and the tab hangs from the prototype strip.
 - **Symbol** where the full logo will not fit: the favicon and app icons, and the header when a
   narrow screen or 200 % text needs the room.
-- `tone="auto"` gives colour on light surfaces and reversed in the dark theme and inside an
-  `on-media` scope. The component's default is `reversed`, because most of its places are dark.
+
+**The header bar (round 11).** White (light theme) or midnight (dark theme) frosted glass at 97 % or
+92 %, solid under "reduce transparency" and high contrast; words and controls take the page's own
+ink (the bar is no longer an `on-media` scope). Secondary ink on the light bar is 8.8:1 even over
+pure black; the gold rule under the current section is `gold-ink` (6.2:1). The bar no longer turns
+transparent over the top of the home hero: the words need its ground. The prototype strip above it
+stays midnight in both themes.
 
 **Where each is used.**
 
 | Place | Version | Size |
 |---|---|---|
-| Header (`site-header.tsx`) | Reversed full | 44 px tall from `sm`, 36 px on phones (`h-9 sm:h-11`); not lazy, so React preloads it (5.2 KB gzip) |
-| Header, narrow (container under 21 rem with no airport chosen, or under 14 rem: 320 px or 200 % text) | Reversed symbol | 36 px |
-| Phone menu panel (`panels.tsx`), beside Close | Reversed full | 40 px, lazy |
-| Footer (`site-footer.tsx`) | Reversed full | 56 px, lazy |
-| Global 404 (`not-found-content.tsx`) | Reversed full | 36 to 44 px; the `[lang]` 404 and offline pages use the shell's header |
-| /credits | Full colour on a white plate (`bg-[#fff]`, so it stays white in the dark theme) | 40 px, decorative (`alt=""`) because the heading beside it names it |
-| /design-system specimen | Colour on white and reversed on midnight at 56 px; the symbol at 24, 40 and 64 px | |
+| Header (`site-header.tsx`) | Full colour on the white tab (`MAHB_LOGO_TAB`) | 44 px tall from `sm`, 36 px on phones (`h-9 sm:h-11`); not lazy, so React preloads it (5.2 KB gzip) |
+| Header, narrow (container under 21 rem with no airport chosen, or under 14 rem: 320 px or 200 % text) | Symbol on the white tab | 36 px |
+| Phone menu panel (`panels.tsx`), beside Close | Full colour; white plate in the dark theme (`plate="dark"`) | 40 px, lazy |
+| Footer (`site-footer.tsx`) | Full colour on a white plate | 48 px with 12 px padding, lazy |
+| Global 404 (`not-found-content.tsx`) | Full colour on the white tab | 36 to 44 px; the `[lang]` 404 and offline pages use the shell's header |
+| /credits | Full colour on a white plate with a hairline | 40 px, decorative (`alt=""`) because the heading beside it names it |
+| /design-system specimen | On white, on a plate over midnight, and the symbol at 24, 40 and 64 px | |
 | Favicon (`favicon.ico` 16, 32, 48; `icon.svg`) | Colour symbol on a white rounded tile | 30 of 32 units tall, so the tower still reads at 16 px |
 | App icons (`icon1.png` 192, `icon2.png` 512) | Colour symbol on a white rounded tile with a hairline | 372 of 512 |
 | `apple-icon.png` (also the manifest's maskable icon) | Colour symbol on full-bleed white | 300 of 512, inside the safe zone |
-| Open Graph image (1200 x 630) | Reversed full on midnight, beside the network map | 76 px |
+| Open Graph image (1200 x 630) | Full colour on a white plate on midnight, beside the network map | 64 px with 16 px padding |
 
 The icons and the Open Graph image are regenerated by
 `src/components/platform/assets/render-brand-assets.mjs` (run it only when the logo, the colours or
@@ -882,7 +893,7 @@ on `StatusPill`, `PageHeader` over `HeroMedia` on landing pages.
 
 | Component | Where | Usage rules |
 |---|---|---|
-| **MahbLogo** (`src/components/art/mahb-logo.tsx`) | Header, menu, footer, 404, credits, design system | `tone` `colour`, `reversed` (default) or `auto`; `variant` `full` or `symbol`; `alt`; `lazy` off the first screen. Section 10.4. |
+| **MahbLogo** (`src/components/art/mahb-logo.tsx`) | Header, menu, footer, 404, credits, design system | Always full colour (round 11). `plate` (`true`, `'dark'` or none) and `plateClassName` for its white plate; `MAHB_LOGO_TAB` for the header's white tab; `variant` `full` or `symbol`; `alt`; `lazy` off the first screen. Section 10.4. |
 | **NetworkMap** (`src/components/airport/network-map.tsx`) | Airports directory (`codes="all"`, `linkMarkers`), home network band, network pages' coming-soon band | Two `<svg role="img">` panels with alternative text; `highlight` and `dimOpacity` (default 0.22) for a subset. Never interactive on its own: the list beside it is the control. Section 17. |
 | **NetworkMapBackdrop** (`network-map-backdrop.tsx`, server only) | Passed to `NetworkMap` as `backdrops` | Draws the coastlines with `<use href>` into the static coast file, so they are in neither the HTML nor the JavaScript. |
 | **ComingSoonPage**, `ComingSoonRoute` (`src/components/coming-soon/coming-soon-page.tsx`) | Every airport section route without content | Server only. A section route renders `ComingSoonRoute` when the airport has no page of its own: the coming-soon page for a known airport, the 404 otherwise. Section 16. |

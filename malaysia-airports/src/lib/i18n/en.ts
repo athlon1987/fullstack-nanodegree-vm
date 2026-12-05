@@ -693,7 +693,7 @@ export const en = {
       vignettes: 'One family of line drawings in the current text colour, so each works in both themes.',
       mark: 'An original mark for this prototype. It is not the official Malaysia Airports logo.',
       // Round 10: the client asked for MAHB's own logo in place of the prototype's mark.
-      logo: 'The Malaysia Airports logo, used at the client’s request in this private concept. Full colour on light surfaces only; the reversed version (white lettering, orange tower) on midnight, photographs and the dark theme; the symbol alone at small sizes. Keep clear space of a quarter of its height, and never recolour, stretch or redraw it.',
+      logo: 'The Malaysia Airports logo, used at the client’s request in this private concept. Always in its official full colour (never a white reversed version), always on white: on midnight, photographs and the dark theme it sits on a white plate or tab; the symbol alone at small sizes. Keep clear space of a quarter of its height, and never recolour, stretch or redraw it.',
       display: 'Display type is for editorial headings only.',
       mono: 'Mono figures are for times, gates, codes and amounts.',
     },
@@ -951,7 +951,7 @@ export const en = {
     fastTrackBook: 'Booking site',
     sections: {
       flights: 'Departures and arrivals, with search and filters.',
-      map: 'A schematic terminal map with step-free routes.',
+      map: 'A floor plan of each level, with the places Malaysia Airports publishes and step-free routes.',
       facilities: 'Prayer rooms, assistance, baby care and more.',
       transport: 'Rail, bus, taxi and e-hailing, side by side.',
       parking: 'Car parks, rates and a note of where you parked.',

@@ -760,21 +760,22 @@ export function ArtShowcase({ t }: ShowcaseProps) {
       {/* Round 10 (client request 3): Malaysia Airports' own logo replaces the prototype's mark. */}
       <DsGroup title={t('designSystem.groups.mark')} note={t('designSystem.notes.logo')}>
         <DemoGrid cols={3}>
-          <Demo name="MahbLogo · colour · on white" bare className="flex p-3">
-            <div className="flex min-h-32 flex-1 items-center justify-center rounded-md bg-[#fff] p-6 ring-1 ring-line">
-              <MahbLogo tone="colour" lazy className="h-14" />
+          <Demo name="MahbLogo · on white" bare className="flex p-3">
+            <div className="flex min-h-32 flex-1 items-center justify-center rounded-md bg-logo-plate p-6 ring-1 ring-line">
+              <MahbLogo lazy className="h-14" />
             </div>
           </Demo>
-          <Demo name="MahbLogo · reversed · bg-midnight" bare className="flex p-3">
-            <div className="on-media flex min-h-32 flex-1 items-center justify-center rounded-md bg-midnight p-6">
-              <MahbLogo tone="reversed" lazy className="h-14" />
+          {/* Round 11 (client request 3): no reversed version; on midnight the logo has its white plate. */}
+          <Demo name="MahbLogo · plate · bg-midnight" bare className="flex p-3">
+            <div className="flex min-h-32 flex-1 items-center justify-center rounded-md bg-midnight p-6">
+              <MahbLogo plate lazy plateClassName="p-3.5" className="h-14" />
             </div>
           </Demo>
           <Demo name="MahbLogo · symbol · 24 · 40 · 64" bare className="flex p-3">
-            <div className="flex min-h-32 flex-1 items-end justify-center gap-6 rounded-md bg-[#fff] p-6 ring-1 ring-line">
-              <MahbLogo tone="colour" variant="symbol" lazy className="h-6" />
-              <MahbLogo tone="colour" variant="symbol" lazy className="h-10" />
-              <MahbLogo tone="colour" variant="symbol" lazy className="h-16" />
+            <div className="flex min-h-32 flex-1 items-end justify-center gap-6 rounded-md bg-logo-plate p-6 ring-1 ring-line">
+              <MahbLogo variant="symbol" lazy className="h-6" />
+              <MahbLogo variant="symbol" lazy className="h-10" />
+              <MahbLogo variant="symbol" lazy className="h-16" />
             </div>
           </Demo>
         </DemoGrid>

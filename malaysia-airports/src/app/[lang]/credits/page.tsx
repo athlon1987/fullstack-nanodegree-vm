@@ -53,9 +53,7 @@ export default async function CreditsPage() {
               {t('creditsPages.sources.brandHeading')}
             </h2>
             <div className="mt-4 flex items-center gap-6 border-t border-line pt-5">
-              <span className="flex shrink-0 items-center justify-center rounded-md bg-[#fff] p-3 ring-1 ring-line">
-                <MahbLogo tone="colour" alt="" lazy className="h-10" />
-              </span>
+              <MahbLogo plate alt="" lazy plateClassName="rounded-md shadow-none ring-1 ring-line" className="h-10" />
               <p className="type-body min-w-0 text-ink">{t('creditsPages.sources.brandBody')}</p>
             </div>
             <p className="type-body-sm mt-3 text-ink-2">

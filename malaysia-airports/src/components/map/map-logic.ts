@@ -4,9 +4,10 @@
  * built from a `shortestPath` result. No React, no clock, no content-layer runtime imports.
  */
 import type { MapEdge, MapModel, MapNode, MapPoiKind, MapShape, MapZone, Provenance, TerminalId, Zone } from '@/content/types';
+import type { MapPrecision } from '@/content/values';
 import { edgeMinutes, type PathResult, type WalkProfile } from '@/lib/map';
 import type { TKey } from '@/lib/i18n/translate';
-import type { FacilityView } from '@/components/facilities/facility-view';
+import type { FacilityView, HoursView } from '@/components/facilities/facility-view';
 
 /* -------------------------------------------------------------------------------------------
  * View model
@@ -35,6 +36,10 @@ export interface ZoneView {
   level: string;
   name: string;
   tone: ZoneTone;
+  /** Round 11: the zone's own kind, for the drawing (kerbs are roads, transport has its own fill). */
+  kind?: MapZone['kind'];
+  /** Round 11: the zone holds a security, immigration or customs point: drawn as a control area. */
+  checkpoint?: boolean;
   shape: MapShape;
 }
 
@@ -57,6 +62,38 @@ export interface PoiView {
   provenance: Provenance;
   sourceIds: string[];
   facility?: FacilityView;
+  /**
+   * Round 11 floor plans: published details, as Malaysia Airports publishes them. `precision` says
+   * how the drawn position follows the source; `positionNote` is that, in words ("Approximate
+   * position within Satellite Building"), shown wherever the place is.
+   */
+  precision?: MapPrecision;
+  positionNote?: string;
+  /** The published location in words ("Satellite Building, passenger level, lot SAT-P-A02"). */
+  location?: string;
+  /** The published category ("Cafes"). */
+  category?: string;
+  lots?: string[];
+  hours?: HoursView;
+  /** A brand or trading name, the same in every language. */
+  brand?: boolean;
+  note?: string;
+  asOf?: string;
+}
+
+/** A published place the plan lists but cannot draw (its location is too vague to place). */
+export interface ListingView {
+  id: string;
+  name: string;
+  kind: MapPoiKind;
+  kindLabel: string;
+  filter: MapFilterId;
+  /** Level id, when the source names one. */
+  level?: string;
+  location: string;
+  category?: string;
+  hours?: HoursView;
+  sourceIds: string[];
 }
 
 /** Everything the client needs to draw and route one schematic map, already localised. */
@@ -71,6 +108,10 @@ export interface MapView {
   levels: LevelView[];
   zones: ZoneView[];
   pois: PoiView[];
+  /** Round 11: published places the plan cannot draw, listed under the drawing. */
+  unplaced: ListingView[];
+  /** Round 11: what the drawing rests on ("Schematic, not to scale, based on ..."), when it is a floor plan. */
+  basis?: string;
   nodes: MapNode[];
   edges: Omit<MapEdge, 'note'>[];
   /** Localised edge notes keyed by `edgeKey(from, to)`. */
@@ -182,6 +223,8 @@ export type MapFilterId =
   | 'food'
   | 'shops'
   | 'lounges'
+  | 'money'
+  | 'health'
   | 'check-in'
   | 'baggage'
   | 'transport'
@@ -189,28 +232,38 @@ export type MapFilterId =
   | 'information'
   | 'other';
 
+/** How a category's markers are coloured: one design-system ink per family (icons carry the meaning too). */
+export type MapTone = 'gate' | 'shop' | 'food' | 'money' | 'health' | 'info' | 'care' | 'rest' | 'travel' | 'other';
+
 export interface MapFilter {
   id: MapFilterId;
   kinds: readonly MapPoiKind[];
   icon: string;
   labelKey: TKey;
+  tone: MapTone;
 }
 
-/** The map's category filters, in display order. `other` collects every kind not listed. */
+/**
+ * The map's category filters, in display order. `other` collects every kind not listed.
+ * Round 11 (floor plans): money and health have their own filters (11 money changers and ATMs, two
+ * clinics and a pharmacy at KLIA), car rental is transport, play areas are family, porters baggage.
+ */
 export const MAP_FILTERS: readonly MapFilter[] = [
-  { id: 'gates', kinds: ['gate'], icon: 'gate', labelKey: 'mapPages.filters.groups.gates' },
-  { id: 'check-in', kinds: ['check-in'], icon: 'check-in', labelKey: 'mapPages.filters.groups.checkIn' },
-  { id: 'prayer', kinds: ['prayer-room'], icon: 'prayer-room', labelKey: 'mapPages.filters.groups.prayer' },
-  { id: 'toilets', kinds: ['toilet'], icon: 'toilet', labelKey: 'mapPages.filters.groups.toilets' },
-  { id: 'accessible-toilets', kinds: ['accessible-toilet'], icon: 'accessible-toilet', labelKey: 'mapPages.filters.groups.accessibleToilets' },
-  { id: 'nursing', kinds: ['nursing-room'], icon: 'nursing-room', labelKey: 'mapPages.filters.groups.nursing' },
-  { id: 'food', kinds: ['dine'], icon: 'dine', labelKey: 'mapPages.filters.groups.food' },
-  { id: 'shops', kinds: ['shop'], icon: 'shop', labelKey: 'mapPages.filters.groups.shops' },
-  { id: 'lounges', kinds: ['lounge', 'hotel', 'rest', 'shower'], icon: 'lounge', labelKey: 'mapPages.filters.groups.lounges' },
-  { id: 'baggage', kinds: ['baggage-reclaim', 'baggage'], icon: 'baggage-reclaim', labelKey: 'mapPages.filters.groups.baggage' },
-  { id: 'transport', kinds: ['train', 'bus', 'taxi', 'parking', 'shuttle'], icon: 'train', labelKey: 'mapPages.filters.groups.transport' },
-  { id: 'information', kinds: ['information', 'lost-property', 'assistance'], icon: 'information', labelKey: 'mapPages.filters.groups.information' },
-  { id: 'other', kinds: [], icon: 'map-pin', labelKey: 'mapPages.filters.groups.other' },
+  { id: 'gates', kinds: ['gate'], icon: 'gate', labelKey: 'mapPages.filters.groups.gates', tone: 'gate' },
+  { id: 'check-in', kinds: ['check-in'], icon: 'check-in', labelKey: 'mapPages.filters.groups.checkIn', tone: 'travel' },
+  { id: 'shops', kinds: ['shop'], icon: 'shop', labelKey: 'mapPages.filters.groups.shops', tone: 'shop' },
+  { id: 'food', kinds: ['dine'], icon: 'dine', labelKey: 'mapPages.filters.groups.food', tone: 'food' },
+  { id: 'lounges', kinds: ['lounge', 'hotel', 'rest', 'shower'], icon: 'lounge', labelKey: 'mapPages.filters.groups.lounges', tone: 'rest' },
+  { id: 'money', kinds: ['atm', 'money-changer'], icon: 'money-changer', labelKey: 'mapPages.filters.groups.money', tone: 'money' },
+  { id: 'information', kinds: ['information', 'lost-property', 'assistance'], icon: 'information', labelKey: 'mapPages.filters.groups.information', tone: 'info' },
+  { id: 'prayer', kinds: ['prayer-room'], icon: 'prayer-room', labelKey: 'mapPages.filters.groups.prayer', tone: 'care' },
+  { id: 'toilets', kinds: ['toilet'], icon: 'toilet', labelKey: 'mapPages.filters.groups.toilets', tone: 'care' },
+  { id: 'accessible-toilets', kinds: ['accessible-toilet'], icon: 'accessible-toilet', labelKey: 'mapPages.filters.groups.accessibleToilets', tone: 'care' },
+  { id: 'nursing', kinds: ['nursing-room', 'play-area'], icon: 'nursing-room', labelKey: 'mapPages.filters.groups.nursing', tone: 'care' },
+  { id: 'health', kinds: ['clinic', 'pharmacy'], icon: 'clinic', labelKey: 'mapPages.filters.groups.health', tone: 'health' },
+  { id: 'baggage', kinds: ['baggage-reclaim', 'baggage', 'porter'], icon: 'baggage-reclaim', labelKey: 'mapPages.filters.groups.baggage', tone: 'travel' },
+  { id: 'transport', kinds: ['train', 'bus', 'taxi', 'parking', 'shuttle', 'car-rental'], icon: 'train', labelKey: 'mapPages.filters.groups.transport', tone: 'travel' },
+  { id: 'other', kinds: [], icon: 'map-pin', labelKey: 'mapPages.filters.groups.other', tone: 'other' },
 ];
 
 const FILTER_BY_KIND = new Map<MapPoiKind, MapFilterId>(MAP_FILTERS.flatMap((filter) => filter.kinds.map((kind) => [kind, filter.id] as const)));
@@ -221,6 +274,39 @@ export function filterForKind(kind: MapPoiKind): MapFilterId {
 
 export function isMapFilterId(value: string): value is MapFilterId {
   return MAP_FILTERS.some((filter) => filter.id === value);
+}
+
+/** Marker fills: one design-system ink per family; the icon (in the surface colour) carries the meaning too. */
+export const TONE_FILL: Record<MapTone, string> = {
+  gate: 'fill-ink',
+  shop: 'fill-info-fg',
+  food: 'fill-warning-fg',
+  money: 'fill-positive-fg',
+  health: 'fill-critical-fg',
+  info: 'fill-primary-ink',
+  care: 'fill-flight-landed-fg',
+  rest: 'fill-gold-ink',
+  travel: 'fill-ink-2',
+  other: 'fill-ink-3',
+};
+
+/** The same inks as text, for the list's and the filters' icons. */
+export const TONE_TEXT: Record<MapTone, string> = {
+  gate: 'text-ink',
+  shop: 'text-info-fg',
+  food: 'text-warning-fg',
+  money: 'text-positive-fg',
+  health: 'text-critical-fg',
+  info: 'text-primary-ink',
+  care: 'text-flight-landed-fg',
+  rest: 'text-gold-ink',
+  travel: 'text-ink-2',
+  other: 'text-ink-3',
+};
+
+/** The colour family of a filter's markers. */
+export function toneFor(filter: MapFilterId): MapTone {
+  return MAP_FILTERS.find((item) => item.id === filter)?.tone ?? 'other';
 }
 
 /** Whether a point passes the active filters (none active means everything passes). */
@@ -254,7 +340,14 @@ const SYNONYMS: Record<string, readonly string[]> = {
   information: ['info', 'help', 'desk', 'pertanyaan'],
   lift: ['elevator', 'lif'],
   hotel: ['sleep', 'nap', 'transit hotel'],
-  atm: ['cash', 'money', 'bank'],
+  atm: ['cash', 'money', 'bank', 'wang'],
+  // Round 11 floor plans: the published categories people search for by another word.
+  money: ['currency', 'exchange', 'forex', 'bureau', 'pengurup', 'tukar'],
+  clinic: ['doctor', 'medical', 'klinik', 'nurse', 'pharmacy', 'chemist', 'farmasi'],
+  food: ['dine', 'eat', 'restaurant', 'cafe', 'coffee', 'drink', 'kopi', 'restoran'],
+  shop: ['shopping', 'store', 'duty', 'kedai', 'beli', 'souvenir', 'cenderamata'],
+  car: ['rental', 'hire', 'sewa'],
+  sim: ['phone', 'mobile', 'data', 'telefon'],
 };
 
 export function normalise(text: string): string {
@@ -329,7 +422,7 @@ export interface FrameSize {
 }
 
 export const MIN_ZOOM = 1;
-export const MAX_ZOOM = 6;
+export const MAX_ZOOM = 8;
 /** Server render and first paint assume the map's own aspect ratio. */
 export const DEFAULT_FRAME: FrameSize = { width: 1000, height: 600 };
 
@@ -404,7 +497,9 @@ export function baseScale(bounds: Bounds, frame: FrameSize): number {
   const height = bounds.maxY - bounds.minY;
   const contain = Math.min(frame.width / width, frame.height / height);
   const focus = bounds.focus;
-  if (!focus) return contain;
+  // Round 11: a level with its places in one small part of the drawing (Penang's Level 2 has one)
+  // is shown whole: framing a single place filled the frame with one area and cut its name.
+  if (!focus || Math.max((focus.maxX - focus.minX) / width, (focus.maxY - focus.minY) / height) < 0.4) return contain;
   const cover = Math.max(frame.width / width, frame.height / height);
   const places = Math.min(Math.max(frame.width - 2 * FOCUS_MARGIN, 1) / Math.max(focus.maxX - focus.minX, 1), Math.max(frame.height - 2 * FOCUS_MARGIN, 1) / Math.max(focus.maxY - focus.minY, 1));
   return Math.max(contain, Math.min(cover, places));
@@ -544,6 +639,118 @@ export function placeLabels(
     obstacles.push(choice[1]);
   }
   return placed;
+}
+
+/* -------------------------------------------------------------------------------------------
+ * Floor-plan density (round 11): markers, dots and labels by zoom
+ * ---------------------------------------------------------------------------------------- */
+
+/**
+ * How much a kind matters on the drawing: the higher, the sooner it is a full marker with a label.
+ * Gates, transport, checkpoints and the places people look for first win over shops and food.
+ */
+export const KIND_PRIORITY: Partial<Record<MapPoiKind, number>> = {
+  gate: 9,
+  train: 8,
+  'check-in': 7,
+  'baggage-reclaim': 7,
+  security: 6,
+  immigration: 6,
+  lounge: 6,
+  'prayer-room': 6,
+  information: 6,
+  customs: 5,
+  'calm-room': 5,
+  bus: 5,
+  hotel: 5,
+  'meeting-point': 5,
+  lift: 5,
+  toilet: 5,
+  'accessible-toilet': 5,
+  'nursing-room': 5,
+  clinic: 4,
+  pharmacy: 4,
+  entrance: 4,
+  taxi: 4,
+  parking: 4,
+  shuttle: 4,
+  'lost-property': 4,
+  other: 4,
+  'money-changer': 3,
+  atm: 3,
+  'car-rental': 3,
+  dine: 2,
+  shop: 2,
+};
+
+export function kindPriority(kind: MapPoiKind): number {
+  return KIND_PRIORITY[kind] ?? 3;
+}
+
+/** A point on screen competing for a full marker. */
+export interface MarkerCandidate {
+  id: string;
+  x: number;
+  y: number;
+  priority: number;
+}
+
+/**
+ * Which points are drawn as full markers (an icon in a disc, a button with a label) and which as
+ * small dots, at the current zoom. Greedy by priority: a point gets a full marker when no marker
+ * already placed is within `spacing` pixels (centre to centre), so markers never overlap; the
+ * rest are dots until the plan is zoomed in far enough. Ties break on id, so the choice is stable.
+ */
+export function declutterMarkers(candidates: readonly MarkerCandidate[], spacing: number): Set<string> {
+  const ordered = [...candidates].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
+  const placed: MarkerCandidate[] = [];
+  const limit = spacing * spacing;
+  for (const candidate of ordered) {
+    if (placed.some((other) => (other.x - candidate.x) ** 2 + (other.y - candidate.y) ** 2 < limit)) continue;
+    placed.push(candidate);
+  }
+  return new Set(placed.map((item) => item.id));
+}
+
+/**
+ * Whether a full marker may carry a label at zoom `k`: near the first view only the places people
+ * look for first (priority 4 and up) are named; shops, food and money are named once the plan is
+ * zoomed in (and then only where the label fits: `placeLabels`).
+ */
+export const LABEL_ZOOM = 1.4;
+export function labelAllowed(priority: number, k: number): boolean {
+  return priority >= 4 || k >= LABEL_ZOOM;
+}
+
+/** Two touches on screen: their midpoint and the distance between them, in pixels. */
+export interface PinchFrame {
+  mid: { x: number; y: number };
+  distance: number;
+}
+
+export function pinchFrame(a: { x: number; y: number }, b: { x: number; y: number }): PinchFrame {
+  return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+}
+
+/**
+ * The view during a pinch: the zoom follows the change in finger spread, and the map point that
+ * was under the fingers' midpoint at the start stays under their midpoint now (so two fingers pan
+ * as well as zoom). `startBox` is the viewBox at the start; positions are relative to the frame.
+ */
+export function pinchView(start: ViewState, startBox: { x: number; y: number; scale: number }, frame: FrameSize, from: PinchFrame, to: PinchFrame, bounds: Bounds): ViewState {
+  const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, start.k * (to.distance / from.distance)));
+  const anchor = { x: startBox.x + from.mid.x / startBox.scale, y: startBox.y + from.mid.y / startBox.scale };
+  const scale = startBox.scale * (k / start.k);
+  return clampView({ k, cx: anchor.x - to.mid.x / scale + frame.width / scale / 2, cy: anchor.y - to.mid.y / scale + frame.height / scale / 2 }, bounds);
+}
+
+/** Same-level points of a list, sorted for reading: by zone (in drawing order), then name. */
+export function sortForList<T extends { name: string; zoneName?: string }>(items: readonly T[], zoneOrder: readonly string[]): T[] {
+  const rank = (zone: string | undefined) => {
+    const index = zone ? zoneOrder.indexOf(zone) : -1;
+    return index < 0 ? zoneOrder.length : index;
+  };
+  return [...items].sort((a, b) => rank(a.zoneName) - rank(b.zoneName) || a.name.localeCompare(b.name));
 }
 
 /* -------------------------------------------------------------------------------------------
@@ -747,7 +954,7 @@ export function buildRouteSteps(path: PathResult, context: StepContext): RouteSt
  * Deep links
  * ---------------------------------------------------------------------------------------- */
 
-/** The map's URL state: `?t=T1&level=L5&poi=…&from=…&to=…&sf=1&cat=gates,prayer`. */
+/** The map's URL state: `?t=T1&level=L5&poi=…&from=…&to=…&sf=1&category=gates,prayer` (`cat` is read too). */
 export interface MapQuery {
   terminal?: string;
   level?: string;
@@ -765,7 +972,8 @@ export const EMPTY_MAP_QUERY: MapQuery = { stepFree: false, filters: [] };
 
 export function parseMapQuery(params: { get(name: string): string | null }): MapQuery {
   const value = (name: string) => params.get(name)?.trim() || undefined;
-  const filters = (params.get('cat') ?? '')
+  // Round 11: `?category=` is the floor plan's own parameter; `?cat=` (earlier links) still works.
+  const filters = (params.get('category') ?? params.get('cat') ?? '')
     .split(',')
     .map((item) => item.trim())
     .filter(isMapFilterId);
@@ -795,7 +1003,7 @@ export function gatePlaceId(pois: readonly Pick<PoiView, 'id' | 'kind'>[], gate:
 }
 
 /** A query patch: `null` removes the parameter. */
-export type QueryPatch = Partial<Record<'t' | 'level' | 'poi' | 'from' | 'to' | 'sf' | 'cat' | 'gate', string | null>>;
+export type QueryPatch = Partial<Record<'t' | 'level' | 'poi' | 'from' | 'to' | 'sf' | 'cat' | 'category' | 'gate', string | null>>;
 
 export function applyQueryPatch(search: string, patch: QueryPatch): string {
   const params = new URLSearchParams(search);

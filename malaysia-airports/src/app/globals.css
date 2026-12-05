@@ -107,6 +107,10 @@
   --color-midnight-2: #0f1a3d;
   --color-on-midnight: #ffffff;
   --color-on-midnight-dim: #d6dbe9;
+  /* Round 11 (client request 3): the white ground the full-colour Malaysia Airports logo always
+     sits on (the header's logo tab, the footer's and the menu's plates). The same in every theme
+     and scope, because the official logo is drawn for white (its orange tower is 3.0:1 on white). */
+  --color-logo-plate: #ffffff;
 
   /* --- Colour: brand primary, deep midnight navy. Never used as a status colour. --- */
   --color-primary: #0b1640;

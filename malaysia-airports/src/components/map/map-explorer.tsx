@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MapNode, Source } from '@/content/types';
 import { useUrlSearchParams } from '@/lib/hooks/use-url';
 import { shortestPath } from '@/lib/map';
-import { useT } from '@/lib/i18n/client';
+import { useLang, useT } from '@/lib/i18n/client';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceLegend } from '@/components/common/provenance-legend';
 import { SourceNote } from '@/components/common/source-note';
-import { AsOf, sourcesFor } from '@/components/facilities/facility-values';
+import { AsOf, HoursValue, sourcesFor } from '@/components/facilities/facility-values';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { cn } from '@/lib/cn';
@@ -20,7 +20,9 @@ import { MapCanvas, type RouteConnector, type RouteLine } from './map-canvas';
 import { MapLegend } from './map-legend';
 import {
   MAP_FILTERS,
+  TONE_TEXT,
   applyQueryPatch,
+  baseScale,
   buildRouteSteps,
   CHECKPOINT_KINDS,
   clampView,
@@ -44,13 +46,27 @@ import {
   type ViewState,
 } from './map-logic';
 import { DETAILS_HEADING_ID, PlaceDetails } from './place-details';
-import { PlaceList } from './place-list';
+import { PlaceList, type ListScope } from './place-list';
 import { ROUTE_FROM_ID, ROUTE_TO_ID, RoutePlanner } from './route-planner';
 import { prefersReducedMotion } from './use-reduced-motion';
 
+/** One terminal with a plan, for the switcher (its plan may not be loaded yet). */
+export interface TerminalPlan {
+  terminal: string;
+  /** Full name ("KLIA Terminal 2"), read by screen readers. */
+  label: string;
+  /** Short name shown on the switcher ("Terminal 2"). */
+  short: string;
+}
+
 export interface MapExplorerProps {
-  /** Every schematic map of the airport (one per terminal at most). */
+  /**
+   * The plans in the page: the first terminal's (round 11: the others load on demand from
+   * `/[lang]/[airport]/map/plan/[terminal]`, so the page carries one terminal's plan, not all).
+   */
   maps: MapView[];
+  /** Every terminal with a plan, in order. */
+  terminals: TerminalPlan[];
   sources: Record<string, Source>;
   airportSlug: string;
   /** Terminal labels by id, for the "no map for this terminal" state. */
@@ -62,32 +78,70 @@ export interface MapExplorerProps {
 }
 
 /** Zoom used when a place is chosen from search, the list or a deep link. */
-const FOCUS_ZOOM = 1.8;
+const FOCUS_ZOOM = 2.4;
+
+type Loaded = Record<string, { map: MapView; sources: Record<string, Source> }>;
 
 /**
- * The interactive terminal map. The URL holds the shareable state (`t`, `level`, `poi`, `from`,
- * `to`, `sf`, `cat`); the static HTML is the default view, so the map, the filters' results and
- * the list of places are there without JavaScript.
+ * The interactive floor plan. The URL holds the shareable state (`t`, `level`, `poi`, `from`,
+ * `to`, `sf`, `category`); the static HTML is the default view, so the plan, the filters' results
+ * and the list of places are there without JavaScript.
  */
 export function MapExplorer(props: MapExplorerProps) {
   // No `<Suspense>` (round 2): the query comes from `useUrlSearchParams`, empty until hydration,
-  // so the server map hydrates in place (a search typed before hydration is kept); a deep link's
-  // place, level or route is applied right after.
+  // so the server map hydrates in place; a deep link's place, level or route is applied right after.
   const params = useUrlSearchParams();
   const query = useMemo(() => parseMapQuery(params), [params]);
   return <MapExplorerView {...props} query={query} />;
 }
 
 function MapExplorerView({ query, ...props }: MapExplorerProps & { query: MapQuery }) {
-  const map = query.terminal ? props.maps.find((item) => item.terminal === query.terminal) : props.maps[0];
-  if (!map) return <TerminalWithoutMap terminal={query.terminal ?? ''} {...props} />;
-  return <MapWorkspace key={map.id} map={map} query={query} {...props} />;
+  const lang = useLang();
+  const [loaded, setLoaded] = useState<Loaded>({});
+  const [failed, setFailed] = useState<Record<string, number>>({});
+  const [attempt, setAttempt] = useState(0);
+  const wanted = query.terminal ?? props.terminals[0]?.terminal ?? props.maps[0]?.terminal;
+  const plan = props.terminals.find((item) => item.terminal === wanted);
+  const inPage = props.maps.find((item) => item.terminal === wanted);
+  const available = inPage ?? (wanted ? loaded[wanted]?.map : undefined);
+  const needsFetch = Boolean(plan && !available);
+  const hasFailed = wanted !== undefined && failed[wanted] === attempt + 1;
+
+  // Round 11: another terminal's plan is fetched once, when it is asked for.
+  useEffect(() => {
+    if (!needsFetch || !wanted) return;
+    let cancelled = false;
+    fetch(`/${lang}/${props.airportSlug}/map/plan/${encodeURIComponent(wanted)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then((data: { map: MapView; sources: Record<string, Source> }) => {
+        if (!cancelled) setLoaded((current) => ({ ...current, [wanted]: data }));
+      })
+      .catch(() => {
+        if (!cancelled) setFailed((current) => ({ ...current, [wanted]: attempt + 1 }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsFetch, wanted, lang, props.airportSlug, attempt]);
+
+  if (!plan && query.terminal) return <TerminalWithoutMap terminal={query.terminal} {...props} />;
+  const shown = available ?? props.maps[0];
+  if (!shown) return null;
+  const sources = wanted && loaded[wanted] ? { ...props.sources, ...loaded[wanted].sources } : props.sources;
+  const pending = available
+    ? undefined
+    : {
+        label: plan?.label ?? '',
+        failed: hasFailed,
+        retry: () => setAttempt((value) => value + 1),
+      };
+  return <MapWorkspace key={shown.id} {...props} map={shown} query={query} sources={sources} terminal={wanted ?? shown.terminal} pending={pending} />;
 }
 
-function TerminalWithoutMap({ terminal, maps, airportSlug, terminalLabels, facilitiesHref, officialAirportUrl }: MapExplorerProps & { terminal: string }) {
+function TerminalWithoutMap({ terminal, terminals, airportSlug, terminalLabels, facilitiesHref, officialAirportUrl }: MapExplorerProps & { terminal: string }) {
   const t = useT();
   const label = terminalLabels[terminal] ?? terminal;
-  const other = maps[0];
+  const other = terminals[0];
   return (
     <div className="max-w-narrow rounded-2xl border border-line bg-surface shadow-sm p-6 sm:p-8">
       <span className="flex size-12 items-center justify-center rounded-lg bg-page-subtle text-ink-2">
@@ -98,7 +152,7 @@ function TerminalWithoutMap({ terminal, maps, airportSlug, terminalLabels, facil
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {other ? (
           <Button asChild iconStart="map">
-            <LocaleLink href={`/${airportSlug}/map?t=${other.terminal}`}>{t('mapPages.showTerminalMap', { terminal: other.terminalLabel })}</LocaleLink>
+            <LocaleLink href={`/${airportSlug}/map?t=${other.terminal}`}>{t('mapPages.showTerminalMap', { terminal: other.label })}</LocaleLink>
           </Button>
         ) : null}
         {facilitiesHref ? (
@@ -114,19 +168,41 @@ function TerminalWithoutMap({ terminal, maps, airportSlug, terminalLabels, facil
   );
 }
 
-type PendingFocus = { type: 'marker'; id: string } | { type: 'details' } | { type: 'from' } | { type: 'to' };
+type PendingFocus = { type: 'marker'; id: string } | { type: 'details' } | { type: 'from' } | { type: 'to' } | { type: 'sheet' } | { type: 'handle' };
 
 function writeQuery(patch: QueryPatch) {
-  const search = applyQueryPatch(window.location.search, patch);
+  // Round 11: filters are written as `category` (the floor plan's parameter); `cat` is dropped.
+  const search = applyQueryPatch(window.location.search, 'cat' in patch ? { ...patch, category: patch.cat, cat: null } : patch);
   window.history.replaceState(null, '', `${window.location.pathname}${search}${window.location.hash}`);
 }
 
-function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, officialAirportUrl }: MapExplorerProps & { map: MapView; query: MapQuery }) {
+const isDesktop = () => window.matchMedia('(min-width: 64rem)').matches;
+
+/** The list sheet on phones: closed (the plan fills the card) or open over the plan. */
+type Sheet = 'closed' | 'open';
+
+function MapWorkspace({
+  map,
+  query,
+  sources,
+  terminals,
+  terminal,
+  pending,
+  facilitiesHref,
+  officialMapUrl,
+  officialAirportUrl,
+}: MapExplorerProps & {
+  map: MapView;
+  query: MapQuery;
+  terminal: string;
+  pending?: { label: string; failed: boolean; retry: () => void };
+}) {
   const t = useT();
   const poisById = useMemo(() => new Map(map.pois.map((poi) => [poi.id, poi])), [map]);
   const levelsById = useMemo(() => new Map(map.levels.map((level) => [level.id, level])), [map]);
   const nodesById = useMemo(() => new Map(map.nodes.map((node) => [node.id, node])), [map]);
   const routing = useMemo(() => routingModel(map), [map]);
+  const zoneOrder = useMemo(() => map.zones.map((zone) => zone.name), [map]);
   const stepContext = useMemo(
     () => ({
       placeByNode: new Map(map.pois.map((poi) => [poi.node, poi.name])),
@@ -142,9 +218,18 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
   // only the standard parameters so later choices are not overridden.
   const gateId = query.gate ? gatePlaceId(map.pois, query.gate) : undefined;
   useEffect(() => {
-    if (!query.gate) return;
-    writeQuery(gateId ? { gate: null, poi: query.poi ?? gateId, to: query.to ?? gateId, level: null } : { gate: null });
-  }, [query.gate, query.poi, query.to, gateId]);
+    if (!query.gate || pending) return;
+    writeQuery(
+      gateId
+        ? {
+            gate: null,
+            poi: query.poi ?? gateId,
+            to: query.to ?? gateId,
+            level: null,
+          }
+        : { gate: null },
+    );
+  }, [query.gate, query.poi, query.to, gateId, pending]);
 
   const selected = query.poi ? poisById.get(query.poi) : undefined;
   const from = query.from ? poisById.get(query.from) : undefined;
@@ -153,7 +238,12 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
   const filters = query.filters;
 
   const route = useMemo(
-    () => (from && to && from.id !== to.id ? shortestPath(routing, from.id, to.id, { accessibleOnly: query.stepFree }) : null),
+    () =>
+      from && to && from.id !== to.id
+        ? shortestPath(routing, from.id, to.id, {
+            accessibleOnly: query.stepFree,
+          })
+        : null,
     [routing, from, to, query.stepFree],
   );
   const steps = useMemo(() => (route ? buildRouteSteps(route, stepContext) : []), [route, stepContext]);
@@ -164,6 +254,9 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
   const [activeStep, setActiveStep] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [centredOn, setCentredOn] = useState<string | undefined>(undefined);
+  const [scope, setScope] = useState<ListScope>('level');
+  const [sheet, setSheet] = useState<Sheet>('closed');
+  const [highlight, setHighlight] = useState<string | null>(null);
   const activeStepKey = activeStep && steps.some((step) => step.key === activeStep) ? activeStep : null;
 
   const bounds = useMemo(() => levelBounds(map, level.id), [map, level.id]);
@@ -175,14 +268,34 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     frameRef.current = frame;
   }, [frame]);
 
-  // A selection that arrives through the URL (deep link, back or forward) is centred once.
-  if (centredOn !== selected?.id) {
+  /**
+   * Round 11: the view that shows a place. On a desktop the place's details card covers the right
+   * of the plan, so the place sits left of centre; on a phone the card covers the foot of the plan,
+   * so the place sits above centre.
+   */
+  const focusView = useCallback(
+    (levelId: string, x: number, y: number, k: number, size: FrameSize = frameRef.current): ViewState => {
+      const target = levelBounds(map, levelId);
+      const zoomK = Math.max(k, FOCUS_ZOOM);
+      const scale = baseScale(target, size) * zoomK;
+      // The card is 22rem wide from 768 px (the drawing is then 600 px or more), else at the foot.
+      const wide = size.width >= 600;
+      const dx = wide ? Math.min(184, size.width / 4) / scale : 0;
+      const dy = wide ? 0 : (size.height * 0.22) / scale;
+      return clampView({ k: zoomK, cx: x + dx, cy: y + dy }, target);
+    },
+    [map],
+  );
+
+  // A selection that arrives through the URL (deep link, back or forward) is centred once, when
+  // the drawing's size is known (round 11: the view depends on it).
+  if (centredOn !== selected?.id && frame !== DEFAULT_FRAME) {
     setCentredOn(selected?.id);
     if (selected) {
       const target = selected;
       setViews((current) => ({
         ...current,
-        [target.level]: clampView({ k: Math.max(current[target.level]?.k ?? 1, FOCUS_ZOOM), cx: target.x, cy: target.y }, levelBounds(map, target.level)),
+        [target.level]: focusView(target.level, target.x, target.y, current[target.level]?.k ?? 1, frame),
       }));
     }
   }
@@ -206,12 +319,12 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
       const tick = (now: number) => {
         const progress = Math.min(1, (now - began) / 280);
         const eased = 1 - (1 - progress) ** 3;
-        const frame: ViewState = {
+        const step: ViewState = {
           k: start.k * (next.k / start.k) ** eased,
           cx: start.cx + (next.cx - start.cx) * eased,
           cy: start.cy + (next.cy - start.cy) * eased,
         };
-        setViews((current) => ({ ...current, [levelId]: frame }));
+        setViews((current) => ({ ...current, [levelId]: step }));
         if (progress < 1) animation.current = requestAnimationFrame(tick);
       };
       animation.current = requestAnimationFrame(tick);
@@ -228,18 +341,22 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     if (target.type === 'details') element = document.getElementById(DETAILS_HEADING_ID);
     else if (target.type === 'from') element = document.getElementById(ROUTE_FROM_ID);
     else if (target.type === 'to') element = document.getElementById(ROUTE_TO_ID);
+    else if (target.type === 'sheet') element = document.getElementById('map-places');
+    else if (target.type === 'handle') element = document.querySelector('[data-sheet-handle]');
     else element = document.querySelector(`[data-poi="${CSS.escape(target.id)}"]`);
     if (!(element instanceof HTMLElement || element instanceof SVGElement)) return;
     pendingFocus.current = null;
-    if (target.type === 'marker') element.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-    // Round 11 (page defects, item 10): on a desktop, "Route here" opens the directions above the
-    // place's details and moves focus to "From". Where the page then stood depended on timing
-    // (scroll anchoring against the focus scroll): 441, 171 or 126 px at 1440 x 900, and at 126 the
-    // breadcrumbs' Home link peeked 8 px out from under the sticky bars (axe target-size, 12 of 40
-    // runs in the suite). The directions now always start just under the sticky bars (the html
-    // scroll padding counts the section bar, globals.css). Phones keep their own reveal of the drawing.
-    const route = (target.type === 'from' || target.type === 'to') && window.matchMedia('(min-width: 64rem)').matches ? element.closest('section') : null;
-    element.focus({ preventScroll: target.type === 'marker' || route !== null });
+    if (target.type === 'marker')
+      element.scrollIntoView({
+        block: 'center',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    // Round 11 (page defects, item 10): on a desktop, "Route here" moves focus to "From" with the
+    // directions just under the sticky bars.
+    const route = (target.type === 'from' || target.type === 'to') && isDesktop() ? element.closest('section') : null;
+    element.focus({
+      preventScroll: target.type === 'marker' || target.type === 'details' || route !== null,
+    });
     route?.scrollIntoView({ block: 'start' });
   });
 
@@ -249,7 +366,20 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
       new Map(
         map.pois.map((poi) => {
           const filter = MAP_FILTERS.find((item) => item.id === poi.filter);
-          return [poi.id, searchText([poi.name, poi.kindLabel, filter ? t(filter.labelKey) : undefined, levelsById.get(poi.level)?.name, poi.zoneName, poi.facility?.categoryLabel])];
+          return [
+            poi.id,
+            searchText([
+              poi.name,
+              poi.kindLabel,
+              filter ? t(filter.labelKey) : undefined,
+              levelsById.get(poi.level)?.name,
+              poi.zoneName,
+              poi.facility?.categoryLabel,
+              poi.category,
+              poi.location,
+              poi.lots?.join(' '),
+            ]),
+          ];
         }),
       ),
     [map, t, levelsById],
@@ -258,10 +388,13 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     const text = search.trim();
     if (!text) return [];
     return map.pois
-      .map((poi) => ({ poi, score: scoreMatch(text, poi.name, haystacks.get(poi.id) ?? '') }))
+      .map((poi) => ({
+        poi,
+        score: scoreMatch(text, poi.name, haystacks.get(poi.id) ?? ''),
+      }))
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || a.poi.name.localeCompare(b.poi.name))
-      .slice(0, 8)
+      .slice(0, 10)
       .map((item) => item.poi);
   }, [search, map, haystacks]);
 
@@ -277,7 +410,13 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
       const nodes = step.nodes.map((id) => nodesById.get(id)).filter((node): node is MapNode => node !== undefined);
       let run: [number, number][] = [];
       const flush = () => {
-        if (run.length > 1) lines.push({ key: `${step.key}-${lines.length}`, points: run, ride: step.kind === 'ride', active: step.key === activeStepKey });
+        if (run.length > 1)
+          lines.push({
+            key: `${step.key}-${lines.length}`,
+            points: run,
+            ride: step.kind === 'ride',
+            active: step.key === activeStepKey,
+          });
         run = [];
       };
       for (const node of nodes) {
@@ -290,10 +429,24 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
         const leave = [...nodes].reverse().find((node) => node.level === step.level);
         const arrive = nodes.find((node) => node.level === step.toLevel);
         if (step.level === level.id && leave) {
-          links.push({ key: `${step.key}-out`, x: leave.x, y: leave.y, toLevel: step.toLevel, label: levelsById.get(step.toLevel)?.label ?? step.toLevel, direction: up ? 'up' : 'down' });
+          links.push({
+            key: `${step.key}-out`,
+            x: leave.x,
+            y: leave.y,
+            toLevel: step.toLevel,
+            label: levelsById.get(step.toLevel)?.label ?? step.toLevel,
+            direction: up ? 'up' : 'down',
+          });
         }
         if (step.toLevel === level.id && arrive) {
-          links.push({ key: `${step.key}-in`, x: arrive.x, y: arrive.y, toLevel: step.level, label: levelsById.get(step.level)?.label ?? step.level, direction: up ? 'down' : 'up' });
+          links.push({
+            key: `${step.key}-in`,
+            x: arrive.x,
+            y: arrive.y,
+            toLevel: step.level,
+            label: levelsById.get(step.level)?.label ?? step.level,
+            direction: up ? 'down' : 'up',
+          });
         }
       }
     }
@@ -309,9 +462,11 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     writeQuery({ poi: id, level: poi.level });
     if (origin !== 'map') {
       const current = viewsRef.current[poi.level];
-      changeView(poi.level, clampView({ k: Math.max(current?.k ?? 1, FOCUS_ZOOM), cx: poi.x, cy: poi.y }, levelBounds(map, poi.level)), poi.level === level.id);
+      changeView(poi.level, focusView(poi.level, poi.x, poi.y, current?.k ?? 1), poi.level === level.id);
       pendingFocus.current = origin === 'list' ? { type: 'marker', id } : { type: 'details' };
     }
+    // On a phone the list sheet gives way to the plan and the place's card.
+    if (origin === 'list') setSheet('closed');
   };
 
   const clearSelection = () => {
@@ -323,18 +478,44 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     writeQuery({ level: id });
   };
 
+  const changeTerminal = (next: string) => {
+    if (next === terminal) return;
+    writeQuery({
+      t: next,
+      level: null,
+      poi: null,
+      from: null,
+      to: null,
+      gate: null,
+    });
+  };
+
   const setFilters = (next: MapFilterId[]) => {
     writeQuery({ cat: next.length > 0 ? next.join(',') : null });
     const shown = map.pois.filter((poi) => passesFilters(poi, next)).length;
     setStatus(t.count('mapPages.list.count', shown));
   };
 
+  const openSheet = () => {
+    setSheet('open');
+    pendingFocus.current = { type: 'sheet' };
+  };
+  const closeSheet = () => {
+    setSheet('closed');
+    pendingFocus.current = { type: 'handle' };
+  };
+
   const describe = (fromId: string | undefined, toId: string | undefined, stepFree: boolean): string => {
     if (!fromId || !toId) return '';
     if (fromId === toId) return t('mapPages.route.same');
-    const found = shortestPath(routing, fromId, toId, { accessibleOnly: stepFree });
+    const found = shortestPath(routing, fromId, toId, {
+      accessibleOnly: stepFree,
+    });
     if (!found) return stepFree ? t('mapPages.route.noRouteStepFree') : t('map.noRoute');
-    return t('mapPages.route.found', { minutes: routeMinutes(found).standard, count: buildRouteSteps(found, stepContext).length });
+    return t('mapPages.route.found', {
+      minutes: routeMinutes(found).standard,
+      count: buildRouteSteps(found, stepContext).length,
+    });
   };
 
   const setRoute = (next: { from?: string; to?: string; stepFree?: boolean }) => {
@@ -343,25 +524,31 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     const stepFree = next.stepFree ?? query.stepFree;
     const startLevel = fromId ? poisById.get(fromId)?.level : undefined;
     const complete = Boolean(fromId && toId && fromId !== toId);
-    writeQuery({ from: fromId ?? null, to: toId ?? null, sf: stepFree ? '1' : null, ...(complete && startLevel ? { level: startLevel } : {}) });
+    writeQuery({
+      from: fromId ?? null,
+      to: toId ?? null,
+      sf: stepFree ? '1' : null,
+      ...(complete && startLevel ? { level: startLevel } : {}),
+    });
     setActiveStep(null);
     if (complete && startLevel) changeView(startLevel, fitView(levelBounds(map, startLevel), frame), startLevel === level.id);
     setStatus(describe(fromId, toId, stepFree));
-    if (complete) revealDrawing();
+    if (complete) {
+      setSheet('closed');
+      revealDrawing();
+    }
   };
 
   /*
-   * Round 6 (review-3 9.1 item 7): on phones the From and To fields come before the drawing, so a
-   * chosen route was drawn below the first screen (the drawing started at 933 px). Once a route is
-   * complete the drawing is scrolled up under the header, unless it is already in full view. Focus
-   * stays where it is. A keyboard user's focused field is kept in view (WCAG 2.4.7, 2.4.11): the
-   * page then scrolls only as far as that allows, which still shows most of the drawing.
+   * Round 6 (review-3 9.1 item 7): on phones, once a route is complete the drawing is scrolled up
+   * under the header, unless it is already in full view. A keyboard user's focused field is kept
+   * in view (WCAG 2.4.7, 2.4.11).
    */
   const drawing = useRef<HTMLDivElement>(null);
   const revealDrawing = () => {
     requestAnimationFrame(() => {
       const element = drawing.current;
-      if (!element || window.matchMedia('(min-width: 64rem)').matches) return;
+      if (!element || isDesktop()) return;
       const box = element.getBoundingClientRect();
       if (box.top >= 0 && box.bottom <= window.innerHeight) return;
       const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
@@ -384,6 +571,7 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
   };
 
   const routeHere = (id: string) => {
+    setSheet('closed');
     if (from && from.id !== id) {
       setRoute({ to: id });
       return;
@@ -409,24 +597,175 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     const current = viewsRef.current[step.level];
     changeView(
       step.level,
-      clampView({ k: current?.k ?? 1, cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 }, levelBounds(map, step.level)),
+      clampView(
+        {
+          k: current?.k ?? 1,
+          cx: (Math.min(...xs) + Math.max(...xs)) / 2,
+          cy: (Math.min(...ys) + Math.max(...ys)) / 2,
+        },
+        levelBounds(map, step.level),
+      ),
       step.level === level.id,
     );
   };
 
+  // On a phone the level tabs scroll sideways: keep the chosen one in view (a deep link's level too).
+  const levelTabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const label = levelTabs.current?.querySelector('input:checked')?.closest('label');
+    const row = label?.parentElement;
+    if (!label || !row || row.scrollWidth <= row.clientWidth) return;
+    const box = label.getBoundingClientRect();
+    row.scrollLeft += box.left - row.getBoundingClientRect().left - (row.clientWidth - box.width) / 2;
+  }, [level.id]);
+
   const routeLevels = new Set(route?.levels ?? []);
   const unmapped = MAP_FILTERS.filter((filter) => filter.id !== 'other' && counts[filter.id] === 0);
   const searching = search.trim().length > 0;
+  const onThisLevel = filtered.filter((poi) => poi.level === level.id).length;
+  const plural = terminals.length > 1;
+  const planLabel = map.basis ? t('mapPages.plan.label') : t('mapPages.schematicLabel');
+
+  const routeProps = {
+    map,
+    levelsById,
+    fromId: from?.id,
+    toId: to?.id,
+    stepFree: query.stepFree,
+    route,
+    steps,
+    minutes,
+    activeStep: activeStepKey,
+    onFromChange: (id: string | undefined) => setRoute({ from: id }),
+    onToChange: (id: string | undefined) => setRoute({ to: id }),
+    onSwap: () => setRoute({ from: to?.id, to: from?.id }),
+    onStepFreeChange: (value: boolean) => setRoute({ stepFree: value }),
+    onClear: () => {
+      writeQuery({ from: null, to: null });
+      setActiveStep(null);
+      setStatus('');
+    },
+    onStepSelect: selectStep,
+  };
+
+  const terminalSwitch = (
+    <SegmentedControl
+      label={t('mapPages.plan.terminal')}
+      value={terminal}
+      onValueChange={changeTerminal}
+      className="self-start [&_label]:px-4"
+      options={terminals.map((item) => ({
+        value: item.terminal,
+        label: (
+          <span className="whitespace-nowrap">
+            <span aria-hidden="true">{item.short}</span>
+            <span className="sr-only">{item.label}</span>
+          </span>
+        ),
+      }))}
+    />
+  );
+
+  const overlay = (
+    <>
+      {selected ? (
+        // Round 11: the chosen place's card floats over the plan (the right on a desktop, the foot on a
+        // phone), so nothing on the page moves when a place is chosen or a deep link opens one.
+        <div
+          data-place-card=""
+          className="absolute inset-x-2 bottom-2 z-10 max-h-[62%] overflow-y-auto overscroll-contain rounded-3xl shadow-xl md:inset-x-auto md:top-3 md:right-3 md:bottom-3 md:max-h-none md:w-[22rem]"
+        >
+          <PlaceDetails
+            poi={selected}
+            level={levelsById.get(selected.level)}
+            sources={sources}
+            facilitiesHref={facilitiesHref}
+            isDestination={to?.id === selected.id}
+            isStart={from?.id === selected.id}
+            onClose={clearSelection}
+            onRouteHere={() => routeHere(selected.id)}
+            onRouteFrom={() => routeFrom(selected.id)}
+          />
+        </div>
+      ) : null}
+      {pending ? (
+        <div role="status" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-surface/90 p-6 text-center">
+          {pending.failed ? (
+            <>
+              <p className="type-body max-w-reading text-ink">{t('mapPages.plan.loadFailed', { terminal: pending.label })}</p>
+              <Button variant="secondary" iconStart="refresh-cw" onClick={pending.retry}>
+                {t('mapPages.plan.retry')}
+              </Button>
+            </>
+          ) : (
+            <p className="type-body inline-flex items-center gap-2 font-semibold text-ink">
+              <Icon name="loader-circle" size="sm" className="motion-ok:animate-spin" />
+              {t('mapPages.plan.loading', { terminal: pending.label })}
+            </p>
+          )}
+        </div>
+      ) : null}
+    </>
+  );
+
+  const filterChips = (
+    <div role="group" aria-labelledby="map-filters-label">
+      <p id="map-filters-label" className="type-body-sm mb-2 font-semibold text-ink">
+        {t('mapPages.filters.label')}
+      </p>
+      {/* On a phone the chips are one row that scrolls sideways, so the list starts on the sheet's first screen. */}
+      <div className="-mx-4 flex gap-2 px-4 max-lg:overflow-x-auto max-lg:pb-1 max-lg:[scrollbar-width:thin] lg:mx-0 lg:flex-wrap lg:px-0">
+        {MAP_FILTERS.filter((filter) => counts[filter.id] > 0).map((filter) => (
+          <FilterChip
+            key={filter.id}
+            count={counts[filter.id]}
+            pressed={filters.includes(filter.id)}
+            onPressedChange={(pressed) => setFilters(pressed ? [...filters, filter.id] : filters.filter((id) => id !== filter.id))}
+          >
+            {/* Round 11: the chip's icon in its markers' colour, so the chips are the colour key. */}
+            {filters.includes(filter.id) ? null : <Icon name={filter.icon} size="sm" className={TONE_TEXT[filter.tone]} />}
+            {t(filter.labelKey)}
+          </FilterChip>
+        ))}
+        {filters.length > 0 ? (
+          <Button variant="quiet" size="sm" iconStart="x" onClick={() => setFilters([])}>
+            {t('mapPages.filters.showAll')}
+          </Button>
+        ) : null}
+      </div>
+      {unmapped.length > 0 ? (
+        <div className="mt-3 rounded-lg border border-dashed border-line-strong p-3">
+          <p className="type-body-sm text-ink-2">{t('mapPages.filters.notMapped')}</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {unmapped.map((filter) => (
+              <li key={filter.id} className="type-caption inline-flex items-center gap-1 rounded-sm bg-page-subtle px-2 py-1 text-ink-2">
+                <Icon name="circle-dashed" size="xs" />
+                {t(filter.labelKey)}
+              </li>
+            ))}
+          </ul>
+          {facilitiesHref ? (
+            <LocaleLink href={facilitiesHref} className="link-action type-body-sm mt-1">
+              {t('mapPages.filters.notMappedLink')}
+            </LocaleLink>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-14">
-      {/* Polish (critique-redesign2 item 4): on phones the order is search, the map, From and To,
-          then the directions and the filters, so the drawing (and a deep link's route) is on the
-          first screen; it was two screens down, under the form (round 4 had put the form first).
-          DOM order is the visual order on phones; on desktop the map stays sticky in the right
-          column beside the four blocks, and focus goes search, map, route, places. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-8">
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+      {/* Round 11 (floor plans). Desktop: search, directions and the synchronised list in the left
+          column, the plan sticky on the right. Phone: search, then the plan at the height of the
+          screen with the list and filters in a sheet over it, then directions. DOM order is the
+          visual order; the phone sheet takes focus when it opens and gives it back when it closes. */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-8">
+        <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-1 lg:col-start-1 lg:row-start-1">
+          {/* Round 11: on a desktop the terminal switcher heads the side column (the plan's own bar
+              keeps the level tabs, so the drawing starts on the first screen); on a phone it is in
+              the plan's bar. One of the two is shown. */}
+          {plural ? <div className="mb-4 max-lg:hidden">{terminalSwitch}</div> : null}
           <div role="search">
             <SearchField
               label={t('mapPages.search.label')}
@@ -452,13 +791,16 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
                       }}
                       className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-fast hover:bg-page-subtle focus-visible:focus-ring-inset"
                     >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-page-subtle text-ink">
+                      <span
+                        className={cn('flex size-9 shrink-0 items-center justify-center rounded-md bg-page-subtle', TONE_TEXT[MAP_FILTERS.find((filter) => filter.id === poi.filter)?.tone ?? 'other'])}
+                      >
                         <Icon name={poi.kind} size="sm" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="type-body block font-semibold text-ink">{poi.name}</span>
                         <span className="type-body-sm block text-ink-2">
                           {poi.kindLabel} · {levelsById.get(poi.level)?.label}
+                          {poi.precision && poi.zoneName ? ` · ${poi.zoneName}` : null}
                         </span>
                       </span>
                       <Icon name="chevron-right" size="sm" className="text-ink-3" />
@@ -469,31 +811,37 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
             ) : null}
           </div>
         </div>
-        <div className="min-w-0 lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-start">
-          {level.note ? <p className="type-body-sm mb-2 flex gap-2 text-ink-2"><Icon name="info" size="sm" className="mt-0.5" />{level.note}</p> : null}
+
+        <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-2 lg:sticky lg:top-[calc(var(--spacing-sticky)+4rem)] lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-start">
           <div ref={drawing}>
             <MapCanvas
+              label={planLabel}
               toolbar={
-                <SegmentedControl
-                  label={t('mapPages.levels.label')}
-                  value={level.id}
-                  onValueChange={changeLevel}
-                  // The hints ("departures", "arrivals") are read with each tab but not shown: the
-                  // three tabs then fit one row beside the disclaimer, and the level's note says more.
-                  className="max-sm:w-full max-sm:[&>div]:flex-nowrap max-sm:[&>div]:overflow-x-auto max-sm:[&>div]:[scrollbar-width:none] [&_label]:px-3 [&_label_.type-caption]:sr-only"
-                  // A level the route passes through carries a small dot (its room is kept on every tab,
-                  // so the tabs keep their width when a deep link's route arrives after hydration).
-                  options={map.levels.map((item) => ({
-                    value: item.id,
-                    label: (
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                        {item.label}
-                        <span aria-hidden="true" className={cn('size-1.5 rounded-full', routeLevels.has(item.id) ? 'bg-current' : 'bg-transparent')} />
-                      </span>
-                    ),
-                    hint: item.hint,
-                  }))}
-                />
+                <div className="flex flex-col gap-2">
+                  {plural ? <div className="lg:hidden">{terminalSwitch}</div> : null}
+                  <div ref={levelTabs} className="min-w-0">
+                    <SegmentedControl
+                      label={t('mapPages.levels.label')}
+                      value={level.id}
+                      onValueChange={changeLevel}
+                      // The hints ("departures", "arrivals") are read with each tab but not shown. On a
+                      // phone the tabs keep one row and scroll sideways (the chosen one is scrolled
+                      // into view); from 640 px they wrap.
+                      className="min-w-0 max-sm:[&>div]:flex-nowrap max-sm:[&>div]:overflow-x-auto max-sm:[&>div]:[scrollbar-width:none] [&_label]:flex-none [&_label]:px-3 sm:[&_label]:text-sm [&_label_.type-caption]:sr-only"
+                      // A level the route passes through carries a small dot (its room is kept on every tab).
+                      options={map.levels.map((item) => ({
+                        value: item.id,
+                        label: (
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            {item.label}
+                            <span aria-hidden="true" className={cn('size-1.5 rounded-full', routeLevels.has(item.id) ? 'bg-current' : 'bg-transparent')} />
+                          </span>
+                        ),
+                        hint: item.hint,
+                      }))}
+                    />
+                  </div>
+                </div>
               }
               map={map}
               level={level}
@@ -501,6 +849,7 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
               selectedId={selected?.id}
               fromId={route ? from?.id : undefined}
               toId={route ? to?.id : undefined}
+              highlightId={highlight ?? undefined}
               routeLines={routeLines}
               connectors={connectors}
               stepActive={activeStepKey !== null}
@@ -511,139 +860,145 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
               onLevelChange={changeLevel}
               onEscape={clearSelection}
               onFrameChange={setFrame}
-            />
-          </div>
-          <MapLegend showRoute={Boolean(route)} />
-        </div>
-
-        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-          <RoutePlanner
-            part="controls"
-            map={map}
-            levelsById={levelsById}
-            fromId={from?.id}
-            toId={to?.id}
-            stepFree={query.stepFree}
-            route={route}
-            steps={steps}
-            minutes={minutes}
-            activeStep={activeStepKey}
-            onFromChange={(id) => setRoute({ from: id })}
-            onToChange={(id) => setRoute({ to: id })}
-            onSwap={() => setRoute({ from: to?.id, to: from?.id })}
-            onStepFreeChange={(value) => setRoute({ stepFree: value })}
-            onClear={() => {
-              writeQuery({ from: null, to: null });
-              setActiveStep(null);
-              setStatus('');
-            }}
-            onStepSelect={selectStep}
-          />
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4 empty:hidden lg:col-start-1 lg:row-start-3">
-          {selected ? (
-            <PlaceDetails
-              poi={selected}
-              level={levelsById.get(selected.level)}
-              sources={sources}
-              facilitiesHref={facilitiesHref}
-              isDestination={to?.id === selected.id}
-              isStart={from?.id === selected.id}
-              onClose={clearSelection}
-              onRouteHere={() => routeHere(selected.id)}
-              onRouteFrom={() => routeFrom(selected.id)}
-            />
-          ) : null}
-          <RoutePlanner
-            part="result"
-            map={map}
-            levelsById={levelsById}
-            fromId={from?.id}
-            toId={to?.id}
-            stepFree={query.stepFree}
-            route={route}
-            steps={steps}
-            minutes={minutes}
-            activeStep={activeStepKey}
-            onFromChange={(id) => setRoute({ from: id })}
-            onToChange={(id) => setRoute({ to: id })}
-            onSwap={() => setRoute({ from: to?.id, to: from?.id })}
-            onStepFreeChange={(value) => setRoute({ stepFree: value })}
-            onClear={() => {
-              writeQuery({ from: null, to: null });
-              setActiveStep(null);
-              setStatus('');
-            }}
-            onStepSelect={selectStep}
-          />
-        </div>
-
-        <div className="min-w-0 lg:col-start-1 lg:row-start-4">
-          <div role="group" aria-labelledby="map-filters-label">
-            <p id="map-filters-label" className="type-body-sm mb-2 font-semibold text-ink">
-              {t('mapPages.filters.label')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {MAP_FILTERS.filter((filter) => counts[filter.id] > 0).map((filter) => (
-                <FilterChip
-                  key={filter.id}
-                  icon={filter.icon}
-                  count={counts[filter.id]}
-                  pressed={filters.includes(filter.id)}
-                  onPressedChange={(pressed) => setFilters(pressed ? [...filters, filter.id] : filters.filter((id) => id !== filter.id))}
+              overlay={overlay}
+              footer={
+                <button
+                  type="button"
+                  data-sheet-handle=""
+                  aria-expanded={sheet === 'open'}
+                  aria-controls="map-places"
+                  onClick={openSheet}
+                  className="flex min-h-14 w-full items-center gap-3 border-t border-line bg-surface px-4 py-2 text-left hover:bg-page-subtle focus-visible:focus-ring-inset"
                 >
-                  {t(filter.labelKey)}
-                </FilterChip>
-              ))}
-              {filters.length > 0 ? (
-                <Button variant="quiet" size="sm" iconStart="x" onClick={() => setFilters([])}>
-                  {t('mapPages.filters.showAll')}
-                </Button>
-              ) : null}
-            </div>
-            {unmapped.length > 0 ? (
-              <div className="mt-3 rounded-lg border border-dashed border-line-strong p-3">
-                <p className="type-body-sm text-ink-2">{t('mapPages.filters.notMapped')}</p>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {unmapped.map((filter) => (
-                    <li key={filter.id} className="type-caption inline-flex items-center gap-1 rounded-sm bg-page-subtle px-2 py-1 text-ink-2">
-                      <Icon name="circle-dashed" size="xs" />
-                      {t(filter.labelKey)}
-                    </li>
-                  ))}
-                </ul>
-                {facilitiesHref ? (
-                  <LocaleLink href={facilitiesHref} className="link-action type-body-sm mt-1">
-                    {t('mapPages.filters.notMappedLink')}
-                  </LocaleLink>
-                ) : null}
-              </div>
-            ) : null}
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-page-subtle text-ink">
+                    <Icon name="list-filter" size="sm" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="type-body block font-semibold text-ink">{t('mapPages.plan.sheetOpen')}</span>
+                    <span className="type-body-sm block text-ink-2">
+                      {t.count('mapPages.plan.sheetSummary', onThisLevel, {
+                        level: level.label,
+                      })}
+                      {filters.length > 0 ? ` · ${t('mapPages.filters.label')}: ${filters.length}` : null}
+                    </span>
+                  </span>
+                  <Icon name="chevron-up" size="sm" className="text-ink-2" />
+                </button>
+              }
+            />
           </div>
+          {/* Round 11: the level's note under the plan (above it, a deep link's level moved the plan down). */}
+          {level.note ? (
+            <p className="type-body-sm mt-3 flex gap-2 text-ink-2">
+              <Icon name="info" size="sm" className="mt-0.5 shrink-0" />
+              {level.note}
+            </p>
+          ) : null}
+          <MapLegend
+            showRoute={Boolean(route)}
+            floorPlan={Boolean(map.basis)}
+            checkpoint={map.zones.some((zone) => zone.level === level.id && zone.checkpoint)}
+            kerb={map.zones.some((zone) => zone.level === level.id && zone.kind === 'kerb')}
+          />
         </div>
+
+        <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-3 lg:col-start-1 lg:row-start-2">
+          <RoutePlanner part="controls" {...routeProps} />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4 empty:hidden max-lg:col-start-1 max-lg:row-start-4 lg:col-start-1 lg:row-start-3">
+          <RoutePlanner part="result" {...routeProps} />
+        </div>
+
+        <PlaceList
+          levels={map.levels}
+          levelId={level.id}
+          pois={filtered}
+          total={map.pois.length}
+          filters={filters}
+          scope={scope}
+          onScopeChange={setScope}
+          zoneOrder={zoneOrder}
+          selectedId={selected?.id}
+          onShow={(id) => select(id, 'list')}
+          onRouteHere={routeHere}
+          onClearFilters={() => setFilters([])}
+          onHighlight={setHighlight}
+          open={sheet === 'open'}
+          className={cn(
+            'min-w-0 lg:col-start-1 lg:row-start-4',
+            // Phones: a sheet over the foot of the plan, opened from the handle under the drawing.
+            'max-lg:z-30 max-lg:col-start-1 max-lg:row-start-2 max-lg:flex max-lg:max-h-[calc(max(100svh-8rem,30rem)*0.86)] max-lg:flex-col max-lg:self-end max-lg:overflow-hidden max-lg:rounded-t-3xl max-lg:border max-lg:border-line max-lg:bg-surface max-lg:shadow-xl',
+            sheet === 'open' ? 'max-lg:animate-rise-in' : 'max-lg:hidden',
+          )}
+          header={
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 lg:hidden" onKeyDown={(event) => event.key === 'Escape' && closeSheet()}>
+              <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-line-strong" />
+              <Button variant="quiet" size="sm" iconStart="map" onClick={closeSheet}>
+                {t('mapPages.plan.sheetClose')}
+              </Button>
+            </div>
+          }
+        >
+          {filterChips}
+        </PlaceList>
       </div>
 
       <p role="status" aria-live="polite" className="sr-only">
         {status}
       </p>
 
-      <PlaceList
-        levels={map.levels}
-        pois={filtered}
-        total={map.pois.length}
-        filters={filters}
-        selectedId={selected?.id}
-        onShow={(id) => select(id, 'list')}
-        onRouteHere={routeHere}
-        onClearFilters={() => setFilters([])}
-      />
+      {map.unplaced.length > 0 ? (
+        <section aria-labelledby="map-unplaced-title" className="border-t border-line pt-10">
+          <h2 id="map-unplaced-title" className="type-title-lg text-ink">
+            {t('mapPages.plan.unplacedTitle')}
+          </h2>
+          <p className="type-body mt-2 max-w-reading text-ink-2">{t('mapPages.plan.unplacedLead')}</p>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {map.unplaced.map((item) => (
+              <li key={item.id} className="flex min-w-0 items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs">
+                <span
+                  className={cn(
+                    'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-page-subtle',
+                    TONE_TEXT[MAP_FILTERS.find((filter) => filter.id === item.filter)?.tone ?? 'other'],
+                  )}
+                >
+                  <Icon name={item.kind} size="sm" />
+                </span>
+                <div className="min-w-0">
+                  <p className="type-body font-semibold text-ink">{item.name}</p>
+                  <p className="type-body-sm text-ink-2">
+                    {[item.kindLabel, item.category && item.category !== item.kindLabel ? item.category : undefined, item.level ? levelsById.get(item.level)?.label : undefined]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <p className="type-body-sm text-ink-2">
+                    <span className="font-semibold">{t('mapPages.plan.published')}:</span> {item.location}
+                  </p>
+                  {item.hours ? (
+                    <p className="type-body-sm text-ink-2">
+                      <HoursValue hours={item.hours} />
+                    </p>
+                  ) : null}
+                  <SourceNote sources={sourcesFor(item.sourceIds, sources)} className="mt-1" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="map-about-title" className="grid gap-8 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <h2 id="map-about-title" className="type-title-lg text-ink">
             {t('mapPages.about.title')}
           </h2>
+          {map.basis ? (
+            <>
+              <h3 className="type-title-sm mt-4 text-ink">{t('mapPages.plan.basisTitle')}</h3>
+              <p className="type-body mt-1 max-w-reading text-ink-2">{map.basis}</p>
+            </>
+          ) : null}
           <p className="type-body mt-3 max-w-reading text-ink-2">{map.note}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
             {officialMapUrl ? (

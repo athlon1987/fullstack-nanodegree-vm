@@ -1,7 +1,7 @@
 import type { Lang } from '@/content/types';
 import { getT } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
-import { MahbLogo } from '@/components/art/mahb-logo';
+import { MAHB_LOGO_TAB, MahbLogo } from '@/components/art/mahb-logo';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Icon } from '@/components/ui/icon';
 import { AirportSwitcherButton } from './airport-switcher';
@@ -20,30 +20,24 @@ const NAV_AT: Record<Lang, { nav: string; menu: string; airportLabel: string }> 
 };
 
 /**
- * The bar's own surface: midnight, slightly translucent with a blur where the browser can (solid
- * for "reduce transparency" and high contrast). It sits on a layer behind the header's content so
- * it can fade without touching the content.
+ * The bar's own surface. Round 11 (client request 3, "make it consistently the dark blue
+ * color"): white in the light theme, like MAHB's own sites, so the full-colour logo and the navy
+ * words sit on white; midnight in the dark theme, where the logo keeps a white tab of its own
+ * (`MAHB_LOGO_TAB`). Slightly translucent with a blur where the browser can (frosted glass over
+ * the home's photograph or video and over whatever scrolls beneath), solid for "reduce
+ * transparency" and high contrast. It sits on a layer behind the header's content.
  *
- * Over a hero that runs up under the header (`data-hero-under-header`, the home page) the layer
- * is transparent at the top of the page and fades in over the first 5rem of scrolling:
- * - with CSS scroll-driven animations, purely in CSS (no script, no state, nothing to hydrate);
- * - elsewhere `ScrollChrome` sets `data-scrolled` on `<html>` and the layer fades on that.
- * Under reduced motion it switches at once instead of fading. Without JavaScript and without
- * scroll-driven animations the bar simply stays solid. The words
- * on the bar are always light (an `on-media` scope), and the hero keeps a dark zone under them.
+ * Until round 11 the bar was midnight in both themes with light words (an `on-media` scope), and
+ * transparent over the top of the home hero, fading in as the page scrolled. The words now take
+ * the page's own ink, which needs the bar's ground behind it, so the bar is always there: 97 %
+ * white keeps secondary ink at 8.8:1 even over pure black, and over the home's dark hero it still
+ * reads as white (at 94 % it turned a dull grey there). The logo's own tab is solid white.
  */
 const BAR_LAYER = cn(
-  'pointer-events-none absolute inset-0 -z-10 border-b border-[rgb(255_255_255/0.1)] shadow-[0_8px_24px_-12px_rgb(0_0_0/0.45)]',
-  'bg-[color-mix(in_srgb,var(--color-midnight)_92%,transparent)] backdrop-blur-xl backdrop-saturate-150',
-  'hc:bg-midnight [@media(prefers-reduced-transparency:reduce)]:bg-midnight [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none',
-  'supports-[animation-timeline:scroll()]:[body:has([data-hero-under-header])_&]:[animation-name:fade-in]',
-  'supports-[animation-timeline:scroll()]:[body:has([data-hero-under-header])_&]:[animation-fill-mode:both]',
-  'supports-[animation-timeline:scroll()]:[body:has([data-hero-under-header])_&]:[animation-timing-function:linear]',
-  'supports-[animation-timeline:scroll()]:[body:has([data-hero-under-header])_&]:[animation-timeline:scroll(root)]',
-  'supports-[animation-timeline:scroll()]:[body:has([data-hero-under-header])_&]:[animation-range:0_5rem]',
-  // Reduced motion (the system's or the site's own setting): the bar switches at once, no fade.
-  'motion-reduce:[animation-range:0_1px]! [html[data-motion=reduce]_&]:[animation-range:0_1px]! [html[data-motion=reduced]_&]:[animation-range:0_1px]!',
-  'transition-opacity duration-base not-supports-[animation-timeline:scroll()]:[html[data-theme]:not([data-scrolled])_body:has([data-hero-under-header])_&]:opacity-0',
+  'pointer-events-none absolute inset-0 -z-10 border-b [--bar:var(--color-surface)] [--bar-alpha:97%] dark:[--bar:var(--color-midnight)] dark:[--bar-alpha:92%]',
+  'border-line shadow-[0_10px_28px_-18px_rgb(11_18_48/0.4)] dark:border-[rgb(255_255_255/0.1)] dark:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.45)]',
+  'bg-[color-mix(in_srgb,var(--bar)_var(--bar-alpha),transparent)] backdrop-blur-xl backdrop-saturate-150',
+  'hc:bg-(--bar) [@media(prefers-reduced-transparency:reduce)]:bg-(--bar) [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none',
 );
 
 /** Links in the slim utility strip. */
@@ -54,10 +48,12 @@ const STRIP_LINK =
  * The slim utility strip and the sticky site header (Direction v2).
  *
  * The strip carries the persistent "Concept prototype, not official" notice, Assistance, the
- * corporate site, the language switch and the display settings; it scrolls away. The header below
- * it is a midnight bar, exactly `--spacing-header` tall and sticky, so scroll padding keeps focus
- * clear of it: the logo, the primary navigation, the airport chooser as a pill (solid gold
- * while no airport is chosen) and refined icon buttons for search, My journey and the concierge.
+ * corporate site, the language switch and the display settings; it scrolls away. It stays a
+ * midnight band in both themes. The header below it (round 11: white in the light theme,
+ * midnight in the dark theme) is exactly `--spacing-header` tall and sticky, so scroll padding
+ * keeps focus clear of it: the logo on its white tab, the primary navigation, the airport chooser
+ * as a pill (gold-edged while no airport is chosen) and refined icon buttons for search, My
+ * journey and the concierge.
  */
 export function SiteHeader({ lang }: { lang: Lang }) {
   const t = getT(lang);
@@ -93,18 +89,19 @@ export function SiteHeader({ lang }: { lang: Lang }) {
         </div>
       </div>
 
-      <header data-print="hidden" data-site-header="" className="on-media sticky top-0 z-40 isolate h-header text-ink">
+      <header data-print="hidden" data-site-header="" className="sticky top-0 z-40 isolate h-header text-ink">
         <span aria-hidden="true" className={BAR_LAYER} />
         <div className="group/hdr @container mx-auto h-full max-w-wide px-4 sm:px-6">
           <div className="flex h-full items-center gap-2 sm:gap-3">
-            <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="shrink-0 rounded-sm">
-              {/* Round 10 (client request 3): Malaysia Airports' own logo, reversed for the midnight
-                  bar, replaces the prototype's mark and wordmark. The link keeps its name. */}
+            <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} data-logo-tab="" className={MAHB_LOGO_TAB}>
+              {/* Round 10 (client request 3): Malaysia Airports' own logo replaces the prototype's
+                  mark and wordmark; the link keeps its name. Round 11: always the full-colour logo,
+                  on the link's white tab (never the white reversed version). */}
               {/* With no airport chosen, a narrow header (320 px, or 125% text) shows the tower and
                   aircraft symbol alone, so "Choose airport" fits (A-16). Round 6 (review-3 9.1
                   item 9): so does the device's text at 200% (the header is measured in rem). */}
-              <MahbLogo tone="reversed" className="h-9 sm:h-11 @max-[21rem]:group-has-[[data-no-airport]]/hdr:hidden @max-[14rem]:hidden" />
-              <MahbLogo tone="reversed" variant="symbol" lazy className="hidden h-9 @max-[21rem]:group-has-[[data-no-airport]]/hdr:block @max-[14rem]:block" />
+              <MahbLogo className="h-9 sm:h-11 @max-[21rem]:group-has-[[data-no-airport]]/hdr:hidden @max-[14rem]:hidden" />
+              <MahbLogo variant="symbol" lazy className="hidden h-9 @max-[21rem]:group-has-[[data-no-airport]]/hdr:block @max-[14rem]:block" />
             </LocaleLink>
             <PrimaryNav className={cn('ml-4', at.nav)} />
             <div className="ml-auto flex min-w-0 items-center gap-0.5">
