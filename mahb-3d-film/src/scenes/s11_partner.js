@@ -8,7 +8,7 @@ import { mirrorFloor } from '../props.js';
 const WORDS = [['Invest', 'in the estate, for the whole term'], ['Innovate', 'formats, experiences, ideas'], ['Measure', 'every audience, every screen'], ['Share', 'the data, the upside, the plan']];
 
 export default async function partner(ctx) {
-  const start = 75.5, end = 82.4;
+  const start = 98.0, end = 104.9;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#071c42', '#01040c', '#ff8a3d', new THREE.Vector3(0, 0.05, -1), 0.12, 10));

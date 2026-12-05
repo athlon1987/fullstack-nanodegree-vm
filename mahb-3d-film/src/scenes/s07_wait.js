@@ -13,7 +13,7 @@ const CARDS = [
 const CW = 5.6, CH = 4.0;
 
 export default async function wait(ctx) {
-  const start = 49.5, end = 57.5;
+  const start = 57.0, end = 65.0;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#08214c', '#01040c', '#2f6fff', new THREE.Vector3(0, 0.25, -1), 0.1, 3));

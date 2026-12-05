@@ -1,10 +1,10 @@
 // Render every frame of the film headlessly.
-// node tools/render.js <framesDir> [workers=3] [fps=24] [from=0] [to=87.5]
+// node tools/render.js <framesDir> [workers=3] [fps=24] [from=0] [to=110]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const [outDir, workersArg = '3', fpsArg = '24', fromArg = '0', toArg = '87.5'] = process.argv.slice(2);
+const [outDir, workersArg = '3', fpsArg = '24', fromArg = '0', toArg = '110'] = process.argv.slice(2);
 const workers = parseInt(workersArg), fps = parseInt(fpsArg);
 const f0 = Math.round(parseFloat(fromArg) * fps), f1 = Math.round(parseFloat(toArg) * fps);
 fs.mkdirSync(outDir, { recursive: true });

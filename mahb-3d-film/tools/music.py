@@ -557,15 +557,21 @@ gain = np.minimum(1, ceil / np.maximum(peak, 1e-6))
 gain = signal.lfilter([1 - 0.9995], [1, -0.9995], gain - 1) + 1
 gain = np.minimum(gain, ceil / np.maximum(peak, 1e-6))
 mix *= gain[:, None]
-# Penang insert: repeat one full 4-bar chord cycle of drop A (bars 19-22) so the new Penang scene gets
-# its own drop at bar 19 and the ARRIVE cut lands on the repeated drop downbeat (new bar 23).
-INSERT_BARS = 4
-ia, ib = int(round(bt(19) * SR)), int(round(bt(23) * SR))
-rep = mix[ia:ib].copy()
+# Inserts (repeats of whole 4-bar chord cycles, each placed right after the cycle it repeats so both seams are natural):
+#  - Penang: drop A bars 19-22 again (ARRIVE then lands on the repeated downbeat)
+#  - Check-in: drop A bars 23-26 again
+#  - Contact Pier / Satellite: drop B bars 27-30 twice more (heroic motif)
 xf = int(0.012 * SR)
-ramp = np.linspace(0, 1, xf)[:, None]
-rep[:xf] = rep[:xf] * ramp + mix[ib:ib + xf] * (1 - ramp)  # hide the seam where bar 22 meets the repeated bar 19
-mix = np.concatenate([mix[:ib], rep, mix[ib:]], 0)
+def repeat_after(m, a_bar, b_bar, times=1):
+    ia, ib = int(round(bt(a_bar) * SR)), int(round(bt(b_bar) * SR))
+    rep = m[ia:ib].copy()
+    ramp = np.linspace(0, 1, xf)[:, None]
+    rep[:xf] = rep[:xf] * ramp + m[ib:ib + xf] * (1 - ramp)
+    return np.concatenate([m[:ib]] + [rep] * times + [m[ib:]], 0)
+mix = repeat_after(mix, 27, 31, 2)   # later inserts first so earlier bar indices stay valid
+mix = repeat_after(mix, 23, 27, 1)
+mix = repeat_after(mix, 19, 23, 1)
+INSERT_BARS = 4 + 4 + 8
 DUR_OUT = DUR + INSERT_BARS * BAR
 mix = mix[: int(DUR_OUT * SR)]
 fade = np.ones(len(mix))
