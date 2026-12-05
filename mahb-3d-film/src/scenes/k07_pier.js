@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { backdrop, glowSprite, ease, range, sstep, lerp, clamp, noiseTexture, canvasTexture, dust, toScreen, W, H } from '../lib.js';
-import { layer, mk, setFade, place, callout } from '../ui.js';
+import { layer, mk, setFade, place, callout, formatPin, statusKey } from '../ui.js';
 import { adScreen } from '../props.js';
 import { airliner } from '../klia.js';
 import { person, crowdMember } from '../people.js';
@@ -169,8 +169,9 @@ export default async function pier(ctx) {
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(2,6,18,.86) 0%, rgba(2,6,18,.5) 30%, rgba(2,6,18,0) 52%)' });
   const co = callout(L, 'Contact Pier', 'Content that moves with you', 'Synchronised digital corridors and hanging banners along the travelators');
-  const pin = mk(L, 'label', '<span style="display:inline-block;width:14px;height:14px;border-radius:7px;background:#ff7a2e;margin-right:12px;box-shadow:0 0 14px #ff7a2e"></span>Synchronised digital corridor', { font: "700 30px 'Inter Display'", textShadow: '0 2px 12px rgba(0,0,0,.8)', whiteSpace: 'nowrap' });
-  const pin2 = mk(L, 'label', '<span style="display:inline-block;width:14px;height:14px;border-radius:7px;background:#ff7a2e;margin-right:12px;box-shadow:0 0 14px #ff7a2e"></span>Hanging digital banners', { font: "700 30px 'Inter Display'", textShadow: '0 2px 12px rgba(0,0,0,.8)', whiteSpace: 'nowrap' });
+  const pin = formatPin(L, 'Synchronised digital corridor');
+  const pin2 = formatPin(L, 'Hanging digital banners');
+  const sKey = statusKey(L);
 
   const look = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
   function update(lt, t) {
@@ -212,6 +213,7 @@ export default async function pier(ctx) {
     const sp2 = toScreen(v.set(0.6, 8.9, -26), camera);
     place(pin2, sp2.x + 30, sp2.y - 10, 'topleft');
     setFade(pin2, lt, 0.4, 1.9, { dy: 10, blur: 6 });
+    setFade(sKey, lt, 0.4, 7.25, { dy: 0, blur: 0 });
     co.update(lt, 3.6, 7.25);
   }
 

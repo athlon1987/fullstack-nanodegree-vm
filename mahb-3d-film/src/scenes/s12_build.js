@@ -5,7 +5,7 @@ import { layer, mk, setFade, revealWords, splitWords } from '../ui.js';
 import { AIRPORTS, proj, buildMap, seaGrid } from './s04_beyond.js';
 
 export default async function build(ctx) {
-  const start = 96.2, end = 102.01;
+  const start = 103.7, end = 109.51;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#061a40', '#01030a', '#ff8a3d', new THREE.Vector3(0, 0.0, -1), 0.25, 30));

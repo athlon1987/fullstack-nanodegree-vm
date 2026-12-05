@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { backdrop, glowSprite, ease, range, sstep, lerp, clamp, canvasTexture, noiseTexture, dust, toScreen, W, H } from '../lib.js';
-import { layer, mk, setFade, place, callout } from '../ui.js';
+import { layer, mk, setFade, place, callout, formatPin, statusKey } from '../ui.js';
 import { makeAd, screenMaterial } from '../ads.js';
 import { anamorphicBox } from '../formats.js';
 import { airliner } from '../klia.js';
@@ -164,8 +164,8 @@ export default async function satellite(ctx) {
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(2,6,18,.86) 0%, rgba(2,6,18,.5) 30%, rgba(2,6,18,0) 52%)' });
   const co = callout(L, 'Satellite Building', 'Landmark installations', 'Immersive LED, 3D digital displays and signature brand spaces');
-  const dot = '<span style="display:inline-block;width:14px;height:14px;border-radius:7px;background:#ff7a2e;margin-right:12px;box-shadow:0 0 14px #ff7a2e"></span>';
-  const pins = ['Immersive LED halo', '3D digital display', 'LED fascia ribbon'].map(s => mk(L, 'label', dot + s, { font: "700 30px 'Inter Display'", textShadow: '0 2px 12px rgba(0,0,0,.85)', whiteSpace: 'nowrap' }));
+  const pins = ['Immersive LED halo', '3D digital display', 'LED fascia ribbon'].map(s => formatPin(L, s));
+  const sKey = statusKey(L);
 
   const look = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3(), ph = new THREE.Vector3();
   const J0 = new THREE.Vector3(), J1 = new THREE.Vector3();
@@ -235,9 +235,10 @@ export default async function satellite(ctx) {
     pins.forEach((p, i) => {
       const sp = toScreen(P[i], camera);
       place(p, sp.x + 12, sp.y - 18, 'topleft');
-      setFade(p, lt, [1.4, 4.4, 4.9][i] + 0.0, 7.2, { dy: 10, blur: 6 });
+      setFade(p, lt, [1.4, 4.4, 2.6][i], [7.2, 7.2, 4.5][i], { dy: 10, blur: 6 });
     });
     co.update(lt, 4.5, 7.25);
+    setFade(sKey, lt, 1.4, 7.25, { dy: 0, blur: 0 });
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.5, 0.45, 1.1] };

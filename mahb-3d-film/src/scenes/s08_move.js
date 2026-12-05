@@ -1,8 +1,8 @@
 // AEROTRAIN: tracking alongside an ad-wrapped Aerotrain, then inside the car with the business traveller.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { backdrop, glowSprite, rng, ease, range, sstep, lerp, noiseTexture, canvasTexture, dust, songketTexture } from '../lib.js';
-import { layer, mk, callout } from '../ui.js';
+import { backdrop, glowSprite, rng, ease, range, sstep, lerp, noiseTexture, canvasTexture, dust, songketTexture, toScreen } from '../lib.js';
+import { layer, mk, callout, setFade, place, formatPin, statusKey } from '../ui.js';
 import { adScreen } from '../props.js';
 import { makeAd, screenMaterial } from '../ads.js';
 import { person, crowdMember } from '../people.js';
@@ -140,6 +140,9 @@ export default async function move(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
+  const pinT = formatPin(L, 'Train wrap'), pinD = formatPin(L, 'Digital tunnel panels'), pinC = formatPin(L, 'In-car screens');
+  const sKey = statusKey(L);
+  const pv = new THREE.Vector3();
   const co = callout(L, 'Aerotrain', 'A captive audience on every ride', 'Full train wraps, in-car screens and digital tunnel panels');
 
   const look = new THREE.Vector3();
@@ -182,6 +185,19 @@ export default async function move(ctx) {
       scene.fog.density = 0.004;
     }
     co.update(lt, 0.5, 5.0);
+    camera.updateMatrixWorld();
+    if (partA) {
+      const pt = toScreen(pv.set(1.6, train.position.y + 2.6, train.position.z - 3.5), camera); place(pinT, pt.x + 10, pt.y - 40, 'bottomleft');
+      const camZ = camera.position.z;
+      const ts = tunnelScreens.filter(s => s.position.x > 0 && s.position.z < camZ - 14).sort((a, b) => b.position.z - a.position.z)[0];
+      if (ts) { const pd = toScreen(pv.set(ts.position.x - 0.2, 7.0, ts.position.z), camera); place(pinD, Math.min(pd.x - 10, 1840), pd.y - 8, 'right'); }
+    } else {
+      const pc = toScreen(pv.set(300 - 1.25, 2.45, 0.2), camera); place(pinC, pc.x + 30, pc.y + 20, 'topleft');
+    }
+    setFade(pinT, lt, 0.6, 3.4, { dy: 10, blur: 6 });
+    setFade(pinD, lt, 1.2, 3.4, { dy: 10, blur: 6 });
+    setFade(pinC, lt, SPLIT + 0.4, 6.9, { dy: 10, blur: 6 });
+    setFade(sKey, lt, 0.5, 6.95, { dy: 0, blur: 0 });
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.75, 0.5, 1.35] };

@@ -12,7 +12,7 @@ import { W, H, lerp, sstep, range, clamp } from './lib.js';
 import { loadPeople } from './people.js';
 
 
-export const DURATION = 102.5;
+export const DURATION = 110;
 
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -111,9 +111,11 @@ const ACCENTS = [
   { t: 64.5, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
   { t: 68.1, flash: 0.3, zoom: 0.24, pre: 0.25, post: 0.4 },
   { t: 71.5, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
-  { t: 79.0, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
-  { t: 85.0, flash: 0.2, zoom: 0.08, pre: 0.15, post: 0.5 },
-  { t: 96.5, flash: 0.55, zoom: 0.12, pre: 0.25, post: 0.6 },
+  { t: 79.0, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
+  { t: 82.0, flash: 0.3, zoom: 0.22, pre: 0.25, post: 0.4 },
+  { t: 86.5, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
+  { t: 92.5, flash: 0.2, zoom: 0.08, pre: 0.15, post: 0.5 },
+  { t: 104.0, flash: 0.55, zoom: 0.12, pre: 0.25, post: 0.6 },
 ];
 function accent(t) {
   let f = 0, z = 0;
@@ -138,9 +140,9 @@ async function init() {
     xbold: await loadFont('assets/InterDisplay-ExtraBold.otf'),
   };
   const only0 = new URLSearchParams(location.search).get('only');
-  if (!only0 || /k0[678]|s08/.test(only0)) await loadPeople();
+  if (!only0 || /k0[678]|s08|s10/.test(only0)) await loadPeople();
   const ctx = { renderer, envMap, fonts };
-  const names = ['s01_hero', 's02_globe', 's03_klia', 's04_beyond', 's05_growing', 's05b_penang', 's06_arrive', 'k06_checkin', 'k07_pier', 's08_move', 'k08_satellite', 's09_network', 's11_partner', 's12_build'];
+  const names = ['s01_hero', 's02_globe', 's03_klia', 's04_beyond', 's05_growing', 's05b_penang', 's06_arrive', 'k06_checkin', 'k07_pier', 's08_move', 'k08_satellite', 's10_aerobridge', 's09_network', 's11_partner', 's12_build'];
   const only = new URLSearchParams(location.search).get('only');
   scenes = [];
   for (const n of names) {
@@ -157,7 +159,7 @@ async function init() {
 
 // The soundtrack is 128 BPM (bar = 1.875 s). The film is authored in "film time"; this map nudges
 // it onto the music so every cut and accent lands on a bar line. Pairs are [film t, music t].
-const SYNC = [[0, 0], [15, 15], [35, 35.625], [42.5, 43.125], [49.5, 50.625], [57, 58.125], [64.5, 65.625], [68.1, 69.375], [71.5, 73.125], [79, 80.625], [85, 86.25], [96.5, 97.5], [102, 102.5]];
+const SYNC = [[0, 0], [15, 15], [35, 35.625], [42.5, 43.125], [49.5, 50.625], [57, 58.125], [64.5, 65.625], [68.1, 69.375], [71.5, 73.125], [79, 80.625], [82, 83.4375], [86.5, 88.125], [92.5, 93.75], [104, 105], [109.5, 110]];
 function filmTime(T) {
   if (T <= 0) return T;
   for (let i = 1; i < SYNC.length; i++) {

@@ -125,3 +125,35 @@ export function countText(v, decimals = 1) {
 }
 
 export { clamp, range, ease };
+
+// ---- Format pins: what is in place today vs an artist's impression
+// A solid dot marks a format already installed; a hollow ring marks an artist's impression.
+// Edit this table to change how any format is marked.
+export const FORMAT_STATUS = {
+  'LED gantry': 'concept',
+  'Roadside spectaculars': 'existing',
+  'Kerbside lightboxes': 'existing',
+  'Digital fascia screens': 'existing',
+  '3D digital display': 'concept',
+  'Hanging digital banners': 'existing',
+  'Synchronised digital corridor': 'concept',
+  'Train wrap': 'existing',
+  'Digital tunnel panels': 'concept',
+  'In-car screens': 'concept',
+  'Immersive LED halo': 'concept',
+  'LED fascia ribbon': 'concept',
+  'Aerobridge wrap': 'existing',
+  'Aerobridge digital panels': 'concept',
+};
+const DOT_SOLID = '<span style="display:inline-block;width:14px;height:14px;border-radius:7px;background:#ff7a2e;margin-right:12px;box-shadow:0 0 14px #ff7a2e;vertical-align:1px"></span>';
+const DOT_RING = '<span style="display:inline-block;width:10px;height:10px;border-radius:7px;border:2px solid #ff9a55;margin-right:12px;box-shadow:0 0 10px rgba(255,122,46,.6);vertical-align:1px"></span>';
+export function formatPin(parent, text) {
+  const concept = FORMAT_STATUS[text] === 'concept';
+  return mk(parent, 'label', (concept ? DOT_RING : DOT_SOLID) + text, { font: "700 30px 'Inter Display'", textShadow: '0 2px 12px rgba(0,0,0,.85)', whiteSpace: 'nowrap' });
+}
+// tiny corner key shown during the journey scenes
+export function statusKey(parent) {
+  const sm = s => s.replace('width:14px;height:14px', 'width:9px;height:9px').replace('width:10px;height:10px', 'width:6px;height:6px').replace('margin-right:12px', 'margin-right:7px').replace(/box-shadow:[^;]+;/, '');
+  return mk(parent, '', `${sm(DOT_SOLID)}In place today<span style="display:inline-block;width:22px"></span>${sm(DOT_RING)}Artist's impression`,
+    { right: '56px', bottom: '40px', font: '500 17px Inter', color: 'rgba(225,234,250,.62)', letterSpacing: '.02em', whiteSpace: 'nowrap', textShadow: '0 1px 8px rgba(0,8,30,.9)' });
+}

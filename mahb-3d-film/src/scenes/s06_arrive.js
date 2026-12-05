@@ -1,7 +1,7 @@
 // 0:35 – 0:42  KERBSIDE: night approach to the terminal. Light trails, palms, landmark LED formats.
 import * as THREE from 'three';
-import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust, canvasTexture } from '../lib.js';
-import { layer, mk, callout } from '../ui.js';
+import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust, canvasTexture, toScreen } from '../lib.js';
+import { layer, mk, callout, setFade, place, formatPin, statusKey } from '../ui.js';
 import { buildCanopy, controlTower } from '../klia.js';
 import { adScreen, palm, streetLamp } from '../props.js';
 
@@ -105,6 +105,9 @@ export default async function arrive(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
+  const pinG = formatPin(L, 'LED gantry'), pinS = formatPin(L, 'Roadside spectaculars'), pinK = formatPin(L, 'Kerbside lightboxes');
+  const sKey = statusKey(L);
+  const pv = new THREE.Vector3();
   const co = callout(L, 'Kerbside', 'The first and last view of the airport', 'Approach roads and kerbside: LED gantries, roadside spectaculars and lightboxes');
 
   const look = new THREE.Vector3();
@@ -124,6 +127,11 @@ export default async function arrive(ctx) {
     camera.rotation.z = 0.02 - rise * 0.03;
     camera.fov = lerp(48, 38, ease.outCubic(range(lt, 0, 2.5))); camera.updateProjectionMatrix();
     co.update(lt, 0.6, 6.75);
+    camera.updateMatrixWorld();
+    const pg = toScreen(pv.set(-12, 14.6, -56), camera); place(pinG, pg.x, pg.y - 12, 'bottomleft'); setFade(pinG, lt, 1.0, 4.4, { dy: 10, blur: 6 });
+    const ps = toScreen(pv.set(-21, 11.6, -84), camera); place(pinS, ps.x + 10, ps.y - 12, 'bottomleft'); setFade(pinS, lt, 3.2, 5.6, { dy: 10, blur: 6 });
+    const pk = toScreen(pv.set(16.2, 6.2, -186), camera); place(pinK, pk.x, pk.y - 14, 'bottomleft'); setFade(pinK, lt, 5.4, 6.9, { dy: 10, blur: 6 });
+    setFade(sKey, lt, 0.6, 6.9, { dy: 0, blur: 0 });
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.85, 0.5, 0.82] };

@@ -1,6 +1,6 @@
 # MAHB Advertising Tender Briefing Film: 3D edition
 
-A 102.5-second, 1920×1080, 24 fps redesign of the *Malaysia Airports Advertising Tender Briefing Film*.
+A 110-second, 1920×1080, 24 fps redesign of the *Malaysia Airports Advertising Tender Briefing Film*.
 Every figure is kept from the original film (source footnotes are no longer shown on screen), re-staged as real-time 3D (Three.js) and rendered frame
 by frame in headless Chromium with motion blur. The soundtrack is an original futuristic cinematic score
 (sequencer bass, FM-bell arpeggios, braams, half-time hybrid drums at 128 BPM), synthesised in code
@@ -21,14 +21,20 @@ by frame in headless Chromium with motion blur. The soundtrack is an original fu
 | 0:58 | CONTACT PIER | Timber-slat pier, granite floor, glass wall onto the gates; the traveller rides the travelator while a synchronised digital corridor carries one story at his pace; hanging digital banners |
 | 1:05.5 | AEROTRAIN | Tracking alongside an ad-wrapped Aerotrain past digital tunnel panels, then inside the car with the traveller and fellow passengers: in-car screens, an end-wall screen and the next-stop sign |
 | 1:13 | SATELLITE BUILDING | Rainforest atrium: an immersive LED halo over the trees, a 3D display launching an aircraft, an LED fascia ribbon; the halo's content streams to the traveller's phone |
-| 1:20.5 | One network | Curved wall of 260 screens trading creatives programmatically; 21 airports connected to retail, events and the wider tourism ecosystem |
-| 1:26 | A more vibrant terminal that earns more | The wall clears to three premium screens under a wayfinding sign |
-| 1:31 | We want a long-term partner | Glass monoliths with Invest / Innovate / Measure / Share icons; songket-etched wall |
-| 1:37 | Build it with us | Flat map with glowing airports; proposals due 26 February 2027; logo with light sweep |
+| 1:20.5 | AEROBRIDGE | Exterior of the bridge docked to the aircraft at night with its full-length wrap, then over the traveller's shoulder down the bridge past digital panels to the aircraft door |
+| 1:28 | One network | Curved wall of 260 screens trading creatives programmatically; 21 airports connected to retail, events and the wider tourism ecosystem |
+| 1:33.5 | A more vibrant terminal that earns more | The wall clears to three premium screens under a wayfinding sign |
+| 1:38.5 | We want a long-term partner | Glass monoliths with Invest / Innovate / Measure / Share icons; songket-etched wall |
+| 1:44.5 | Build it with us | Flat map with glowing airports; proposals due 26 February 2027; logo with light sweep |
 
 Malaysian touches: KLIA's canopy and control tower, the map of Malaysia, songket-etched partner wall,
 the Satellite Building's rainforest atrium, hibiscus and *Selamat Datang* creative, palms. All ad creatives on the screens are
 fictional placeholders (no real brands).
+
+**In place today vs artist's impression.** Each journey scene labels its ad formats with small pins. A solid orange dot
+marks a format already installed at KLIA; a hollow orange ring marks an artist's impression of a proposed format. A small
+key in the bottom-right corner explains the two marks. The classification lives in `FORMAT_STATUS` in `src/ui.js`, so one
+edit there updates every pin.
 
 ## Build
 
@@ -37,10 +43,10 @@ npm install
 python3 -m http.server 8765 --bind 127.0.0.1          # serve this folder
 node tools/shot.js <outdir> all 12.5 40 66              # review stills
 pip install numpy scipy && python3 tools/music.py soundtrack.wav   # regenerate the music
-node tools/render.js <framesdir> 3 24 0 102.5            # render all frames (3 parallel browsers)
+node tools/render.js <framesdir> 3 24 0 110            # render all frames (3 parallel browsers)
 ffmpeg -framerate 24 -i <framesdir>/f%05d.jpg -i soundtrack.wav \
   -c:v libx264 -preset slow -crf 20 -maxrate 14M -bufsize 28M -pix_fmt yuv420p \
-  -c:a aac -b:a 256k -t 102.5 -movflags +faststart out.mp4
+  -c:a aac -b:a 256k -t 110 -movflags +faststart out.mp4
 ```
 
 Open `http://localhost:8765/index.html?play` and click to preview in real time with sound, or `?t=42` for a still
