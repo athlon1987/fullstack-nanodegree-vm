@@ -4,9 +4,24 @@ The photo library for the visual redesign: what it should contain, the licence r
 
 Code: `src/content/images.ts` (the library and its helpers), `src/content/images.test.ts` (the checks), `public/images/` (the files), `/[lang]/credits` (`src/app/[lang]/credits/page.tsx`, copy in `src/lib/i18n/features/credits.ts`).
 
-## Status: 30 photographs (22 to 23 November 2026), colour-graded as one set (redesign 1c)
+## Status: 46 photographs (round 10, 5 December 2026)
 
-The library holds **30 photographs from Wikimedia Commons**, every one looked at before it was chosen, its licence and author read from its file page, and processed as in "Procedure". On 23 November (redesign 1c, `docs/qa/fixes/redesign1c.md`) every file was re-exported from the downloaded Commons file with one subtle colour grade (see "Colour grade"), and each credit now says "colour-graded". `public/images` is **11.45 MB** (12,004,275 bytes; limit 14 MB). `images.test.ts` passes (7 of 7), including "at least 24 photos and every use covered" and the check that every credit records the grade.
+The library holds **46 photographs from Wikimedia Commons by 33 photographers**. Round ten added 16 to the 30 below, for the coming-soon pages (client request 4): 14 regional photographs in polish 0 and two shore photographs in polish 3, each with its author, licence and reason in the two sections of those names further down. The 16 are by 16 photographers, one of whom (Angah hfz) already had a photograph in the first 30, so the round brought 15 new names.
+
+| Licence | All 46 | Of the 16 added in round 10 |
+|---|---|---|
+| CC BY-SA 4.0 | 23 | 6 |
+| CC BY-SA 3.0 | 11 | 3 |
+| CC BY-SA 2.0 | 3 | 2 |
+| CC BY 4.0 | 3 | 1 |
+| CC BY 2.0 | 3 | 3 |
+| CC0 1.0 | 3 | 1 |
+
+Measured in verification round ten (`docs/qa/verification.md`, R10-6): `public/images` holds 46 files, **14,648,617 bytes**, 31 KB under the 14 MiB (14,680,064 bytes) limit in `images.test.ts`; `/en/credits` and `/ms/credits` each show 46 thumbnails with complete credits. The next photograph (a licensed one of Labuan is the first wanted) needs a file out or a smaller export first. How the coming-soon and network pages choose among them: `docs/design/design-system.md`, section 8.1.
+
+### The first 30 (22 to 23 November 2026), colour-graded as one set (redesign 1c)
+
+The library held **30 photographs from Wikimedia Commons**, every one looked at before it was chosen, its licence and author read from its file page, and processed as in "Procedure". On 23 November (redesign 1c, `docs/qa/fixes/redesign1c.md`) every file was re-exported from the downloaded Commons file with one subtle colour grade (see "Colour grade"), and each credit now says "colour-graded". `public/images` was then **11.45 MB** (12,004,275 bytes; limit 14 MiB). `images.test.ts` passed (7 of 7), including "at least 24 photos and every use covered" and the check that every credit records the grade.
 
 How the photos are used (all ids and lists in `src/content/images.ts`; this section follows the code):
 
@@ -18,7 +33,7 @@ How the photos are used (all ids and lists in `src/content/images.ts`; this sect
 - **Discover** (`DISCOVER_IMAGES`; the home's shop and dine strip takes its food photographs and `george-town-street`): `klia-t1-roof`, `nasi-lemak`, `klia-ekspres`, `satay`, `petronas-skybridge`, `khoo-kongsi`, `langkawi-eagle-square`, `george-town-street`, `langkawi-paddy`, `apron-night`, `aircraft-malaysia-airlines`, `klia-t1-aerial`.
 - **Airports directory** (`/airports`; `DIRECTORY_IMAGES`, else the airport's first hero): KLIA `klia-t1-aerial`, Penang `pen-terminal`, Kota Kinabalu `bki-airfield`, Langkawi `langkawi-beach`, Kuching `kch-terminal`. Redesign 1c: these five (the international group) open the page as a mosaic of large photo cards above the search and the filters.
 - **Explore cards on an airport overview** (`EXPLORE_IMAGES`): KLIA Flights `apron-night`, Terminal map `klia-tower` (redesign 1c: the aerial is now the hero), Shops and food `nasi-lemak`, Lounges `klia-t1-canopy`; Penang Flights `pen-terminal`, Shops and food `george-town-street`; Kota Kinabalu Flights `bki-airfield`; Kuching Flights `kch-terminal`.
-- In the library and credited but in no list: `aircraft-terminal-1` (two airlines' liveries are the subject; keep it for a flights page or drop it).
+- In the library and credited but in no list at the time: `aircraft-terminal-1` (two airlines' liveries are the subject; keep it for a flights page or drop it). Round 10 uses it as the Flights network page's hero and as KLIA's card on the coming-soon and network pages of every section except flights.
 
 ### Colour grade (redesign 1c)
 
