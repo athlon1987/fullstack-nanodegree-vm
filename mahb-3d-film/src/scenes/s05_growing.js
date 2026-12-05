@@ -63,7 +63,7 @@ export default async function growing(ctx) {
 
   // ---------- UI
   const L = layer();
-  const title = mk(L, 'title', 'Growing'); splitWords(title);
+  const title = mk(L, 'title', 'Growing passenger capacity'); splitWords(title);
   rows.forEach(r => {
     r.labN = mk(L, 'label', r.name, { font: '600 30px Inter' });
     r.labV = mk(L, 'label', '', { font: "700 34px 'Inter Display'" });

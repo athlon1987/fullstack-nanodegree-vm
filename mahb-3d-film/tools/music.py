@@ -3,7 +3,8 @@
 # python3 tools/music.py soundtrack.wav [--stats]
 #
 # Bar = 1.875 s. Structure (bars):  0-3 opening (counter) | 4-7 sequencer enters (globe) |
-# 8-14 half-time pulse | 15-18 build | 19-26 drop A (bars 19-22 repeated once after bar 22 for Penang) | 27-33 drop B + motif |
+# 8-14 half-time pulse | 15-18 build | 19-26 drop A (bars 19-22 repeated once after bar 22 for Penang) | 27-33 drop B + motif
+# (bars 27-30 played twice more for the Pier / Aerotrain / Satellite journey) |
 # 34-39 breakdown + build | 40-41 finale | 42 final chord.
 # The film's cuts are mapped onto these bar lines in src/main.js (SYNC).
 import sys
@@ -559,7 +560,6 @@ gain = np.minimum(gain, ceil / np.maximum(peak, 1e-6))
 mix *= gain[:, None]
 # Inserts (repeats of whole 4-bar chord cycles, each placed right after the cycle it repeats so both seams are natural):
 #  - Penang: drop A bars 19-22 again (ARRIVE then lands on the repeated downbeat)
-#  - Check-in: drop A bars 23-26 again
 #  - Contact Pier / Satellite: drop B bars 27-30 twice more (heroic motif)
 xf = int(0.012 * SR)
 def repeat_after(m, a_bar, b_bar, times=1):
@@ -569,9 +569,8 @@ def repeat_after(m, a_bar, b_bar, times=1):
     rep[:xf] = rep[:xf] * ramp + m[ib:ib + xf] * (1 - ramp)
     return np.concatenate([m[:ib]] + [rep] * times + [m[ib:]], 0)
 mix = repeat_after(mix, 27, 31, 2)   # later inserts first so earlier bar indices stay valid
-mix = repeat_after(mix, 23, 27, 1)
 mix = repeat_after(mix, 19, 23, 1)
-INSERT_BARS = 4 + 4 + 8
+INSERT_BARS = 4 + 8
 DUR_OUT = DUR + INSERT_BARS * BAR
 mix = mix[: int(DUR_OUT * SR)]
 fade = np.ones(len(mix))

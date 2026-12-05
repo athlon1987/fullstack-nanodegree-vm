@@ -1,4 +1,4 @@
-// 0:35 – 0:42  ARRIVE: night approach to the terminal. Light trails, palms, landmark LED formats.
+// 0:35 – 0:42  KERBSIDE: night approach to the terminal. Light trails, palms, landmark LED formats.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust, canvasTexture } from '../lib.js';
 import { layer, mk, callout } from '../ui.js';
@@ -104,7 +104,7 @@ export default async function arrive(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
-  const co = callout(L, 'Arrive', 'The first and last view of the airport', 'Approach roads, kerbside, walkways: landmark formats');
+  const co = callout(L, 'Kerbside', 'The first and last view of the airport', 'Approach roads and kerbside: LED gantries, roadside spectaculars and lightboxes');
 
   const look = new THREE.Vector3();
   function update(lt, t) {

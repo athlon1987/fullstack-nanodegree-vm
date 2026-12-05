@@ -1,16 +1,16 @@
-// 0:50 – 0:57  MOVE: tracking alongside an ad-wrapped Aerotrain, then down a glass aerobridge of screens.
+// AEROTRAIN: tracking alongside an ad-wrapped Aerotrain, then inside the car with the business traveller.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { backdrop, glowSprite, rng, ease, range, sstep, lerp, noiseTexture, canvasTexture, dust, songketTexture } from '../lib.js';
 import { layer, mk, callout } from '../ui.js';
 import { adScreen } from '../props.js';
 import { makeAd, screenMaterial } from '../ads.js';
-import { airliner } from '../klia.js';
+import { person, crowdMember } from '../people.js';
 
-const SPLIT = 3.6; // seconds into the scene where we cut from train to aerobridge
+const SPLIT = 3.6; // seconds into the scene where we cut from outside the train to inside the car
 
 export default async function move(ctx) {
-  const start = 72.5, end = 79.5;
+  const start = 64.5, end = 71.5;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#061633', '#010309', '#ff7a3a', new THREE.Vector3(0, -0.03, -1), 0.4, 30));
@@ -66,55 +66,81 @@ export default async function move(ctx) {
   for (const x of [-0.9, 0.9]) { const hl = glowSprite('#ffffff', 2.2, 0.9); hl.position.set(x, 1.6, 6.0); train.add(hl); }
   const nose = glowSprite('#9fd0ff', 9, 0.2); nose.position.set(0, 2.5, 7); train.add(nose);
 
-  // ================= PART B: glass aerobridge (along -z at x = 300)
+  // ================= PART B: inside the Aerotrain car (along -z at x = 300)
+  // The business traveller rides with other passengers; in-car screens above the windows,
+  // a large screen on the end wall and tunnel panels streaking past outside.
   const B = new THREE.Group(); B.position.x = 300; scene.add(B);
-  const BL = 70;
-  const carpet = songketTexture(512, 'rgba(255,190,120,0.55)', '#5a1420');
-  carpet.tex.wrapS = carpet.tex.wrapT = THREE.RepeatWrapping; carpet.tex.repeat.set(2, 20);
-  const floorB = new THREE.Mesh(new THREE.PlaneGeometry(4.4, BL), new THREE.MeshStandardMaterial({ color: '#ffffff', map: carpet.tex, roughness: 0.85 }));
-  floorB.rotation.x = -Math.PI / 2; floorB.position.z = -BL / 2 + 6; B.add(floorB);
-  const slat = new THREE.MeshStandardMaterial({ color: '#3d4658', metalness: 0.6, roughness: 0.4 });
-  for (let i = 0; i < 90; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.05, 0.18), slat); s.position.set(0, 3.2, 6 - i * 0.8); B.add(s); }
-  for (let i = 0; i < 14; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe9c8').multiplyScalar(3) })); d.rotation.x = Math.PI / 2; d.position.set(0, 3.17, 4 - i * 5); B.add(d); }
-  const glassB = new THREE.MeshPhysicalMaterial({ color: '#8fbaff', transparent: true, opacity: 0.1, roughness: 0.05, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide });
+  const CW = 1.5, CZ0 = 9, CZ1 = -13, CL = CZ0 - CZ1, CZM = (CZ0 + CZ1) / 2;
+  const fl = noiseTexture(512, [70, 74, 82], 12, 9); fl.repeat.set(2, 14);
+  const floorB = new THREE.Mesh(new THREE.PlaneGeometry(CW * 2, CL), new THREE.MeshStandardMaterial({ color: '#ffffff', map: fl, roughness: 0.4, metalness: 0.1, envMapIntensity: 0.5 }));
+  floorB.rotation.x = -Math.PI / 2; floorB.position.z = CZM; B.add(floorB);
+  const panel = new THREE.MeshStandardMaterial({ color: '#dfe4ec', roughness: 0.55, metalness: 0.05, envMapIntensity: 0.45 });
+  const trim = new THREE.MeshStandardMaterial({ color: '#2a313d', roughness: 0.4, metalness: 0.5 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#e8edf5', roughness: 0.12, metalness: 1.0, envMapIntensity: 1.2 });
+  const winGlass = new THREE.MeshPhysicalMaterial({ color: '#0b1424', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.32, envMapIntensity: 1.2, depthWrite: false, side: THREE.DoubleSide });
+  const screensB = [];
   for (const s of [-1, 1]) {
-    const gw = new THREE.Mesh(new THREE.PlaneGeometry(BL, 3.2), glassB); gw.rotation.y = -s * Math.PI / 2; gw.position.set(s * 2.2, 1.6, -BL / 2 + 6); B.add(gw);
-    for (let i = 0; i < 36; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.2, 0.08), slat); m.position.set(s * 2.2, 1.6, 6 - i * 2); B.add(m); }
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, BL), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb070').multiplyScalar(2) })); rail.position.set(s * 2.12, 0.05, -BL / 2 + 6); B.add(rail);
+    const lower = new THREE.Mesh(new THREE.PlaneGeometry(CL, 0.86), panel); lower.rotation.y = -s * Math.PI / 2; lower.position.set(s * CW, 0.43, CZM); B.add(lower);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(CL, 1.1), winGlass); gl.rotation.y = -s * Math.PI / 2; gl.position.set(s * (CW + 0.02), 1.41, CZM); B.add(gl);
+    const upper = new THREE.Mesh(new THREE.PlaneGeometry(CL, 0.14), panel); upper.rotation.y = -s * Math.PI / 2; upper.position.set(s * CW, 2.03, CZM); B.add(upper);
+    // window pillars
+    for (let z = CZ0 - 1; z > CZ1; z -= 2.6) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.12, 0.22), trim); pl.position.set(s * (CW - 0.02), 1.41, z); B.add(pl); }
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, CL), trim); sill.position.set(s * (CW - 0.04), 0.86, CZM); B.add(sill);
+    // cove panel sloping up to the ceiling; in-car digital screens are set into it
+    const cove = new THREE.Mesh(new THREE.PlaneGeometry(CL, 0.5), panel);
+    cove.position.set(s * (CW - 0.2), 2.26, CZM); cove.rotation.set(0, -s * Math.PI / 2, 0); cove.rotateX(0.95); B.add(cove);
+    for (let i = 0; i < 6; i++) {
+      const sc = adScreen(1.25, 0.36, [3, 0, 5, 7, 2, 6][(i + (s > 0 ? 3 : 0)) % 6], { px: 640, bezel: 0.025, depth: 0.03, intensity: 1.35, back: false, glow: false });
+      sc.position.set(s * (CW - 0.21), 2.26, CZ0 - 2.2 - i * 3.3); sc.rotation.set(0, -s * Math.PI / 2, 0); sc.rotateX(0.95); sc.translateZ(0.02); B.add(sc); screensB.push(sc);
+    }
+    // overhead grab rail
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, CL, 10), chrome); rail.rotation.x = Math.PI / 2; rail.position.set(s * 0.78, 1.98, CZM); B.add(rail);
   }
-  const bridgeScreens = [];
-  for (let i = 0; i < 6; i++) {
-    const s = i % 2 ? 1 : -1;
-    const sc = adScreen(1.5, 2.5, [2, 6, 3, 5, 0, 7][i], { px: 512, bezel: 0.05, depth: 0.1, intensity: 1.7, back: false, glow: true });
-    sc.position.set(s * 2.08, 1.55, -2 - i * 7); sc.rotation.y = -s * Math.PI / 2; B.add(sc); bridgeScreens.push(sc);
+  const ceilB = new THREE.Mesh(new THREE.PlaneGeometry(2.2, CL), new THREE.MeshStandardMaterial({ color: '#8d95a3', roughness: 0.85, metalness: 0.0, envMapIntensity: 0.3 })); ceilB.rotation.x = Math.PI / 2; ceilB.position.set(0, 2.45, CZM); B.add(ceilB);
+  const ledMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff4e6').multiplyScalar(1.6) });
+  for (const x of [-0.5, 0.5]) { const led = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, CL - 1), ledMat); led.position.set(x, 2.44, CZM); B.add(led); }
+  for (let z = CZ0 - 2.5; z > CZ1 + 1; z -= 3.4) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.45, 10), chrome); pole.position.set(0, 1.225, z); B.add(pole); }
+  // end wall: a large screen and the next-stop sign
+  const endWall = new THREE.Mesh(new THREE.PlaneGeometry(CW * 2, 2.45), panel); endWall.position.set(0, 1.225, CZ1); B.add(endWall);
+  const bigB = adScreen(2.2, 1.24, 4, { px: 900, bezel: 0.04, depth: 0.05, intensity: 1.45, back: false, glow: false }); bigB.position.set(0, 1.3, CZ1 + 0.04); B.add(bigB); screensB.push(bigB);
+  const sign = canvasTexture(1024, 96, (c, w, h) => {
+    c.fillStyle = '#05070b'; c.fillRect(0, 0, w, h);
+    c.font = '600 50px Inter, sans-serif'; c.textBaseline = 'middle'; c.fillStyle = '#ff8a2e';
+    c.fillText('Next stop', 36, h / 2 + 2); c.fillStyle = '#ffffff'; c.fillText('Satellite Building', 300, h / 2 + 2);
+  });
+  const signM = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.16), new THREE.MeshBasicMaterial({ map: sign.tex, color: new THREE.Color(1.4, 1.4, 1.4) }));
+  signM.position.set(0, 2.17, CZ1 + 0.03); B.add(signM);
+  for (const z of [CZ0 - 3, CZM, CZ1 + 3]) { const pl = new THREE.PointLight('#ffeedd', 1.6, 8, 1.6); pl.position.set(0, 2.2, z); B.add(pl); }
+  
+
+  // the tunnel outside the windows, rushing past
+  const tunnelB = new THREE.Group(); B.add(tunnelB);
+  const twMat = new THREE.MeshStandardMaterial({ color: '#10151f', roughness: 0.7, metalness: 0.2 });
+  const tlMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#cfe6ff').multiplyScalar(2.2) });
+  const outScreens = [];
+  for (const s of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(220, 6), twMat); w.rotation.y = -s * Math.PI / 2; w.position.set(s * 4.2, 1.5, -60); tunnelB.add(w);
+    for (let i = 0; i < 40; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 1.6), tlMat); l.position.set(s * 4.15, 2.9, 40 - i * 5.5); tunnelB.add(l); }
+    for (let i = 0; i < 9; i++) {
+      const sc = adScreen(4.2, 2.36, [1, 8, 5, 3, 0, 6, 2, 7, 4][(i + (s > 0 ? 4 : 0)) % 9], { px: 512, bezel: 0.08, depth: 0.1, intensity: 1.5, back: false, glow: false });
+      sc.position.set(s * 4.1, 1.5, 20 - i * 14); sc.rotation.y = -s * Math.PI / 2; tunnelB.add(sc); outScreens.push(sc);
+    }
   }
-  // aircraft door at the end: bright opening
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe8cc').multiplyScalar(4) }));
-  door.position.set(0, 1.2, -BL + 6.2); B.add(door);
-  const doorGlow = glowSprite('#ffd7a8', 10, 0.6); doorGlow.position.copy(door.position); B.add(doorGlow);
-  // apron outside: aircraft tails and lights
-  const r = rng(2);
-  // aircraft parked nose-in at the neighbouring gates, either side of the bridge
-  const planes = [];
-  for (const [side, z, ac] of [[-1, -16, '#ff7a2e'], [1, -34, '#2fb4ff'], [-1, -54, '#ffb03a'], [1, -76, '#ff7a2e']]) {
-    const a = airliner({ tail: '#14306b', accent: ac, cabin: 0.4 });
-    a.position.set(side * 27, -4, z);
-    a.rotation.y = side < 0 ? 0 : Math.PI; // nose points toward the bridge
-    // night apron: tame the studio environment reflections so the white paint doesn't bloom
-    a.traverse(o => { if (o.isMesh && o.material && 'envMapIntensity' in o.material) { o.material = o.material.clone(); o.material.envMapIntensity *= 0.35; if (o.material.color) o.material.color.multiplyScalar(0.62); if ('clearcoat' in o.material) { o.material.clearcoat = 0.15; o.material.clearcoatRoughness = 0.5; } o.material.roughness = Math.max(o.material.roughness, 0.5); } });
-    B.add(a); planes.push(a);
-  }
-  const ap = [];
-  for (let i = 0; i < 260; i++) ap.push(new THREE.Vector3((r() < 0.5 ? -1 : 1) * (8 + r() * 120), -2 + r() * 4, 20 - r() * 200));
-  B.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(ap), new THREE.PointsMaterial({ color: '#ffc68a', size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-  const groundB = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshLambertMaterial({ color: '#05080f' })); groundB.rotation.x = -Math.PI / 2; groundB.position.y = -4; B.add(groundB);
+
+  // passengers
+  const heroB = person({ bag: '#2b3038', phone: true });
+  heroB.position.set(0.32, 0, 3.4); heroB.rotation.y = Math.PI; B.add(heroB);
+  const riders = [
+    [11, -0.95, -0.6, 1.2], [23, 0.95, -2.2, -1.5], [37, -0.85, -5.0, 0.9], [52, 0.9, -6.6, -1.9],
+    [64, -0.3, -9.0, 0.2], [71, 0.85, -10.4, -2.4], [88, -0.95, 1.6, 1.4],
+  ].map(([seed, x, z, ry], i) => { const p = crowdMember(seed); p.position.set(x, 0, z); p.rotation.y = ry; B.add(p); return { p, seed, i }; });
 
   const motes = dust(400, [20, 8, 60], '#bcd8ff', 0.04, 81); scene.add(motes);
 
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
-  const co = callout(L, 'Move', 'The Aerotrain, The Aerobridges, The Walkways', '');
+  const co = callout(L, 'Aerotrain', 'A captive audience on every ride', 'Full train wraps, in-car screens and digital tunnel panels');
 
   const look = new THREE.Vector3();
   function update(lt, t) {
@@ -122,8 +148,7 @@ export default async function move(ctx) {
     wrapAd.update(t); wrapAd2.update(t + 3);
     wraps.forEach(w => (w.uniforms.uTime.value = t));
     tunnelScreens.forEach(s => s.update(t));
-    bridgeScreens.forEach(s => s.update(t));
-    planes.forEach((p, i) => p.userData.beacons.forEach((b, j) => (b.material.opacity = Math.pow(Math.max(0, Math.sin(t * 5.5 + i * 1.7 + j * 2.1)), 6))));
+    screensB.forEach(s => s.update(t)); outScreens.forEach(s => s.update(t + 1.3));
     const partA = lt < SPLIT;
     A.visible = partA; B.visible = !partA;
     if (partA) {
@@ -141,15 +166,22 @@ export default async function move(ctx) {
       scene.fog.density = 0.012;
     } else {
       const lb = lt - SPLIT;
-      const k = ease.outCubic(range(lb, 0, 3.4));
-      const z = 4 - 30 * k - lb * 1.5;
-      camera.position.set(300 + Math.sin(lb * 1.3) * 0.08, 1.65 + Math.sin(lb * 6) * 0.015, z);
-      look.set(300, 1.55, z - 20);
+      tunnelB.position.z = lb * 24;                   // the walls rush past at speed
+      const sway = Math.sin(lb * 2.1) * 0.012;
+      B.rotation.z = sway * 0.3;
+      // the traveller glances up at the screen overhead, then to the big screen ahead
+      const g1 = sstep(0.2, 1.2, lb) * (1 - sstep(2.0, 2.8, lb));
+      heroB.pose(0, { amt: 0, look: -0.65 * g1, lookUp: 0.32 * g1 + 0.05, t: lb + 3 });
+      riders.forEach(({ p, seed, i }) => p.pose(0, { amt: 0, look: 0.25 * Math.sin(lb * 0.7 + seed), phoneUp: i === 2 || i === 5 ? 1 : 0, t: lb + seed }));
+      const k = ease.inOutSine(range(lb, 0, 3.4));
+      camera.position.set(300 + lerp(-0.55, -0.35, k), 1.66 + Math.sin(lb * 5) * 0.006, lerp(5.6, 4.9, k));
+      look.set(300 + lerp(0.25, 0.05, k), lerp(1.5, 1.42, k), -10);
       camera.lookAt(look);
-      camera.fov = lerp(58, 46, k); camera.updateProjectionMatrix();
-      scene.fog.density = 0.006;
+      camera.rotation.z += sway;
+      camera.fov = 52; camera.updateProjectionMatrix();
+      scene.fog.density = 0.004;
     }
-    co.update(lt, 0.5, 6.75);
+    co.update(lt, 0.5, 5.0);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.75, 0.5, 1.35] };

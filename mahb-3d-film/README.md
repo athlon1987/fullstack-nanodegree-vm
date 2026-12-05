@@ -1,6 +1,6 @@
 # MAHB Advertising Tender Briefing Film: 3D edition
 
-A 110-second, 1920×1080, 24 fps redesign of the *Malaysia Airports Advertising Tender Briefing Film*.
+A 102.5-second, 1920×1080, 24 fps redesign of the *Malaysia Airports Advertising Tender Briefing Film*.
 Every figure is kept from the original film (source footnotes are no longer shown on screen), re-staged as real-time 3D (Three.js) and rendered frame
 by frame in headless Chromium with motion blur. The soundtrack is an original futuristic cinematic score
 (sequencer bass, FM-bell arpeggios, braams, half-time hybrid drums at 128 BPM), synthesised in code
@@ -14,21 +14,20 @@ by frame in headless Chromium with motion blur. The soundtrack is an original fu
 | 0:07 | Connecting Malaysia to the World | Dot-matrix globe; flight arcs from KLIA to 14 cities; aircraft flying the routes; ice-blue figures |
 | 0:15 | KLIA, Terminal 1 and Terminal 2 | Procedural KLIA canopy (hyperbolic roof umbrellas on conical columns) at blue hour; glass stat cards |
 | 0:21 | Beyond KLIA | Flat, top-down dot-matrix map of Malaysia with a glowing coastline; 21 airports as glowing pins; network arcs |
-| 0:29 | Growing | Glass capacity bars extend into orange; the music riser pushes the camera in; c. RM10bn |
+| 0:29 | Growing passenger capacity | Glass capacity bars extend into orange; the music riser pushes the camera in; c. RM10bn |
 | 0:35 | Penang terminal expansion | Centralised check-in hall with a curved "Welcome to Penang" LED ribbon; 6.5m → 12m passengers, 10,595 → 18,124 m² commercial area, 2024–2028; media positions light up |
-| 0:43 | ARRIVE | Night approach road: palms, light trails, LED gantry, roadside spectaculars, kerbside lightboxes |
+| 0:43 | KERBSIDE | Night approach road and kerbside: palms, light trails, LED gantry, roadside spectaculars, kerbside lightboxes |
 | 0:50.5 | CHECK-IN | A business traveller walks into the KLIA check-in hall; an anamorphic 3D LED display above the islands launches a fragrance out of its screen; digital fascias, kiosks, queues |
-| 0:58 | WAIT | The three KLIA photos float as glass cards; digital screens pop out of them in 3D; dwell-time clock |
-| 1:05.5 | CONTACT PIER | Timber-slat pier, granite floor, glass wall onto the gates; the traveller rides the travelator while a synchronised digital corridor carries one story at his pace; hanging digital banners |
-| 1:13 | MOVE | Tracking alongside an ad-wrapped Aerotrain, then down a glass aerobridge lined with screens, airliners parked at the neighbouring gates |
-| 1:20.5 | SATELLITE BUILDING | Rainforest atrium: an immersive LED halo over the trees, a 3D display launching an aircraft, an LED fascia ribbon; the halo's content streams to the traveller's phone |
-| 1:28 | One network | Curved wall of 260 screens trading creatives programmatically; 21 airports connected to retail, events and the wider tourism ecosystem |
-| 1:34 | A more vibrant terminal that earns more | The wall clears to three premium screens under a wayfinding sign |
-| 1:38 | We want a long-term partner | Glass monoliths with Invest / Innovate / Measure / Share icons; songket-etched wall |
-| 1:44 | Build it with us | Flat map with glowing airports; proposals due 26 February 2027; logo with light sweep |
+| 0:58 | CONTACT PIER | Timber-slat pier, granite floor, glass wall onto the gates; the traveller rides the travelator while a synchronised digital corridor carries one story at his pace; hanging digital banners |
+| 1:05.5 | AEROTRAIN | Tracking alongside an ad-wrapped Aerotrain past digital tunnel panels, then inside the car with the traveller and fellow passengers: in-car screens, an end-wall screen and the next-stop sign |
+| 1:13 | SATELLITE BUILDING | Rainforest atrium: an immersive LED halo over the trees, a 3D display launching an aircraft, an LED fascia ribbon; the halo's content streams to the traveller's phone |
+| 1:20.5 | One network | Curved wall of 260 screens trading creatives programmatically; 21 airports connected to retail, events and the wider tourism ecosystem |
+| 1:26 | A more vibrant terminal that earns more | The wall clears to three premium screens under a wayfinding sign |
+| 1:31 | We want a long-term partner | Glass monoliths with Invest / Innovate / Measure / Share icons; songket-etched wall |
+| 1:37 | Build it with us | Flat map with glowing airports; proposals due 26 February 2027; logo with light sweep |
 
-Malaysian touches: KLIA's canopy and control tower, the map of Malaysia, songket motifs (wall, dwell clock,
-aerobridge carpet), hibiscus and *Selamat Datang* creative, palms. All ad creatives on the screens are
+Malaysian touches: KLIA's canopy and control tower, the map of Malaysia, songket-etched partner wall,
+the Satellite Building's rainforest atrium, hibiscus and *Selamat Datang* creative, palms. All ad creatives on the screens are
 fictional placeholders (no real brands).
 
 ## Build
@@ -38,10 +37,10 @@ npm install
 python3 -m http.server 8765 --bind 127.0.0.1          # serve this folder
 node tools/shot.js <outdir> all 12.5 40 66              # review stills
 pip install numpy scipy && python3 tools/music.py soundtrack.wav   # regenerate the music
-node tools/render.js <framesdir> 3 24 0 110             # render all frames (3 parallel browsers)
+node tools/render.js <framesdir> 3 24 0 102.5            # render all frames (3 parallel browsers)
 ffmpeg -framerate 24 -i <framesdir>/f%05d.jpg -i soundtrack.wav \
   -c:v libx264 -preset slow -crf 20 -maxrate 14M -bufsize 28M -pix_fmt yuv420p \
-  -c:a aac -b:a 256k -t 110 -movflags +faststart out.mp4
+  -c:a aac -b:a 256k -t 102.5 -movflags +faststart out.mp4
 ```
 
 Open `http://localhost:8765/index.html?play` and click to preview in real time with sound, or `?t=42` for a still

@@ -50,7 +50,7 @@ function corridorArt() {
 }
 
 export default async function pier(ctx) {
-  const start = 65.0, end = 72.5;
+  const start = 57.0, end = 64.5;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#2a5aa8', '#f2a36b', '#ffd2a0', new THREE.Vector3(1, -0.02, -0.4), 0.9, 6));

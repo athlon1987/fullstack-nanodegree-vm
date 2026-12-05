@@ -44,7 +44,7 @@ function haloArt() {
 }
 
 export default async function satellite(ctx) {
-  const start = 79.5, end = 87.0;
+  const start = 71.5, end = 79.0;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#3d74c9', '#f4b07a', '#ffe2b8', new THREE.Vector3(0.3, 0.6, -0.6), 0.9, 4));
