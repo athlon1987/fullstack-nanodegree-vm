@@ -436,13 +436,13 @@ export function adAtlas(cols = 4, rows = 3, cw = 320, ch = 180) {
 // emissive screen material: shows ad with a little scanline/sheen, brightness controllable
 export function screenMaterial(tex, intensity = 1.6) {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: tex }, uI: { value: intensity }, uOn: { value: 1 }, uTime: { value: 0 } },
+    uniforms: { map: { value: tex }, uI: { value: intensity }, uOn: { value: 1 }, uTime: { value: 0 }, uSheen: { value: 1 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform sampler2D map; uniform float uI, uOn, uTime; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D map; uniform float uI, uOn, uTime, uSheen; varying vec2 vUv;
       void main(){ vec3 c = texture2D(map, vUv).rgb; c = pow(c, vec3(2.2));
         float sheen = smoothstep(0.06,0.0,abs(fract(vUv.x*0.5 - vUv.y*0.25 - uTime*0.12)-0.5));
         float edge = smoothstep(0.0,0.02,vUv.x)*smoothstep(1.0,0.98,vUv.x)*smoothstep(0.0,0.03,vUv.y)*smoothstep(1.0,0.97,vUv.y);
         vec3 off = vec3(0.004,0.008,0.02);
-        gl_FragColor = vec4(mix(off, c*uI + sheen*0.3, uOn)*mix(0.6,1.,edge), 1.); }`,
+        gl_FragColor = vec4(mix(off, c*uI + sheen*0.3*uSheen, uOn)*mix(0.6,1.,edge), 1.); }`,
   });
 }

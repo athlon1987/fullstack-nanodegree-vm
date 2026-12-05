@@ -1,5 +1,5 @@
 // CONTACT PIER: timber-slat ceiling, granite floor, glass wall onto the apron. A business traveller rides the
-// travelator; a synchronised digital corridor carries one story along the wall at his pace, and digital banners hang overhead.
+// travelator; a wall-length LED screen runs a beach-holiday campaign whose headline keeps pace with him, and digital banners hang overhead.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -25,36 +25,85 @@ function granite() {
   }).tex;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
-// the travelling story: a sky panorama with a brand message and an aircraft that keeps pace with the traveller
+// The corridor creative: a seamless tropical-beach panorama (sky, cumulus, jungle peaks, turquoise sea, sand, palms)
+// with the campaign line riding alongside the traveller. Waves are animated in the screen shader.
+const SHORE = u => 0.72 + 0.022 * Math.sin(2 * Math.PI * 3 * u) + 0.012 * Math.sin(2 * Math.PI * 7 * u + 1.0);
 function corridorArt() {
-  const bg = canvasTexture(2048, 512, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a1f5c'); g.addColorStop(0.55, '#1f4fb8'); g.addColorStop(0.86, '#e98a4e'); g.addColorStop(1, '#ffb070');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    // livery sweeps
-    for (let i = 0; i < 4; i++) {
-      const x = i * w / 4; const lg = c.createLinearGradient(x, 0, x + w * 0.18, 0);
-      lg.addColorStop(0, 'rgba(255,190,120,0)'); lg.addColorStop(0.5, 'rgba(255,200,140,.22)'); lg.addColorStop(1, 'rgba(255,190,120,0)');
-      c.fillStyle = lg; c.beginPath(); c.moveTo(x, h); c.lineTo(x + w * 0.1, 0); c.lineTo(x + w * 0.18, 0); c.lineTo(x + w * 0.08, h); c.fill();
+  const bg = canvasTexture(6144, 512, (c, w, h) => {
+    let r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    const wrap = (x, fn) => { for (const o of [-w, 0, w]) fn(x + o); };
+    // sky
+    const sky = c.createLinearGradient(0, 0, 0, h * 0.52); sky.addColorStop(0, '#1d64c8'); sky.addColorStop(0.55, '#4fa6ec'); sky.addColorStop(1, '#bfe7ff');
+    c.fillStyle = sky; c.fillRect(0, 0, w, h * 0.52);
+    // cumulus: puffs over a flat base, shaded from bright tops to a cool grey base
+    for (let k = 0; k < 14; k++) {
+      const cx = (k + rnd() * 0.6) / 14 * w, base = h * (0.2 + rnd() * 0.18), s = h * (0.045 + rnd() * 0.04), n = 10 + Math.floor(rnd() * 8);
+      const puffs = []; for (let i = 0; i < n; i++) { const fx = (rnd() - 0.5) * 2; puffs.push([fx * s * 4.2, -s * (0.2 + (1 - fx * fx) * rnd() * 1.6), s * (0.6 + (1 - Math.abs(fx)) * rnd() * 0.9)]); }
+      wrap(cx, x => {
+        c.save(); c.beginPath(); c.rect(x - s * 8, 0, s * 16, base); c.clip();
+        c.beginPath(); puffs.forEach(([dx, dy, pr]) => { c.moveTo(x + dx + pr, base + dy); c.arc(x + dx, base + dy, pr, 0, 7); }); c.clip();
+        const top = base - s * 3.2, g = c.createLinearGradient(0, top, 0, base); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#f4f8fd'); g.addColorStop(1, '#bccbe0');
+        c.fillStyle = g; c.fillRect(x - s * 8, top, s * 16, base - top);
+        c.restore();
+      });
     }
-    // brand mark repeated along the run
-    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = "700 30px 'Inter Display'"; c.textBaseline = 'middle';
-    for (let i = 0; i < 4; i++) { c.fillText('AURA AIRWAYS', i * w / 4 + w * 0.15, h * 0.86); }
-    // top and bottom edge falloff
-    const e = c.createLinearGradient(0, 0, 0, h); e.addColorStop(0, 'rgba(0,0,0,.35)'); e.addColorStop(0.08, 'rgba(0,0,0,0)'); e.addColorStop(0.94, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,.3)');
-    c.fillStyle = e; c.fillRect(0, 0, w, h);
+    // peaks: periodic ridgelines so the panorama tiles seamlessly
+    const ridge = (base, amp, fr, ph, col, haze) => {
+      c.beginPath(); c.moveTo(0, h * 0.52);
+      for (let x = 0; x <= w; x += 4) { const u = x / w; let y = 0; fr.forEach((f, i) => { y += Math.pow(Math.abs(Math.sin(Math.PI * f * u + ph[i])), 1.6) * amp[i]; }); c.lineTo(x, h * (base - y)); }
+      c.lineTo(w, h * 0.52); c.closePath();
+      const g = c.createLinearGradient(0, h * (base - 0.25), 0, h * 0.52); g.addColorStop(0, col); g.addColorStop(1, haze); c.fillStyle = g; c.fill();
+    };
+    ridge(0.5, [0.14, 0.06, 0.03], [4, 11, 26], [0.3, 1.1, 2.0], '#6f9db4', '#a9d2e6');
+    ridge(0.52, [0.2, 0.07, 0.025], [3, 9, 31], [1.2, 0.4, 0.7], '#2f7350', '#5d9e7c');
+    // jungle texture on the near ridge
+    for (let i = 0; i < 2600; i++) { const x = rnd() * w, y = h * (0.36 + rnd() * 0.16); c.fillStyle = `rgba(${20 + rnd() * 40},${80 + rnd() * 60},${40 + rnd() * 30},.35)`; c.beginPath(); c.arc(x, y, 2 + rnd() * 5, 0, 7); c.fill(); }
+    // sea
+    const sea = c.createLinearGradient(0, h * 0.5, 0, h * 0.76); sea.addColorStop(0, '#0b5aa3'); sea.addColorStop(0.35, '#0f8fc4'); sea.addColorStop(0.75, '#28c9cf'); sea.addColorStop(1, '#7ee6d6');
+    c.fillStyle = sea; c.fillRect(0, h * 0.5, w, h * 0.27);
+    c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 900; i++) { const y = h * (0.51 + Math.pow(rnd(), 1.4) * 0.2); c.fillRect(rnd() * w, y, 6 + rnd() * 22, 1.5); }
+    // islets on the horizon
+    for (let k = 0; k < 5; k++) { const x = (k + 0.5) / 5 * w + rnd() * 300, s = 30 + rnd() * 40; wrap(x, xx => { c.fillStyle = '#3d5f4a'; c.beginPath(); c.ellipse(xx, h * 0.52, s, s * 0.45, 0, Math.PI, 2 * Math.PI); c.fill(); }); }
+    // sand below the shoreline
+    c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 4) c.lineTo(x, h * SHORE(x / w)); c.lineTo(w, h); c.closePath();
+    const sand = c.createLinearGradient(0, h * 0.7, 0, h); sand.addColorStop(0, '#d8c7a2'); sand.addColorStop(0.15, '#f6ead0'); sand.addColorStop(1, '#ead8b2'); c.fillStyle = sand; c.fill();
+    for (let i = 0; i < 4000; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(180,150,100,.25)' : 'rgba(255,250,235,.3)'; c.fillRect(rnd() * w, h * (0.74 + rnd() * 0.26), 2, 2); }
+    // rocks
+    for (let k = 0; k < 9; k++) { const x = rnd() * w, y = h * (0.8 + rnd() * 0.12), s = 10 + rnd() * 16;
+      wrap(x, xx => { const g = c.createLinearGradient(xx, y - s, xx + s, y); g.addColorStop(0, '#a59a86'); g.addColorStop(1, '#5d5446'); c.fillStyle = g; c.beginPath(); c.ellipse(xx, y, s * 1.3, s * 0.75, 0, Math.PI, 2 * Math.PI); c.fill(); }); }
+    // palms with flowering shrubs at their feet
+    const palm = (x, base, H0, lean) => {
+      c.strokeStyle = '#6b4f33'; c.lineCap = 'round';
+      const tx = x + lean * H0, ty = base - H0;
+      for (let i = 0; i < 24; i++) { const t0 = i / 24, t1 = (i + 1) / 24; c.lineWidth = 16 - 8 * t0;
+        const p = t => [x + lean * H0 * t * t, base - H0 * t]; const [a, b] = p(t0), [d, e] = p(t1);
+        c.strokeStyle = i % 2 ? '#7c5c3c' : '#5e4329'; c.beginPath(); c.moveTo(a, b); c.lineTo(d, e); c.stroke(); }
+      for (let f = 0; f < 11; f++) {
+        const ang = -Math.PI / 2 + (f / 10 - 0.5) * 3.4 + (rnd() - 0.5) * 0.2, len = H0 * (0.32 + rnd() * 0.12);
+        const ex = tx + Math.cos(ang) * len, ey = ty + Math.sin(ang) * len * 0.6 + len * 0.35;
+        const mx = tx + Math.cos(ang) * len * 0.5, my = ty + Math.sin(ang) * len * 0.5 - len * 0.12;
+        c.strokeStyle = '#1f5a2a'; c.lineWidth = 3; c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+        for (let k = 1; k < 16; k++) { const t = k / 16, qx = (1 - t) * (1 - t) * tx + 2 * (1 - t) * t * mx + t * t * ex, qy = (1 - t) * (1 - t) * ty + 2 * (1 - t) * t * my + t * t * ey;
+          const ll = len * 0.2 * Math.sin(Math.PI * Math.min(1, t * 1.1)); c.lineWidth = 4;
+          for (const sd of [-1, 1]) { c.strokeStyle = sd > 0 ? '#2e8a3c' : '#1c6a2e'; c.beginPath(); c.moveTo(qx, qy); c.lineTo(qx + Math.cos(ang + sd * 1.2) * ll * 0.5, qy + ll); c.stroke(); } }
+      }
+    };
+    const shrub = (x, base) => { for (let i = 0; i < 26; i++) { c.fillStyle = ['#1f6a34', '#2d8a41', '#174f29'][i % 3]; c.beginPath(); c.ellipse(x + (rnd() - 0.5) * 140, base - rnd() * 50, 20 + rnd() * 16, 9 + rnd() * 8, rnd() * 3, 0, 7); c.fill(); }
+      for (let i = 0; i < 18; i++) { c.fillStyle = ['#ff4fa3', '#e3237e', '#ff8cc6'][i % 3]; c.beginPath(); c.arc(x + (rnd() - 0.5) * 120, base - 10 - rnd() * 45, 4 + rnd() * 4, 0, 7); c.fill(); } };
+    for (let k = 0; k < 11; k++) {
+      const x = (k + 0.2 + rnd() * 0.5) / 11 * w, base = h * (0.98 + rnd() * 0.05), H0 = h * (0.72 + rnd() * 0.4), lean = (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.2);
+      wrap(x, xx => { palm(xx, base, H0, lean); shrub(xx, base + 8); });
+    }
   }).tex;
   bg.wrapS = THREE.RepeatWrapping;
   const st = canvasTexture(1536, 512, (c, w, h) => {
     c.clearRect(0, 0, w, h);
-    // aircraft silhouette with a contrail
-    const tr = c.createLinearGradient(0, 0, w * 0.55, 0); tr.addColorStop(0, 'rgba(255,255,255,0)'); tr.addColorStop(1, 'rgba(255,255,255,.85)');
-    c.fillStyle = tr; c.fillRect(0, h * 0.66, w * 0.56, 8);
-    c.save(); c.translate(w * 0.62, h * 0.67); c.scale(2.6, 2.6); c.fillStyle = '#ffffff';
-    c.beginPath(); c.moveTo(60, 0); c.quadraticCurveTo(70, -4, 60, -6); c.lineTo(-50, -5); c.lineTo(-62, -24); c.lineTo(-70, -24); c.lineTo(-64, -4); c.lineTo(-64, 4); c.lineTo(-70, 24); c.lineTo(-62, 24); c.lineTo(-50, 5); c.lineTo(60, 6); c.quadraticCurveTo(70, 4, 60, 0); c.fill();
-    c.beginPath(); c.moveTo(14, -5); c.lineTo(-14, -60); c.lineTo(-24, -60); c.lineTo(-8, -5); c.fill(); c.beginPath(); c.moveTo(14, 5); c.lineTo(-14, 60); c.lineTo(-24, 60); c.lineTo(-8, 5); c.fill();
-    c.restore();
-    c.fillStyle = '#fff'; c.font = "800 74px 'Inter Display'"; c.fillText('Business class,', w * 0.06, h * 0.27);
-    c.fillStyle = '#fff1e0'; c.fillText('all the way.', w * 0.06, h * 0.43);
+    c.shadowColor = 'rgba(0,30,70,.55)'; c.shadowBlur = 24; c.shadowOffsetY = 4;
+    c.fillStyle = '#ffffff'; c.font = "800 96px 'Inter Display'"; c.fillText('Island time.', w * 0.05, h * 0.3);
+    c.font = "600 40px 'Inter Display'"; c.fillText('Langkawi, 55 minutes from KUL', w * 0.05, h * 0.42);
+    c.fillStyle = '#ff7a2e'; c.beginPath(); c.roundRect(w * 0.05, h * 0.475, 250, 56, 28); c.fill();
+    c.shadowBlur = 0; c.shadowOffsetY = 0; c.fillStyle = '#fff'; c.font = "700 28px 'Inter Display'"; c.fillText('Book at the gate', w * 0.05 + 22, h * 0.475 + 37);
+    c.shadowColor = 'rgba(0,30,70,.55)'; c.shadowBlur = 14; c.font = "700 30px 'Inter Display'"; c.fillText('AURA  AIRWAYS', w * 0.05, h * 0.13);
   }).tex;
   return { bg, st };
 }
@@ -124,15 +173,31 @@ export default async function pier(ctx) {
     fragmentShader: `uniform sampler2D bg, st; uniform float uZ, uT, uOn; varying vec3 vW; varying vec2 vUv;
       void main(){
         float y = (vW.y - 1.0)/3.4;
-        vec3 c = pow(texture2D(bg, vec2(-vW.z/40. + uT*0.01, y)).rgb, vec3(2.2));
-        // the story panel rides with the traveller: 14 m wide, centred just ahead of him
-        vec2 su = vec2((uZ + 2.0 - vW.z)/15., y);
+        float u = -vW.z/42.;
+        vec3 c = pow(texture2D(bg, vec2(u, y)).rgb, vec3(2.2));
+        // surf: crests roll in toward the shoreline and wash up the sand
+        float uu = fract(u);
+        float shore = 1. - (0.72 + 0.022*sin(6.2832*3.*uu) + 0.012*sin(6.2832*7.*uu + 1.0));
+        float foam = 0.;
+        for (int k = 0; k < 2; k++) {
+          float p = fract(uT*0.22 + float(k)*0.5 + 0.05*sin(uu*25. + float(k)*2.));
+          float crest = shore + 0.055*(1. - p);
+          float wob = 0.004*sin(uu*140. + float(k)*5.) + 0.002*sin(uu*410. + uT);
+          float d = y - crest - wob;
+          foam += (smoothstep(0.009, 0., abs(d)) + 0.35*smoothstep(0.03, 0., -d)*step(d, 0.)) * smoothstep(0., 0.25, p) * (0.8 + 0.2*sin(uu*1600. + float(k)));
+        }
+        float wash = 0.5 + 0.5*sin(uT*1.0);
+        float swash = smoothstep(shore, shore - 0.004, y) * smoothstep(shore - 0.03*wash - 0.004, shore - 0.03*wash, y);
+        float seaMask = step(shore - 0.004, y) * step(y, shore + 0.07);
+        c = mix(c, vec3(0.97, 1., 1.), clamp(foam*seaMask, 0., 0.85));
+        c = mix(c, vec3(0.75, 0.93, 0.95), swash*0.55);
+        // campaign line rides with the traveller: 15 m wide, starting 5.5 m ahead of him
+        vec2 su = vec2((uZ - 5.5 - vW.z)/15., y);
         vec4 s = texture2D(st, su);
         if (su.x < 0. || su.x > 1.) s.a = 0.;
-        c = mix(c, vec3(1.), s.a*0.95);
-        float px = 1.0;
+        c = mix(c, pow(s.rgb, vec3(2.2)), s.a);
         float on = smoothstep(0., 0.1, uOn*1.2 - vUv.y);
-        gl_FragColor = vec4(mix(vec3(0.004,0.006,0.012), c*1.35*px, on), 1.); }`,
+        gl_FragColor = vec4(mix(vec3(0.004,0.006,0.012), c*1.25, on), 1.); }`,
   });
   // one continuous, wall-mounted LED screen in a slim black bezel (z from +8 to -90, 3.4 m tall)
   const SZ0 = 8, SZ1 = -90, SY0 = 1.0, SY1 = 4.4;
@@ -157,10 +222,16 @@ export default async function pier(ctx) {
   }
   // hanging digital banners over the walkway (double-sided)
   const banners = [];
-  [[-2.0, -8, 3], [0.2, -26, 7], [-2.2, -44, 4], [0.4, -62, 0], [-2.0, -80, 8]].forEach(([x, z, id], i) => {
-    const b = adScreen(2.1, 3.9, id, { px: 600, bezel: 0.06, depth: 0.12, intensity: 1.45, back: true, glow: false });
-    b.position.set(x, 6.7 + i * 0.05, z); b.rotation.y = 0.5; scene.add(b); banners.push(b);
-    for (const dx of [-0.8, 0.8]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.5, 4), rail); c.position.set(x + dx * Math.cos(0.5), 9.9, z - dx * Math.sin(0.5)); scene.add(c); }
+  const ceilY = x => 6.2 + Math.pow((x + 8) / 16, 1.6) * 3.2;
+  [[-1.4, -10, 3], [-1.4, -28, 7], [-1.4, -46, 4], [-1.4, -64, 2], [-1.4, -82, 8]].forEach(([x, z, id]) => {
+    const BW = 3.2, BH = 1.8, BY = 5.0;
+    const b = adScreen(BW, BH, id, { px: 768, bezel: 0.05, depth: 0.1, intensity: 1.35, back: true, glow: false });
+    b.userData.mat.uniforms.uSheen.value = 0; b.position.set(x, BY, z); scene.add(b); banners.push(b);
+    const top = BY + BH / 2 + 0.05;
+    for (const dx of [-BW / 2 + 0.3, BW / 2 - 0.3]) {
+      const yc = ceilY(x + dx), cl = yc - top;
+      const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, cl, 6), rail); cab.position.set(x + dx, top + cl / 2, z - 0.05); scene.add(cab);
+    }
   });
   // gate-lounge seating by the glass
   const seatM = new THREE.MeshStandardMaterial({ color: '#2a2e36', roughness: 0.5, metalness: 0.3 });
@@ -222,7 +293,7 @@ export default async function pier(ctx) {
     const sp = toScreen(v.set(-7.8, 4.6, hz - 7), camera);
     place(pin, sp.x + 10, sp.y - 30, 'topleft');
     setFade(pin, lt, 1.6, 4.4, { dy: 10, blur: 6 });
-    const sp2 = toScreen(v.set(0.6, 8.9, -26), camera);
+    const sp2 = toScreen(v.set(0.2, 5.9, -28), camera);
     place(pin2, sp2.x + 30, sp2.y - 10, 'topleft');
     setFade(pin2, lt, 0.4, 1.9, { dy: 10, blur: 6 });
     setFade(sKey, lt, 0.4, 7.25, { dy: 0, blur: 0 });
