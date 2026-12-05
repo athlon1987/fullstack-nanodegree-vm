@@ -54,7 +54,7 @@ export function HeroBackdrop({ photo, lang }: { photo?: SiteImage; lang: Lang })
             priority
             artDirected
             style={artDirection(photo.focal, HOME_HERO_FRAMING[photo.id])}
-            className={cn('object-cover', ART_DIRECTED_POSITION)}
+            className={cn('hero-settle object-cover', ART_DIRECTED_POSITION)}
           />
           <span aria-hidden="true" className="scrim-header absolute inset-x-0 top-0 h-[calc(var(--spacing-header)+6rem)]" />
           {/* Polish 1b (critique-redesign1b item 3): depth only in the bottom third, behind the tiles

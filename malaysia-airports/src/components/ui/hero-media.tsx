@@ -46,7 +46,9 @@ export interface HeroMediaProps extends HTMLAttributes<HTMLElement> {
 
 /**
  * A full-bleed photograph with words over it, the space reserved before the image arrives (no
- * layout shift). The content block is an `on-media` scope: every component inside it takes the
+ * layout shift). Round 10: the photograph settles from a slight zoom once as the page opens
+ * (`hero-settle`, only where motion is allowed); it is shown from its first frame, and the words
+ * over it never move. The content block is an `on-media` scope: every component inside it takes the
  * light ink and the light focus ring, and its text meets 4.5:1 even over a white photograph.
  *
  * @example
@@ -89,7 +91,7 @@ export function HeroMedia({
           quality={65}
           phoneQuality={55}
           priority={preload}
-          className="object-cover"
+          className="hero-settle object-cover"
         />
         {scrim === 'full' ? <span aria-hidden="true" className="absolute inset-0 scrim-full" /> : null}
         {/* A soft top veil keeps the photograph calm under the header. */}

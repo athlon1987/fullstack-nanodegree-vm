@@ -191,7 +191,7 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
                     : '(min-width: 80rem) 33vw, (min-width: 40rem) 50vw, 100vw'
               }
               quality={60}
-              className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.04]"
+              className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.04]"
             />
           ) : (
             <>

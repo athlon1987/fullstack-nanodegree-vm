@@ -98,7 +98,7 @@ export function DestinationCard({ airport: record, terminal, lang, shape = 'port
             quality={60}
             blurDataURL={photo.blurDataURL}
             style={{ objectPosition: objectPosition(photo) }}
-            className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
+            className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
           />
         ) : (
           <AirportVignette

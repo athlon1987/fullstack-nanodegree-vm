@@ -70,7 +70,8 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
     const image = toMediaImage(entry, lang, { decorative: true });
     const framing = HERO_FRAMING[entry.id];
     // The overview's hero (redesign 1b): in the static HTML, preloaded with high priority, quality
-    // 65, AVIF or WebP, no animation. The words carry their own feathered scrim
+    // 65, AVIF or WebP. Round 10: it settles from a slight zoom once (`hero-settle`, a transform
+    // only: it is painted at its first frame, so the largest paint is not delayed). The words carry their own feathered scrim
     // (`scrim-feather`); the photograph keeps only a soft veil at the top and depth at the foot.
     return (
       // Polish 1b (critique-redesign1b item 11): on a phone the photograph is a band at the top
@@ -88,7 +89,7 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
           priority
           artDirected
           style={artDirection(image.focal, framing)}
-          className={cn('object-cover', ART_DIRECTED_POSITION)}
+          className={cn('hero-settle object-cover', ART_DIRECTED_POSITION)}
         />
         {/* Redesign 1c (verification SA5 item 4): from 1024 px one cinematic shade over the whole
             photograph (dark under the words, an eased fall to the right edge, a bottom sinking into

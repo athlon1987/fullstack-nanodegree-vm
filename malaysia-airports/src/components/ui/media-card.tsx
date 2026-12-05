@@ -82,7 +82,7 @@ export function MediaCard({
             sizes={sizes ?? '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw'}
             quality={60}
             priority={preload}
-            className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.05]"
+            className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.05]"
           />
         ) : null}
       </div>

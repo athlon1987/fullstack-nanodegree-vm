@@ -213,7 +213,6 @@
   /* --- Type families (the variables come from next/font in src/fonts) ---
      heading  Hanken Grotesk: every `type-display-*` and `type-title-*` (big, confident, tight)
      sans     Hanken Grotesk: all interface and reading text
-     wordmark Fraunces (a 2 KB static instance holding only the wordmark's letters): `font-wordmark`
      serif    Fraunces: rare editorial accents (`type-serif-*`). `font-display` is kept as an alias
               of `font-serif`.
      mono     Geist Mono: times, gates, codes and tables (`type-data-*`) */
@@ -223,8 +222,6 @@
   --font-serif--font-variation-settings: 'opsz' 144;
   --font-display: var(--font-fraunces), 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-display--font-variation-settings: 'opsz' 144;
-  /* Redesign 1c: the wordmark's own face, so no page preloads the whole of Fraunces for it. */
-  --font-wordmark: var(--font-fraunces-wordmark), 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* --- Type sizes (prefer the composite `type-*` utilities below) --- */
@@ -294,9 +291,23 @@
   --duration-base: 240ms;
   --duration-slow: 420ms;
   --duration-slower: 700ms;
+  /* Round 10 (client request 2, docs/qa/fixes/round10-motion.md): the longer, one-off moves. */
+  --duration-reveal: 760ms; /* a card or a heading rising into place as it scrolls into view */
+  --duration-draw: 1100ms; /* a line drawing itself (the network map's hub lines, a planned route) */
+  --duration-hero: 2400ms; /* a hero photograph settling, once, as the page opens */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  /* A long, soft landing: fast at first, then settling (reveals, the hero photograph). */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A small overshoot, for a map marker popping into place. */
+  --ease-overshoot: cubic-bezier(0.34, 1.45, 0.64, 1);
+  /* Distances and steps. Text never fades: it moves (or is wiped in) at full contrast. */
+  --motion-rise: 1.75rem; /* how far a revealed card or heading travels */
+  --motion-nudge: 0.5rem; /* a chat bubble, a menu section */
+  --motion-hero-zoom: 1.06; /* where a hero photograph starts before it settles to 1 */
+  --motion-photo-zoom: 1.1; /* where a card photograph starts as its card is revealed */
+  --motion-stagger: 70ms; /* the step between siblings (capped at the sixth) */
   --default-transition-duration: 160ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -314,6 +325,11 @@
   /* A soft ring that breathes out of a live status dot. Its resting state is invisible, so with
      reduced motion (one 0.01 ms iteration) nothing shows. */
   --animate-pulse-ring: pulse-ring 1.8s var(--ease-out) infinite;
+  /* Round 10: the live ring of a status pill's icon (boarding, final call). Smaller than the dot's
+     ring so it stays inside a 24 px pill; invisible at rest, so reduced motion shows nothing. */
+  --animate-live-ring: live-ring 2s var(--ease-out) infinite;
+  /* Round 10: the concierge's three "thinking" dots. Reduced motion leaves them still and dim. */
+  --animate-typing-dot: typing-dot 1.2s var(--ease-in-out) infinite;
 
   @keyframes fade-in {
     from {
@@ -386,6 +402,28 @@
     to {
       opacity: 0;
       transform: scale(2.6);
+    }
+  }
+  @keyframes live-ring {
+    from {
+      opacity: 0.5;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.9);
+    }
+  }
+  @keyframes typing-dot {
+    0%,
+    70%,
+    100% {
+      opacity: 0.35;
+      transform: none;
+    }
+    35% {
+      opacity: 1;
+      transform: translateY(-0.1875rem);
     }
   }
 
@@ -1469,6 +1507,9 @@ body {
     --duration-base: 0ms;
     --duration-slow: 0ms;
     --duration-slower: 0ms;
+    --duration-reveal: 0ms;
+    --duration-draw: 0ms;
+    --duration-hero: 0ms;
   }
   *,
   *::before,
@@ -1490,6 +1531,9 @@ html:where([data-motion='reduce'], [data-motion='reduced']) {
   --duration-base: 0ms;
   --duration-slow: 0ms;
   --duration-slower: 0ms;
+  --duration-reveal: 0ms;
+  --duration-draw: 0ms;
+  --duration-hero: 0ms;
 }
 html:where([data-motion='reduce'], [data-motion='reduced']) *,
 html:where([data-motion='reduce'], [data-motion='reduced']) *::before,
@@ -1506,6 +1550,279 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
 }
 ::view-transition {
   pointer-events: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Motion system (round 10, client request 2: "the pages look a bit boring, add motion where it
+ * makes sense"; docs/qa/fixes/round10-motion.md, design-system.md section 7)
+ *
+ * The rules every class below keeps:
+ * - Only compositor properties move: transform and its parts, opacity, clip-path and
+ *   stroke-dashoffset. Nothing changes layout, so nothing can shift the page (CLS).
+ * - Text never changes opacity: it moves, or is wiped in, at full colour, so it meets its
+ *   contrast at every frame (axe and the photo-contrast check measure any frame the same).
+ *   Opacity is for photographs, rings, dots and map marks only.
+ * - Nothing is hidden before it plays: a reveal that has not played yet only holds a card
+ *   1.75rem lower than its place. The h1, the largest paint and the first screen's words are
+ *   never animated in; a hero photograph is shown from its first frame and only settles.
+ * - Everything is inside the motion guard: with the system's reduced-motion setting or the
+ *   site's own (Display settings), none of it applies and the page is simply its final state.
+ *   Durations are tokens, and the reduced-motion rules above zero them as well.
+ * - Nothing loops, except the tiny status marks (a live boarding ring, the concierge's
+ *   thinking dots, the coming-soon dot).
+ *
+ * The scroll trigger. A `reveal-group` or `reveal-scope` has a view timeline (its own position in
+ * the window, above the phone's bottom bar). Once 3rem of it has come into view, that timeline
+ * flips the inherited custom property `--reveal-play` from `paused` to `running`. Its
+ * descendants run ordinary time-based animations with `animation-play-state: var(--reveal-play)`:
+ * they wait at their first frame, then play once, at their own pace, however fast the visitor
+ * scrolls, and finish even if scrolling stops (Apple-style, without any script). Where
+ * scroll-driven animations are not supported (Firefox today) nothing is revealed: the page is
+ * its final state.
+ *
+ * Classes:
+ *   hero-settle   a hero photograph eases from 106% to its size once, as the page opens (2.4 s)
+ *   draw-in       a gold hairline draws from the start edge once, as the page opens
+ *   reveal-group  its children rise 1.75rem into place, 70 ms apart, when it scrolls into view
+ *   reveal-scope  the same trigger, with no rise of its own (for the descendant classes below)
+ *   reveal-photo  inside either: a card photograph fades up from midnight and settles
+ *   reveal-rule   inside either: a gold hairline draws from the start edge
+ *   arrive-flip   a flight row arrives like a split-flap board (on mount; in a scope, on view)
+ *   bubble-in     a chat bubble rises from its corner (on mount)
+ *   unfurl        an answer is wiped in from its top (on mount)
+ *   stagger-in    the children of an opening panel rise one after another (on mount)
+ *   disclose      a native <details> opens and closes smoothly (interpolate-size)
+ * The network map's lines and markers (.network-route, .network-marker) draw inside its scope.
+ * --------------------------------------------------------------------------------------- */
+@keyframes hero-settle {
+  from {
+    scale: var(--motion-hero-zoom);
+  }
+}
+@keyframes reveal-trigger {
+  from {
+    --reveal-play: paused;
+  }
+  to {
+    --reveal-play: running;
+  }
+}
+@keyframes reveal-rise {
+  from {
+    transform: translateY(var(--motion-rise));
+  }
+}
+@keyframes reveal-photo {
+  from {
+    opacity: 0;
+    transform: scale(var(--motion-photo-zoom));
+  }
+}
+@keyframes reveal-rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes arrive-flip {
+  from {
+    transform: perspective(40rem) rotateX(-72deg);
+  }
+}
+@keyframes bubble-in {
+  from {
+    transform: translateY(var(--motion-nudge)) scale(0.96);
+  }
+}
+@keyframes unfurl {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.375rem);
+  }
+}
+@keyframes stagger-in {
+  from {
+    transform: translateY(var(--motion-nudge));
+  }
+}
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes marker-pop {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+@keyframes focus-in {
+  from {
+    outline-offset: 6px;
+    outline-color: transparent;
+  }
+}
+
+@layer components {
+  /* Siblings are 70 ms apart, up to the sixth (later ones keep the sixth's delay). */
+  :is(.reveal-group, .stagger-in) > :nth-child(1) {
+    --reveal-i: 0;
+  }
+  :is(.reveal-group, .stagger-in) > :nth-child(2) {
+    --reveal-i: 1;
+  }
+  :is(.reveal-group, .stagger-in) > :nth-child(3) {
+    --reveal-i: 2;
+  }
+  :is(.reveal-group, .stagger-in) > :nth-child(4) {
+    --reveal-i: 3;
+  }
+  :is(.reveal-group, .stagger-in) > :nth-child(5) {
+    --reveal-i: 4;
+  }
+  :is(.reveal-group, .stagger-in) > :nth-child(n + 6) {
+    --reveal-i: 5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduce'], [data-motion='reduced']) {
+      /* On page open (no trigger): the hero photograph and the first screen's gold hairline. */
+      & .hero-settle {
+        animation: hero-settle var(--duration-hero) var(--ease-settle) backwards;
+      }
+      & .draw-in {
+        transform-origin: left center;
+        animation: reveal-rule var(--duration-reveal) var(--ease-settle) 240ms backwards;
+      }
+
+      /* On mount: a flight row, a chat bubble, an answer, an opening panel's sections. A row in a
+         reveal scope waits for it (the home's board preview); elsewhere it plays at once. */
+      & .arrive-flip {
+        transform-origin: 50% 0;
+        animation: arrive-flip var(--duration-slow) var(--ease-settle) backwards;
+        animation-delay: calc(min(var(--arrive-i, 0), 10) * 40ms);
+        animation-play-state: var(--reveal-play, running);
+      }
+      & .bubble-in {
+        transform-origin: 100% 100%;
+        animation: bubble-in var(--duration-base) var(--ease-settle) backwards;
+      }
+      & .unfurl {
+        animation: unfurl var(--duration-slow) var(--ease-out) 120ms backwards;
+      }
+      & .stagger-in > * {
+        animation: stagger-in var(--duration-slow) var(--ease-settle) backwards;
+        animation-delay: calc(90ms + var(--reveal-i, 0) * 45ms);
+      }
+
+      @supports (animation-timeline: view()) {
+        & :is(.reveal-group, .reveal-scope) {
+          animation-name: reveal-trigger;
+          animation-duration: auto;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: view(block 0px var(--spacing-sticky-bottom));
+          animation-range: entry 0% entry 6rem;
+        }
+        & .reveal-group > * {
+          animation: reveal-rise var(--duration-reveal) var(--ease-settle) backwards;
+          animation-delay: calc(var(--reveal-i, 0) * var(--motion-stagger));
+          animation-play-state: var(--reveal-play, running);
+        }
+        & :is(.reveal-group, .reveal-scope) .reveal-photo {
+          animation: reveal-photo calc(var(--duration-reveal) * 1.6) var(--ease-settle) backwards;
+          animation-delay: calc(var(--reveal-i, 0) * var(--motion-stagger));
+          animation-play-state: var(--reveal-play, running);
+        }
+        & :is(.reveal-group, .reveal-scope) .reveal-rule {
+          transform-origin: left center;
+          animation: reveal-rule var(--duration-reveal) var(--ease-settle) backwards;
+          animation-delay: calc(160ms + var(--reveal-i, 0) * var(--motion-stagger));
+          animation-play-state: var(--reveal-play, running);
+        }
+
+        /* The network map (src/components/airport/network-map.tsx): the hub pops, the other
+           airports follow by kind (international, domestic, STOLport) and from west to east, and
+           the lines draw out of KUL; a line to Borneo leaves the peninsular panel and enters the
+           Borneo panel after a beat. Labels never fade (text). */
+        & .reveal-scope .network-marker > :not(text) {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: marker-pop 560ms var(--ease-overshoot) backwards;
+          animation-delay: calc(var(--marker-delay, 0ms) + var(--marker-i, 0) * 12ms);
+          animation-play-state: var(--reveal-play, running);
+        }
+        & .reveal-scope .network-marker[data-kind='international'] {
+          --marker-delay: 140ms;
+        }
+        & .reveal-scope .network-marker[data-kind='domestic'] {
+          --marker-delay: 260ms;
+        }
+        & .reveal-scope .network-marker[data-kind='stolport'] {
+          --marker-delay: 360ms;
+        }
+        & .reveal-scope .network-route {
+          stroke-dasharray: 1;
+          animation: route-draw var(--duration-draw) var(--ease-in-out) backwards;
+          animation-delay: calc(420ms + var(--route-index, 0) * 160ms);
+          animation-play-state: var(--reveal-play, running);
+        }
+        & .reveal-scope .network-route[data-leg='out'] {
+          animation-duration: calc(var(--duration-draw) * 0.6);
+          animation-timing-function: var(--ease-in-out);
+        }
+        & .reveal-scope .network-route[data-leg='in'] {
+          animation-duration: calc(var(--duration-draw) * 0.7);
+          animation-timing-function: var(--ease-out);
+          animation-delay: calc(420ms + var(--route-index, 0) * 160ms + var(--duration-draw) * 0.6 + 60ms);
+        }
+      }
+    }
+
+    /* A smooth native disclosure (opt in with `disclose` on the <details>): the content's height
+       eases between 0 and its own size. Only on disclosures whose content has no wide shadows: the
+       content box clips while it moves (with a margin for focus rings). */
+    @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+      :root:not([data-motion='reduce'], [data-motion='reduced']) details.disclose {
+        interpolate-size: allow-keywords;
+      }
+      :root:not([data-motion='reduce'], [data-motion='reduced']) details.disclose::details-content {
+        height: 0;
+        overflow: clip;
+        overflow-clip-margin: 0.5rem;
+        transition:
+          height var(--duration-base) var(--ease-out),
+          content-visibility var(--duration-base) allow-discrete;
+      }
+      :root:not([data-motion='reduce'], [data-motion='reduced']) details.disclose[open]::details-content {
+        height: auto;
+      }
+    }
+  }
+}
+
+/* Focus that feels placed: the ring closes in from 6 px to its offset as it appears (140 ms).
+   In the base layer and inside :where(), so any element with an animation of its own keeps it. */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduce'], [data-motion='reduced']) :where(:focus-visible) {
+      animation: focus-in var(--duration-fast) var(--ease-out);
+    }
+  }
+}
+/* Printing shows the final state. */
+@media print {
+  .hero-settle,
+  .draw-in,
+  .reveal-group,
+  .reveal-group > *,
+  .reveal-scope,
+  .reveal-photo,
+  .reveal-rule,
+  .arrive-flip,
+  .network-route,
+  .network-marker > * {
+    animation: none !important;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------

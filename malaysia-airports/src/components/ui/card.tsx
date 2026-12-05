@@ -98,7 +98,7 @@ export function CardMedia({ image, aspect = 'landscape', sizes, preload = false,
         sizes={sizes ?? '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw'}
         quality={60}
         priority={preload}
-        className="-z-10 object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
+        className="reveal-photo -z-10 object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
       />
       {overlay ? <div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-2">{overlay}</div> : null}
     </div>

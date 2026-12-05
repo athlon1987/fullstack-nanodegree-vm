@@ -74,7 +74,7 @@ export interface ServiceIntroProps {
 function PlaceBand({ image, className }: { image: MediaImage; className?: string }) {
   return (
     <div data-place-band="" className={cn('relative isolate h-[8.75rem] overflow-hidden bg-midnight sm:h-44 lg:h-[13.75rem]', className)}>
-      <Photo image={image} sizes="100vw" quality={60} phoneQuality={50} priority className="-z-10 object-cover" />
+      <Photo image={image} sizes="100vw" quality={60} phoneQuality={50} priority className="hero-settle -z-10 object-cover" />
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-[color-mix(in_srgb,var(--color-scrim)_38%,transparent)] to-transparent" />
       {image.credit ? (
         <p className="type-caption absolute top-2.5 right-3 max-w-[70%] truncate rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim">

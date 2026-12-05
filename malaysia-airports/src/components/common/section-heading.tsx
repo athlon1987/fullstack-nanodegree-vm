@@ -23,18 +23,20 @@ export interface SectionHeadingProps {
 
 /**
  * Heading for a page section: an optional eyebrow on a gold hairline, the heading in big display
- * type, an optional lead and one action.
+ * type, an optional lead and one action. Round 10 (motion): it rises into place and its hairline
+ * draws when it scrolls into view (`reveal-group`, `reveal-rule`; never a fade, and only where
+ * motion is allowed). Do not put it directly inside another `reveal-group`.
  *
  * @example <SectionHeading eyebrow={t('nav.notices')} title={...} action={<LocaleLink ...>} />
  */
 export function SectionHeading({ eyebrow, title, lead, action, level = 2, variant = 'display', id, className }: SectionHeadingProps) {
   const Heading = `h${level}` as 'h2' | 'h3';
   return (
-    <div className={cn('mb-7 grid items-end gap-x-10 gap-y-4 sm:mb-10 sm:grid-cols-[minmax(0,1fr)_auto]', className)}>
+    <div className={cn('reveal-group mb-7 grid items-end gap-x-10 gap-y-4 sm:mb-10 sm:grid-cols-[minmax(0,1fr)_auto]', className)}>
       <div className="min-w-0">
         {eyebrow ? (
           <p className="type-eyebrow mb-3 flex items-center gap-2.5 text-ink-2">
-            <span aria-hidden="true" className="h-px w-7 bg-gold" />
+            <span aria-hidden="true" className="reveal-rule h-px w-7 bg-gold" />
             {eyebrow}
           </p>
         ) : null}
