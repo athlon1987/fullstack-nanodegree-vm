@@ -108,6 +108,34 @@ Counting every redirect hop as a request (a `Special:FilePath` request is three)
 
 What works from this environment (for the next pass): category and file pages on commons.wikimedia.org; thumbnails from **thumb.wikimedia.org** at the standard widths (1,280, 1,920 and 3,840; `/wikipedia/commons/thumb/<a>/<ab>/<name>/<width>px-<name>`, one request with no redirect). Thumbnails there are refused (429) after bursts of about ten, so pace them at 6 s or more. A non-standard width (2,560) is refused with HTTP 400, and `Special:FilePath?width=2560` redirects to the 3,840 bucket, so the 3,840 bucket was the source for every chosen file wider than 3,840 px (resized here to 2,560 or 1,920). Originals on upload.wikimedia.org and `Special:FilePath` for files no wider than 3,840 px were refused, so those four files come from the 1,920 bucket. The Commons API refused its one request, as this morning. Thumbnails on upload.wikimedia.org were refused for uncached sizes.
 
+## Polish 0 (round 10): 14 regional photographs for the coming-soon pages
+
+The critique of round ten (`docs/design/critique-round10-0.md`, blocker 1) found one photograph, `wing-window`, opening 221 of 269 coming-soon pages. The library now holds **44 photographs**: 14 new ones of places in each airport's own region, chosen, checked and processed as in "Procedure" (looked at full size, licence and author read from the file page, one colour grade, alt text in both languages). They are `place: 'my'` and `subject: 'destination'` (never an airport, so no page can pass one for its own terminal) and carry `region` (`peninsular`, `sabah`, `sarawak`) and, where it applies, `near` (the airport they are closest to).
+
+| id | Where | Author, licence | Near |
+|---|---|---|---|
+| `mulu-pinnacles` | The Pinnacles, Gunung Mulu National Park | Nur Nafis Naim, CC BY-SA 4.0 (2019) | MZV |
+| `mulu-cave` | A show cave at Mulu (upper 92 % kept: leaves out the photographer's signature) | Eric Lanning, CC BY 2.0 (2016) | MZV |
+| `niah-cave` | The main entrance to the Niah Caves at sunset | Starlightchild, CC BY-SA 3.0 (2009) | MYY |
+| `bario-rice-fields` | Rice fields at Bario | Labang Longhouse Lodge (as the file credits), CC BY-SA 3.0 (2014) | BBN |
+| `bario-morning-mist` | Morning mist at Bario | Intrepid Navigator, CC0 1.0 (2014) | BBN |
+| `kapit-wharf` | Speedboats and longboats at Kapit wharf | Michael Goodine, CC BY 2.0 (2009) | KPI |
+| `mataking-island` | Mataking island, off Semporna | Angah hfz, CC BY-SA 4.0 (2018) | SMM |
+| `danum-valley` | Morning fog over Danum Valley | Christopher Michel, CC BY 2.0 (2018) | LDU |
+| `tip-of-borneo` | The Tip of Borneo, Kudat | Pavel Kirillov, CC BY-SA 2.0 (2015) | KUD |
+| `sandakan-dusk` | Sandakan at dusk | V. Epiney, CC BY-SA 2.0 (2013) | SDK |
+| `cameron-highlands` | A tea plantation in the Cameron Highlands | DerYang2004, CC BY-SA 4.0 (2019) | (none) |
+| `melaka-river` | The Melaka River | Philip Nalangan, CC BY 4.0 (2006) | MKZ |
+| `redang-beach` | White sand at Pulau Redang | Azreey, CC BY-SA 4.0 (2018) | RDN |
+| `perhentian-coral-bay` | Coral Bay, Perhentian Kecil | DTravel AU, CC BY-SA 3.0 (2013) | (none) |
+
+- **Assignment** (`NETWORK_CHOICE` in `src/components/coming-soon/coming-soon-model.ts`): deterministic, airport by airport in network order, the coming-soon sections first; an unused photograph near the airport first, then the least used in its region (Labuan counts as Sabah); shops and food keep the two dishes, alternating. Result in English: 276 coming-soon pages, no photograph on more than 19 (6.9 %); `coming-soon-model.test.ts` now asserts at most 10 % per photograph and a regional photograph only in its own region.
+- **Caption**: a regional photograph says so: "Illustrative photograph of the region, not of the airport: {alt}." (`comingSoonPages.photoNoteRegional`, Malay "Gambar hiasan kawasan ini, bukan lapangan terbangnya").
+- **Files**: 1,600 px wide at mozjpeg quality 68, the four heaviest at 1,440 px and quality 66 (`mulu-pinnacles`, `kapit-wharf`, `cameron-highlands`, `melaka-river`), 2.52 MB together; `public/images` is 14,525,408 bytes, under the test's 14 MiB limit (about 155 KB to spare: the next photograph needs one out, or a smaller export).
+- **Requests**: about 90 to commons.wikimedia.org and upload.wikimedia.org (category and file pages, 330 px previews, then the 1,920 px thumbnails), paced at six seconds or more, with a generic client name; two answered 429 and were retried after a pause. The API was not used.
+- **Rejected**: the Crystal Mosque at golden hour (watermark) and against blue sky (date stamp in the corner); a Rajang River sunset and a Perhentian afternoon (too small); Semporna and Labuan views in portrait.
+- **Hub heroes** (`HUBS` in `section-hub.tsx`): flights now opens on `aircraft-terminal-1` (no longer unused), terminal maps on `klia-tower` (from the air) and parking on `klia-t1-aerial` (its car parks in the foreground) instead of `penang-bridge`.
+
 ## Contract for pages that show photos
 
 - **Every lookup can be empty.** `heroForAirport()` returns `SiteImage | undefined`; the lists can be empty. Each photo slot needs a designed treatment without a photo (a deep solid or gradient panel of the same size), which is also what pages show today.
@@ -307,6 +335,6 @@ Photos for airports without one (Subang, Ipoh, Tawau and the rest) are added the
 - **Every page with a photo slot**: keep the no-photo state: a photo can be withdrawn, and the lists are typed to allow it.
 - **Crop notes**: each cropped photo's `credit.crop` describes the crop in English; the credits page shows only "Cropped, resized, colour-graded and compressed" (enough for the licences). Showing the description would need a Malay version.
 - **A new or replaced photograph** goes through the same grade, so the set stays one look; check the text over it with the pixel contrast script and tune its `HERO_FRAMING` entry if it is an airport hero.
-- **Unused photo**: `aircraft-terminal-1` is in the library (and credited) but in no list.
+- **Unused photo**: none since Polish 0 (`aircraft-terminal-1` opens the flights hub).
 - **Platform**: AVIF is on (`images.formats` in `next.config.ts`); every `quality` a `Photo` or `<Image>` uses must be in `images.qualities` (50, 55, 60, 65, 75, from `image-config.ts`).
 - **Before a public launch** (verification SA5 item 7): compare the Langkawi departures entrance (2014) and the Kota Kinabalu terminal front (2015) with the airports today, and tell the client these are Wikimedia Commons photographs under CC licences, credited on `/credits`, until Malaysia Airports' own photography replaces them.

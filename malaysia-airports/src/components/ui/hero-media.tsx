@@ -110,7 +110,11 @@ export function HeroMedia({
         <div
           className={cn(
             'on-media relative w-full text-ink',
-            (scrim === 'bottom' || scrim === 'left') && (phoneBand ? 'md:scrim-behind' : 'scrim-behind'),
+            // With `phoneBand` the phone words stand on midnight (no scrim); from md the `left` scrim is
+            // the feather alone: a `md:scrim-behind` here would come later in the stylesheet than
+            // `md:scrim-feather` and replace its full-height layer with a gradient that is clear at the
+            // top (Polish 0: measured 2.83:1 under a lead over a bright beach before this guard).
+            (scrim === 'bottom' || scrim === 'left') && (phoneBand ? scrim === 'bottom' && 'md:scrim-behind' : 'scrim-behind'),
             phoneBand && 'max-md:mt-60',
             scrim === 'left' && 'md:flex md:w-fit md:max-w-full md:flex-1 md:flex-col md:justify-end md:scrim-feather',
           )}
