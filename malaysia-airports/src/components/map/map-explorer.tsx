@@ -232,7 +232,15 @@ function MapWorkspace({ map, query, sources, facilitiesHref, officialMapUrl, off
     if (!(element instanceof HTMLElement || element instanceof SVGElement)) return;
     pendingFocus.current = null;
     if (target.type === 'marker') element.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-    element.focus({ preventScroll: target.type === 'marker' });
+    // Round 11 (page defects, item 10): on a desktop, "Route here" opens the directions above the
+    // place's details and moves focus to "From". Where the page then stood depended on timing
+    // (scroll anchoring against the focus scroll): 441, 171 or 126 px at 1440 x 900, and at 126 the
+    // breadcrumbs' Home link peeked 8 px out from under the sticky bars (axe target-size, 12 of 40
+    // runs in the suite). The directions now always start just under the sticky bars (the html
+    // scroll padding counts the section bar, globals.css). Phones keep their own reveal of the drawing.
+    const route = (target.type === 'from' || target.type === 'to') && window.matchMedia('(min-width: 64rem)').matches ? element.closest('section') : null;
+    element.focus({ preventScroll: target.type === 'marker' || route !== null });
+    route?.scrollIntoView({ block: 'start' });
   });
 
   const counts = useMemo(() => filterCounts(map.pois), [map]);

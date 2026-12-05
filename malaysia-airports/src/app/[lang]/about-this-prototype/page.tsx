@@ -101,13 +101,13 @@ export default async function AboutPrototypePage() {
 
         <PageSection id="data" number={2} title={t('corporatePages.prototype.data.title')} lead={t('corporatePages.prototype.data.lead')}>
           <TableScroll label={t('corporatePages.prototype.data.tableCaption')}>
-            <Table className="min-w-[40rem]">
+            <Table className="sm:min-w-[40rem]">
               <caption className="sr-only">{t('corporatePages.prototype.data.tableCaption')}</caption>
               <THead>
                 <Tr>
                   <Th>{t('corporatePages.prototype.data.colArea')}</Th>
                   <Th>{t('corporatePages.prototype.data.colStatus')}</Th>
-                  <Th>{t('corporatePages.prototype.data.colLabel')}</Th>
+                  <Th className="max-sm:hidden">{t('corporatePages.prototype.data.colLabel')}</Th>
                 </Tr>
               </THead>
               <TBody>
@@ -116,16 +116,20 @@ export default async function AboutPrototypePage() {
                     <RowHeader>
                       {t(`corporatePages.prototype.data.rows.${row.id}.area` as TKey)}
                     </RowHeader>
-                    <Td className="whitespace-nowrap">
+                    {/* Round 11: on a phone the table is two columns that fit the screen: the status may
+                        take two lines, and "How you can tell" is written under it (the 640 px table
+                        scrolled sideways, and "Verified where published" ran past the edge). */}
+                    <Td className="whitespace-nowrap max-sm:whitespace-normal">
                       {row.status === 'demo' ? (
                         <ProvenanceTag provenance="demo" />
                       ) : (
-                        <Chip tone={STATUS_CHIP[row.status].tone} icon={STATUS_CHIP[row.status].icon}>
+                        <Chip tone={STATUS_CHIP[row.status].tone} icon={STATUS_CHIP[row.status].icon} className="max-sm:rounded-xl max-sm:py-1 max-sm:leading-snug">
                           {t(`corporatePages.prototype.data.${row.status}`)}
                         </Chip>
                       )}
+                      <span className="type-body-sm mt-1.5 block text-ink-2 sm:hidden">{t(`corporatePages.prototype.data.rows.${row.id}.label` as TKey)}</span>
                     </Td>
-                    <Td className="text-ink-2">{t(`corporatePages.prototype.data.rows.${row.id}.label` as TKey)}</Td>
+                    <Td className="text-ink-2 max-sm:hidden">{t(`corporatePages.prototype.data.rows.${row.id}.label` as TKey)}</Td>
                   </Tr>
                 ))}
               </TBody>

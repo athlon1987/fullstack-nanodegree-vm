@@ -1021,11 +1021,12 @@ maps (`/map`), Lounges (`/lounges`), Shops and food (`/shop-dine`), Transport an
    grid whose spans always fill rows of three, each with chips for its ready sections; the other
    ready airports as compact cards under them. A phone shows three photo cards and moves the rest
    into the compact list.
-4. **Coming soon**: a midnight band with the count, the network map (section 17) with the ready
-   airports at full strength and the others dimmed, and every other airport as a dashed chip,
-   grouped Peninsular Malaysia and Sabah, Sarawak and Labuan, each opening its coming-soon page.
-   Hovering or focusing a chip lights that airport's marker (a CSS `:has()` rule; no script). The
-   map stays in view beside the chips while they scroll.
+4. **Coming soon**: a midnight band with the count, the network map (section 17) across the band at
+   the directory's size, with the ready airports at full strength and the others as dashed
+   outlines (their codes at full strength), and every other airport as a dashed chip right under
+   its own panel (Peninsular Malaysia; Sabah, Sarawak and Labuan), each opening its coming-soon page.
+   Hovering or focusing a chip lights that airport's marker (a CSS `:has()` rule; no script); from
+   1280 px the map and every chip fit one screen (round 11).
 5. **Why some airports are coming soon**.
 
 Network pages are indexable and in the sitemap. Their only client code is the airport picker the
@@ -1138,21 +1139,33 @@ Rerun the script only when the panels, the scale or the thresholds change, and k
   keeps to its eight type sizes. Each panel is a size container with width bands at 128, 160, 200,
   250, 312, 390, 488, 610, 762 and 952 px that set `--nm-px` and `--nm-k`: on screen a label is
   12 px and a code 10 px at a band's lower edge, about 1.25 times that at its upper edge.
-- **Which codes show.** `placeCodes()` finds room for each code beside its marker without touching
-  another marker, label or the panel's edge. With `codes="all"` (the airports directory) 38 of the
-  39 airports are named from 1280 px (`data-placed`) and 33 from 1024 px (`data-placed-md`); below
-  1024 px, and on the other maps, only the five gateways. A code is either shown or not; it never
-  fades in.
+- **Which codes show** (round 11). `placeCodes()` finds room for each code beside its marker
+  without touching another marker (grown), label or the panel's edge, at every width band the panel
+  is drawn at, from the smallest up (a code keeps the place it found where room is tightest). Each
+  code lists its bands (`data-b`); the band's container query draws it. On every map (directory,
+  network pages, home) all 39 airports are named from 1280 px, 38 at 1024 px and 33 or 34 on a
+  390 px phone. A code is either shown or not; it never fades in.
+- **Phones** (round 11). The panels are stacked: Borneo (26 of the 39 airports) across the column,
+  the peninsula at half of it with its title beside it, so Borneo is the wider and the taller
+  panel and both are at about one scale. Domestic and STOLport marks grow on small panels
+  (`--nm-grow`, 0.85 drawing units per pixel at the band's edge, never below their drawn size), and
+  their codes move out with them. The frame (`.network-frame`) is the size container.
 - **Lit marker** (`--nm-lit: 1`, set when its chip on a network page or its pointer target on the
   directory is hovered or focused): the shape grows to 1.8 times (gateways 1.3), a gold ring
   appears and the code shows.
-- **Pointer targets** on the directory (`linkMarkers`): one per marker, as wide as half the distance
-  to its nearest neighbour, clamped between 0.75 rem and 1.5 rem, so no target hides another. They
-  are pointer conveniences only (`tabIndex=-1`, hidden from assistive technology): the directory's
-  list is the control.
-- **Dimming.** `highlight` draws a set of airports at full strength and the rest at `dimOpacity`
-  (0.22 by default; 0.45 on the network pages). The whole marker group is dimmed, its code
-  included: see 17.5.
+- **Pointer targets** on the directory (`linkMarkers`, round 11): each link is clipped to its
+  marker's Voronoi cell (`targetCell`) and takes the pointer only in a 24 px disc on the marker, so
+  no two links overlap at any width and a link in a cluster takes all the room its neighbours leave
+  (the 0.75 rem floor overlapped five pairs in the Kelabit highlands at 390 px). They are pointer
+  conveniences only (`tabIndex=-1`, hidden from assistive technology): the directory's list is the
+  control (WCAG 2.5.8's equivalent-control exception). Every marker's `<title>` is carried by an
+  invisible disc half the way to its nearest neighbour (`.network-hit`); the marks themselves take
+  no pointer.
+- **Dimming** (round 11). `highlight` draws a set of airports at full strength. `dim="filter"` (the
+  directory's filters) draws the rest at `dimOpacity` (0.22) and hides their codes until lit;
+  `dim="soon"` (the network pages) draws the rest as a dashed outline of their mark in the
+  secondary ink, their codes at full strength, keyed "Coming soon (dashed outline)". Text never
+  fades.
 
 ### 17.4 Motion sequence
 
@@ -1182,17 +1195,16 @@ STOLport diamond is a path), so `transform-origin: center` cannot move them.
   nine's first-load JavaScript (R10-8); the coastlines add one cached request of 6.4 KB gzip.
   Keeping them out of the HTML made the directory 13.5 KB gzip lighter than inlining them did
   (`round10-brand-map.md`, section 4).
+- **Round 11** (`docs/qa/fixes/round11.md`, "Map and network pages"): the network pages' and the
+  home's maps are the directory's size (panels 362 and 678 px at 1440, were 228 and 431, and 208
+  and 392 on the home), every code on them is at full ink (19.4:1; was 45 % for the not-ready
+  gateways), Borneo is the larger panel on a phone (310 x 204 against 155 x 191 at 390), and no two
+  pointer targets overlap.
 - **Open, measured:**
-  - The dimmed codes on the network pages (`LGK`, `KCH` on `/en/parking`) are drawn at 45 % over
-    the sea, about 2:1. Text in a picture is exempt from WCAG 1.4.3, so axe does not count it, but
-    it breaks our own rule that text never fades (section 7.1). The fix: dim the marker's shapes,
-    not its code.
   - The test "every hub line is drawn to its end" fails intermittently on the directory with four
     workers (39 of 40 repeats passed).
   - The directory's main thread: TBT 355 ms in Lighthouse mobile, the map hydrating with the 39
     cards; the page to profile first.
-- **Open, judgement** (critique round 10-4, map 8.5 of 10): the network pages' map is 683 x 307 px
-  at 1440, its panels 228 and 431 px, naming only the gateways; on a phone, Borneo is the smaller
-  panel (318 x 209 against 288 x 355 for the peninsula, though 30 of the 39 airports are there) and
-  its STOLports are 6.6 px dots without codes; the home's network band is small (panels 208 and
-  392 px at 1440).
+- **Open, judgement** (round 11): on a phone the Kelabit highlands stay a cluster (eight STOLports
+  within about 30 px), named on hover and in the list; the peninsula at half the column carries
+  13 names in 155 px.

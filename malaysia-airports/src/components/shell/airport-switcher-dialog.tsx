@@ -192,6 +192,8 @@ export function AirportSwitcherDialog() {
         dialog.onOpenChange(next);
       }}
     >
+      {/* Round 11: up to 48rem tall (was 44rem): at 1440 x 900 a region's results ("sabah", seven
+          airports and the closing line) ran 25 px past the list's scroll area, under the footer. */}
       <DialogContent
         title={t('airportSwitcher.label')}
         description={t('shell.switcher.description', {
@@ -199,7 +201,7 @@ export function AirportSwitcherDialog() {
         })}
         size="md"
         onCloseAutoFocus={dialog.onCloseAutoFocus}
-        className="max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:translate-y-0 max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)] sm:max-h-[min(44rem,calc(100dvh-3rem))]"
+        className="max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:translate-y-0 max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)] sm:max-h-[min(48rem,calc(100dvh-3rem))]"
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <LocaleLink href={chooseAirportPath(then)} onClick={() => closeOverlay('airport')} className="link-action text-ink">

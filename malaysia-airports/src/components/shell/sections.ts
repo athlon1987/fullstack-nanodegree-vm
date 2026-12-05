@@ -70,7 +70,7 @@ export function getSection(id: AirportSectionId): AirportSectionMeta {
 export type SectionAvailability = Readonly<Record<string, readonly AirportSectionId[]>>;
 
 /** What `sectionsForContent` needs to know about an airport. */
-export type SectionContentInput = Pick<AirportContent, 'facilities' | 'outlets' | 'transport' | 'carParks' | 'maps' | 'guidesNotes'>;
+export type SectionContentInput = Pick<AirportContent, 'facilities' | 'outlets' | 'transport' | 'carParks' | 'maps' | 'guidesNotes'> & Partial<Pick<AirportContent, 'hasContent'>>;
 
 /**
  * The sections an airport gets, from what the content layer holds for it:
@@ -78,7 +78,10 @@ export type SectionContentInput = Pick<AirportContent, 'facilities' | 'outlets' 
  *  - `flights` when the demo provider has a board for the airport (`hasFlights`);
  *  - `map`, `facilities`, `transport`, `parking`, `shop-dine` when their collection is not empty;
  *  - `lounges` when a lounge or a hotel is published;
- *  - `transit` when there is a transit note or an inter-terminal transfer.
+ *  - `transit` when there is a transit note or an inter-terminal transfer, or when the airport has
+ *    a content file (round 11: its transit page then gives the basics of changing flights and what
+ *    is published for the airport; before, the section bar marked it "coming soon" while the
+ *    coming-soon pages listed it under "Ready now").
  */
 export function sectionsForContent(content: SectionContentInput, options: { hasFlights: boolean }): AirportSectionId[] {
   const has: Record<AirportSectionId, boolean> = {
@@ -90,7 +93,7 @@ export function sectionsForContent(content: SectionContentInput, options: { hasF
     parking: content.carParks.length > 0,
     'shop-dine': content.outlets.length > 0,
     lounges: content.facilities.some((facility) => facility.category === 'lounge' || facility.category === 'hotel'),
-    transit: content.guidesNotes.some((note) => note.topic === 'transit') || content.transport.some((option) => option.mode === 'inter-terminal'),
+    transit: content.hasContent === true || content.guidesNotes.some((note) => note.topic === 'transit') || content.transport.some((option) => option.mode === 'inter-terminal'),
   };
   return AIRPORT_SECTION_IDS.filter((id) => has[id]);
 }
@@ -261,7 +264,9 @@ export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
     labelKey: 'nav.atAirport',
     icon: 'map-pin',
     section: 'facilities',
-    fallbacks: ['map', 'lounges', 'transit'],
+    // Round 11: not the transit page, which every airport with a content file now has (its basics):
+    // "At the airport" leads to facilities, a map or lounges, else to the facilities coming-soon page.
+    fallbacks: ['map', 'lounges'],
     hub: '/facilities',
     activeSections: ['map', 'facilities', 'lounges', 'transit'],
     activePrefixes: ['/facilities', '/map', '/lounges'],

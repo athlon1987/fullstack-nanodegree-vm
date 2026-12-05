@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useT } from '@/lib/i18n/client';
 import { cn } from '@/lib/cn';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -21,6 +21,14 @@ export function ConnectionNotice() {
   // The same answer as the offline page's status card (round 4): "showing saved information"
   // only when the worker controls the page; otherwise it says nothing is saved yet.
   const state = connectionNotice({ online, justReconnected, servedFromCache, status });
+  // Round 11 (page defects, item 8): while the notice shows, the page keeps room for it at its foot
+  // and scrolls focus clear of it (`html[data-connection-notice]` in globals.css). On the offline
+  // page on desktop it covered part of the saved list and "What needs a connection".
+  const showing = state !== null;
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-connection-notice', showing);
+    return () => document.documentElement.removeAttribute('data-connection-notice');
+  }, [showing]);
 
   return (
     <div role="status" aria-live="polite" className="flex w-full justify-center">

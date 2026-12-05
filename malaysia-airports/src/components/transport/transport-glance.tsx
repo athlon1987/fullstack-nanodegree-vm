@@ -35,8 +35,8 @@ const GLANCE_ROWS = 2;
  * Round 5 (polish package):
  * - **No layout shift when the clock is read** (desktop CLS 0.019 to 0.022 of the page's 0.020 to
  *   0.022). Before, the row listed every dated fare and grew by two lines once React knew today's
- *   date. Now it has the same shape before and after: one figure (before the clock, the lowest
- *   dated fare as "from RM 55"; after, today's fare), with its width reserved for the widest
+ *   date. Now it has the same shape before and after: one figure (the lowest dated fare
+ *   as "from RM 55"; round 11: the same text after the clock, see `GlanceFigure`), with its width reserved for the widest
  *   figure it can show, and one line per dated fare (before the clock, each fare with its dates;
  *   after, which applies today, which comes next and which has ended).
  * - **The fare beside the option's name at every width**: a grid instead of a wrapping flex row,
@@ -118,9 +118,9 @@ function aroundAmount(t: Translator, amount: string): Pick<Figure, 'prefix' | 'a
 }
 
 /**
- * The row's figure. Before the clock is read a dated place shows its lowest fare as "from RM 55"
- * (true on any date; the lines under it say which fare applies when), never one period's fare as
- * if it were today's. Nothing moves when the clock is read: the cell is as wide as the widest
+ * The row's figure. A dated place shows its lowest fare as "from RM 55" (true on any date; the
+ * lines under it say which fare applies when), never one period's fare as if it were today's, and
+ * (round 11) the same text before and after the clock is read. Nothing moves when the clock is read: the cell is as wide as the widest
  * figure it can show, it fills that width with its text aligned right, and the amount is its own
  * element, so dropping "from " leaves "RM 55" where it was (a right-aligned figure that changed
  * from "from RM 55" to "RM 55" moved by the difference: 0.0007 to 0.0011 of layout shift on a phone).
@@ -129,17 +129,28 @@ function GlanceFigure({ info, lang, t }: { info: FareInfo; lang: Lang; t: Transl
   if (!info.place || info.doorToDoor) return <NotPublished />;
   const fares = info.place.periods.map(fareOf).filter((fare): fare is Money => fare !== undefined);
   const texts = fares.map((fare) => moneyText(fare, lang, t));
+  // Round 11 (page defects, item 6): the figure no longer changes once the clock is read. It went
+  // from "from RM 55" in the server HTML to "RM 55" after hydration, while the card rose in. It is
+  // now the lowest fare that has not ended, as "from RM 55", before and after: the same text until
+  // that fare's dates are over (then the lowest of those still to come, or today's fare). The lines
+  // under it say which fare applies today.
+  const status = info.status;
+  const live = status ? info.place.periods.filter((period) => period === status.current || status.upcoming.includes(period)) : info.place.periods;
+  const liveFares = live.map(fareOf).filter((fare): fare is Money => fare !== undefined);
   let figure: Figure | undefined;
   let before: Figure | undefined;
   if (info.dated && fares.length > 0) {
-    const lowest = fares.reduce((low, fare) => (fare.amount < low.amount ? fare : low));
-    const lowestText = moneyText(lowest, lang, t);
-    const bases = new Set(texts.map((text) => text.basis));
-    before = {
-      ...(lowest.amount === 0 || lowest.basis === 'from' ? { amount: lowestText.amount } : aroundAmount(t, lowestText.amount)),
-      basis: bases.size === 1 ? texts[0].basis : undefined,
+    const fromFigure = (from: readonly Money[]): Figure => {
+      const lowest = from.reduce((low, fare) => (fare.amount < low.amount ? fare : low));
+      const lowestText = moneyText(lowest, lang, t);
+      const bases = new Set(texts.map((text) => text.basis));
+      return {
+        ...(lowest.amount === 0 || lowest.basis === 'from' ? { amount: lowestText.amount } : aroundAmount(t, lowestText.amount)),
+        basis: bases.size === 1 ? texts[0].basis : undefined,
+      };
     };
-    if (!info.status) figure = before;
+    before = fromFigure(fares);
+    figure = liveFares.length > 0 ? fromFigure(liveFares) : undefined;
   }
   if (!figure && info.shown?.fare) figure = moneyText(info.shown.fare, lang, t);
   // Width reserved for the widest figure this row can show (a monospaced face: length in characters).

@@ -77,20 +77,91 @@ function panelOf(airport: Airport): Panel {
 const panelWidth = (panel: Panel): number => Math.round((panel.east - panel.west) * SCALE * 10) / 10;
 const panelHeight = (panel: Panel): number => Math.round((panel.north - panel.south) * SCALE * 10) / 10;
 
+/* ------------------------------------------------------------------------------------------ */
+/* Width bands (round 11)                                                                     */
+
 /**
- * Label type size in drawing units, for the placement checks (11 px at 1:1). Polish 0 (critique
- * round 10, item 2): on screen the codes no longer scale with the drawing. `.network-label`
- * (globals.css) sets their size from the panel's rendered width (a size container) and its width
- * in drawing units (`--nm-units`), so they read at 12 to 15 px whether the drawing is a 250 px
- * phone panel or the full-width desktop map.
+ * Round 11 (docs/qa/fixes/round11.md, "Map and network pages"): the drawing's text is sized by the
+ * width band of its panel. Each panel's frame is a size container (`.network-frame` in
+ * globals.css); in the band whose lower edge is `b` px, codes are 10 px and gateway labels 12 px
+ * on screen at that edge (and under 12.5 and 15 px at its upper edge, where the next band takes
+ * over), so they are 10 W / b and 12 W / b drawing units, W the panel's width in drawing units.
+ * Every label and code below is placed and checked at every band its panel is drawn at, which
+ * shows each domestic and STOLport code wherever it has room at that size: on the directory, the
+ * network pages and the home alike, and on a phone as on a desktop.
  */
+export const BANDS = [128, 160, 200, 250, 312, 390, 488, 610, 762, 952] as const;
+/**
+ * The smallest band each panel is drawn at: the peninsula is never under 136 px wide (`minmax(8.5rem,
+ * 50%)` on a phone) and Borneo never under 200 px (a 320 px phone).
+ */
+const MIN_BAND: Readonly<Record<PanelId, number>> = { peninsular: 128, borneo: 200 };
+/** The bands a panel is drawn at. */
+export const bandsOf = (panel: Panel): number[] => BANDS.filter((band) => band >= MIN_BAND[panel.id]);
+export const codeSizeAt = (panel: Panel, band: number): number => (10 * panelWidth(panel)) / band;
+export const labelSizeAt = (panel: Panel, band: number): number => (12 * panelWidth(panel)) / band;
+
+/**
+ * Round 11: on a small panel the domestic and STOLport markers grow by 0.85 W / b, never below their
+ * drawn size (`--nm-grow` in globals.css), so on a phone they are about 9 and 6 px across instead of
+ * 5 and 4. Their codes move out with them. The hub and the gateways keep their size.
+ */
+export const GROW = 0.85;
+export function growAt(airport: Airport, band: number): number {
+  const kind = markerKind(airport);
+  return kind === 'domestic' || kind === 'stolport' ? Math.max(1, (GROW * panelWidth(panelOf(airport))) / band) : 1;
+}
+
+type Box = readonly [number, number, number, number];
+export type TextAnchor = 'start' | 'middle' | 'end';
+/** Which edge of a text's capitals is at its origin: `top` hangs from it, `bottom` stands on it, `middle` is centred on it. */
+export type TextEdge = 'top' | 'middle' | 'bottom';
+/** The point a label or code is scaled about (`transform-origin`), so it grows away from its marker. */
+export interface TextOrigin {
+  x: number;
+  y: number;
+  anchor: TextAnchor;
+  edge: TextEdge;
+}
+
+/** The box of `text` at `size` drawing units from its origin: left, top, right, bottom (capitals and the halo). */
+export function textBox(at: TextOrigin, text: string, size: number): Box {
+  const width = text.length * size * 0.62 + 2;
+  const left = at.anchor === 'start' ? at.x : at.anchor === 'end' ? at.x - width : at.x - width / 2;
+  const top = at.edge === 'top' ? at.y : at.edge === 'bottom' ? at.y - 0.9 * size : at.y - 0.45 * size;
+  return [left, top - 0.6, left + width, top + 0.9 * size + 0.6];
+}
+
+/** The baseline of a text set at 13 units (`.network-label`, `.network-code`) whose capitals sit at its origin as `edge` says. */
+const baselineOf = (at: TextOrigin): number => Math.round((at.y + (at.edge === 'top' ? 10.1 : at.edge === 'middle' ? 4.3 : -1.6)) * 10) / 10;
+
+const overlaps = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const hitsCircle = (box: Box, cx: number, cy: number, r: number): boolean =>
+  Math.hypot(cx - Math.min(Math.max(cx, box[0]), box[2]), cy - Math.min(Math.max(cy, box[1]), box[3])) < r;
+const insidePanel = (box: Box, width: number, height: number): boolean => box[0] >= 1 && box[1] >= 1 && box[2] <= width - 1 && box[3] <= height - 1;
+
+/* ------------------------------------------------------------------------------------------ */
+/* Gateway labels                                                                             */
+
+/** Label type size in drawing units at 1:1, for the round 5 checks (`labelWidth`). */
 const LABEL_SIZE = 11;
 /** Gap between a marker's centre and its label. */
 const LABEL_GAP = 9;
 /** Labels drawn to the right of their marker by preference; the rest go to the left. */
-const LABEL_RIGHT = new Set(['kch', 'kul']);
-/** Baseline below the marker's centre (default 4, centred on it): KUL sits under its marker, LGK clear of Alor Setar's. */
-const LABEL_DROP: Readonly<Record<string, number>> = { kul: 15, lgk: 1 };
+const LABEL_RIGHT = new Set(['kch']);
+/**
+ * Where a label's capitals sit against its marker's centre (drawing units down), and which of their
+ * edges stays there as the label grows. Round 11: KUL's label hangs under the hub's rings (`top`),
+ * so it grows downwards, away from them; Langkawi's stands on its marker's centre line (`bottom`),
+ * so it grows upwards, clear of Alor Setar's marker at every size.
+ */
+const LABEL_DROP: Readonly<Record<string, number>> = { kul: 14, lgk: -0.5 };
+const LABEL_EDGE: Readonly<Record<string, TextEdge>> = { kul: 'top', lgk: 'bottom' };
+/**
+ * Labels that hang under their marker, ending this far right of its centre: KUL's is about centred
+ * under the hub's rings on a desktop and grows to the left on a phone, away from Melaka's marker.
+ */
+const LABEL_UNDER: Readonly<Record<string, number>> = { kul: 10 };
 
 type MarkerKind = 'hub' | Airport['classification'];
 const markerKind = (airport: Airport): MarkerKind => (airport.slug === HUB ? 'hub' : airport.classification);
@@ -103,25 +174,29 @@ export function markerCircle(airport: Airport): { x: number; y: number; r: numbe
   return { x: x(panel, airport.coordinates.lon), y: y(panel, airport.coordinates.lat), r: MARKER_RADIUS[markerKind(airport)] };
 }
 
-/** A label's width in drawing units: the data face's monospaced advance (about 0.6 em) plus room for its halo. */
+/** A label's width in drawing units at 1:1: the data face's monospaced advance (about 0.6 em) plus room for its halo. */
 export const labelWidth = (text: string): number => text.length * LABEL_SIZE * 0.62 + 2;
 
 export interface LabelPlacement {
   slug: string;
   text: string;
+  /** The anchor and the baseline at 1:1 (`LABEL_SIZE`), for the round 5 checks. */
   x: number;
   y: number;
-  anchor: 'start' | 'end';
+  anchor: TextAnchor;
+  /** Round 11: the point the label is scaled about, for the checks at each band. */
+  origin: TextOrigin;
   /** The panel's drawing size, for checks. */
   panelWidth: number;
   panelHeight: number;
 }
 
 /**
- * Where an international airport's code label goes. Round 5: "LGK" was drawn to the left of
- * Langkawi, which sits 24 units from the panel's west edge, so 4 units of it fell outside the
- * drawing and were clipped at every width and zoom (the drawing scales as a whole). A label that
- * would cross an edge now goes to the other side of its marker, and its baseline stays inside.
+ * Where an international airport's code label goes. Round 5: a label that would cross an edge goes
+ * to the other side of its marker (LGK was clipped at the west edge). Round 11: the side is chosen
+ * at the label's largest size (its panel's smallest band), and the label is scaled about the edge
+ * of its capitals next to the marker, so it stays inside the drawing and off its marker at every
+ * width.
  */
 export function labelPlacement(airport: Airport): LabelPlacement {
   const panel = panelOf(airport);
@@ -129,73 +204,63 @@ export function labelPlacement(airport: Airport): LabelPlacement {
   const height = panelHeight(panel);
   const cx = x(panel, airport.coordinates.lon);
   const cy = y(panel, airport.coordinates.lat);
-  const size = labelWidth(airport.code);
-  let anchor: LabelPlacement['anchor'] = LABEL_RIGHT.has(airport.slug) ? 'start' : 'end';
+  const big = labelSizeAt(panel, MIN_BAND[panel.id]);
+  const size = airport.code.length * big * 0.62 + 2;
+  let anchor: TextAnchor = LABEL_RIGHT.has(airport.slug) ? 'start' : 'end';
   if (anchor === 'end' && cx - LABEL_GAP - size < 0) anchor = 'start';
   else if (anchor === 'start' && cx + LABEL_GAP + size > width) anchor = 'end';
-  const baseline = cy + (LABEL_DROP[airport.slug] ?? 4);
+  const under = LABEL_UNDER[airport.slug];
+  if (under !== undefined) anchor = 'end';
+  const edge = LABEL_EDGE[airport.slug] ?? 'middle';
+  const origin: TextOrigin = { x: under !== undefined ? cx + under : anchor === 'start' ? cx + LABEL_GAP : cx - LABEL_GAP, y: cy + (LABEL_DROP[airport.slug] ?? 0), anchor, edge };
+  // Inside the drawing at the largest size: move the origin in from the top or bottom edge.
+  const box = textBox(origin, airport.code, big);
+  origin.y += Math.max(0, 1 - box[1]) - Math.max(0, box[3] - (height - 1));
   return {
     slug: airport.slug,
     text: airport.code,
-    x: anchor === 'start' ? cx + LABEL_GAP : cx - LABEL_GAP,
-    y: Math.min(Math.max(baseline, LABEL_SIZE), height - 3),
+    x: origin.x,
+    y: Math.round((origin.y + (edge === 'top' ? 0.78 : edge === 'middle' ? 0.33 : -0.12) * LABEL_SIZE) * 10) / 10,
     anchor,
+    origin,
     panelWidth: width,
     panelHeight: height,
   };
 }
 
 /* ------------------------------------------------------------------------------------------ */
-/* Codes of the other airports (polish 2)                                                     */
+/* Codes of the other airports (polish 2, round 11)                                           */
 
 /**
  * Polish 2 (critique round 10-2, item 6): the code of every domestic airport and STOLport, drawn
- * beside its marker where it fits. Sizes are in drawing units at the scale the airports directory
- * draws them from 1280 px (about 11 px on screen, `.network-code` in globals.css): a code takes
- * the first of eight places around its marker that stays inside its panel and clear of every
- * marker, every international code and every code already placed (domestic airports first, then
- * STOLports, each kind north to south). Codes with no room are named on hover only.
+ * beside its marker where it fits: the first of eight places around its marker that stays inside
+ * its panel and clear of every marker, every gateway label and every code already placed (domestic
+ * airports first, then STOLports, each kind north to south). Round 11: placed at every band its
+ * panel is drawn at, from the smallest (a phone) up: a code keeps the place it found where room
+ * is tightest, and one with no room there tries again at the next band (`bands`: 28 codes at
+ * 390 px, all 34 from 1280 px). A code with no room at a band is named while its marker is lit
+ * (its chip, its pointer link) and in its marker's `<title>`.
  */
-const CODE_SIZE = 8.3;
-/** The international codes' size at that scale, for their boxes. */
-const LABEL_SIZE_SHOWN = 10;
-/**
- * Polish 3: the same sizes on the airports directory from 1024 to 1279 px, where each panel is in
- * its next smaller width band (`.network-panel svg` in globals.css): codes 10 px and gateway labels
- * 12 px over the band's lower edge, in the larger of the two panels' drawing units.
- */
-const CODE_SIZE_MD = 10.4;
-const LABEL_SIZE_MD = 12.4;
-
-export interface CodePlacement {
+export interface CodePlacement extends TextOrigin {
   slug: string;
-  x: number;
-  y: number;
-  anchor: 'start' | 'middle' | 'end';
-  /** False when every place collides: the code is shown only while its marker is lit. */
-  placed: boolean;
-  /**
-   * Polish 3 (critique round 10-3, issue 7): true when the code, at the same place, also fits at
-   * the size the airports directory draws it from 1024 to 1279 px (`CODE_SIZE_MD`), where the
-   * drawing is smaller and the same 11 px are more drawing units. Shown there; the rest from 1280.
-   */
-  placedMd: boolean;
+  /** Indexes into `BANDS` of the bands at which the code is drawn. */
+  bands: number[];
 }
 
-type Box = readonly [number, number, number, number];
-
-/** The box of a code, in drawing units: left, top, right, bottom (capitals and the halo). */
-export function codeBox(code: { x: number; y: number; anchor: CodePlacement['anchor'] }, text: string, size = CODE_SIZE): Box {
-  const width = text.length * size * 0.62 + 2;
-  const left = code.anchor === 'start' ? code.x : code.anchor === 'end' ? code.x - width : code.x - width / 2;
-  return [left, code.y - size * 0.78 - 0.6, left + width, code.y + size * 0.12 + 0.6];
-}
-
-const overlaps = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-const hitsCircle = (box: Box, cx: number, cy: number, r: number): boolean =>
-  Math.hypot(cx - Math.min(Math.max(cx, box[0]), box[2]), cy - Math.min(Math.max(cy, box[1]), box[3])) < r;
-/** The ring drawn around a marker when it is lit, and around the hub and gateways always. */
+/** The halo drawn around a marker when it is lit, and around the hub and gateways always. */
 const haloRadius = (airport: Airport): number => (markerKind(airport) === 'hub' ? 13 : markerKind(airport) === 'international' ? 7.4 : MARKER_RADIUS[markerKind(airport)] + 1.6);
+
+/** A code's box at a band: its marker grows (`growAt`), and the code's offset from the marker with it. */
+export function codeBoxAt(airport: Airport, code: TextOrigin, band: number): Box {
+  const own = markerCircle(airport);
+  const grow = growAt(airport, band);
+  return textBox({ ...code, x: own.x + grow * (code.x - own.x), y: own.y + grow * (code.y - own.y) }, airport.code, codeSizeAt(panelOf(airport), band));
+}
+
+/** The boxes that every code at a band must keep clear of, besides the other codes: each marker's halo, grown. */
+export function clearOfMarkers(box: Box, panel: Panel, band: number): boolean {
+  return AIRPORTS.every((other) => panelOf(other) !== panel || !hitsCircle(box, x(panel, other.coordinates.lon), y(panel, other.coordinates.lat), haloRadius(other) * growAt(other, band)));
+}
 
 function placeCodes(): ReadonlyMap<string, CodePlacement> {
   const placements = new Map<string, CodePlacement>();
@@ -203,69 +268,55 @@ function placeCodes(): ReadonlyMap<string, CodePlacement> {
     const width = panelWidth(panel);
     const height = panelHeight(panel);
     const inPanel = AIRPORTS.filter((airport) => panelOf(airport) === panel);
-    const taken: Box[] = inPanel
-      .filter((airport) => markerKind(airport) === 'hub' || markerKind(airport) === 'international')
-      .map((airport) => codeBox(labelPlacement(airport), airport.code, LABEL_SIZE_SHOWN));
     const order = inPanel
       .filter((airport) => airport.classification !== 'international')
       .sort((a, b) => Number(a.classification === 'stolport') - Number(b.classification === 'stolport') || b.coordinates.lat - a.coordinates.lat);
-    for (const airport of order) {
+    const chosen = new Map<string, TextOrigin>();
+    const bands = new Map<string, number[]>(order.map((airport) => [airport.slug, []]));
+    const options = (airport: Airport): TextOrigin[] => {
       const cx = x(panel, airport.coordinates.lon);
       const cy = y(panel, airport.coordinates.lat);
       const gap = MARKER_RADIUS[markerKind(airport)] + 2.4;
-      const mid = cy + CODE_SIZE * 0.33;
-      const candidates: Omit<CodePlacement, 'slug' | 'placed' | 'placedMd'>[] = [
-        { x: cx + gap, y: mid, anchor: 'start' },
-        { x: cx - gap, y: mid, anchor: 'end' },
-        { x: cx, y: cy - gap, anchor: 'middle' },
-        { x: cx, y: cy + gap + CODE_SIZE * 0.78, anchor: 'middle' },
-        { x: cx + gap * 0.8, y: cy - gap * 0.6, anchor: 'start' },
-        { x: cx - gap * 0.8, y: cy - gap * 0.6, anchor: 'end' },
-        { x: cx + gap * 0.8, y: cy + gap * 0.6 + CODE_SIZE * 0.78, anchor: 'start' },
-        { x: cx - gap * 0.8, y: cy + gap * 0.6 + CODE_SIZE * 0.78, anchor: 'end' },
+      return [
+        { x: cx + gap, y: cy, anchor: 'start', edge: 'middle' },
+        { x: cx - gap, y: cy, anchor: 'end', edge: 'middle' },
+        { x: cx, y: cy - gap, anchor: 'middle', edge: 'bottom' },
+        { x: cx, y: cy + gap, anchor: 'middle', edge: 'top' },
+        { x: cx + gap * 0.8, y: cy - gap * 0.6, anchor: 'start', edge: 'bottom' },
+        { x: cx - gap * 0.8, y: cy - gap * 0.6, anchor: 'end', edge: 'bottom' },
+        { x: cx + gap * 0.8, y: cy + gap * 0.6, anchor: 'start', edge: 'top' },
+        { x: cx - gap * 0.8, y: cy + gap * 0.6, anchor: 'end', edge: 'top' },
       ];
-      const fits = (candidate: (typeof candidates)[number]) => {
-        const box = codeBox(candidate, airport.code);
-        return box[0] >= 1 && box[1] >= 1 && box[2] <= width - 1 && box[3] <= height - 1;
-      };
-      const free = candidates.find((candidate) => {
-        const box = codeBox(candidate, airport.code);
-        return fits(candidate) && taken.every((other) => !overlaps(box, other)) && inPanel.every((other) => !hitsCircle(box, x(panel, other.coordinates.lon), y(panel, other.coordinates.lat), haloRadius(other)));
-      });
-      const chosen = free ?? candidates.find(fits) ?? candidates[0];
-      if (free) taken.push(codeBox(free, airport.code));
-      placements.set(airport.slug, { slug: airport.slug, ...chosen, placed: Boolean(free), placedMd: false });
-    }
-    // Polish 3: which placed codes still fit, where they are, at the 1024 px size (same order).
-    const takenMd: Box[] = inPanel
-      .filter((airport) => markerKind(airport) === 'hub' || markerKind(airport) === 'international')
-      .map((airport) => codeBox(labelPlacement(airport), airport.code, LABEL_SIZE_MD));
-    for (const airport of order) {
-      const placement = placements.get(airport.slug)!;
-      if (!placement.placed) continue;
-      const box = codeBox(placement, airport.code, CODE_SIZE_MD);
-      const inside = box[0] >= 1 && box[1] >= 1 && box[2] <= width - 1 && box[3] <= height - 1;
-      const clear = takenMd.every((other) => !overlaps(box, other)) && inPanel.every((other) => !hitsCircle(box, x(panel, other.coordinates.lon), y(panel, other.coordinates.lat), haloRadius(other)));
-      if (inside && clear) {
-        takenMd.push(box);
-        placement.placedMd = true;
+    };
+    for (const band of bandsOf(panel)) {
+      const taken: Box[] = inPanel.filter((airport) => airport.classification === 'international').map((airport) => textBox(labelPlacement(airport).origin, airport.code, labelSizeAt(panel, band)));
+      for (const airport of order) {
+        const fixed = chosen.get(airport.slug);
+        for (const code of fixed ? [fixed] : options(airport)) {
+          const box = codeBoxAt(airport, code, band);
+          if (insidePanel(box, width, height) && taken.every((other) => !overlaps(box, other)) && clearOfMarkers(box, panel, band)) {
+            chosen.set(airport.slug, code);
+            taken.push(box);
+            bands.get(airport.slug)!.unshift(BANDS.indexOf(band as (typeof BANDS)[number]));
+            break;
+          }
+        }
       }
     }
+    for (const airport of order) placements.set(airport.slug, { slug: airport.slug, ...(chosen.get(airport.slug) ?? options(airport)[0]), bands: bands.get(airport.slug)! });
   }
   return placements;
 }
 
-/** The code size at the 1024 px directory, for checks. */
-export const CODE_SIZE_AT_1024 = CODE_SIZE_MD;
-
-/** Where each domestic airport's and STOLport's code goes (`placed` false: hover only). */
+/** Where each domestic airport's and STOLport's code goes, and at which bands it is drawn. */
 export const CODE_PLACEMENTS = placeCodes();
 
+/* ------------------------------------------------------------------------------------------ */
+/* Pointer targets (polish 2, round 11)                                                       */
+
 /**
- * The radius, in drawing units, of the pointer target over a marker on the airports directory:
- * half the distance to its nearest neighbour in the same panel, so no two targets overlap (the
- * Kelabit highlands put five pairs of 24 px targets 14 to 22 px apart). On screen the target is
- * this diameter, at least 12 px and at most 24 px.
+ * The radius, in drawing units, of the invisible disc over a marker that carries its `<title>`:
+ * half the distance to its nearest neighbour in the same panel (so no two overlap), at most 12.
  */
 export function targetRadius(airport: Airport): number {
   const own = markerCircle(airport);
@@ -275,7 +326,37 @@ export function targetRadius(airport: Airport): number {
       return Math.hypot(circle.x - own.x, circle.y - own.y);
     }),
   );
-  return nearest / 2;
+  return Math.min(nearest / 2, 12);
+}
+
+/**
+ * Round 11 (the Kelabit highlands: five overlapping pairs of pointer links at 390 px): the points
+ * of a marker's panel nearer to it than to any other marker (its Voronoi cell), as a polygon in
+ * drawing units. The airports directory clips each pointer link to its cell, so no two links
+ * overlap at any width, and a link in a cluster still takes all the room its neighbours leave.
+ */
+export function targetCell(airport: Airport): Point[] {
+  const panel = panelOf(airport);
+  const own = markerCircle(airport);
+  let cell: Point[] = [
+    [0, 0],
+    [panelWidth(panel), 0],
+    [panelWidth(panel), panelHeight(panel)],
+    [0, panelHeight(panel)],
+  ];
+  for (const other of AIRPORTS) {
+    if (other.slug === airport.slug || panelOf(other) !== panel) continue;
+    const far = markerCircle(other);
+    // Keep the half-plane on this marker's side of the perpendicular bisector.
+    const side = (p: Point) => (p[0] - (own.x + far.x) / 2) * (far.x - own.x) + (p[1] - (own.y + far.y) / 2) * (far.y - own.y);
+    cell = cell.flatMap((p, i) => {
+      const q = cell[(i + 1) % cell.length];
+      const [sp, sq] = [side(p), side(q)];
+      const kept: Point[] = sp <= 0 ? [p] : [];
+      return sp * sq < 0 ? [...kept, lerp(p, q, sp / (sp - sq))] : kept;
+    });
+  }
+  return cell;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -379,7 +460,14 @@ export interface NetworkMapProps {
   alt: string;
   /** Slugs to draw at full strength; the rest are dimmed. Omit to show all. */
   highlight?: ReadonlySet<string>;
-  /** The dimmed markers' opacity (default 0.22). */
+  /**
+   * How the airports outside `highlight` are drawn. Round 11 (critique round 10-4, issue 6): text
+   * never fades. `filter` (the directory's filters): their marks at `dimOpacity` and their codes
+   * hidden; `soon` (the network pages: not ready yet): a dashed outline of their mark in the
+   * secondary ink, every code at full strength.
+   */
+  dim?: 'filter' | 'soon';
+  /** The dimmed marks' opacity with `dim="filter"` (default 0.22). */
   dimOpacity?: number;
   /**
    * The sea, land and graticule of each panel, drawn on the server (`NetworkMapBackdrop`), so the
@@ -391,18 +479,20 @@ export interface NetworkMapProps {
   /** Pointer links from each marker to its airport, over the drawing (the airports directory). */
   linkMarkers?: boolean;
   /**
-   * Polish 2: `all` draws the code of every airport that has room for it (`CODE_PLACEMENTS`) from
-   * 1280 px, the airports directory's size there; otherwise only the gateways' codes show, and
-   * another airport's code appears while its marker is lit (its chip or its pointer link hovered).
+   * Polish 2 and round 11: `all` (the default) draws the code of every airport where it has room
+   * at the panel's size (`CODE_PLACEMENTS`); `lit` draws only the gateways' codes, and another
+   * airport's code while its marker is lit (its chip or its pointer link hovered).
    */
-  codes?: 'all';
+  codes?: 'all' | 'lit';
   className?: string;
 }
 
 const MARKER_HALO = 'stroke-midnight';
+/** Two decimals of a share of the panel, as a CSS percentage. */
+const pct = (value: number, of: number): string => `${Math.round((value / of) * 10000) / 100}%`;
 
 /** The network map. Pair it with a caption that names the source and says positions are rounded. */
-export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrops, lang, linkMarkers, codes, className }: NetworkMapProps) {
+export function NetworkMap({ titles, alt, highlight, dim: dimStyle = 'filter', dimOpacity = 0.22, backdrops, lang, linkMarkers, codes = 'all', className }: NetworkMapProps) {
   const dim = (slug: string) => (highlight ? !highlight.has(slug) : false);
   const nameOf = (airport: Airport): string | undefined => {
     if (!lang) return undefined;
@@ -413,7 +503,16 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
   };
   return (
     // Round 10 (motion): `reveal-scope` plays the map once it scrolls into view (globals.css).
-    <div data-network-map="" data-codes={codes} className={cn('reveal-scope grid gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,0.53fr)_minmax(0,1fr)] sm:items-end', className)}>
+    // Round 11: on a phone the panels are stacked, Borneo (26 of the 39 airports) across the whole
+    // column and the peninsula at half of it beside its title, so Borneo is the wider and the
+    // taller panel and both are at about one scale; from `sm` they stand side by side at one
+    // shared scale, as before.
+    <div
+      data-network-map=""
+      data-codes={codes}
+      style={{ '--nm-dim': dimOpacity } as CSSProperties}
+      className={cn('reveal-scope grid gap-x-8 gap-y-5 sm:grid-cols-[minmax(0,0.533fr)_minmax(0,1fr)] sm:items-end', className)}
+    >
       {/* Polish 2 (critique round 10-2, item 5): pointing at a marker's link lights that marker
           (a ring, a larger mark and its code; `.network-marker` in globals.css). No script. */}
       {linkMarkers ? <style>{AIRPORTS.map((airport) => `[data-network-map]:has([data-slug="${airport.slug}"].network-link:hover) .network-marker[data-slug="${airport.slug}"]`).join(',') + '{--nm-lit:1}'}</style> : null}
@@ -426,10 +525,17 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
         const routes = ROUTES.filter((route) => route.panel === panel.id);
         // West to east, for the markers' stagger as the map plays.
         const sweep = new Map([...airports].sort((a, b) => a.coordinates.lon - b.coordinates.lon).map((airport, index) => [airport.slug, index]));
+        const peninsular = panel.id === 'peninsular';
         return (
-          <div key={panel.id} className={cn('network-panel min-w-0', panel.id === 'peninsular' && 'max-sm:max-w-72')}>
-            <p className="type-eyebrow mb-2 text-ink-2">{titles[panel.id]}</p>
-            <div className="relative">
+          <div
+            key={panel.id}
+            data-panel={panel.id}
+            className={cn('network-panel min-w-0', peninsular && 'max-sm:grid max-sm:grid-cols-[minmax(8.5rem,50%)_minmax(0,1fr)] max-sm:items-start max-sm:gap-x-4')}
+          >
+            <p className={cn('type-eyebrow mb-2 text-ink-2', peninsular && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:mb-0 max-sm:pt-1')}>{titles[panel.id]}</p>
+            {/* Round 11: the frame, not the panel, is the size container, so on a phone the
+                peninsula's half column sets its type sizes (`.network-frame` in globals.css). */}
+            <div className={cn('network-frame relative', peninsular && 'max-sm:col-start-1 max-sm:row-start-1')}>
               <svg
                 viewBox={`0 0 ${width} ${height}`}
                 role="img"
@@ -461,66 +567,94 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                   const label = kind === 'hub' || kind === 'international' ? labelPlacement(airport) : undefined;
                   const code = CODE_PLACEMENTS.get(airport.slug);
                   const r = MARKER_RADIUS[kind];
+                  const dimmed = dim(airport.slug);
+                  // Round 11: an airport whose page is not ready yet, on a network page.
+                  const soon = dimmed && dimStyle === 'soon';
                   return (
                     <g
                       key={airport.slug}
                       data-kind={kind}
                       data-slug={airport.slug}
-                      className="network-marker transition-opacity duration-base"
-                      opacity={dim(airport.slug) ? dimOpacity : 1}
+                      data-dim={dimmed ? dimStyle : undefined}
+                      className="network-marker"
                       style={{ '--marker-i': sweep.get(airport.slug) ?? 0 } as CSSProperties}
                     >
                       {lang ? <title>{nameOf(airport)}</title> : null}
+                      {/* Round 11: the pointer target that carries the title, half the way to the
+                          nearest marker, so no two overlap however much the marks grow. */}
+                      <circle cx={cx} cy={cy} r={Math.round(targetRadius(airport) * 10) / 10} className="network-hit" />
                       {/* Polish 2: the gold ring of a lit marker (hidden until then). */}
                       <circle cx={cx} cy={cy} r={kind === 'hub' ? 16 : kind === 'international' ? 10 : r * 1.9 + 3} className="network-ring fill-none stroke-gold-bright" strokeWidth={1.2} />
-                      {kind === 'hub' ? (
+                      {soon ? (
+                        // Round 11 (critique round 10-4, issue 6): not ready is a dashed outline of
+                        // the mark in the secondary ink on a midnight knockout, not a faded mark,
+                        // so ready and coming soon differ in shape as well as colour, and the code
+                        // beside it keeps its full contrast.
                         <>
-                          <circle cx={cx} cy={cy} r={13} className="network-hub-ring fill-none stroke-gold-bright" strokeOpacity={0.22} strokeWidth={1} />
-                          <circle cx={cx} cy={cy} r={8.6} className="network-hub-ring fill-[color-mix(in_srgb,var(--color-gold)_18%,transparent)] stroke-gold-bright" strokeOpacity={0.5} strokeWidth={1} />
-                        </>
-                      ) : kind === 'international' ? (
-                        <circle cx={cx} cy={cy} r={7.4} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.4} strokeWidth={0.9} />
-                      ) : null}
-                      {/* Polish 3 (critique round 10-3, issue 3): every marker stands in a midnight
-                          knockout about 2 drawing units wide, so a hub line that passes near it
-                          stops short of it instead of running through it (the stroke is painted
-                          under the fill: [paint-order:stroke]). A domestic marker's white ring is
-                          its own stroke, so its knockout is a disc behind it. */}
-                      {kind === 'hub' || kind === 'international' ? (
-                        <circle cx={cx} cy={cy} r={r} className={cn('network-shape fill-gold-bright [paint-order:stroke]', MARKER_HALO)} strokeWidth={4} />
-                      ) : kind === 'domestic' ? (
-                        <>
-                          <circle cx={cx} cy={cy} r={r + 2.75} className="network-shape fill-midnight" />
-                          <circle cx={cx} cy={cy} r={r} className="network-shape fill-midnight stroke-ink" strokeWidth={1.5} />
+                          <circle cx={cx} cy={cy} r={r + 2.6} className="network-shape fill-midnight" />
+                          {kind === 'stolport' ? (
+                            <path d={diamond(cx, cy, r * 1.3)} pathLength={8} className="network-shape network-soon fill-midnight stroke-ink-2" strokeWidth={1.2} strokeDasharray="0.6 0.4" />
+                          ) : (
+                            <circle cx={cx} cy={cy} r={kind === 'domestic' ? r : r + 0.4} pathLength={8} className="network-shape network-soon fill-midnight stroke-ink-2" strokeWidth={1.3} strokeDasharray="0.6 0.4" />
+                          )}
                         </>
                       ) : (
-                        <path d={diamond(cx, cy, r * 1.06)} className={cn('network-shape fill-ink-2 [paint-order:stroke]', MARKER_HALO)} strokeWidth={4} strokeLinejoin="round" />
+                        <>
+                          {kind === 'hub' ? (
+                            <>
+                              <circle cx={cx} cy={cy} r={13} className="network-hub-ring fill-none stroke-gold-bright" strokeOpacity={0.22} strokeWidth={1} />
+                              <circle cx={cx} cy={cy} r={8.6} className="network-hub-ring fill-[color-mix(in_srgb,var(--color-gold)_18%,transparent)] stroke-gold-bright" strokeOpacity={0.5} strokeWidth={1} />
+                            </>
+                          ) : kind === 'international' ? (
+                            <circle cx={cx} cy={cy} r={7.4} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.4} strokeWidth={0.9} />
+                          ) : null}
+                          {/* Polish 3 (critique round 10-3, issue 3): every marker stands in a midnight
+                              knockout about 2 drawing units wide, so a hub line that passes near it
+                              stops short of it instead of running through it (the stroke is painted
+                              under the fill: [paint-order:stroke]). A domestic marker's white ring is
+                              its own stroke, so its knockout is a disc behind it. */}
+                          {kind === 'hub' || kind === 'international' ? (
+                            <circle cx={cx} cy={cy} r={r} className={cn('network-shape fill-gold-bright [paint-order:stroke]', MARKER_HALO)} strokeWidth={4} />
+                          ) : kind === 'domestic' ? (
+                            <>
+                              <circle cx={cx} cy={cy} r={r + 2.75} className="network-shape fill-midnight" />
+                              <circle cx={cx} cy={cy} r={r} className="network-shape fill-midnight stroke-ink" strokeWidth={1.5} />
+                            </>
+                          ) : (
+                            <path d={diamond(cx, cy, r * 1.06)} className={cn('network-shape fill-ink-2 [paint-order:stroke]', MARKER_HALO)} strokeWidth={4} strokeLinejoin="round" />
+                          )}
+                        </>
                       )}
                       {label ? (
                         <text
-                          x={label.x}
-                          y={label.y}
+                          x={label.origin.x}
+                          y={baselineOf(label.origin)}
                           textAnchor={label.anchor}
                           data-anchor={label.anchor}
-                          // Verification round ten: the label is scaled about its anchor (globals.css).
-                          style={{ transformOrigin: `${label.x}px ${label.y}px` }}
+                          // Round 11: scaled about the edge of its capitals next to the marker.
+                          style={{ transformOrigin: `${label.origin.x}px ${Math.round(label.origin.y * 10) / 10}px` }}
                           className="network-label fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                           strokeWidth={3}
                         >
                           {label.text}
                         </text>
                       ) : code ? (
-                        // Polish 2 (critique round 10-2, item 6): the code of a domestic airport or
-                        // STOLport, shown while the marker is lit and, on the directory from 1280 px,
-                        // wherever it has room (`data-placed`).
+                        // Polish 2 and round 11: the code of a domestic airport or STOLport, drawn at
+                        // the bands where it has room (`data-b`, indexes into BANDS) and while its
+                        // marker is lit; it moves out as its marker grows (`--dx`, `--dy`).
                         <text
-                          x={code.x}
-                          y={code.y}
+                          x={Math.round(code.x * 10) / 10}
+                          y={baselineOf(code)}
                           textAnchor={code.anchor}
                           data-anchor={code.anchor}
-                          data-placed={code.placed ? '' : undefined}
-                          data-placed-md={code.placedMd ? '' : undefined}
-                          style={{ transformOrigin: `${code.x}px ${code.y}px` }}
+                          data-b={code.bands.join(' ') || undefined}
+                          style={
+                            {
+                              transformOrigin: `${Math.round(code.x * 10) / 10}px ${Math.round(code.y * 10) / 10}px`,
+                              '--dx': Math.round((code.x - cx) * 10) / 10,
+                              '--dy': Math.round((code.y - cy) * 10) / 10,
+                            } as CSSProperties
+                          }
                           className="network-code fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                           strokeWidth={2.6}
                         >
@@ -533,31 +667,36 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
               </svg>
               {linkMarkers ? (
                 <div aria-hidden="true" className="network-links absolute inset-0">
-                  {airports.map((airport) => {
+                  {airports.flatMap((airport) => {
                     const kind = markerKind(airport);
-                    // Polish 2 (critique round 10-2, item 7): each target is as wide as the space to
-                    // its nearest neighbour (12 to 24 px), so none hides another.
-                    const size = `clamp(0.75rem, ${Math.round(((targetRadius(airport) * 2) / width) * 10000) / 100}%, 1.5rem)`;
-                    return (
+                    const left = pct(x(panel, airport.coordinates.lon), width);
+                    const top = pct(y(panel, airport.coordinates.lat), height);
+                    return [
+                      // Round 11: each link covers its marker's Voronoi cell (`targetCell`, a clip
+                      // path over the whole drawing), and only a 24 px disc of it on the marker
+                      // takes the pointer, so no two links overlap at any width.
                       <LocaleLink
                         key={airport.slug}
                         href={`/${airport.slug}`}
                         tabIndex={-1}
                         prefetch={false}
                         data-slug={airport.slug}
-                        className="network-link group/mk absolute aspect-square -translate-1/2 rounded-full"
-                        style={{ left: `${(x(panel, airport.coordinates.lon) / width) * 100}%`, top: `${(y(panel, airport.coordinates.lat) / height) * 100}%`, width: size }}
+                        className="network-link pointer-events-none absolute inset-0"
+                        style={{ clipPath: `polygon(${targetCell(airport).map(([px, py]) => `${pct(px, width)} ${pct(py, height)}`).join(',')})` }}
                       >
-                        <span
-                          className={cn(
-                            'pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-midnight px-2 py-1 text-xs text-ink shadow-md ring-1 ring-line-strong group-hover/mk:block',
-                            kind === 'hub' || kind === 'international' ? 'font-semibold' : '',
-                          )}
-                        >
-                          <span className="font-mono text-gold-bright">{airport.code}</span> {nameOf(airport) ?? airport.name}
-                        </span>
-                      </LocaleLink>
-                    );
+                        <span className="network-target pointer-events-auto absolute size-6 -translate-1/2 rounded-full" style={{ left, top }} />
+                      </LocaleLink>,
+                      <span
+                        key={`${airport.slug}-tip`}
+                        className={cn(
+                          'network-tip pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+0.75rem)] whitespace-nowrap rounded-md bg-midnight px-2 py-1 text-xs text-ink shadow-md ring-1 ring-line-strong',
+                          kind === 'hub' || kind === 'international' ? 'font-semibold' : '',
+                        )}
+                        style={{ left, top }}
+                      >
+                        <span className="font-mono text-gold-bright">{airport.code}</span> {nameOf(airport) ?? airport.name}
+                      </span>,
+                    ];
                   })}
                 </div>
               ) : null}
@@ -587,6 +726,18 @@ export function MapMarker({ kind, className }: { kind: Airport['classification']
       ) : (
         <rect x={4.6} y={4.6} width={4.8} height={4.8} transform="rotate(45 7 7)" className="fill-ink-2" />
       )}
+    </svg>
+  );
+}
+
+/**
+ * Round 11: the network pages' key for an airport whose page is not ready yet, the dashed outline
+ * its marker takes (`dim="soon"`); a ready airport is keyed with the gateway's mark (`MapMarker`).
+ */
+export function MapSoonKey({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false" className={cn('size-3.5 shrink-0', className)}>
+      <circle cx={7} cy={7} r={4.8} pathLength={8} className="fill-none stroke-ink-2" strokeWidth={1.4} strokeDasharray="0.6 0.4" />
     </svg>
   );
 }

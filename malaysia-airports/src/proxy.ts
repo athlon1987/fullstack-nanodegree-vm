@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isLang } from '@/content/values';
 import { createRouteLimiter, limitKey, policyFor, tooManyRequests } from '@/lib/concierge/rate-limit';
 import { negotiateLang } from '@/lib/locale';
+import { getAirport } from '@/content/airports';
 import { notPublishedRedirectPath } from '@/components/shell/sections';
 // Package B (fix round, B-14): flight pages get a cheap 404 or a codeshare 308 before rendering.
 import { flightRouteResponse } from '@/lib/providers/flight-route';
@@ -35,6 +36,14 @@ export async function proxy(request: NextRequest) {
     if (!result.allowed) return tooManyRequests(result);
   }
   if (pathname === '/api' || pathname.startsWith('/api/')) return NextResponse.next();
+  // Round 11: an airport code in capitals (`/en/KUL`, `/ms/Kch/parking?x=1`) is the lower-case
+  // page, kept with the rest of its path and query (it answered 404). Only codes of known airports.
+  const capitals = /^\/(en|ms)\/([A-Za-z]{3})(?=\/|$)/.exec(pathname);
+  if (capitals && /[A-Z]/.test(capitals[2]) && getAirport(capitals[2])) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${capitals[1]}/${capitals[2].toLowerCase()}${pathname.slice(capitals[0].length)}`;
+    return NextResponse.redirect(url, 308);
+  }
   const flight = flightRouteResponse(request);
   if (flight) return flight;
   // Round 10 (client request 4): the "not published" notice is retired; its links go to the
@@ -72,6 +81,9 @@ export const config = {
     '/(en|ms)/flights/feed',
     // Round 10: the retired "not published" notice redirects to the section's real URL.
     '/(en|ms)/airports/not-published',
+    // Round 11: an airport code with a capital letter redirects to the lower-case URL (308). Only
+    // three letters with at least one capital, so the lower-case static pages never run the proxy.
+    '/(en|ms)/([A-Z][A-Za-z]{2}|[a-z][A-Z][A-Za-z]|[a-z]{2}[A-Z])/:path*',
     '/api',
     '/api/((?!concierge(?:/|$)).*)',
   ],

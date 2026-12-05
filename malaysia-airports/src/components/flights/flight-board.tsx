@@ -87,6 +87,9 @@ export interface FlightBoardProps {
 /** The block that holds the loading message or the empty state (one element for both, see `loading`); top-aligned, so a longer message grows downwards. */
 const STATE_BLOCK = 'relative flex flex-col';
 
+/** Round 11: headings wrap; under a 70rem board the cells are 12 px apart instead of 16 px. */
+const BOARD_TABLE_FIT = '[&_th]:whitespace-normal @max-[70rem]:[&_td]:px-3 @max-[70rem]:[&_th]:px-3';
+
 /**
  * The flight board: the hazard-striped demonstration banner, then a neutral dark surface (the
  * same in both themes) with a heading, a freshness row and the flights.
@@ -307,7 +310,12 @@ export function FlightBoard({
                 sideways; visible overflow lets its hour headers stick while the page scrolls. */}
             <TableScroll label={title} className="relative overflow-x-visible @max-4xl:hidden">
               {groups ? groupMarker : null}
-              <Table density="default">
+              {/* Round 11: the table always fits its board. Column headings may wrap (Malay's
+                  "Syarikat penerbangan" and "Lapangan terbang" set the widths of short columns),
+                  and on a board under 70rem (a 1024 px window) the cells are tighter and the
+                  place and the status may take two lines (`flight-row.tsx`). The home's Malay
+                  preview was 1,209 px wide in a 1,142 px board and cut its status chips. */}
+              <Table density="default" className={BOARD_TABLE_FIT}>
                 <caption className="sr-only">
                   {title}
                   {typeof subtitle === 'string' ? `: ${subtitle}` : ''}. {t('demo.badge')}.

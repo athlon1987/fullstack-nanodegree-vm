@@ -67,6 +67,11 @@ export const comingSoonPagesEn = {
       c: { title: 'Fares and journey times', body: 'What each option costs and how long it takes, from official sources.' },
       d: { title: 'Pick-up and drop-off', body: 'Where to meet arriving passengers and how long you can stop.' },
       stol: 'A small rural airport may have few ways to arrive. The finished page will list only the options that are verified.',
+      // Round 11: in place of "a" (bus, taxi, e-hailing...) and the STOLport line, where the airport is
+      // on an island or reached mainly by air and river. Kinds of connection only: no operator, time or fare.
+      island: { title: 'To and from the island', body: 'Ferry and boat connections to the island, and the ways to and from the terminal on it, where they are verified.' },
+      remote: { title: 'By air, river and road', body: 'How people reach {airport}: its flights, and the river and road connections where they are verified.' },
+      stolIsland: 'A small island airport may have few ways to arrive. The finished page will show the ferry and boat connections to the island and the ways to the airport, once they are verified.',
     },
     parking: {
       a: { title: 'Car parks', body: 'Each car park and how far it is from the terminal.' },
@@ -122,6 +127,8 @@ export const comingSoonPagesEn = {
     transport: {
       a: { title: 'Getting there', body: 'How people reach the airport, from verified sources.' },
       b: { title: 'Being met', body: 'Where to wait for a lift or a pick-up arranged in advance.' },
+      // Round 11: in place of "a" at an island STOLport.
+      island: { title: 'Getting to the island', body: 'Ferry and boat connections to the island, and the way to the airport on it, from verified sources.' },
     },
     parking: {
       a: { title: 'Somewhere to park', body: 'Whether there is space to leave a car, once it is verified.' },
@@ -181,9 +188,9 @@ export const comingSoonPagesEn = {
     whyLink: 'How this prototype is sourced',
     // Polish 0: the network map that leads the hub, with the ready airports lit.
     mapTitle: 'Where it is ready',
-    mapAlt: 'Malaysia Airports network map: the airports where this is ready are drawn at full strength, the others are dimmed.',
+    mapAlt: 'Malaysia Airports network map: the airports where this is ready are drawn in full, the others as dashed outlines.',
     mapKeyReady: 'Ready now',
-    mapKeySoon: 'Coming soon (dimmed)',
+    mapKeySoon: 'Coming soon (dashed outline)',
     demoNote: 'The flight boards show demonstration data, not real flights. Do not use them to plan travel.',
     regions: {
       peninsular: 'Peninsular Malaysia',
@@ -281,6 +288,9 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
       c: { title: 'Tambang dan tempoh perjalanan', body: 'Kos dan tempoh perjalanan setiap pilihan, daripada sumber rasmi.' },
       d: { title: 'Mengambil dan menghantar', body: 'Tempat menunggu penumpang yang tiba dan berapa lama anda boleh berhenti.' },
       stol: 'Lapangan terbang luar bandar yang kecil mungkin mempunyai sedikit pilihan pengangkutan. Halaman yang siap akan menyenaraikan pilihan yang telah disahkan sahaja.',
+      island: { title: 'Ke pulau dan dari pulau', body: 'Sambungan feri dan bot ke pulau ini, serta cara ke terminal dan dari terminal di pulau, setakat yang telah disahkan.' },
+      remote: { title: 'Melalui udara, sungai dan jalan raya', body: 'Cara orang sampai ke {airport}: penerbangannya, serta sambungan sungai dan jalan raya setakat yang telah disahkan.' },
+      stolIsland: 'Lapangan terbang pulau yang kecil mungkin mempunyai sedikit cara untuk tiba. Halaman yang siap akan menunjukkan sambungan feri dan bot ke pulau ini serta cara ke lapangan terbang, setelah disahkan.',
     },
     parking: {
       a: { title: 'Tempat letak kereta', body: 'Setiap tempat letak kereta dan jaraknya dari terminal.' },
@@ -333,6 +343,7 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
     transport: {
       a: { title: 'Cara ke sana', body: 'Cara orang sampai ke lapangan terbang, daripada sumber yang disahkan.' },
       b: { title: 'Dijemput', body: 'Tempat menunggu kenderaan atau jemputan yang telah diatur lebih awal.' },
+      island: { title: 'Ke pulau', body: 'Sambungan feri dan bot ke pulau ini, serta cara ke lapangan terbang di pulau, daripada sumber yang disahkan.' },
     },
     parking: {
       a: { title: 'Tempat letak kereta', body: 'Sama ada terdapat ruang untuk meninggalkan kereta, setelah disahkan.' },
@@ -390,9 +401,9 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
     whyBody: 'Prototaip konsep ini hanya menerbitkan maklumat yang telah disemak dengan sumber utama. Jika belum, halaman itu menyatakannya dan menunjukkan tempat untuk menyemak, tanpa meneka.',
     whyLink: 'Cara prototaip ini mendapatkan sumber',
     mapTitle: 'Di mana ia sudah tersedia',
-    mapAlt: 'Peta rangkaian Malaysia Airports: lapangan terbang yang sudah tersedia dilukis penuh, yang lain dimalapkan.',
+    mapAlt: 'Peta rangkaian Malaysia Airports: lapangan terbang yang sudah tersedia dilukis penuh, yang lain sebagai garis luar putus-putus.',
     mapKeyReady: 'Sudah tersedia',
-    mapKeySoon: 'Akan datang (dimalapkan)',
+    mapKeySoon: 'Akan datang (garis putus-putus)',
     demoNote: 'Papan penerbangan memaparkan data demonstrasi, bukan penerbangan sebenar. Jangan gunakannya untuk merancang perjalanan.',
     regions: {
       peninsular: 'Semenanjung Malaysia',

@@ -38,7 +38,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
   const contacts = GROUP_CONTACTS.filter((contact) => contact.href);
 
   return (
-    <footer data-print="hidden" className="on-media relative mt-auto bg-midnight pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
+    <footer data-print="hidden" data-site-footer="" className="on-media relative mt-auto bg-midnight pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
       <span aria-hidden="true" className="rule-gold absolute inset-x-0 top-0" />
       <Container className="py-12 sm:py-16">
         <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">

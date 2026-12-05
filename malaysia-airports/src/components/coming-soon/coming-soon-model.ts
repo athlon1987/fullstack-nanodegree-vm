@@ -14,7 +14,7 @@
 import { AIRPORTS, GROUP_CONTACTS, getAirport, getAirportContent, getSource, localizeAirport, pick, type Airport, type Lang } from '@/content';
 import { CLASSIFICATION_LABELS } from '@/content/airports';
 import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES, REGIONAL_IMAGES, heroForAirport, type ImageId, type ImageRegion, type ImageSetting, type SiteImage } from '@/content/images';
-import { AIRPORT_SECTIONS, getSection, sectionPath, type AirportSectionId } from '@/components/shell/sections';
+import { AIRPORT_SECTIONS, sectionPath, type AirportSectionId } from '@/components/shell/sections';
 import { airportSections } from '@/components/shell/sections.server';
 import type { IconKey } from '@/components/ui/icon';
 
@@ -157,6 +157,9 @@ const AIRPORT_SETTINGS: Readonly<Partial<Record<string, ImageSetting>>> = {
   kua: 'coast',
   tgg: 'coast',
   kbr: 'coast',
+  // Round 11: Mulu serves a rainforest national park (its own photographs are of its caves); it
+  // takes them first as before, and its transport promise names air, river and road (`airportAccess`).
+  mzv: 'forest',
 };
 
 /** The photographs' settings that suit an airport's setting. */
@@ -164,6 +167,46 @@ const SUITS: Readonly<Partial<Record<ImageSetting, readonly ImageSetting[]>>> = 
   island: ['island', 'coast'],
   coast: ['coast', 'island', 'river', 'city'],
 };
+
+/**
+ * Round 11 (page defects, item 3): how an airport is reached, for the transport promise of its
+ * coming-soon page, from its setting above and its region: an island (Langkawi, Labuan, Pangkor,
+ * Redang, Tioman; Penang's transport page is ready), a place in the rainforest or the interior
+ * reached by air and river (Mulu), or the road. Labuan and Mulu were promised "bus, taxi,
+ * e-hailing, car rental"; the promise now names the kinds of connection the finished page would
+ * cover, with no operator, time or fare.
+ */
+export type AirportAccess = 'island' | 'remote' | 'road';
+const REMOTE_SETTINGS: ReadonlySet<ImageSetting> = new Set<ImageSetting>(['forest', 'river', 'highland']);
+
+export function airportAccess(slug: string): AirportAccess {
+  const airport = getAirport(slug);
+  if (!airport) return 'road';
+  const setting = AIRPORT_SETTINGS[airport.slug];
+  if (setting === 'island' || airport.region === 'labuan') return 'island';
+  if (setting !== undefined && REMOTE_SETTINGS.has(setting)) return 'remote';
+  return 'road';
+}
+
+/**
+ * The dictionary key (without `.title` / `.body`) of one promise of a coming-soon page:
+ * `comingSoonPages.points.transport.a`, or at a STOLport `comingSoonPages.stolPoints.…`. The first
+ * transport promise of an island or remote airport is its own (`airportAccess`).
+ */
+export function promiseKey(slug: string, section: PageSection, stolport: boolean, id: 'a' | 'b' | 'c' | 'd'): string {
+  const base = `comingSoonPages.${stolport ? 'stolPoints' : 'points'}.${SECTION_COPY_KEY[section]}`;
+  if (section === 'transport' && id === 'a') {
+    const access = airportAccess(slug);
+    if (access === 'island') return `${base}.island`;
+    if (access === 'remote' && !stolport) return `${base}.remote`;
+  }
+  return `${base}.${id}`;
+}
+
+/** The dictionary key of a STOLport's lead for a section (an island STOLport's transport lead names the ferry). */
+export function stolLeadKey(slug: string, section: PageSection): string {
+  return section === 'transport' && airportAccess(slug) === 'island' ? 'comingSoonPages.points.transport.stolIsland' : `comingSoonPages.points.${SECTION_COPY_KEY[section]}.stol`;
+}
 
 /** Every section that can be coming soon, in navigation order. */
 const PAGE_SECTIONS = AIRPORT_SECTIONS.map((meta) => meta.id).filter((id): id is PageSection => id !== 'overview');
@@ -210,6 +253,22 @@ export function nearbyPhotos(slug: string): SiteImage[] {
 }
 
 /**
+ * Round 11 (page defects, item 2): in Sarawak several airports share the one place near them. The
+ * wharf at Kapit (Kapit's own place) opened 27 of the coming-soon pages, 6 of Sibu's 7 and 6 of
+ * Mukah's. An airport there whose only near place is another airport's own place now takes it in
+ * turn with the nearest other place within NEAR_KM on its side (Mukah: the Niah Caves), else with
+ * the aviation photograph (Sibu). Kapit keeps its wharf; elsewhere nothing changes.
+ */
+function sarawakTurns(airport: Airport, near: SiteImage[]): SiteImage[] {
+  if (airport.region !== 'sarawak' || near.length !== 1 || !near[0].near || near[0].near === airport.slug) return near;
+  const second = REGIONAL_IMAGES.filter((image) => image.region === 'sarawak' && image.at && image.id !== near[0].id)
+    .map((image) => ({ image, km: kmBetween(airport.coordinates, image.at!) }))
+    .filter((entry) => entry.km <= NEAR_KM)
+    .sort((a, b) => a.km - b.km || a.image.id.localeCompare(b.image.id))[0]?.image;
+  return [near[0], second ?? IMAGES[AVIATION_FALLBACK]];
+}
+
+/**
  * Polish 0 (critique round 10, item 1) and polish 1: the other pages open on a photograph of a
  * place near the airport (`nearbyPhotos`), never of an airport (`place: 'my'`, no terminal in
  * it), captioned as an illustration of the region, the two nearest alternating across the
@@ -226,7 +285,7 @@ const NETWORK_CHOICE: ReadonlyMap<string, SiteImage> = (() => {
   const chosen = new Map<string, SiteImage>();
   let food = 0;
   for (const airport of AIRPORTS) {
-    const near = nearbyPhotos(airport.slug);
+    const near = sarawakTurns(airport, nearbyPhotos(airport.slug));
     const serves = near.some((image) => image.near === airport.slug);
     const ready = airportSections(airport.slug);
     const order = [...PAGE_SECTIONS.filter((section) => !ready.includes(section)), ...PAGE_SECTIONS.filter((section) => ready.includes(section))];
@@ -314,6 +373,69 @@ export function airportsReadyFor(section: PageSection, near?: string): Airport[]
   return origin ? ready.filter((airport) => airport.slug !== origin.slug).sort((a, b) => distanceKm(origin, a) - distanceKm(origin, b)) : [...ready];
 }
 
+/** How many "Where this page is ready" cards a coming-soon page shows (the nearest ready airports). */
+export const ELSEWHERE_CARDS = 3;
+
+/**
+ * Round 11 (page defects, item 2): the photographs of a ready airport that its "Where this page is
+ * ready" cards take in turn on the coming-soon pages, all of that airport's own place (never
+ * another airport's). KLIA's card was jets taxiing at Terminal 1 on 251 of the ~270 pages in each
+ * language. The night apron is left out (the card frames are the bright ones, polish 1); KLIA
+ * Ekspres only on transport and parking; Penang's coconut stall only on shops and food (polish 3).
+ * Kota Kinabalu is the nearest ready airport for most of Borneo (about 170 pages), so it needs all
+ * three of its photographs to stay near a fifth each: Mount Kinabalu first, the terminal's
+ * entrance, and the terminal across the airfield (the grey frame polish 3 took off its single
+ * card). Airports not listed keep `cardImageFor`.
+ */
+const CARD_TURNS: Readonly<Partial<Record<string, { all: readonly ImageId[]; also?: Partial<Record<PageSection, readonly ImageId[]>> }>>> = {
+  kul: {
+    all: ['aircraft-terminal-1', 'klia-t1-canopy', 'klia-t1-aerial', 'klia-t1-airfield', 'klia-t1-roof', 'klia2-terminal', 'aircraft-malaysia-airlines', 'klia-tower'],
+    also: { transport: ['klia-ekspres'], parking: ['klia-ekspres'] },
+  },
+  pen: { all: ['penang-bridge', 'pen-terminal', 'khoo-kongsi', 'george-town-blue-mansion'], also: { 'shop-dine': ['george-town-street'] } },
+  bki: { all: ['mount-kinabalu', 'bki-terminal', 'bki-airfield'] },
+  lgk: { all: ['langkawi-sky-bridge', 'langkawi-beach', 'langkawi-eagle-square', 'lgk-terminal'] },
+  kch: { all: ['kuching-waterfront', 'kch-terminal'] },
+};
+
+function cardTurns(slug: string, section: PageSection): readonly ImageId[] {
+  const turns = CARD_TURNS[slug];
+  return turns ? [...turns.all, ...(turns.also?.[section] ?? [])] : [];
+}
+
+/**
+ * The card photographs of every coming-soon page, chosen once in a fixed order (airports in network
+ * order, sections in navigation order): each ready airport's next photograph in turn, skipping one
+ * the page already shows (its hero or another card). Same pages on every build; no randomness.
+ */
+const ELSEWHERE_CHOICE: ReadonlyMap<string, SiteImage> = (() => {
+  const chosen = new Map<string, SiteImage>();
+  const turn = new Map<string, number>();
+  for (const airport of AIRPORTS) {
+    const ready = airportSections(airport.slug);
+    for (const section of PAGE_SECTIONS) {
+      if (ready.includes(section)) continue;
+      const shown = new Set<string>([comingSoonImage(airport.slug, section).id]);
+      for (const other of airportsReadyFor(section, airport.slug).slice(0, ELSEWHERE_CARDS)) {
+        const pool = cardTurns(other.slug, section);
+        if (pool.length === 0) continue;
+        let next = turn.get(other.slug) ?? 0;
+        for (let tries = 0; tries < pool.length && shown.has(pool[next % pool.length]); tries += 1) next += 1;
+        const id = pool[next % pool.length];
+        turn.set(other.slug, next + 1);
+        shown.add(id);
+        chosen.set(`${airport.slug}/${section}/${other.slug}`, IMAGES[id]);
+      }
+    }
+  }
+  return chosen;
+})();
+
+/** The photograph of the card of `other` (a ready airport) on the coming-soon page of `slug` for a section. */
+export function elsewhereCardImage(slug: string, section: PageSection, other: string): SiteImage | undefined {
+  return ELSEWHERE_CHOICE.get(`${slug}/${section}/${other}`) ?? cardImageFor(other, section);
+}
+
 /** The official page for an airport where the source registry has one; otherwise the group site. */
 const OFFICIAL_AIRPORT_SOURCES: Readonly<Partial<Record<string, string>>> = { kul: 'mahb-klia-t1-home', pen: 'mahb-penang-site' };
 
@@ -346,7 +468,7 @@ export function gapsHrefFor(slug: string): string {
 
 /** One page that is ready at the airport, for "Ready now". */
 export interface ReadyItem {
-  id: AirportSectionId | 'transit-basics';
+  id: AirportSectionId;
   href: string;
   icon: IconKey;
   /** Dictionary keys of the title and the line under it. */
@@ -358,11 +480,16 @@ export interface ReadyItem {
 
 /**
  * What is ready at an airport today: its overview, then each section with content in navigation
- * order, and the transit basics page that the airports with a content file have (it gives general
- * guidance even where the airport publishes no transit details).
+ * order (`airportSections`, the rule of the section bar, the airport's "Sections" list, its
+ * overview cards and the navigation). Round 11: the transit page of an airport with a content file
+ * is a section like the others there (it was listed here as "transit basics" while the section bar
+ * marked it "coming soon"); where the airport publishes no transit details of its own, its line
+ * says it gives the basics.
  */
 export function readyItemsFor(slug: string, except?: AirportSectionId): ReadyItem[] {
   const sections = airportSections(slug);
+  const content = getAirportContent(slug);
+  const ownTransit = Boolean(content?.guidesNotes.some((note) => note.topic === 'transit') || content?.transport.some((option) => option.mode === 'inter-terminal'));
   const items: ReadyItem[] = [{ id: 'overview', href: sectionPath(slug, 'overview'), icon: 'tower-control', labelKey: 'comingSoonPages.ready.overview', bodyKey: 'comingSoonPages.ready.overviewBody' }];
   for (const meta of AIRPORT_SECTIONS) {
     if (meta.id === 'overview' || meta.id === except || !sections.includes(meta.id)) continue;
@@ -371,12 +498,14 @@ export function readyItemsFor(slug: string, except?: AirportSectionId): ReadyIte
       href: sectionPath(slug, meta.id),
       icon: meta.icon,
       labelKey: meta.labelKey,
-      bodyKey: meta.id === 'flights' ? 'comingSoonPages.ready.flightsBody' : (meta.descriptionKey ?? 'comingSoonPages.ready.overviewBody'),
+      bodyKey:
+        meta.id === 'flights'
+          ? 'comingSoonPages.ready.flightsBody'
+          : meta.id === 'transit' && !ownTransit
+            ? 'comingSoonPages.ready.transitBody'
+            : (meta.descriptionKey ?? 'comingSoonPages.ready.overviewBody'),
       demo: meta.id === 'flights',
     });
-  }
-  if (except !== 'transit' && !sections.includes('transit') && getAirportContent(slug)?.hasContent) {
-    items.push({ id: 'transit-basics', href: sectionPath(slug, 'transit'), icon: getSection('transit').icon, labelKey: 'nav.transit', bodyKey: 'comingSoonPages.ready.transitBody' });
   }
   return items;
 }

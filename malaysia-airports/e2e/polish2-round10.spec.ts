@@ -48,7 +48,9 @@ test.describe('polish 2 (critique round 10-2)', () => {
     const chip = page.locator('[data-hub-band] [data-chip="bbn"]');
     await chip.scrollIntoViewIfNeeded();
     const marker = page.locator('[data-hub-band] .network-marker[data-slug="bbn"]');
-    await expect(marker.locator('.network-code')).toHaveCSS('opacity', '0');
+    // Round 11 (docs/qa/fixes/round11.md, "Map and network pages"): the network pages draw every
+    // code that has room, Bario's included at 1440, so the ring is what the hover adds.
+    await expect(marker.locator('.network-ring')).toHaveCSS('opacity', '0');
     await chip.hover();
     await expect(marker.locator('.network-ring')).toHaveCSS('opacity', '1');
     await expect(marker.locator('.network-code')).toHaveCSS('opacity', '1');
@@ -64,21 +66,27 @@ test.describe('polish 2 (critique round 10-2)', () => {
       await map.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 80));
     }).toPass({ timeout: 15_000 });
     await page.waitForTimeout(3500);
-    const shown = await map.locator('.network-code[data-placed]').evaluateAll((codes) => codes.filter((code) => getComputedStyle(code).opacity === '1').length);
+    // Round 11: a code is drawn where it has room at the panel's width band (`data-b`), not by a
+    // `data-placed` flag; all 34 domestic and STOLport codes have room at 1440.
+    const shown = await map.locator('.network-code').evaluateAll((codes) => codes.filter((code) => getComputedStyle(code).opacity === '1').length);
     expect(shown).toBeGreaterThanOrEqual(28);
-    const boxes = await map.locator('.network-link').evaluateAll((links) =>
-      links.map((link) => {
-        const box = link.getBoundingClientRect();
-        return { slug: link.closest('[data-slug]')?.getAttribute('data-slug') ?? link.getAttribute('data-slug'), x: box.x, y: box.y, r: box.width / 2 };
-      }),
-    );
-    for (let i = 0; i < boxes.length; i++) {
-      for (let j = i + 1; j < boxes.length; j++) {
-        const [a, b] = [boxes[i], boxes[j]];
-        const distance = Math.hypot(a.x + a.r - b.x - b.r, a.y + a.r - b.y - b.r);
-        expect(distance, `${a.slug} and ${b.slug}`).toBeGreaterThanOrEqual(a.r + b.r - 0.5);
+    // Round 11: each link is its marker's Voronoi cell (a clip path) under a 24 px disc, so the
+    // discs' boxes overlap in the Kelabit highlands while their pointer areas do not: no point of
+    // the map reaches two links.
+    const overlaps = await page.evaluate(() => {
+      const found = new Set<string>();
+      for (const target of document.querySelectorAll('.network-target')) {
+        const box = target.getBoundingClientRect();
+        for (let x = box.x; x <= box.right; x += 1) {
+          for (let y = box.y; y <= box.bottom; y += 1) {
+            const hits = [...new Set(document.elementsFromPoint(x, y).filter((element) => element.classList.contains('network-target')).map((element) => element.parentElement!.dataset.slug!))];
+            if (hits.length > 1) found.add(hits.sort().join(' and '));
+          }
+        }
       }
-    }
+      return [...found];
+    });
+    expect(overlaps).toEqual([]);
   });
 
   // Item 15: the split-flap means "this row changed", never "the window changed".

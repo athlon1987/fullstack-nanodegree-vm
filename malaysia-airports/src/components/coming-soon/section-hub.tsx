@@ -16,7 +16,7 @@ import { HeroMedia } from '@/components/ui/hero-media';
 import { Icon } from '@/components/ui/icon';
 import { Photo } from '@/components/ui/photo';
 import { toMediaImage } from '@/components/ui/media';
-import { NetworkMap } from '@/components/airport/network-map';
+import { MapMarker, MapSoonKey, NetworkMap } from '@/components/airport/network-map';
 import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
 import { HERO_SETTLE, HERO_TOP, riseClass } from './coming-soon-page';
 import { airportIntro, cardImageFor, heroImageFor, type PageSection } from './coming-soon-model';
@@ -278,7 +278,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                 marker on the map (CSS :has(), no script). One rule per airport on this page.
                 Polish 2 (critique round 10-2, item 5): lit is also a gold ring, a larger mark and
                 the airport's code (`--nm-lit`, `.network-marker` in globals.css). */}
-            <style>{soon.map((airport) => `[data-hub-band]:has([data-chip="${airport.slug}"]:is(:hover,:focus-visible)) .network-marker[data-slug="${airport.slug}"]`).join(',') + '{opacity:1;--nm-lit:1}'}</style>
+            <style>{soon.map((airport) => `[data-hub-band]:has([data-chip="${airport.slug}"]:is(:hover,:focus-visible)) .network-marker[data-slug="${airport.slug}"]`).join(',') + '{--nm-lit:1}'}</style>
             <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
             <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
             <div className="px-6 py-9 sm:px-10 sm:py-11">
@@ -299,39 +299,41 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                     <span className="hidden [@media(hover:hover)]:inline"> {t('comingSoonPages.hub.mapHint')}</span>
                   </p>
                 </div>
+                {/* Round 11 (critique round 10-4, issue 6): the key says how "not ready" is drawn,
+                    a dashed outline, not a faded mark. */}
                 <ul className="type-caption flex shrink-0 flex-wrap gap-x-6 gap-y-2 text-ink-2">
                   <li className="inline-flex items-center gap-2">
-                    <span aria-hidden="true" className="size-3 rounded-full bg-gold-bright ring-2 ring-[color-mix(in_srgb,var(--color-gold)_30%,transparent)]" />
+                    <MapMarker kind="international" />
                     {t('comingSoonPages.hub.mapKeyReady')}
                   </li>
                   <li className="inline-flex items-center gap-2">
-                    <span aria-hidden="true" className="size-3 rounded-full bg-gold-bright opacity-45" />
+                    <MapSoonKey />
                     {t('comingSoonPages.hub.mapKeySoon')}
                   </li>
                 </ul>
               </div>
-              {/* Polish 3 (critique round 10-3, issue 8): from lg the chips sit beside the map (two
-                  thirds and one third) and the map stays in view under the header while the
-                  chips scroll, so the marker a chip lights is on screen (the Bario chip was 544 px
-                  below its marker). Phones and tablets keep the map above the chips. */}
-              <div className="mt-8 grid gap-x-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
-                <figure className="min-w-0 lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)]">
-                  <NetworkMap
-                    titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
-                    alt={t('comingSoonPages.hub.mapAlt')}
-                    highlight={new Set(ready.map((entry) => entry.airport.slug))}
-                    dimOpacity={0.45}
-                    backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
-                    lang={lang}
-                    className="gap-x-6"
-                  />
-                  <figcaption className="type-caption mt-4 text-ink-2">{t('airportsPage.map.captionSources')}</figcaption>
-                </figure>
-                <div className="mt-9 grid gap-x-10 gap-y-7 border-t border-line-strong pt-8 md:grid-cols-2 lg:mt-0 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+              {/* Round 11 (docs/qa/fixes/round11.md, "Map and network pages"; critique round 10-4,
+                  issue 1): the map runs across the whole band at the airports directory's size
+                  (Borneo 690 px wide from 1280 px), with every code that has room, and the chips
+                  sit right under it, each region under its own panel (the panel titles name them
+                  from `sm`), so the map and the chip a reader points at or focuses share one
+                  screen from 1280 to 1920 px and nothing under the map is empty. On a phone the
+                  map comes first, then the chips under their region headings. */}
+              <figure className="mt-8 min-w-0">
+                <NetworkMap
+                  titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
+                  alt={t('comingSoonPages.hub.mapAlt')}
+                  highlight={new Set(ready.map((entry) => entry.airport.slug))}
+                  dim="soon"
+                  backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
+                  lang={lang}
+                  className="gap-x-6"
+                />
+                <div className="mt-8 grid gap-x-6 gap-y-7 border-t border-line-strong pt-7 sm:mt-5 sm:grid-cols-[minmax(0,0.533fr)_minmax(0,1fr)] sm:border-t-0 sm:pt-0">
                   {regions.map((region) => (
-                    <div key={region.id} className="min-w-0">
-                      <h3 className="type-title-sm text-ink">{region.label}</h3>
-                      <ul className="mt-3 flex flex-wrap gap-2">
+                    <div key={region.id} className={cn('min-w-0', region.id === 'borneo' && 'sm:col-start-2')}>
+                      <h3 className="type-title-sm text-ink sm:sr-only">{region.label}</h3>
+                      <ul className="mt-3 flex flex-wrap gap-2 sm:mt-0 lg:gap-1.5">
                         {region.airports.map((airport) => {
                           const intro = airportIntro(airport.slug, lang);
                           return (
@@ -339,7 +341,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                               <LocaleLink
                                 href={sectionPath(airport.slug, primary)}
                                 data-chip={airport.slug}
-                                className="type-body-sm inline-flex min-h-10 items-center gap-2 rounded-pill border border-dashed border-[rgb(255_255_255/0.34)] px-3.5 font-semibold text-ink transition-colors duration-fast hover:border-ink hover:bg-[rgb(255_255_255/0.1)]"
+                                className="type-body-sm inline-flex min-h-10 items-center gap-2 rounded-pill border border-dashed border-[rgb(255_255_255/0.34)] px-3.5 font-semibold text-ink transition-colors duration-fast hover:border-ink hover:bg-[rgb(255_255_255/0.1)] lg:min-h-9 lg:px-3"
                               >
                                 <span className="font-mono text-xs tracking-[0.06em] text-gold-bright">{airport.code}</span>
                                 {intro?.airport.shortName ?? airport.shortName}
@@ -352,7 +354,8 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                     </div>
                   ))}
                 </div>
-              </div>
+                <figcaption className="type-caption mt-7 text-ink-2">{t('airportsPage.map.captionSources')}</figcaption>
+              </figure>
             </div>
           </section>
         ) : null}

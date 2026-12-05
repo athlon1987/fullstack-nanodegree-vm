@@ -16,18 +16,21 @@ import { AirportVignette } from '@/components/art/airport-vignette';
 import { Photo } from '@/components/ui/photo';
 import { toMediaImage } from '@/components/ui/media';
 import {
+  ELSEWHERE_CARDS,
   SECTION_COPY_KEY,
   SECTION_POINTS,
   airportIntro,
   airportsReadyFor,
   comingSoonImage,
-  cardImageFor,
+  elsewhereCardImage,
   gapsHrefFor,
   groupPhone,
   isOwnTerminalPhoto,
   isRegionalPhoto,
   officialLinkFor,
+  promiseKey,
   readyItemsFor,
+  stolLeadKey,
   type PageSection,
 } from './coming-soon-model';
 
@@ -124,7 +127,6 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
   const intro = airportIntro(slug, lang);
   if (!intro || !isAirportSection(section)) return null;
   const { airport, kind, place } = intro;
-  const copy = SECTION_COPY_KEY[section];
   const meta = getSection(section);
   const sectionLabel = t(meta.labelKey);
   const title = comingSoonTitle(lang, slug, section);
@@ -132,7 +134,11 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
   const illustrative = !isOwnTerminalPhoto(photo, slug);
   const stolport = airport.classification === 'stolport';
   const ready = readyItemsFor(slug, section);
-  const elsewhere = airportsReadyFor(section, slug).slice(0, 3);
+  const elsewhere = airportsReadyFor(section, slug).slice(0, ELSEWHERE_CARDS);
+  // Round 11 (page defects, item 5): with one or two pages ready (the overview, perhaps the board),
+  // "Ready now" is a compact panel beside "Where this page is ready" from `lg` up, and a tinted
+  // panel on a phone, instead of one wide white card in a band of its own.
+  const compact = ready.length <= 2 && elsewhere.length > 0;
   const official = officialLinkFor(slug);
   const phone = groupPhone(lang);
 
@@ -219,7 +225,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
               <h2 id="coming-soon-plan" className="type-display-md mt-3 text-balance">
                 {t('comingSoonPages.plan.title')}
               </h2>
-              <p className="type-body mt-3 max-w-[34rem] text-ink-2">{stolport ? t(`comingSoonPages.points.${copy}.stol` as TKey, { airport: airport.shortName }) : t('comingSoonPages.plan.lead')}</p>
+              <p className="type-body mt-3 max-w-[34rem] text-ink-2">{stolport ? t(stolLeadKey(slug, section) as TKey, { airport: airport.shortName }) : t('comingSoonPages.plan.lead')}</p>
               {/* Polish 1 (critique round 10): the airport's own line drawing (as on its directory and
                   Explore cards), not the section's interface icon enlarged to poster size. */}
               {stolport ? null : (
@@ -235,8 +241,9 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="min-w-0">
-                    <h3 className="type-title-md text-ink">{t(`comingSoonPages.${stolport ? 'stolPoints' : 'points'}.${copy}.${id}.title` as TKey)}</h3>
-                    <span className="type-body-sm mt-1 block text-ink-2">{t(`comingSoonPages.${stolport ? 'stolPoints' : 'points'}.${copy}.${id}.body` as TKey, { airport: airport.shortName })}</span>
+                    {/* Round 11: an island's or a remote airport's first transport promise is its own (`promiseKey`). */}
+                    <h3 className="type-title-md text-ink">{t(`${promiseKey(slug, section, stolport, id)}.title` as TKey)}</h3>
+                    <span className="type-body-sm mt-1 block text-ink-2">{t(`${promiseKey(slug, section, stolport, id)}.body` as TKey, { airport: airport.shortName })}</span>
                   </div>
                 </li>
               ))}
@@ -251,24 +258,25 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
           </div>
         </section>
 
+        <div className={compact ? 'grid gap-12 sm:gap-16 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-12' : 'contents'}>
         {/* Ready now at this airport. */}
-        <section id="ready-now" aria-labelledby="coming-soon-ready" className="scroll-mt-32">
+        <section id="ready-now" aria-labelledby="coming-soon-ready" className={cn('scroll-mt-32', compact && 'rounded-3xl bg-page-subtle p-5 sm:p-8')}>
           <h2 id="coming-soon-ready" className="type-display-sm text-ink">
             {t('comingSoonPages.ready.title', { airport: airport.shortName })}
           </h2>
           <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.ready.lead')}</p>
           {/* Polish 0 (critique round 10): a lone card (most smaller airports have only the overview)
               is one wide card across the row, not a third-width tile beside two holes. */}
-          <ul className={cn('reveal-group mt-6 grid gap-3', ready.length > 1 && 'sm:grid-cols-2', ready.length > 2 && ready.length !== 4 && 'lg:grid-cols-3')}>
+          <ul className={cn('reveal-group mt-6 grid gap-3', compact ? 'max-lg:sm:grid-cols-2' : [ready.length > 1 && 'sm:grid-cols-2', ready.length > 2 && ready.length !== 4 && 'lg:grid-cols-3'])}>
             {ready.map((item) => (
               <li
                 key={item.id}
                 className={cn(
                   'group/card relative flex min-w-0 items-start gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-[border-color,box-shadow,translate] duration-base hover:border-line-strong hover:shadow-md motion-ok:hover:-translate-y-0.5 has-[a:focus-visible]:focus-ring',
-                  ready.length === 1 && 'sm:items-center sm:gap-6 sm:p-7',
+                  ready.length === 1 && !compact && 'sm:items-center sm:gap-6 sm:p-7',
                 )}
               >
-                <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl bg-gold-soft text-gold-ink', ready.length === 1 && 'sm:size-16 sm:rounded-2xl')}>
+                <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl bg-gold-soft text-gold-ink', ready.length === 1 && !compact && 'sm:size-16 sm:rounded-2xl')}>
                   <Icon name={item.icon} size="md" strokeWidth={1.75} />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -292,11 +300,20 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             </h2>
             <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.elsewhere.lead')}</p>
             {/* Polish 0: a lone card is one wide photograph across the row. */}
-            <ul className={cn('reveal-group mt-6 grid gap-4', elsewhere.length > 1 && 'sm:grid-cols-2 lg:grid-cols-3', elsewhere.length === 2 && 'lg:grid-cols-2')}>
+            <ul
+              className={cn(
+                'reveal-group mt-6 grid gap-4',
+                compact
+                  ? elsewhere.length > 1 && 'sm:grid-cols-2 xl:grid-cols-3 sm:max-xl:[&>li:nth-child(3):last-child]:col-span-2'
+                  : [elsewhere.length > 1 && 'sm:grid-cols-2 lg:grid-cols-3', elsewhere.length === 2 && 'lg:grid-cols-2'],
+                compact && elsewhere.length === 2 && 'xl:grid-cols-2',
+              )}
+            >
               {elsewhere.map((other) => {
                 const otherIntro = airportIntro(other.slug, lang);
-                // Polish 2 (critique round 10-2, item 10): the network pages' card frames.
-                const image = cardImageFor(other.slug, section);
+                // Polish 2 (critique round 10-2, item 10): the network pages' card frames. Round 11: each
+                // ready airport's photographs in turn across the coming-soon pages (`elsewhereCardImage`).
+                const image = elsewhereCardImage(slug, section, other.slug);
                 return (
                   <li
                     key={other.slug}
@@ -309,7 +326,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                       <span aria-hidden="true" className="absolute inset-0 -z-10">
                         <Photo
                           image={toMediaImage(image, lang, { decorative: true })}
-                          sizes={elsewhere.length === 1 ? '100vw' : '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw'}
+                          sizes={elsewhere.length === 1 ? (compact ? '(min-width: 64rem) 66vw, 100vw' : '100vw') : compact ? '(min-width: 80rem) 22vw, (min-width: 40rem) 50vw, 100vw' : '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw'}
                           quality={60}
                           className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
                         />
@@ -340,6 +357,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             </ul>
           </section>
         ) : null}
+        </div>
 
         {/* Where to check today: the official site, the group line and the concierge. */}
         <section id="where-to-check" aria-labelledby="coming-soon-check" className="scroll-mt-32 rounded-3xl bg-page-subtle p-6 sm:p-10">

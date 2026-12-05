@@ -43,10 +43,11 @@ const ALL_SECTIONS: readonly LegacySection[] = ['overview', 'flights', 'map', 'f
 export const LEGACY_AIRPORTS: readonly LegacyAirport[] = [
   { legacy: 'klia1', slug: 'kul', terminal: 'T1', sections: ALL_SECTIONS },
   { legacy: 'klia2', slug: 'kul', terminal: 'T2', sections: ALL_SECTIONS },
-  { legacy: 'penang', slug: 'pen', sections: ['overview', 'flights', 'facilities', 'transport', 'parking', 'lounges'] },
-  { legacy: 'kota-kinabalu', slug: 'bki', sections: ['overview', 'flights', 'facilities', 'transport', 'parking', 'lounges'] },
-  { legacy: 'kuching', slug: 'kch', sections: ['overview', 'flights'] },
-  { legacy: 'langkawi', slug: 'lgk', sections: ['overview', 'flights'] },
+  // Round 11: transit at the airports with a content file (their transit page, the basics).
+  { legacy: 'penang', slug: 'pen', sections: ['overview', 'flights', 'facilities', 'transport', 'parking', 'lounges', 'transit'] },
+  { legacy: 'kota-kinabalu', slug: 'bki', sections: ['overview', 'flights', 'facilities', 'transport', 'parking', 'lounges', 'transit'] },
+  { legacy: 'kuching', slug: 'kch', sections: ['overview', 'flights', 'transit'] },
+  { legacy: 'langkawi', slug: 'lgk', sections: ['overview', 'flights', 'transit'] },
 ];
 
 /** Where an old topic goes: an airport section (first available wins), or a network-wide page. */

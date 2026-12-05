@@ -36,6 +36,9 @@ export function flightHref(flight: Pick<Flight, 'airport' | 'id'>): string {
   return `/${flight.airport}/flights/${flight.id}`;
 }
 
+/** Round 11: the table's status pill may wrap to two lines on a board under 70rem, left-aligned and growing in height. */
+const TABLE_PILL_FIT = '@max-[70rem]:h-auto @max-[70rem]:min-h-8 @max-[70rem]:py-1 @max-[70rem]:leading-tight @max-[70rem]:whitespace-normal';
+
 export interface FlightRowProps {
   flight: Flight;
   /**
@@ -146,7 +149,7 @@ function FlightRowView({ flight, layout = 'card', showAirport = false, onNavigat
             </LocaleLink>
           </span>
         </Td>
-        <Td className="whitespace-nowrap">
+        <Td className="whitespace-nowrap @max-[70rem]:whitespace-normal">
           <span className={cn('type-title-md', cancelled && 'line-through')}>{place.city}</span>{' '}
           <AirportCode code={place.code} size="sm" className="ml-1 text-ink-2" />
         </Td>
@@ -163,7 +166,8 @@ function FlightRowView({ flight, layout = 'card', showAirport = false, onNavigat
           </span>
         </Td>
         <Td>
-          <FlightStatusPill status={flight.status} size="md" />
+          {/* Round 11: on a board under 70rem a long status ("Panggilan terakhir") may take two lines. */}
+          <FlightStatusPill status={flight.status} size="md" className={TABLE_PILL_FIT} />
         </Td>
         {saveButton ? <Td className="w-px">{saveButton}</Td> : null}
       </Tr>

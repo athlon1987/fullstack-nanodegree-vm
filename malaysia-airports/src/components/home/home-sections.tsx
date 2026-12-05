@@ -329,38 +329,46 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
       <div className="reveal-scope surface-midnight on-media relative mt-12 overflow-clip rounded-3xl text-ink shadow-lg sm:mt-14">
         <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
         <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
-        <div className="grid gap-x-12 gap-y-9 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:items-center">
-          <div className="min-w-0">
-            <h3 className="type-display-md">{t('home.network.title', { count: AIRPORTS.length })}</h3>
-            <p className="type-body mt-3 max-w-reading text-ink-2">{t('home.network.bandLead')}</p>
-            <dl className="reveal-group mt-7 grid max-w-xl grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-8 gap-y-5">
-              {stats.map((stat) => (
-                // Polish 2 (critique round 10-2, item 9): column-reverse packs from the bottom, so a
-                // label on two lines pushed its number 18 px above its neighbours'; `justify-end`
-                // packs from the top, and every number sits on one line.
-                <div key={stat.label} className="flex flex-col-reverse justify-end gap-1.5">
-                  <dt className="type-caption text-ink-2">{stat.label}</dt>
-                  <dd className="type-data-lg text-gold-bright">{stat.value}</dd>
-                </div>
-              ))}
-            </dl>
-            <LocaleLink
-              href="/airports"
-              className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gold px-6 text-base font-semibold text-on-gold shadow-sm transition-[background-color,box-shadow] duration-fast hover:bg-gold-hover hover:shadow-md"
-            >
-              {t('home.network.browse')}
-              <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
-            </LocaleLink>
+        {/* Round 11 (docs/qa/fixes/round11.md, "Map and network pages"; critique round 10-4, issue
+            15): the home's only map was its smallest (panels 208 and 392 px at 1440, gateway codes
+            only). The heading and the figures now share a row above it, and the map runs across the
+            band at the airports directory's size, with every code that has room. */}
+        <div className="px-6 py-9 sm:px-10 sm:py-11">
+          <div className="grid gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-end">
+            <div className="min-w-0">
+              <h3 className="type-display-md">{t('home.network.title', { count: AIRPORTS.length })}</h3>
+              <p className="type-body mt-3 max-w-reading text-ink-2">{t('home.network.bandLead')}</p>
+            </div>
+            <div className="min-w-0">
+              <dl className="reveal-group grid max-w-xl grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-8 gap-y-5">
+                {stats.map((stat) => (
+                  // Polish 2 (critique round 10-2, item 9): column-reverse packs from the bottom, so a
+                  // label on two lines pushed its number 18 px above its neighbours'; `justify-end`
+                  // packs from the top, and every number sits on one line.
+                  <div key={stat.label} className="flex flex-col-reverse justify-end gap-1.5">
+                    <dt className="type-caption text-ink-2">{stat.label}</dt>
+                    <dd className="type-data-lg text-gold-bright">{stat.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <LocaleLink
+                href="/airports"
+                className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gold px-6 text-base font-semibold text-on-gold shadow-sm transition-[background-color,box-shadow] duration-fast hover:bg-gold-hover hover:shadow-md"
+              >
+                {t('home.network.browse')}
+                <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
+              </LocaleLink>
+            </div>
           </div>
-          <figure className="min-w-0">
+          <figure className="mt-9 min-w-0 sm:mt-10">
             <NetworkMap
               titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
               alt={t('airportsPage.map.altMap', { count: AIRPORTS.length })}
               backdrops={{ peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> }}
               lang={lang}
-              className="gap-x-5"
+              className="gap-x-6"
             />
-            <figcaption className="mt-4">
+            <figcaption className="mt-5">
               <ul className="type-caption flex flex-wrap gap-x-4 gap-y-1.5 text-ink">
                 {(['international', 'domestic', 'stolport'] as const).map((classification) => (
                   <li key={classification} className="flex items-center gap-1.5">

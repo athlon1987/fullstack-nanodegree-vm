@@ -4,7 +4,7 @@ import { en } from '@/lib/i18n/en';
 import { ms } from '@/lib/i18n/ms';
 import { AIRPORT_SECTION_IDS, sectionPath } from '@/components/shell/sections';
 import { airportSections } from '@/components/shell/sections.server';
-import { NEAR_KM, SECTION_COPY_KEY, SECTION_POINTS, airportsReadyFor, comingSoonImage, isRegionalPhoto, nearbyPhotos, officialLinkFor, readyItemsFor, type PageSection } from './coming-soon-model';
+import { NEAR_KM, SECTION_COPY_KEY, SECTION_POINTS, airportAccess, airportsReadyFor, comingSoonImage, isRegionalPhoto, nearbyPhotos, officialLinkFor, promiseKey, readyItemsFor, stolLeadKey, type PageSection } from './coming-soon-model';
 import { HUBS, hubAirports, type HubId } from './section-hub';
 
 const PAGE_SECTIONS = AIRPORT_SECTION_IDS.filter((section): section is PageSection => section !== 'overview');
@@ -117,10 +117,10 @@ describe('coming-soon pages (round 10, client request 4)', () => {
     for (const airport of AIRPORTS) {
       const items = readyItemsFor(airport.slug);
       expect(items[0]?.id).toBe('overview');
-      for (const item of items.slice(1)) {
-        if (item.id === 'transit-basics') expect(item.href).toBe(sectionPath(airport.slug, 'transit'));
-        else expect(airportSections(airport.slug), `${airport.slug} ${item.id}`).toContain(item.id);
-      }
+      // Round 11: "Ready now" is exactly the airport's sections (the transit page of an airport with a
+      // content file is one of them; it was a separate "transit basics" item the section bar did not list).
+      expect(items.map((item) => item.id), airport.slug).toEqual(airportSections(airport.slug));
+      for (const item of items.slice(1)) expect(item.href).toBe(sectionPath(airport.slug, item.id));
       for (const section of PAGE_SECTIONS) {
         for (const other of airportsReadyFor(section, airport.slug)) {
           expect(other.slug).not.toBe(airport.slug);
@@ -151,6 +151,49 @@ describe('network pages of sections (round 10)', () => {
       for (const hub of Object.values(HUBS)) {
         for (const field of ['title', 'lead', 'metaDescription']) expect(lookup(dictionary, `comingSoonPages.hub.${hub.copy}.${field}`), `${hub.copy}.${field}`).toEqual(expect.any(String));
       }
+    }
+  });
+});
+
+// Round 11 (page defects, item 3): Labuan (an island: the question is the ferry) and Mulu (reached by
+// air and river) were promised "Bus, taxi, e-hailing, car rental".
+describe('transport promises of island and remote airports (round 11)', () => {
+  it('derives how each airport is reached from its setting and region', () => {
+    for (const slug of ['lgk', 'lbu', 'pkg', 'rdn', 'tod', 'pen']) expect(airportAccess(slug), slug).toBe('island');
+    expect(airportAccess('mzv')).toBe('remote');
+    for (const slug of ['kul', 'iph', 'kch', 'sbw', 'bbn', 'kpi']) expect(airportAccess(slug), slug).toBe('road');
+  });
+
+  it('gives islands the ferry and Mulu air, river and road, and every other airport the usual promise', () => {
+    expect(promiseKey('lbu', 'transport', false, 'a')).toBe('comingSoonPages.points.transport.island');
+    expect(promiseKey('lgk', 'transport', false, 'a')).toBe('comingSoonPages.points.transport.island');
+    expect(promiseKey('mzv', 'transport', false, 'a')).toBe('comingSoonPages.points.transport.remote');
+    expect(promiseKey('pkg', 'transport', true, 'a')).toBe('comingSoonPages.stolPoints.transport.island');
+    expect(stolLeadKey('pkg', 'transport')).toBe('comingSoonPages.points.transport.stolIsland');
+    expect(promiseKey('bbn', 'transport', true, 'a')).toBe('comingSoonPages.stolPoints.transport.a');
+    expect(stolLeadKey('bbn', 'transport')).toBe('comingSoonPages.points.transport.stol');
+    expect(promiseKey('iph', 'transport', false, 'a')).toBe('comingSoonPages.points.transport.a');
+    expect(promiseKey('lbu', 'transport', false, 'b')).toBe('comingSoonPages.points.transport.b');
+    expect(promiseKey('lbu', 'parking', false, 'a')).toBe('comingSoonPages.points.parking.a');
+  });
+
+  it('has every promise in both languages, naming kinds of connection and no operator, time or fare', () => {
+    for (const dictionary of [en, ms]) {
+      for (const airport of AIRPORTS) {
+        const stolport = airport.classification === 'stolport';
+        for (const id of stolport ? (['a', 'b'] as const) : (['a', 'b', 'c', 'd'] as const)) {
+          for (const field of ['title', 'body']) expect(lookup(dictionary, `${promiseKey(airport.slug, 'transport', stolport, id)}.${field}`), `${airport.slug} ${id}`).toEqual(expect.any(String));
+        }
+        if (stolport) expect(lookup(dictionary, stolLeadKey(airport.slug, 'transport')), airport.slug).toEqual(expect.any(String));
+      }
+      for (const key of ['points.transport.island.body', 'stolPoints.transport.island.body', 'points.transport.stolIsland']) {
+        const text = lookup(dictionary, `comingSoonPages.${key}`) as string;
+        expect(text, key).toMatch(dictionary === en ? /ferry/i : /feri/i);
+        expect(text, key).not.toMatch(/\d|\bRM\b|\bbus\b|\bbas\b|taxi|teksi|e-hailing/i);
+      }
+      const remote = lookup(dictionary, 'comingSoonPages.points.transport.remote.body') as string;
+      expect(remote).toMatch(dictionary === en ? /river/ : /sungai/);
+      expect(remote).not.toMatch(/\d|\bRM\b|\bbus\b|\bbas\b|taxi|teksi|e-hailing/i);
     }
   });
 });

@@ -1808,7 +1808,7 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
            diamond is a path), because this transform-origin would re-centre it. The hub and the
            international airports pop at once (no west-to-east stagger), each code wiped in from
            its marker as it pops, so no code floats over empty land. */
-        & .reveal-scope .network-marker > :not(text, title) {
+        & .reveal-scope .network-marker > :not(text, title, .network-hit) {
           transform-box: fill-box;
           transform-origin: center;
           animation: marker-pop 560ms var(--ease-overshoot) backwards;
@@ -1922,7 +1922,10 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
  * and under 15 px at its upper edge, at any width (bands step by about 1.25).
  * --------------------------------------------------------------------------------------- */
 @layer components {
-  .network-panel {
+  /* Round 11 (docs/qa/fixes/round11.md, "Map and network pages"): the drawing's frame, not its
+     panel, is the size container, so on a phone the peninsula's half column (its title beside it)
+     sets its own band. */
+  .network-frame {
     container-type: inline-size;
   }
   /* Polish 1 (critique round 10, blocker 2): one drawing-unit-per-screen-pixel factor per band,
@@ -1931,11 +1934,27 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   .network-panel svg {
     --nm-px: calc(var(--nm-units) * 1px / 128);
     --nm-k: calc(var(--nm-units) / 128);
+    /* Round 11: domestic and STOLport marks grow on a small panel (0.85 drawing units per screen
+       pixel at the band's edge, never below their drawn size; `growAt` in network-map.tsx), so on
+       a phone they are about 9 and 6 px, not 5 and 4. Their codes move out with them. */
+    --nm-grow: max(1, var(--nm-k) * 0.85);
+  }
+  /* Round 11: which codes each band draws (`data-b`, the band indexes where a code has room;
+     `CODE_PLACEMENTS` in network-map.tsx). `:where()` keeps every rule at no specificity, so the
+     last band that matches decides. */
+  :where([data-codes='all'] .network-code[data-b~='0']) {
+    --nm-show: 1;
   }
   @container (width >= 160px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 160);
       --nm-k: calc(var(--nm-units) / 160);
+    }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='1']) {
+      --nm-show: 1;
     }
   }
   @container (width >= 200px) {
@@ -1943,11 +1962,23 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
       --nm-px: calc(var(--nm-units) * 1px / 200);
       --nm-k: calc(var(--nm-units) / 200);
     }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='2']) {
+      --nm-show: 1;
+    }
   }
   @container (width >= 250px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 250);
       --nm-k: calc(var(--nm-units) / 250);
+    }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='3']) {
+      --nm-show: 1;
     }
   }
   @container (width >= 312px) {
@@ -1955,11 +1986,23 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
       --nm-px: calc(var(--nm-units) * 1px / 312);
       --nm-k: calc(var(--nm-units) / 312);
     }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='4']) {
+      --nm-show: 1;
+    }
   }
   @container (width >= 390px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 390);
       --nm-k: calc(var(--nm-units) / 390);
+    }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='5']) {
+      --nm-show: 1;
     }
   }
   @container (width >= 488px) {
@@ -1967,11 +2010,23 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
       --nm-px: calc(var(--nm-units) * 1px / 488);
       --nm-k: calc(var(--nm-units) / 488);
     }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='6']) {
+      --nm-show: 1;
+    }
   }
   @container (width >= 610px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 610);
       --nm-k: calc(var(--nm-units) / 610);
+    }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='7']) {
+      --nm-show: 1;
     }
   }
   @container (width >= 762px) {
@@ -1979,11 +2034,23 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
       --nm-px: calc(var(--nm-units) * 1px / 762);
       --nm-k: calc(var(--nm-units) / 762);
     }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='8']) {
+      --nm-show: 1;
+    }
   }
   @container (width >= 952px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 952);
       --nm-k: calc(var(--nm-units) / 952);
+    }
+    :where(.network-code) {
+      --nm-show: 0;
+    }
+    :where([data-codes='all'] .network-code[data-b~='9']) {
+      --nm-show: 1;
     }
   }
   /* Verification round ten (A-14, at most 8 type sizes on a page): a gateway label's font size is a
@@ -2010,44 +2077,68 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     transform-box: fill-box;
     transform-origin: center;
   }
+  .network-marker:is([data-kind='domestic'], [data-kind='stolport']) {
+    --nm-g: var(--nm-grow, 1);
+  }
   .network-shape {
-    scale: calc(1 + var(--nm-lit, 0) * 0.8);
+    scale: calc((1 + var(--nm-lit, 0) * 0.8) * var(--nm-g, 1));
   }
   .network-marker:is([data-kind='hub'], [data-kind='international']) .network-shape {
     scale: calc(1 + var(--nm-lit, 0) * 0.3);
   }
   .network-ring {
     opacity: var(--nm-lit, 0);
-    scale: calc(0.6 + var(--nm-lit, 0) * 0.4);
+    scale: calc((0.6 + var(--nm-lit, 0) * 0.4) * var(--nm-g, 1));
     stroke-width: calc(var(--nm-px) * 1.5);
+  }
+  /* Round 11: the pointer takes only the invisible disc that carries a marker's title (half the
+     way to its nearest neighbour, `targetRadius`), so however much the marks grow no two targets
+     overlap. */
+  .network-hit {
+    fill: transparent;
+  }
+  .network-marker > :not(.network-hit) {
+    pointer-events: none;
+  }
+  /* Round 11 (critique round 10-4, issue 6): text never fades. A filtered-out airport on the
+     directory (`data-dim='filter'`) keeps a faint mark and hides its code until it is lit; an
+     airport whose page is not ready on a network page (`data-dim='soon'`) is a dashed outline,
+     drawn in network-map.tsx, with its code at full strength. */
+  .network-marker[data-dim='filter'] > :not(text, title, .network-ring, .network-hit) {
+    opacity: max(var(--nm-dim, 0.22), var(--nm-lit, 0));
+  }
+  .network-marker[data-dim='filter'] > text {
+    opacity: var(--nm-lit, 0);
+  }
+  /* The directory's pointer links (round 11): a link's name shows above its marker while the
+     link's disc is pointed at. */
+  .network-tip {
+    display: none;
+  }
+  @media (hover: hover) {
+    .network-link:hover + .network-tip {
+      display: block;
+    }
   }
   /* A code that is not shown has no size either, so its box never reaches past the drawing's
      edge on a small map, where the same 10 px are more drawing units than its placement allows. */
   .network-code {
-    --nm-code: var(--nm-lit, 0);
+    --nm-code: max(var(--nm-lit, 0), var(--nm-show, 0));
     /* Verification round ten (A-14): 13 px of the type scale, scaled about its anchor to 10 px on
        screen at the band's lower edge, as before; the halo stays 2.6 screen pixels (3.38 x 10 / 13). */
     font-size: calc(13px * var(--nm-code));
     transform-box: view-box;
     scale: calc(var(--nm-k) * 10 / 13);
+    /* Round 11: a code moves out as its marker grows (`--dx`, `--dy`: its origin's offset from the
+       marker's centre, in drawing units; px is a drawing unit on an SVG element). */
+    translate: calc((var(--nm-g, 1) - 1) * var(--dx, 0) * 1px) calc((var(--nm-g, 1) - 1) * var(--dy, 0) * 1px);
     stroke-width: 3.38px;
     opacity: var(--nm-code);
   }
-  /* Polish 3 (critique round 10-3, issue 7): from 1024 px the codes that fit at that size
-     (`data-placed-md`, in network-map.tsx), all the placed ones from 1280 px. */
-  @media (min-width: 64rem) {
-    [data-codes='all'] .network-code[data-placed-md] {
-      --nm-code: 1;
-    }
-  }
-  @media (min-width: 80rem) {
-    [data-codes='all'] .network-code[data-placed] {
-      --nm-code: 1;
-    }
-  }
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-motion='reduce'], [data-motion='reduced']) .network-shape,
-    :root:not([data-motion='reduce'], [data-motion='reduced']) .network-ring {
+    :root:not([data-motion='reduce'], [data-motion='reduced']) .network-ring,
+    :root:not([data-motion='reduce'], [data-motion='reduced']) .network-marker > :not(text, title) {
       transition:
         scale var(--duration-base) var(--ease-overshoot),
         opacity var(--duration-base) var(--ease-out);
@@ -2215,6 +2306,36 @@ html[data-scroll-chrome] [data-mobile-bar] {
 html[data-scroll-chrome='hidden'] {
   --spacing-sticky: 0px;
 }
+/* Round 11 (page defects, item 10): from md up an airport section page has a second sticky bar,
+   the section pills (3rem), under the site header. Focus and anchor targets scrolled to the top
+   stopped 1rem under the header, that is under the pills (84 px against a 116 px sticky edge at
+   1440 x 900). The flight pages have no pill bar. */
+@media (width >= 48rem) {
+  html:has([data-airport-tabs]):not(:has([data-flight-page])) {
+    scroll-padding-top: calc(var(--spacing-header) + 4rem);
+  }
+}
+
+/* Round 11 (page defects, item 8): the connection notice ("You are offline", `ConnectionNotice`)
+   floats at the foot of the window. While it shows, the page keeps that much room after its
+   last content, so everything can be scrolled clear of it, and focus and anchors stop above it
+   (WCAG 2.4.11). On the offline page on desktop it covered the saved list and "What needs a
+   connection" at the end of the page. */
+html[data-connection-notice] {
+  scroll-padding-bottom: calc(var(--spacing-sticky-bottom) + 6.5rem);
+}
+html[data-connection-notice] [data-site-footer] {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+}
+@media (width >= 48rem) {
+  html[data-connection-notice] {
+    scroll-padding-bottom: 5.5rem;
+  }
+  html[data-connection-notice] [data-site-footer] {
+    padding-bottom: 5rem;
+  }
+}
+
 /* The phone bottom bar's height while it shows; 0 while it is slid away (or on wider screens).
    Content stuck to the bottom of the window (the concierge composer) sits on top of it. */
 :root {

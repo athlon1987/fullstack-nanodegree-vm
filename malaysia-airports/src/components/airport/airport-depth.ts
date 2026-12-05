@@ -9,8 +9,12 @@ import { hasSection, type AirportSectionId, type SectionAvailability } from '@/c
  */
 export type AirportDepthLabel = 'guide' | 'flights' | 'guide-only' | 'directory';
 
-/** Sections that count as airport guidance beyond the overview and the board. */
-const GUIDE_SECTIONS: readonly AirportSectionId[] = ['map', 'facilities', 'transport', 'parking', 'shop-dine', 'lounges', 'transit'];
+/**
+ * Sections that count as airport guidance beyond the overview and the board. Round 11: not transit,
+ * which every airport with a content file now has (the basics of changing flights): it does not
+ * make Kuching or Langkawi an airport "guide".
+ */
+const GUIDE_SECTIONS: readonly AirportSectionId[] = ['map', 'facilities', 'transport', 'parking', 'shop-dine', 'lounges'];
 
 export function airportDepthLabel(availability: SectionAvailability, slug: string): AirportDepthLabel {
   const flights = hasSection(availability, slug, 'flights');
