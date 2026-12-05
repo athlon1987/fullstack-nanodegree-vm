@@ -1,0 +1,261 @@
+{
+ "key": "en-kul-transport",
+ "url": "http://localhost:3100/en/kul/transport",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-05T11:33:35.519Z",
+ "median": {
+  "performance": 94,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1362,
+  "lcp_ms": 3027,
+  "tbt_ms": 66,
+  "cls": 0,
+  "si_ms": 1427,
+  "totalBytes": 637014,
+  "requests": 46
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/kul/transport",
+   "runtimeError": null,
+   "performance": 94,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1362,
+   "lcp_ms": 2958,
+   "tbt_ms": 105,
+   "cls": 0,
+   "si_ms": 1583,
+   "totalBytes": 637016,
+   "requests": 46,
+   "benchmarkIndex": 3199.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/transport",
+   "runtimeError": null,
+   "performance": 94,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1359,
+   "lcp_ms": 3027,
+   "tbt_ms": 66,
+   "cls": 0,
+   "si_ms": 1359,
+   "totalBytes": 637014,
+   "requests": 46,
+   "benchmarkIndex": 3284.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/transport",
+   "runtimeError": null,
+   "performance": 91,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1365,
+   "lcp_ms": 3400,
+   "tbt_ms": 59,
+   "cls": 0,
+   "si_ms": 1427,
+   "totalBytes": 637014,
+   "requests": 46,
+   "benchmarkIndex": 3242,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 0,
+ "diagnostics": {
+  "observed": {
+   "fcp": 265,
+   "lcp": 265,
+   "dcl": 372,
+   "load": 373
+  },
+  "lcpElement": {
+   "selector": "div.mx-auto > div.flex > div.relative > img.hero-settle",
+   "label": "div.mx-auto > div.flex > div.relative > img.hero-settle"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 24,
+   "resourceLoadDelay": 45,
+   "resourceLoadDuration": 58,
+   "elementRenderDelay": 139
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 156
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "bytes": 40000,
+    "ms": 456
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/en/kul/transport",
+    "start": 1077,
+    "dur": 143
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 3918,
+    "dur": 135
+   },
+   {
+    "url": "Unattributable",
+    "start": 906,
+    "dur": 120
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4224,
+    "dur": 90
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/kul/transport",
+    "total": 1009,
+    "scripting": 44
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 832,
+    "scripting": 618
+   },
+   {
+    "url": "Unattributable",
+    "total": 456,
+    "scripting": 8
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 65,
+    "scripting": 51
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 793,
+   "other": 674,
+   "styleLayout": 627,
+   "paintCompositeRender": 158,
+   "parseHTML": 106,
+   "scriptParseCompile": 100,
+   "garbageCollection": 52
+  },
+  "resources": {
+   "total": {
+    "n": 43,
+    "bytes": 637016
+   },
+   "script": {
+    "n": 27,
+    "bytes": 393417
+   },
+   "document": {
+    "n": 1,
+    "bytes": 67281
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "other": {
+    "n": 8,
+    "bytes": 43768
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 42477
+   },
+   "image": {
+    "n": 3,
+    "bytes": 37351
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/kul/transport",
+    "type": "Document",
+    "transfer": 67281
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "type": "Stylesheet",
+    "transfer": 40000
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/24zus9uj9z2km.js",
+    "type": "Script",
+    "transfer": 29730
+   },
+   {
+    "url": "/_next/image?url=%2Fimages%2Frail%2Fklia-ekspres.jpg&w=750&q=60",
+    "type": "Image",
+    "transfer": 21183
+   },
+   {
+    "url": "/_next/static/chunks/3e11x7z8tnxe3.js",
+    "type": "Script",
+    "transfer": 19215
+   },
+   {
+    "url": "/_next/static/chunks/18cjj5zo1t-3m.js",
+    "type": "Script",
+    "transfer": 16801
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

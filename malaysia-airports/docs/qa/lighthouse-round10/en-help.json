@@ -1,0 +1,250 @@
+{
+ "key": "en-help",
+ "url": "http://localhost:3100/en/help",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-05T11:36:14.826Z",
+ "median": {
+  "performance": 100,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1361,
+  "lcp_ms": 1361,
+  "tbt_ms": 78,
+  "cls": 0,
+  "si_ms": 1361,
+  "totalBytes": 544343,
+  "requests": 38
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/help",
+   "runtimeError": null,
+   "performance": 100,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1361,
+   "lcp_ms": 1361,
+   "tbt_ms": 78,
+   "cls": 0,
+   "si_ms": 1361,
+   "totalBytes": 544345,
+   "requests": 38,
+   "benchmarkIndex": 3267,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/help",
+   "runtimeError": null,
+   "performance": 100,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1362,
+   "lcp_ms": 1362,
+   "tbt_ms": 80,
+   "cls": 0,
+   "si_ms": 1362,
+   "totalBytes": 544343,
+   "requests": 38,
+   "benchmarkIndex": 2988,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/help",
+   "runtimeError": null,
+   "performance": 100,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1360,
+   "lcp_ms": 1360,
+   "tbt_ms": 74,
+   "cls": 0,
+   "si_ms": 1360,
+   "totalBytes": 544343,
+   "requests": 38,
+   "benchmarkIndex": 3054.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 165,
+   "lcp": 165,
+   "dcl": 231,
+   "load": 232
+  },
+  "lcpElement": {
+   "selector": "div.mx-auto > div.flex > div.min-w-0 > p.type-lead",
+   "label": "Answers to common questions, official contacts, and who to ask when something g…"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 11,
+   "elementRenderDelay": 154
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "bytes": 40000,
+    "ms": 456
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 156
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 3473,
+    "dur": 133
+   },
+   {
+    "url": "/en/help",
+    "start": 1038,
+    "dur": 93
+   },
+   {
+    "url": "Unattributable",
+    "start": 906,
+    "dur": 85
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 491,
+    "scripting": 436
+   },
+   {
+    "url": "/en/help",
+    "total": 491,
+    "scripting": 25
+   },
+   {
+    "url": "Unattributable",
+    "total": 323,
+    "scripting": 8
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 117,
+    "scripting": 91
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 649,
+   "other": 455,
+   "styleLayout": 220,
+   "scriptParseCompile": 109,
+   "parseHTML": 97,
+   "paintCompositeRender": 55,
+   "garbageCollection": 15
+  },
+  "resources": {
+   "total": {
+    "n": 37,
+    "bytes": 544343
+   },
+   "script": {
+    "n": 23,
+    "bytes": 329977
+   },
+   "document": {
+    "n": 1,
+    "bytes": 58591
+   },
+   "other": {
+    "n": 8,
+    "bytes": 55030
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 42477
+   },
+   "font": {
+    "n": 1,
+    "bytes": 36505
+   },
+   "image": {
+    "n": 2,
+    "bytes": 21763
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/help",
+    "type": "Document",
+    "transfer": 58591
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "type": "Stylesheet",
+    "transfer": 40000
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/24zus9uj9z2km.js",
+    "type": "Script",
+    "transfer": 29730
+   },
+   {
+    "url": "/_next/static/chunks/3e11x7z8tnxe3.js",
+    "type": "Script",
+    "transfer": 19215
+   },
+   {
+    "url": "/en/flights?_rsc=e62vivBX2Se1-MXt",
+    "type": "Fetch",
+    "transfer": 15668
+   },
+   {
+    "url": "/_next/image?url=%2Fimages%2Faircraft%2Ftaxiing-terminal-1.jpg&w=750&q=55",
+    "type": "Image",
+    "transfer": 14796
+   },
+   {
+    "url": "/_next/static/chunks/3soxkaqdl6tvh.js",
+    "type": "Script",
+    "transfer": 14762
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

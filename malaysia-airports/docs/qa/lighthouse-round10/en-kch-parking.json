@@ -1,0 +1,256 @@
+{
+ "key": "en-kch-parking",
+ "url": "http://localhost:3100/en/kch/parking",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-05T11:39:06.254Z",
+ "median": {
+  "performance": 94,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1365,
+  "lcp_ms": 3046,
+  "tbt_ms": 46,
+  "cls": 0,
+  "si_ms": 1365,
+  "totalBytes": 646140,
+  "requests": 50
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/kch/parking",
+   "runtimeError": null,
+   "performance": 94,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1365,
+   "lcp_ms": 3046,
+   "tbt_ms": 42,
+   "cls": 0,
+   "si_ms": 1365,
+   "totalBytes": 646142,
+   "requests": 50,
+   "benchmarkIndex": 2967,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kch/parking",
+   "runtimeError": null,
+   "performance": 94,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1363,
+   "lcp_ms": 3039,
+   "tbt_ms": 46,
+   "cls": 0,
+   "si_ms": 1363,
+   "totalBytes": 646140,
+   "requests": 50,
+   "benchmarkIndex": 3211,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kch/parking",
+   "runtimeError": null,
+   "performance": 91,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1365,
+   "lcp_ms": 3476,
+   "tbt_ms": 50,
+   "cls": 0,
+   "si_ms": 1365,
+   "totalBytes": 646140,
+   "requests": 50,
+   "benchmarkIndex": 3029,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 0,
+ "diagnostics": {
+  "observed": {
+   "fcp": 247,
+   "lcp": 247,
+   "dcl": 352,
+   "load": 353
+  },
+  "lcpElement": {
+   "selector": "div.contents > header.relative > div.absolute > img.hero-settle",
+   "label": "The Sarawak State Legislative Assembly building across the Sarawak River from t…"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 20,
+   "resourceLoadDelay": 38,
+   "resourceLoadDuration": 50,
+   "elementRenderDelay": 140
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "bytes": 40000,
+    "ms": 458
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 158
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/en/kch/parking",
+    "start": 1050,
+    "dur": 150
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4231,
+    "dur": 133
+   },
+   {
+    "url": "Unattributable",
+    "start": 908,
+    "dur": 97
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/kch/parking",
+    "total": 927,
+    "scripting": 54
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 442,
+    "scripting": 384
+   },
+   {
+    "url": "Unattributable",
+    "total": 382,
+    "scripting": 5
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 76,
+    "scripting": 55
+   }
+  ],
+  "mainThread": {
+   "other": 666,
+   "scriptEvaluation": 573,
+   "styleLayout": 418,
+   "parseHTML": 125,
+   "scriptParseCompile": 113,
+   "paintCompositeRender": 78,
+   "garbageCollection": 12
+  },
+  "resources": {
+   "total": {
+    "n": 45,
+    "bytes": 646142
+   },
+   "script": {
+    "n": 27,
+    "bytes": 392878
+   },
+   "image": {
+    "n": 5,
+    "bytes": 59558
+   },
+   "document": {
+    "n": 1,
+    "bytes": 54746
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "other": {
+    "n": 8,
+    "bytes": 43761
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 42477
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/kch/parking",
+    "type": "Document",
+    "transfer": 54746
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "type": "Stylesheet",
+    "transfer": 40000
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/24zus9uj9z2km.js",
+    "type": "Script",
+    "transfer": 29730
+   },
+   {
+    "url": "/_next/static/chunks/3e11x7z8tnxe3.js",
+    "type": "Script",
+    "transfer": 19215
+   },
+   {
+    "url": "/_next/static/chunks/3gt8yb6p_o7q0.js",
+    "type": "Script",
+    "transfer": 16520
+   },
+   {
+    "url": "/_next/image?url=%2Fimages%2Faircraft%2Ftaxiing-terminal-1.jpg&w=750&q=60",
+    "type": "Image",
+    "transfer": 16435
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

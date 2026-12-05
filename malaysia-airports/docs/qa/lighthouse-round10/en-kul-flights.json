@@ -1,0 +1,261 @@
+{
+ "key": "en-kul-flights",
+ "url": "http://localhost:3100/en/kul/flights",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-05T11:36:56.564Z",
+ "median": {
+  "performance": 99,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1213,
+  "lcp_ms": 1213,
+  "tbt_ms": 124,
+  "cls": 0.001,
+  "si_ms": 1268,
+  "totalBytes": 586536,
+  "requests": 43
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/kul/flights",
+   "runtimeError": null,
+   "performance": 100,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1214,
+   "lcp_ms": 1214,
+   "tbt_ms": 73,
+   "cls": 0.003,
+   "si_ms": 1318,
+   "totalBytes": 586528,
+   "requests": 43,
+   "benchmarkIndex": 3228,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/flights",
+   "runtimeError": null,
+   "performance": 99,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1212,
+   "lcp_ms": 1212,
+   "tbt_ms": 124,
+   "cls": 0.001,
+   "si_ms": 1268,
+   "totalBytes": 586536,
+   "requests": 43,
+   "benchmarkIndex": 3210.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/flights",
+   "runtimeError": null,
+   "performance": 98,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1213,
+   "lcp_ms": 1213,
+   "tbt_ms": 145,
+   "cls": 0,
+   "si_ms": 1213,
+   "totalBytes": 586536,
+   "requests": 43,
+   "benchmarkIndex": 3060.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 161,
+   "lcp": 161,
+   "dcl": 223,
+   "load": 224
+  },
+  "lcpElement": null,
+  "lcpPhases": {
+   "timeToFirstByte": 9,
+   "elementRenderDelay": 152
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 156
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "bytes": 40000,
+    "ms": 456
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 3919,
+    "dur": 136
+   },
+   {
+    "url": "/en/kul/flights",
+    "start": 867,
+    "dur": 105
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4055,
+    "dur": 78
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4225,
+    "dur": 75
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4133,
+    "dur": 73
+   },
+   {
+    "url": "Unattributable",
+    "start": 756,
+    "dur": 65
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 1057,
+    "scripting": 760
+   },
+   {
+    "url": "/en/kul/flights",
+    "total": 767,
+    "scripting": 32
+   },
+   {
+    "url": "Unattributable",
+    "total": 350,
+    "scripting": 7
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 896,
+   "other": 712,
+   "styleLayout": 450,
+   "paintCompositeRender": 118,
+   "parseHTML": 110,
+   "scriptParseCompile": 84,
+   "garbageCollection": 38
+  },
+  "resources": {
+   "total": {
+    "n": 42,
+    "bytes": 586536
+   },
+   "script": {
+    "n": 25,
+    "bytes": 366633
+   },
+   "other": {
+    "n": 11,
+    "bytes": 75177
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "document": {
+    "n": 1,
+    "bytes": 42560
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 42477
+   },
+   "image": {
+    "n": 1,
+    "bytes": 6967
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/en/kul/flights",
+    "type": "Document",
+    "transfer": 42560
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "type": "Stylesheet",
+    "transfer": 40000
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/24zus9uj9z2km.js",
+    "type": "Script",
+    "transfer": 29730
+   },
+   {
+    "url": "/_next/static/chunks/3e11x7z8tnxe3.js",
+    "type": "Script",
+    "transfer": 19215
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   },
+   {
+    "url": "/_next/static/chunks/0-e1u36i7-0xx.js",
+    "type": "Script",
+    "transfer": 15829
+   },
+   {
+    "url": "/_next/static/chunks/3soxkaqdl6tvh.js",
+    "type": "Script",
+    "transfer": 14762
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

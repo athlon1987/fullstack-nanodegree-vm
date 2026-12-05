@@ -1,0 +1,281 @@
+{
+ "key": "en",
+ "url": "http://localhost:3100/en",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-05T11:31:29.755Z",
+ "median": {
+  "performance": 89,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1515,
+  "lcp_ms": 3330,
+  "tbt_ms": 104,
+  "cls": 0,
+  "si_ms": 1515,
+  "totalBytes": 650995,
+  "requests": 54
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 81,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1520,
+   "lcp_ms": 3330,
+   "tbt_ms": 447,
+   "cls": 0,
+   "si_ms": 1811,
+   "totalBytes": 650997,
+   "requests": 54,
+   "benchmarkIndex": 2482,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 89,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1515,
+   "lcp_ms": 3626,
+   "tbt_ms": 104,
+   "cls": 0,
+   "si_ms": 1515,
+   "totalBytes": 650995,
+   "requests": 54,
+   "benchmarkIndex": 3102,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 91,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1514,
+   "lcp_ms": 3321,
+   "tbt_ms": 86,
+   "cls": 0,
+   "si_ms": 1514,
+   "totalBytes": 650995,
+   "requests": 54,
+   "benchmarkIndex": 3068.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 262,
+   "lcp": 262,
+   "dcl": 486,
+   "load": 488
+  },
+  "lcpElement": {
+   "selector": "main#main > section.relative > div.absolute > img.hero-settle",
+   "label": "Mount Kinabalu in the evening light above forested hills, Sabah"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 9,
+   "resourceLoadDelay": 25,
+   "resourceLoadDuration": 21,
+   "elementRenderDelay": 207
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "bytes": 40000,
+    "ms": 457
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 157
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/en",
+    "start": 1195,
+    "dur": 264
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 4229,
+    "dur": 133
+   },
+   {
+    "url": "Unattributable",
+    "start": 1057,
+    "dur": 74
+   },
+   {
+    "url": "/en",
+    "start": 1535,
+    "dur": 71
+   },
+   {
+    "url": "/en",
+    "start": 1989,
+    "dur": 66
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4454,
+    "dur": 65
+   },
+   {
+    "url": "/en",
+    "start": 1927,
+    "dur": 62
+   },
+   {
+    "url": "/en",
+    "start": 1779,
+    "dur": 56
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en",
+    "total": 2383,
+    "scripting": 77
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 803,
+    "scripting": 627
+   },
+   {
+    "url": "Unattributable",
+    "total": 532,
+    "scripting": 10
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 210,
+    "scripting": 181
+   }
+  ],
+  "mainThread": {
+   "other": 1278,
+   "styleLayout": 1240,
+   "scriptEvaluation": 978,
+   "paintCompositeRender": 241,
+   "parseHTML": 187,
+   "scriptParseCompile": 127,
+   "garbageCollection": 43
+  },
+  "resources": {
+   "total": {
+    "n": 46,
+    "bytes": 650995
+   },
+   "script": {
+    "n": 28,
+    "bytes": 364813
+   },
+   "other": {
+    "n": 10,
+    "bytes": 82165
+   },
+   "document": {
+    "n": 1,
+    "bytes": 75020
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 42477
+   },
+   "image": {
+    "n": 3,
+    "bytes": 33798
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/en",
+    "type": "Document",
+    "transfer": 75020
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "type": "Stylesheet",
+    "transfer": 40000
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/24zus9uj9z2km.js",
+    "type": "Script",
+    "transfer": 29730
+   },
+   {
+    "url": "/_next/static/chunks/30wno0c3dga1h.js",
+    "type": "Script",
+    "transfer": 22917
+   },
+   {
+    "url": "/_next/static/chunks/3e11x7z8tnxe3.js",
+    "type": "Script",
+    "transfer": 19215
+   },
+   {
+    "url": "/en/flights/feed?date=2026-12-05&dir=d&at=1796470260000&airports=kul,pen,bki,kch,lgk,szb",
+    "type": "Fetch",
+    "transfer": 18934
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

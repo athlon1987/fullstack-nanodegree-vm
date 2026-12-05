@@ -1,0 +1,278 @@
+{
+ "key": "en-airports",
+ "url": "http://localhost:3100/en/airports",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-05T11:38:24.895Z",
+ "median": {
+  "performance": 80,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1365,
+  "lcp_ms": 3774,
+  "tbt_ms": 355,
+  "cls": 0,
+  "si_ms": 1365,
+  "totalBytes": 640846,
+  "requests": 49
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/airports",
+   "runtimeError": null,
+   "performance": 81,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1366,
+   "lcp_ms": 3767,
+   "tbt_ms": 354,
+   "cls": 0,
+   "si_ms": 1366,
+   "totalBytes": 640848,
+   "requests": 49,
+   "benchmarkIndex": 2956.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/airports",
+   "runtimeError": null,
+   "performance": 80,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1365,
+   "lcp_ms": 3774,
+   "tbt_ms": 355,
+   "cls": 0,
+   "si_ms": 1365,
+   "totalBytes": 640846,
+   "requests": 49,
+   "benchmarkIndex": 3125.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/airports",
+   "runtimeError": null,
+   "performance": 76,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1363,
+   "lcp_ms": 3780,
+   "tbt_ms": 500,
+   "cls": 0,
+   "si_ms": 1363,
+   "totalBytes": 640846,
+   "requests": 49,
+   "benchmarkIndex": 3137,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 230,
+   "lcp": 299,
+   "dcl": 384,
+   "load": 387
+  },
+  "lcpElement": null,
+  "lcpPhases": {
+   "timeToFirstByte": 11,
+   "resourceLoadDelay": 179,
+   "resourceLoadDuration": 13,
+   "elementRenderDelay": 96
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "bytes": 40000,
+    "ms": 458
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 158
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4216,
+    "dur": 411
+   },
+   {
+    "url": "/en/airports",
+    "start": 1002,
+    "dur": 214
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4073,
+    "dur": 143
+   },
+   {
+    "url": "/en/airports",
+    "start": 1656,
+    "dur": 107
+   },
+   {
+    "url": "/en/airports",
+    "start": 1571,
+    "dur": 85
+   },
+   {
+    "url": "/en/airports",
+    "start": 1443,
+    "dur": 83
+   },
+   {
+    "url": "/en/airports",
+    "start": 1286,
+    "dur": 68
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 3209,
+    "dur": 53
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/airports",
+    "total": 1336,
+    "scripting": 41
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 972,
+    "scripting": 854
+   },
+   {
+    "url": "Unattributable",
+    "total": 469,
+    "scripting": 7
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 124,
+    "scripting": 101
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 1094,
+   "styleLayout": 822,
+   "other": 801,
+   "parseHTML": 109,
+   "paintCompositeRender": 99,
+   "scriptParseCompile": 96,
+   "garbageCollection": 32
+  },
+  "resources": {
+   "total": {
+    "n": 44,
+    "bytes": 640846
+   },
+   "script": {
+    "n": 23,
+    "bytes": 340891
+   },
+   "image": {
+    "n": 7,
+    "bytes": 89820
+   },
+   "other": {
+    "n": 9,
+    "bytes": 63231
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "document": {
+    "n": 1,
+    "bytes": 51705
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 42477
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/airports",
+    "type": "Document",
+    "transfer": 51705
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/00_s8w5l7m_rf.css",
+    "type": "Stylesheet",
+    "transfer": 40000
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/24zus9uj9z2km.js",
+    "type": "Script",
+    "transfer": 29730
+   },
+   {
+    "url": "/_next/static/chunks/3e11x7z8tnxe3.js",
+    "type": "Script",
+    "transfer": 19215
+   },
+   {
+    "url": "/_next/static/chunks/15iakkyhgej1j.js",
+    "type": "Script",
+    "transfer": 19120
+   },
+   {
+    "url": "/_next/image?url=%2Fimages%2Fkuching%2Fairport-terminal.jpg&w=640&q=60",
+    "type": "Image",
+    "transfer": 18049
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}
