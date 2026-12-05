@@ -53,25 +53,18 @@ export default async function klia(ctx) {
   mk(L, 'shade', '', { background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(2,8,24,.72), rgba(2,8,24,0) 78%)' });
   const title = mk(L, 'title', 'KLIA<small>Terminal 1 and Terminal 2</small>', { top: '150px', fontSize: '92px', lineHeight: '1' });
   const cards = [
-    { n: '63.4m', l: 'passengers in 2025', f: v => (v * 63.4).toFixed(1) + 'm', viz: 'spark' },
-    { n: '72%', l: 'international', f: v => Math.round(v * 72) + '%', viz: 'bar', p: 0.72 },
-    { n: '55 / 45', l: 'Malaysian / foreign residents', f: v => `${Math.round(v * 55)} / ${Math.round(v * 45)}`, viz: 'split' },
-    { n: '3–4 hours', l: 'with us, kerb to gate', f: () => '3–4 hours', viz: 'clock', orange: true },
+    { n: '63.4m', l: 'passengers in 2025', f: v => (v * 63.4).toFixed(1) + 'm' },
+    { n: '72%', l: 'international', f: v => Math.round(v * 72) + '%' },
+    { n: '55 / 45', l: 'Malaysian / foreign residents', f: v => `${Math.round(v * 55)} / ${Math.round(v * 45)}` },
+    { n: '3–4 hours', l: 'with us, kerb to gate', f: () => '3–4 hours', orange: true },
   ].map((c, i) => {
-    const x = 130 + i * 422, Y = 400;
-    const card = mk(L, 'glass', '', { left: `${x}px`, top: `${Y}px`, width: '396px', height: '262px' });
+    const x = 130 + i * 422, Y = 420;
+    const card = mk(L, 'glass', '', { left: `${x}px`, top: `${Y}px`, width: '396px', height: '200px' });
     const n = mk(L, '', c.n, { left: `${x + 34}px`, top: `${Y + 36}px`, font: "800 74px 'Inter Display'", letterSpacing: '-0.03em', color: c.orange ? '#ff7a2e' : '#fff', whiteSpace: 'nowrap' });
     const l = mk(L, '', c.l, { left: `${x + 36}px`, top: `${Y + 128}px`, font: '400 23px Inter', color: '#c8d6f0', whiteSpace: 'nowrap' });
-    const viz = mk(L, '', '', { left: `${x + 36}px`, top: `${Y + 184}px`, width: '312px', height: '40px' });
-    if (c.viz === 'bar') viz.innerHTML = `<div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:14px"><div class="fill" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#3a9bff,#9fe0ff);width:0"></div></div>`;
-    if (c.viz === 'split') viz.innerHTML = `<div style="display:flex;gap:4px;margin-top:14px"><div class="a" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#ff8a3d,#ffb36b);width:0"></div><div class="b" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#3a9bff,#9fe0ff);width:0"></div></div>`;
-    if (c.viz === 'spark') viz.innerHTML = `<svg width="312" height="40" viewBox="0 0 312 40"><path class="sp" d="M0 34 C 40 30, 60 28, 90 24 S 150 20, 180 16 S 250 10, 312 4" fill="none" stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"/></svg>`;
-    if (c.viz === 'clock') viz.innerHTML = `<div style="position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:14px"><div class="fill" style="height:8px;border-radius:4px;background:linear-gradient(90deg,#ff7a2e,#ffc078);width:0"></div></div><div style="display:flex;justify-content:space-between;font:500 13px Inter;color:#9fb3d8;margin-top:8px;letter-spacing:.08em"><span>KERB</span><span>GATE</span></div>`;
-    return { ...c, card, n: n, l, viz, x };
+    return { ...c, card, n: n, l, x };
   });
-  const sp = cards[0].viz.querySelector('.sp');
-  if (sp) { sp.style.strokeDasharray = '400'; }
-  const line = mk(L, '', 'A large, international, high-dwell audience.', { left: '0', width: '1920px', textAlign: 'center', top: '730px', font: "700 58px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const line = mk(L, '', 'A large, international, high-dwell audience.', { left: '0', width: '1920px', textAlign: 'center', top: '710px', font: "700 58px 'Inter Display'", letterSpacing: '-0.015em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   splitWords(line);
 
   const look = new THREE.Vector3();
@@ -94,14 +87,9 @@ export default async function klia(ctx) {
       setFade(c.card, lt, tin, 5.75, { dy: 40, blur: 0, scale: 0.04 });
       setFade(c.n, lt, tin + 0.12, 5.75, { dy: 20, blur: 8 });
       setFade(c.l, lt, tin + 0.22, 5.75, { dy: 14, blur: 6 });
-      setFade(c.viz, lt, tin + 0.3, 5.75, { dy: 10, blur: 4 });
       const p = ease.outCubic(range(lt, tin + 0.1, tin + 1.2));
       c.n.textContent = c.f(p);
-      const f = c.viz.querySelector('.fill');
-      if (f) f.style.width = `${(c.p || 0.62) * 100 * ease.outCubic(range(lt, tin + 0.35, tin + 1.4))}%`;
-      if (c.viz === 'split') { const q = ease.outCubic(range(lt, tin + 0.35, tin + 1.4)); c.viz.querySelector('.a').style.width = `${55 * q}%`; c.viz.querySelector('.b').style.width = `${45 * q - 1}%`; }
     });
-    if (sp) sp.style.strokeDashoffset = `${400 * (1 - ease.outCubic(range(lt, 1.3, 2.4)))}`;
     revealWords(line, lt, 3.0, 5.75);
   }
 
