@@ -12,7 +12,7 @@ by frame in headless Chromium with motion blur. The soundtrack is an original fu
 |---|---|---|
 | 0:00 | 104.5m journeys / 135m by 2030 | Chrome odometer drums roll up over a runway at sunset; both figures shown at equal size |
 | 0:07 | Connecting Malaysia to the World | Dot-matrix globe; flight arcs from KLIA to 14 cities; aircraft flying the routes; ice-blue figures |
-| 0:15 | KLIA, Terminal 1 and Terminal 2 | Real photo of the KLIA canopy (from the original film) as a 2.5D plate with a slow push-in; glass stat cards |
+| 0:15 | KLIA, Terminal 1 and Terminal 2 | Procedural KLIA canopy (hyperbolic roof umbrellas on conical columns) at blue hour; glass stat cards |
 | 0:21 | Beyond KLIA | Flat, top-down dot-matrix map of Malaysia with a glowing coastline; 21 airports as glowing pins; network arcs |
 | 0:29 | Growing | Glass capacity bars extend into orange; the music riser pushes the camera in; RM10bn+ |
 | 0:35 | Penang terminal expansion | Centralised check-in hall with a curved "Welcome to Penang" LED ribbon; 6.5m → 12m passengers, 10,595 → 18,124 m² commercial area, 2024–2028; media positions light up |
@@ -21,7 +21,7 @@ by frame in headless Chromium with motion blur. The soundtrack is an original fu
 | 0:57.5 | MOVE | Tracking alongside an ad-wrapped Aerotrain, then down a glass aerobridge lined with screens, airliners parked at the neighbouring gates |
 | 1:04.5 | One network | Curved wall of 260 screens trading creatives programmatically |
 | 1:10.5 | Fewer, better | The wall clears to three premium screens under a wayfinding sign |
-| 1:15.5 | A long-term partner, not just the highest bid | Glass monoliths with Invest / Innovate / Measure / Share icons; songket-etched wall |
+| 1:15.5 | We want a long-term partner | Glass monoliths with Invest / Innovate / Measure / Share icons; songket-etched wall |
 | 1:21.7 | Build it with us | Flat map with glowing airports; proposals due 26 February 2027; logo with light sweep |
 
 Malaysian touches: KLIA's canopy and control tower, the map of Malaysia, songket motifs (wall, dwell clock,
@@ -45,4 +45,4 @@ Open `http://localhost:8765/index.html?play` and click to preview in real time w
 (film time). `SYNC` in `src/main.js` maps film time onto the music's bar lines; `?mb=1` turns motion blur off.
 
 `tools/prep-geo.mjs` regenerates `assets/globe_dots.json` and `assets/malaysia.json` from Natural Earth data
-(`world-atlas`). The logo, the three venue photos and the KLIA canopy photo (Photos: Malaysia Airports) were taken from the original film.
+(`world-atlas`). The logo and the three venue photos were taken from the original film.

@@ -1,4 +1,4 @@
-// 1:08 – 1:15  A long-term partner, not just the highest bid: four glass monoliths, each holding a floating 3D icon.
+// 1:08 – 1:15  A long-term partner: four glass monoliths, each holding a floating 3D icon.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { backdrop, glowSprite, toScreen, ease, ep, range, sstep, lerp, clamp, dust, songketTexture } from '../lib.js';
@@ -54,7 +54,7 @@ export default async function partner(ctx) {
 
   // ---------- UI
   const L = layer();
-  const head = mk(L, '', 'We want a long-term partner, not just the highest bid.', { left: '0', width: '1920px', textAlign: 'center', top: '160px', font: "700 66px 'Inter Display'", letterSpacing: '-0.02em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
+  const head = mk(L, '', 'We want a long-term partner.', { left: '0', width: '1920px', textAlign: 'center', top: '160px', font: "700 66px 'Inter Display'", letterSpacing: '-0.02em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   splitWords(head);
   const sub = mk(L, '', 'The operator we choose will…', { left: '0', width: '1920px', textAlign: 'center', top: '252px', font: '400 34px Inter', color: '#c9d8f3', textShadow: '0 2px 18px rgba(0,8,30,.9)' });
   pillars.forEach((p, i) => {

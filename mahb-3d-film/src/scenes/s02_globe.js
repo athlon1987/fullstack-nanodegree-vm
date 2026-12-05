@@ -31,7 +31,7 @@ export default async function globe(ctx) {
   const sun = new THREE.DirectionalLight('#ffffff', 1.4); sun.position.set(-20, 18, 30); scene.add(sun);
 
   const earth = new THREE.Group(); scene.add(earth);
-  earth.add(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshPhysicalMaterial({ color: '#03102a', roughness: 0.7, metalness: 0.0, clearcoat: 0.25, clearcoatRoughness: 0.5, envMapIntensity: 0.08 })));
+  earth.add(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshPhysicalMaterial({ color: '#010714', roughness: 0.7, metalness: 0.0, clearcoat: 0.25, clearcoatRoughness: 0.5, envMapIntensity: 0.08 })));
   // thin neutral edge so the globe's silhouette reads against space (no blue glow)
   earth.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.003, 96, 64), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
@@ -51,7 +51,7 @@ export default async function globe(ctx) {
     o.position.copy(p); o.lookAt(p.clone().multiplyScalar(2)); o.updateMatrix();
     im.setMatrixAt(i, o.matrix);
     if (isMY(la, lo)) col.set('#ff8a3d').multiplyScalar(2.2);
-    else col.set('#3d78d8').multiplyScalar(0.55 + r() * 0.5);
+    else col.set('#2f8cff').multiplyScalar(1.15 + r() * 0.45); // vivid land so countries stand clear of the ocean
     im.setColorAt(i, col);
   });
   earth.add(im);
@@ -120,7 +120,7 @@ export default async function globe(ctx) {
 
   // ---------- UI
   const L = layer();
-  const title = mk(L, 'title', 'Connecting Malaysia to the World');
+  const title = mk(L, 'title', 'Connecting Malaysia to the World', { fontSize: '84px', letterSpacing: '-0.022em' });
   splitWords(title);
   const kl = mk(L, 'label', '<b>KLIA</b>', { font: '700 26px Inter', color: '#ffb27a' });
   const labels = arcs.map(a => mk(L, 'label', a.name, { font: '500 22px Inter', color: '#dbe8ff' }));
