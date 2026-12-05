@@ -106,7 +106,7 @@ export default async function growing(ctx) {
       const right = toScreen(v3.set(X0 + la + lb + 0.45, r.y, 0), camera);
       place(r.labV, right.x, right.y, 'left');
       const cur = lerp(r.a, r.b, pb);
-      r.labV.innerHTML = `${fmt(r.a)} <span class="orange">→ ${fmt(pb > 0 ? cur : r.a)}</span>`;
+      r.labV.innerHTML = `${fmt(r.a)}m <span class="orange">→ ${fmt(pb > 0 ? cur : r.a)}m</span>`;
       setFade(r.labV, lt, 0.7 + i * 0.2, 5.6, { dy: 0, blur: 4 });
       const nb = toScreen(v3.set(X0, r.y - BH * 0.95, 0.25), camera);
       place(r.labNote, nb.x, nb.y, 'topleft');
