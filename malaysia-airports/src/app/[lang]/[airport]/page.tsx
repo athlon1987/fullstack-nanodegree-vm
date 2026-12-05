@@ -19,6 +19,7 @@ import { SectionHeading } from '@/components/common/section-heading';
 import { SourceNote } from '@/components/common/source-note';
 import { AIRPORT_SECTIONS, sectionPath, type AirportSectionId } from '@/components/shell/sections';
 import { Callout } from '@/components/ui/callout';
+import { ComingSoonBadge } from '@/components/coming-soon/coming-soon-page';
 import { DeferredImage } from '@/components/ui/deferred-image';
 import { EXPLORE_IMAGES, IMAGES, objectPosition } from '@/content/images';
 import { Card, CardLink } from '@/components/ui/card';
@@ -90,6 +91,13 @@ async function Overview({ params }: { params: AirportPageParams }) {
   const available = AIRPORT_SECTIONS.filter((section) => section.id !== 'overview' && sections.includes(section.id));
   const featured = available.filter((section) => FEATURED_SECTIONS.includes(section.id));
   const explore = (featured.length >= 2 ? featured : available).slice(0, 4);
+  // Round 10 (client request 4): sections without content are not hidden any more. The row is
+  // filled up to four with the featured sections (then the others) that are coming soon here,
+  // marked as such; each opens its coming-soon page at the section's real URL.
+  const soon = AIRPORT_SECTIONS.filter((section) => section.id !== 'overview' && !sections.includes(section.id))
+    .sort((a, b) => Number(!FEATURED_SECTIONS.includes(a.id)) - Number(!FEATURED_SECTIONS.includes(b.id)))
+    .slice(0, Math.max(0, 4 - explore.length));
+  const cards = [...explore.map((section) => ({ section, soon: false })), ...soon.map((section) => ({ section, soon: true }))];
   // Fast Track, one record per KLIA terminal (D-02 hand-off, round 2). The records share their
   // provenance and sources, so both are shown once for the group (A-14).
   const bookable = content.facilities.filter((facility) => facility.id.endsWith('-fast-track') && facility.bookingUrl);
@@ -178,25 +186,39 @@ async function Overview({ params }: { params: AirportPageParams }) {
         </Section>
       ) : null}
 
-      {explore.length > 0 ? (
+      {cards.length > 0 ? (
         <Section tone="subtle" spacing="md" aria-labelledby="airport-explore-title">
           <div className="mb-6 flex flex-col gap-1">
             <p className="type-caption font-semibold tracking-[0.14em] text-ink-2 uppercase">{t('flightPages.look.exploreKicker')}</p>
             <h2 id="airport-explore-title" className="type-title-lg text-ink">
               {t('airportPage.exploreTitle', { airport: airport.shortName })}
             </h2>
-            <p className="type-body-sm text-ink-2">{t('airportPage.exploreLead')}</p>
+            <p className="type-body-sm text-ink-2">{soon.length > 0 ? t('comingSoonPages.overviewLead') : t('airportPage.exploreLead')}</p>
           </div>
-          <ul className={cn('grid gap-3 sm:grid-cols-2 sm:gap-4', explore.length >= 4 ? 'lg:grid-cols-4' : explore.length === 3 ? 'lg:grid-cols-3' : '')}>
-            {explore.map((section) => {
-              const count = counts[section.id];
+          <ul className={cn('grid gap-3 sm:grid-cols-2 sm:gap-4', cards.length >= 4 ? 'lg:grid-cols-4' : cards.length === 3 ? 'lg:grid-cols-3' : '')}>
+            {cards.map(({ section, soon: comingSoon }) => {
+              const count = comingSoon ? undefined : counts[section.id];
               // Polish 1b (critique-redesign1b item 9): the airport's own photograph where the library
               // has one for the section (decorative: the title is the link), requested near the
               // viewport only; the words keep a scrim under them. Otherwise the line drawing.
-              const photoId = EXPLORE_IMAGES[airport.slug]?.[section.id];
+              const photoId = comingSoon ? undefined : EXPLORE_IMAGES[airport.slug]?.[section.id];
               const photo = photoId ? IMAGES[photoId] : undefined;
               return (
-                <Card as="li" key={section.id} interactive className="on-media relative isolate flex min-h-52 min-w-0 flex-col justify-end overflow-hidden rounded-3xl border-0 bg-midnight p-5 text-ink sm:min-h-64 sm:p-6">
+                <Card
+                  as="li"
+                  key={section.id}
+                  interactive
+                  data-coming-soon={comingSoon ? '' : undefined}
+                  className={cn(
+                    'on-media relative isolate flex min-h-52 min-w-0 flex-col justify-end overflow-hidden rounded-3xl border-0 bg-midnight p-5 text-ink sm:min-h-64 sm:p-6',
+                    comingSoon && 'outline outline-1 -outline-offset-1 outline-dashed outline-[color-mix(in_oklab,var(--color-gold-bright)_55%,transparent)]',
+                  )}
+                >
+                  {comingSoon ? (
+                    <span aria-hidden="true" className="absolute top-5 left-5 sm:top-6 sm:left-6">
+                      <ComingSoonBadge label={t('comingSoonPages.badge')} />
+                    </span>
+                  ) : null}
                   {photo ? (
                     <span aria-hidden="true" className="absolute inset-0 -z-10">
                       <DeferredImage
@@ -222,7 +244,10 @@ async function Overview({ params }: { params: AirportPageParams }) {
                   <div className={cn('flex flex-col', photo && 'scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-6 pb-5 [--scrim-behind-fade:3rem] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6')}>
                     {count ? <span className="type-display-md text-gold-bright tabular-nums">{count}</span> : null}
                     <h3 className="type-title-lg mt-1 text-ink">
-                      <CardLink href={sectionPath(airport.slug, section.id)}>{t(section.labelKey)}</CardLink>
+                      <CardLink href={sectionPath(airport.slug, section.id)}>
+                        {t(section.labelKey)}
+                        {comingSoon ? <span className="sr-only">, {t('comingSoonPages.badge')}</span> : null}
+                      </CardLink>
                     </h3>
                     {section.descriptionKey ? <p className="type-body-sm mt-1 text-ink-2">{t(section.descriptionKey)}</p> : null}
                     <Icon name="arrow-right" size="sm" strokeWidth={1.75} className="mt-4 text-gold-bright transition-transform duration-base motion-ok:group-hover/card:translate-x-1" />
@@ -270,7 +295,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
         </Section>
       ) : null}
 
-      <Section tone={explore.length > 0 ? 'subtle' : 'page'} spacing="md" aria-labelledby="airport-facts-title">
+      <Section tone={cards.length > 0 ? 'subtle' : 'page'} spacing="md" aria-labelledby="airport-facts-title">
         <SectionHeading id="airport-facts-title" title={t('airportPage.factsTitle')} lead={t('airportPage.factsLead')} variant="title" />
         <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {/* Round 5 (A-14, at most 8 type sizes): the two codes in the data face at the step the

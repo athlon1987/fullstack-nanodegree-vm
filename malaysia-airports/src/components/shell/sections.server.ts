@@ -34,3 +34,13 @@ export function sectionStaticParams(section: AirportSectionId): { airport: strin
   // Cache Components rejects an empty list: keep one real airport so the route still builds.
   return (slugs.length > 0 ? slugs : [AIRPORTS[0].slug]).map((airport) => ({ airport }));
 }
+
+/**
+ * Round 10 (client request 4): `generateStaticParams` for a section page that serves every
+ * airport: the airports with content get the section's own page, every other airport its
+ * coming-soon page (`ComingSoonPage`), so each of the 39 x 9 airport-section URLs answers 200 and
+ * is prerendered in both languages.
+ */
+export function allAirportParams(): { airport: string }[] {
+  return AIRPORTS.map((airport) => ({ airport: airport.slug }));
+}

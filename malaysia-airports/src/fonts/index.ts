@@ -5,16 +5,13 @@
  *   sans      Hanken Grotesk   headings (`type-display-*`, `type-title-*`, `font-heading`) and all
  *                              interface text (`font-sans`, the default). Direction v2: big,
  *                              confident display type is set in this face, 650 with tight tracking.
- *   wordmark  Fraunces         the header and footer wordmark only (`font-wordmark`): a static
- *                              instance (opsz 144, weight 520) holding just the glyphs of
- *                              "Malaysia Airports", 2 KB
  *   serif     Fraunces         rare editorial accents (`type-serif-*`, `font-serif`, `font-display`):
  *                              the design-system page and the 404 page's Malay line
  *   mono      Geist Mono       times, gates, codes and tables (`type-data-*`, `font-mono`): Basic
  *                              Latin and the punctuation the site sets in it, 14 KB
  *
  * The root layout puts `fontVariables` on <html>; `globals.css` maps the CSS variables to the
- * `--font-heading`, `--font-sans`, `--font-wordmark`, `--font-serif` / `--font-display` and
+ * `--font-heading`, `--font-sans`, `--font-serif` / `--font-display` and
  * `--font-mono` tokens.
  *
  * Redesign 1c (verification SA5 item 1, hero LCP): every first screen used to preload Fraunces
@@ -23,6 +20,9 @@
  * are preloaded; the full Fraunces loads only on the two pages that set text in it. Geist Mono is
  * cut from 23 to 14 KB (codes, times and gates are Basic Latin). How the two subsets are made from
  * the latin files beside them (fontTools 4.68): `docs/qa/fixes/redesign1c.md`, item 3.
+ *
+ * Round 10 (client request 3): the header, footer and menu carry Malaysia Airports' own logo (an
+ * image, `src/components/art/mahb-logo.tsx`), so the 2 KB wordmark face and its preload are gone.
  */
 import localFont from 'next/font/local';
 
@@ -32,27 +32,13 @@ export const fontDisplay = localFont({
   src: './fraunces-latin-opsz-normal.woff2',
   weight: '100 900',
   style: 'normal',
-  // Redesign 1c: no longer preloaded (the wordmark has its own 2 KB face below). `optional` never
+  // Redesign 1c: no longer preloaded (only rare accents use it). `optional` never
   // swaps the face after first paint, so a serif accent cannot rewrap and shift the page.
   display: 'optional',
   variable: '--font-fraunces',
   fallback: ['Iowan Old Style', 'Palatino Linotype', 'Georgia', 'serif'],
   adjustFontFallback: 'Times New Roman',
   preload: false,
-});
-
-export const fontWordmark = localFont({
-  // Fraunces at opsz 144 and weight 520 (the wordmark's setting), subset to "Malaysia Airports".
-  src: './fraunces-wordmark-520.woff2',
-  weight: '520',
-  style: 'normal',
-  // On every page's header, so preloaded (2 KB); `optional` keeps the header from shifting if it
-  // is ever late (the metric-adjusted fallback holds the width).
-  display: 'optional',
-  variable: '--font-fraunces-wordmark',
-  fallback: ['Iowan Old Style', 'Palatino Linotype', 'Georgia', 'serif'],
-  adjustFontFallback: 'Times New Roman',
-  preload: true,
 });
 
 export const fontSans = localFont({
@@ -83,5 +69,5 @@ export const fontMono = localFont({
   preload: false,
 });
 
-/** Class names that define the four font CSS variables. Put them on `<html>`. */
-export const fontVariables = `${fontDisplay.variable} ${fontWordmark.variable} ${fontSans.variable} ${fontMono.variable}`;
+/** Class names that define the three font CSS variables. Put them on `<html>`. */
+export const fontVariables = `${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable}`;

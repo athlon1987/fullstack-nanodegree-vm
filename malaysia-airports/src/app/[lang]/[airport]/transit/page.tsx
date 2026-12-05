@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { airportsWithContent, getSource, pick, resolveSources } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
 import { localAirport, airportSectionMetadata, loadAirportPageFor, type AirportPageParams } from '@/components/airport/section-page';
@@ -6,7 +7,6 @@ import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { EmptyState } from '@/components/common/empty-state';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
-import { MissingPage } from '@/components/common/missing-page';
 import { ProvenanceLegend } from '@/components/common/provenance-legend';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { ServiceBody, ServiceHeading, ServiceIntro, SERVICE_ICON } from '@/components/facilities/service-frame';
@@ -18,17 +18,18 @@ import { DEFAULT_TRANSIT_INPUT } from '@/components/guides/transit-logic';
 import { TransitPlanner } from '@/components/guides/transit-planner';
 import { TransitPlannerFromUrl } from '@/components/guides/transit-planner-url';
 import { OpsStatusSection } from '@/components/flights/ops-status-section';
-import { airportsWithSection } from '@/components/shell/sections.server';
+import { airportsWithSection, allAirportParams } from '@/components/shell/sections.server';
 import { Icon } from '@/components/ui/icon';
 import type { Translator } from '@/lib/i18n/translate';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
 /** KLIA has the planner; the other airports with content get the simpler page. Any other airport is a 404 (C-06). */
-export function generateStaticParams() {
-  return transitAirports().map((airport) => ({ airport }));
-}
+const hasOwnPage = (slug: string) => transitAirports().includes(slug);
 
-/** Fully static for those airports; any other airport gets a 404 on the first request (C-06). */
+/** Round 10 (client request 4): every airport is prerendered; any other airport gets its coming-soon page. */
+export const generateStaticParams = () => allAirportParams();
+
+/** Fully static for every airport (round 10: coming-soon pages for those without this section); an unknown code gets a 404 on the first request (C-06). */
 export const ensureStatic = 'navigation';
 
 const transitAirports = () => [...new Set([...airportsWithSection('transit'), ...airportsWithContent()])];
@@ -37,6 +38,7 @@ const transitEmptyState = (_sections: readonly unknown[], slug: string) => airpo
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/transit'>) {
   const { lang, airport: slug } = await params;
+  if (isComingSoonRoute(slug, hasOwnPage(slug))) return comingSoonMetadata(lang, slug, 'transit');
   const airport = localAirport(slug, lang);
   const t = getT(toLang(lang));
   return airportSectionMetadata(
@@ -58,7 +60,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/
  * No page-level `<Suspense>` (round 3, the static shell round 2 gave the airport overview, board and
  * map): every listed airport is complete in the static HTML, so the heading and the first content
  * paint with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
- * transport). Any other airport gets `MissingPage`, a 404 with the site shell.
+ * transport). An airport without this section gets its coming-soon page (round 10); an unknown code gets `MissingPage`, a 404 with the site shell.
  */
 export default function TransitPage({ params }: PageProps<'/[lang]/[airport]/transit'>) {
   return (
@@ -69,8 +71,8 @@ export default function TransitPage({ params }: PageProps<'/[lang]/[airport]/tra
 }
 
 async function Transit({ params }: { params: AirportPageParams }) {
-  const { airport: slug } = await params;
-  if (!generateStaticParams().some((listed) => listed.airport === slug)) return <MissingPage />;
+  const { lang: rawLang, airport: slug } = await params;
+  if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="transit" />;
   // KLIA's planner, or the honest simple page for another airport with content; others are a 404.
   const { lang, t, airport, content, sections } = await loadAirportPageFor(params, (has, slug) => has.includes('transit') || transitAirports().includes(slug));
   const data = transitData(content, lang, t, sections.includes('lounges'));

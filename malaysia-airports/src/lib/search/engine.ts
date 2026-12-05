@@ -402,13 +402,13 @@ export function searchAll(index: SearchIndex, query: string, options: SearchOpti
     const gap = facilitiesMissing ? index.gaps?.get('facilities') : template;
     if (asks && !has && gap) {
       const fill = (value: string) => value.replace(/\{airport\}/g, named.name);
-      const section = gap.href.slice(gap.href.indexOf('section=') + 'section='.length);
       hits.unshift({
         id: `${gap.id}:${named.slug}`,
         type: 'unpublished',
         title: fill(gap.title),
         summary: fill(gap.summary),
-        href: `/airports/not-published?airport=${named.slug}&section=${section}`,
+        // Round 10: the section's real URL, which shows its coming-soon page (never as if it had content).
+        href: gap.href.replace('{airport}', named.slug),
         airport: named.slug,
         keywords: [],
         score: top * 2 + 1,

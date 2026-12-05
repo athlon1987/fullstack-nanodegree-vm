@@ -1110,7 +1110,8 @@ const lounge: Handler = (s) => {
     s.b.text = s.b.say('facility', { category: label, place: placeName({ ...s, terminal }), names: list(ranked.slice(0, 5).map((item) => s.b.pick(item.name)), s.lang) });
     facilityStatement(s, ranked[0]);
   } else {
-    s.b.text = s.b.say('facilityNone', { category: s.b.pick(s.k.labels.categories.lounge), place: placeName(s) });
+    // Round 10: the template takes `what` (it printed "{what}" here before).
+    s.b.text = s.b.say('facilityNone', { what: missingFacility(s.lang, 'lounge'), place: placeName(s) });
     escalate(s, 'missing');
   }
   for (const item of ranked) facilityCard(s, item);

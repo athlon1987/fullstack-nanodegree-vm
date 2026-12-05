@@ -20,7 +20,11 @@ export interface SectionNavProps {
   slug: string;
   /** The airport's short name, for the navigation's label. */
   name: string;
-  /** Sections this airport has (from `airportSections(slug)` on the server). Others are not shown. */
+  /**
+   * Sections this airport has (from `airportSections(slug)` on the server). Round 10: the others
+   * are shown too, marked "Coming soon" (a dashed pill and the words for screen readers), and
+   * lead to their coming-soon pages.
+   */
   sections: readonly AirportSectionId[];
 }
 
@@ -79,23 +83,34 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
         style={{ '--fade-start': edges.start ? '3rem' : '0px', '--fade-end': edges.end ? '3rem' : '0px' } as CSSProperties}
         className="scroll-fade-x flex items-center gap-1 overflow-x-auto scroll-px-12 px-gutter py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {AIRPORT_SECTIONS.filter((section) => sections.includes(section.id)).map((section) => {
+        {AIRPORT_SECTIONS.map((section) => {
           const current = section.id === currentId;
+          const soon = !sections.includes(section.id);
           return (
             <li key={section.id} className="shrink-0">
               <LocaleLink
                 href={sectionPath(slug, section.id, terminal)}
                 aria-current={current ? 'page' : undefined}
+                data-coming-soon={soon ? '' : undefined}
                 className={cn(
                   // Redesign round one: app-like pills; the current section is an ink pill (a strong
                   // selected state, never a tint alone) and is also marked with aria-current.
                   'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
                   'aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page aria-[current]:shadow-sm aria-[current]:hover:bg-ink aria-[current]:hover:text-page',
+                  // Round 10: a section that is coming soon is a dashed pill with a hollow dot (shape,
+                  // not colour alone); still a link, to its coming-soon page.
+                  soon && 'border border-dashed border-line-strong',
                 )}
               >
                 {/* Labels only: without icons all nine tabs fit at 1280 px and up in both
                     languages (A-13); the phone "Sections" panel keeps the icons. */}
                 {t(section.labelKey)}
+                {soon ? (
+                  <>
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full border border-current" />
+                    <span className="sr-only">, {t('shellExtras.comingSoon.badge')}</span>
+                  </>
+                ) : null}
               </LocaleLink>
             </li>
           );
@@ -139,9 +154,9 @@ function NavListForRoute(props: SectionNavProps) {
 }
 
 /**
- * The section navigation of an airport: Overview, Flights, Terminal map and so on, showing only
- * the sections the airport has. It scrolls sideways on narrow screens and keeps the terminal
- * filter (`?t=`) when moving between sections.
+ * The section navigation of an airport: Overview, Flights, Terminal map and so on, every section,
+ * those without content marked "Coming soon" (round 10). It scrolls sideways on narrow screens
+ * and keeps the terminal filter (`?t=`) when moving between sections.
  */
 export function SectionNav(props: SectionNavProps) {
   return (

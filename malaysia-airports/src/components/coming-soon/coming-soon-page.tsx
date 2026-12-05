@@ -1,0 +1,354 @@
+import type { Metadata } from 'next';
+import { getT, toLang, type Lang } from '@/lib/i18n';
+import type { TKey } from '@/lib/i18n/translate';
+import { pageMetadata } from '@/lib/seo/metadata';
+import { cn } from '@/lib/cn';
+import { getAirport } from '@/content';
+import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { MissingPage } from '@/components/common/missing-page';
+import { ExternalLink } from '@/components/common/external-link';
+import { LocaleLink } from '@/components/common/locale-link';
+import { getSection, isAirportSection, sectionPath } from '@/components/shell/sections';
+import { Container } from '@/components/ui/container';
+import { HeroMedia } from '@/components/ui/hero-media';
+import { Icon } from '@/components/ui/icon';
+import { Photo } from '@/components/ui/photo';
+import { toMediaImage } from '@/components/ui/media';
+import {
+  SECTION_COPY_KEY,
+  SECTION_POINTS,
+  airportIntro,
+  airportsReadyFor,
+  comingSoonImage,
+  gapsHrefFor,
+  groupPhone,
+  heroImageFor,
+  isOwnTerminalPhoto,
+  officialLinkFor,
+  readyItemsFor,
+  type PageSection,
+} from './coming-soon-model';
+
+/*
+ * Round 10 (client request 4): the coming-soon page of an airport section without content, at
+ * its real URL (`/en/kch/parking`). One component for every section, airport and language, all
+ * of it server-rendered (no client code of its own beyond the shared links), so each of the
+ * ~270 prerendered pages per language stays as lean as the shell allows.
+ *
+ * Static-shell rules (docs/engineering/next16-notes.md): no clock, no random values, no page-level
+ * Suspense; the `h1` is in the hero, in the first flush. Motion: the photograph settles from a
+ * slight zoom on first paint and the promise tiles rise in, both only when motion is allowed
+ * (`motion-ok`); the "Coming soon" dot breathes the same way.
+ */
+
+/** "Parking at Kuching" for a section and an airport. */
+export function comingSoonTitle(lang: Lang, slug: string, section: PageSection): string {
+  const intro = airportIntro(slug, lang);
+  return getT(lang)(`comingSoonPages.titles.${SECTION_COPY_KEY[section]}` as TKey, { airport: intro?.airport.shortName ?? slug.toUpperCase() });
+}
+
+/**
+ * Metadata of a coming-soon page: its own title and description, canonical and en/ms alternates
+ * like every page, and `noindex, follow` (a promise, not content: kept out of search engines and
+ * out of the sitemap, which lists sections from `airportSections`).
+ */
+export function comingSoonMetadata(rawLang: string, slug: string, section: PageSection): Metadata {
+  const lang = toLang(rawLang);
+  const t = getT(lang);
+  const intro = airportIntro(slug, lang);
+  const title = comingSoonTitle(lang, slug, section);
+  return pageMetadata({
+    lang,
+    path: sectionPath(slug, section),
+    title: t('comingSoonPages.metaTitle', { title }),
+    description: t('comingSoonPages.metaDescription', { title, airport: intro?.airport.name ?? title }),
+    noindex: true,
+  });
+}
+
+/** A small gold "Coming soon" mark with a breathing dot (motion only where allowed). */
+export function ComingSoonBadge({ label, className }: { label: string; className?: string }) {
+  return (
+    <span className={cn('type-caption inline-flex items-center gap-2 rounded-pill bg-gold px-3 py-1 font-semibold tracking-[0.06em] text-on-gold uppercase', className)}>
+      <span aria-hidden="true" className="relative flex size-2">
+        <span className="absolute inset-0 rounded-full bg-on-gold opacity-0 motion-ok:animate-pulse-ring" />
+        <span className="relative size-2 rounded-full bg-on-gold" />
+      </span>
+      {label}
+    </span>
+  );
+}
+
+/**
+ * Round 10 (motion): every `HeroMedia` photograph now settles on first paint (`hero-settle` in
+ * globals.css, the site-wide motion system), so the coming-soon and hub heroes need no classes of
+ * their own. Kept as an empty hook so a page can still add hero-only classes in one place.
+ */
+export const HERO_SETTLE = '';
+
+/**
+ * The hero's words hang from the top instead of standing on the bottom edge. A long page is
+ * painted while its HTML is still being parsed (seen at 4x CPU): with the words anchored at the
+ * bottom, the lines that arrive later pushed the title up (CLS 0.08 in one run of six); anchored at
+ * the top, later lines only extend downwards. On phones the words start lower, so that a band of
+ * the photograph shows above their scrim.
+ */
+export const HERO_TOP = 'justify-start md:[&>.on-media]:justify-start max-md:[&>.on-media]:mt-36';
+
+/**
+ * Round 10 (motion): the tiles below the hero rise into place when their list scrolls into view
+ * (`reveal-group` on the list, the site-wide motion system). They no longer fade in on load: a
+ * time-based fade played out of sight below a phone's first screen, and text that fades fails its
+ * contrast for a moment. Kept as a hook for per-tile classes; the stagger comes from the list.
+ */
+export function riseClass(index: number): string {
+  void index;
+  return '';
+}
+
+export interface ComingSoonPageProps {
+  lang: Lang;
+  slug: string;
+  section: PageSection;
+}
+
+/**
+ * The page: a full-bleed photograph with the "Coming soon" mark, the title and one honest line;
+ * then what the finished page will show, why it is not here yet, what is ready now at this
+ * airport, where the same page is ready, and where to check today.
+ */
+export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
+  const t = getT(lang);
+  const intro = airportIntro(slug, lang);
+  if (!intro || !isAirportSection(section)) return null;
+  const { airport, kind, place } = intro;
+  const copy = SECTION_COPY_KEY[section];
+  const meta = getSection(section);
+  const sectionLabel = t(meta.labelKey);
+  const title = comingSoonTitle(lang, slug, section);
+  const photo = comingSoonImage(slug, section);
+  const illustrative = !isOwnTerminalPhoto(photo, slug);
+  const stolport = airport.classification === 'stolport';
+  const ready = readyItemsFor(slug, section);
+  const elsewhere = airportsReadyFor(section, slug).slice(0, 3);
+  const official = officialLinkFor(slug);
+  const phone = groupPhone(lang);
+
+  return (
+    <>
+      <HeroMedia
+        as="header"
+        image={toMediaImage(photo, lang, { credit: true })}
+        preload
+        scrim="left"
+        size="medium"
+        data-coming-soon={section}
+        className={cn('min-h-[30rem] md:min-h-[32rem]', HERO_SETTLE, HERO_TOP)}
+        contentClassName="pt-24 md:pt-20"
+      >
+        <div data-page-breadcrumbs="" className="mb-6 max-md:hidden">
+          <Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: sectionLabel }]} />
+        </div>
+        <ComingSoonBadge label={t('comingSoonPages.badge')} />
+        <p className="type-caption mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tracking-[0.14em] text-ink-2 uppercase">
+          <span aria-hidden="true" className="h-px w-8 bg-gold-bright" />
+          <span>{kind}</span>
+          <span aria-hidden="true">·</span>
+          <span>{place}</span>
+        </p>
+        <h1 className="type-display-lg mt-3 text-balance text-ink">{title}</h1>
+        <p className="type-lead mt-4 max-w-[36rem] text-ink-2">{t('comingSoonPages.lead', { airport: airport.shortName })}</p>
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          <a href="#ready-now" className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-gold px-5 font-semibold text-on-gold shadow-sm transition-colors duration-fast hover:bg-gold-hover">
+            {t('comingSoonPages.jumpReady')}
+            <Icon name="arrow-down" size="sm" strokeWidth={2} />
+          </a>
+          <a href="#where-to-check" className="link-action min-h-11 text-ink">
+            {t('comingSoonPages.jumpCheck')}
+          </a>
+        </div>
+        {illustrative ? <p className="type-caption mt-6 max-w-[36rem] text-ink-2">{t('comingSoonPages.photoNote', { alt: photo.alt[lang] })}</p> : null}
+      </HeroMedia>
+
+      <Container className="flex flex-col gap-16 pt-12 pb-section sm:gap-20 sm:pt-16">
+        {/* What the finished page will show: four promises, then the STOLport note where it applies. */}
+        <section aria-labelledby="coming-soon-plan">
+          <div className="max-w-[46rem]">
+            <p className="type-eyebrow flex items-center gap-2.5 text-gold-ink">
+              <span aria-hidden="true" className="h-px w-7 bg-gold" />
+              {t('comingSoonPages.plan.kicker')}
+            </p>
+            <h2 id="coming-soon-plan" className="type-display-sm mt-3 text-ink">
+              {t('comingSoonPages.plan.title')}
+            </h2>
+            <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.plan.lead')}</p>
+          </div>
+          <ul className="reveal-group mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {SECTION_POINTS[section].map((point, index) => (
+              <li key={point.id} className={cn('flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6', riseClass(index))}>
+                <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
+                  <Icon name={point.icon} size="md" strokeWidth={1.75} />
+                </span>
+                <h3 className="type-title-md text-ink">{t(`comingSoonPages.points.${copy}.${point.id}.title` as TKey)}</h3>
+                <p className="type-body-sm text-ink-2">{t(`comingSoonPages.points.${copy}.${point.id}.body` as TKey)}</p>
+              </li>
+            ))}
+          </ul>
+          {stolport ? (
+            <div className="mt-4 flex max-w-[46rem] gap-3 rounded-2xl border border-dashed border-line-strong bg-page-subtle p-5">
+              <Icon name="plane" size="md" className="mt-0.5 shrink-0 text-ink-2" />
+              <div className="min-w-0">
+                <h3 className="type-title-sm text-ink">{t('comingSoonPages.plan.stolTitle')}</h3>
+                <p className="type-body-sm mt-1 text-ink-2">{t(`comingSoonPages.points.${copy}.stol` as TKey, { airport: airport.shortName })}</p>
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        {/* Why it is not here yet: the prototype's rule, and the airport's own list of gaps. */}
+        <section aria-labelledby="coming-soon-why" className="grid gap-x-10 gap-y-3 border-t border-line pt-8 lg:grid-cols-[minmax(0,17.5rem)_minmax(0,1fr)]">
+          <h2 id="coming-soon-why" className="type-title-md text-ink">
+            {t('comingSoonPages.why.title')}
+          </h2>
+          <div className="min-w-0 max-w-reading">
+            <p className="type-body text-ink-2">{t('comingSoonPages.why.body', { airport: airport.shortName })}</p>
+            <LocaleLink href={gapsHrefFor(slug)} className="link-action type-body-sm mt-2 text-ink">
+              {t('comingSoonPages.why.link')}
+              <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
+            </LocaleLink>
+          </div>
+        </section>
+
+        {/* Ready now at this airport. */}
+        <section id="ready-now" aria-labelledby="coming-soon-ready" className="scroll-mt-32">
+          <h2 id="coming-soon-ready" className="type-display-sm text-ink">
+            {t('comingSoonPages.ready.title', { airport: airport.shortName })}
+          </h2>
+          <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.ready.lead')}</p>
+          <ul className="reveal-group mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {ready.map((item) => (
+              <li key={item.id} className="group/card relative flex min-w-0 items-start gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm transition-[border-color,box-shadow,translate] duration-base hover:border-line-strong hover:shadow-md motion-ok:hover:-translate-y-0.5 has-[a:focus-visible]:focus-ring">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gold-soft text-gold-ink">
+                  <Icon name={item.icon} size="md" strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <LocaleLink href={item.href} className="type-title-sm text-ink outline-none after:absolute after:inset-0 after:rounded-[inherit]">
+                    {t(item.labelKey as TKey)}
+                  </LocaleLink>
+                  <span className="type-body-sm mt-1 block text-ink-2">{t(item.bodyKey as TKey)}</span>
+                  {item.demo ? <span className="type-caption mt-2 inline-flex rounded-pill border border-line-strong px-2 py-0.5 font-semibold text-ink-2">{t('comingSoonPages.ready.demo')}</span> : null}
+                </span>
+                <Icon name="arrow-right" size="sm" className="mt-1 shrink-0 text-ink-3 transition-transform duration-base motion-ok:group-hover/card:translate-x-0.5" />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* The same page where it is ready, nearest first, as photo cards. */}
+        {elsewhere.length > 0 ? (
+          <section aria-labelledby="coming-soon-elsewhere">
+            <h2 id="coming-soon-elsewhere" className="type-display-sm text-ink">
+              {t('comingSoonPages.elsewhere.title')}
+            </h2>
+            <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.elsewhere.lead')}</p>
+            <ul className="reveal-group mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {elsewhere.map((other) => {
+                const otherIntro = airportIntro(other.slug, lang);
+                const image = heroImageFor(other.slug);
+                return (
+                  <li key={other.slug} className="group/card on-media relative isolate flex min-h-48 min-w-0 flex-col justify-end overflow-hidden rounded-3xl bg-midnight p-5 text-ink shadow-md has-[a:focus-visible]:focus-ring sm:min-h-56">
+                    {image ? (
+                      <span aria-hidden="true" className="absolute inset-0 -z-10">
+                        <Photo
+                          image={toMediaImage(image, lang, { decorative: true })}
+                          sizes="(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
+                          quality={60}
+                          className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
+                        />
+                      </span>
+                    ) : (
+                      <>
+                        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_100%_0%,color-mix(in_oklab,var(--color-gold)_24%,transparent),transparent_60%),linear-gradient(160deg,var(--color-midnight-2),var(--color-midnight))]" />
+                        <span aria-hidden="true" className="absolute -top-3 -right-3 -z-10 text-gold-bright/25">
+                          <Icon name={getSection(section).icon} strokeWidth={0.75} className="size-36" />
+                        </span>
+                      </>
+                    )}
+                    <div className="scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-8 pb-5 [--scrim-behind-fade:3rem]">
+                      <p className="type-caption font-semibold tracking-[0.12em] text-ink-2 uppercase">{otherIntro?.kind}</p>
+                      <h3 className="type-title-lg mt-1 text-ink">
+                        <LocaleLink href={sectionPath(other.slug, section)} className="outline-none after:absolute after:inset-0 after:rounded-[inherit]">
+                          {comingSoonReadyTitle(lang, other.slug, section)}
+                        </LocaleLink>
+                      </h3>
+                      <span className="type-body-sm mt-3 inline-flex items-center gap-1.5 font-semibold text-gold-bright">
+                        {t('comingSoonPages.elsewhere.open')}
+                        <Icon name="arrow-right" size="sm" strokeWidth={2} className="transition-transform duration-base motion-ok:group-hover/card:translate-x-1" />
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+
+        {/* Where to check today: the official site, the group line and the concierge. */}
+        <section id="where-to-check" aria-labelledby="coming-soon-check" className="scroll-mt-32 rounded-3xl bg-page-subtle p-6 sm:p-10">
+          <h2 id="coming-soon-check" className="type-display-sm text-ink">
+            {t('comingSoonPages.check.title')}
+          </h2>
+          <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.check.lead')}</p>
+          <ul className="mt-6 grid gap-6 md:grid-cols-3">
+            {official ? (
+              <li className="flex min-w-0 flex-col gap-1">
+                <Icon name="globe" size="md" strokeWidth={1.75} className="text-primary-ink" />
+                <ExternalLink href={official.href} variant="action" className="type-title-sm mt-2 text-ink">
+                  {official.airportPage ? t('comingSoonPages.check.officialAirport', { airport: airport.shortName }) : t('comingSoonPages.check.officialGroup')}
+                </ExternalLink>
+                {official.airportPage ? null : <span className="type-body-sm text-ink-2">{t('comingSoonPages.check.officialGroupNote')}</span>}
+              </li>
+            ) : null}
+            {phone ? (
+              <li className="flex min-w-0 flex-col gap-1">
+                <Icon name="phone" size="md" strokeWidth={1.75} className="text-primary-ink" />
+                <a href={phone.href} className="link-action type-title-sm mt-2 text-ink">
+                  {phone.value}
+                </a>
+                <span className="type-body-sm text-ink-2">{phone.label}</span>
+              </li>
+            ) : null}
+            <li className="flex min-w-0 flex-col gap-1">
+              <Icon name="messages-square" size="md" strokeWidth={1.75} className="text-primary-ink" />
+              <LocaleLink href="/concierge" className="link-action type-title-sm mt-2 text-ink">
+                {t('comingSoonPages.check.ask')}
+              </LocaleLink>
+              <span className="type-body-sm text-ink-2">{t('comingSoonPages.check.askBody')}</span>
+            </li>
+          </ul>
+        </section>
+      </Container>
+    </>
+  );
+}
+
+/** The title of a ready section page, for the "where it is ready" cards ("Parking at KLIA"). */
+function comingSoonReadyTitle(lang: Lang, slug: string, section: PageSection): string {
+  return comingSoonTitle(lang, slug, section);
+}
+
+/** True when a section route should answer with the coming-soon page: a known airport (canonical slug) without its own page. */
+export function isComingSoonRoute(slug: string, hasOwnPage: boolean): boolean {
+  return !hasOwnPage && getAirport(slug)?.slug === slug;
+}
+
+/**
+ * What a section route renders for an airport without its own page: the coming-soon page for a
+ * known airport, the not-found page (404) for anything else.
+ *
+ * @example if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="parking" />;
+ */
+export function ComingSoonRoute({ lang, slug, section }: { lang: string; slug: string; section: PageSection }) {
+  if (!isComingSoonRoute(slug, false)) return <MissingPage />;
+  return <ComingSoonPage lang={toLang(lang)} slug={slug} section={section} />;
+}

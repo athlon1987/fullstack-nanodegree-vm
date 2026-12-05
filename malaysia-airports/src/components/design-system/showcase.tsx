@@ -6,9 +6,8 @@ import { FLIGHT_STATUSES, flightStatusLabel, flightStatusMeta, formatFlightNumbe
 import type { Translator } from '@/lib/i18n/translate';
 import { addMinutes, formatTime } from '@/lib/time';
 import { AirportVignette, VIGNETTE_KEYS } from '@/components/art/airport-vignette';
-import { BrandMark } from '@/components/art/brand-mark';
 import { RebungRule, TaburField, WeaveTexture } from '@/components/art/patterns';
-import { Wordmark } from '@/components/art/wordmark';
+import { MahbLogo } from '@/components/art/mahb-logo';
 import { AirportCode } from '@/components/common/airport-code';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { DemoDataBanner } from '@/components/common/demo-data-banner';
@@ -758,21 +757,24 @@ export function PageFurnitureShowcase({ t }: ShowcaseProps) {
 export function ArtShowcase({ t }: ShowcaseProps) {
   return (
     <>
-      <DsGroup title={t('designSystem.groups.mark')} note={t('designSystem.notes.mark')}>
+      {/* Round 10 (client request 3): Malaysia Airports' own logo replaces the prototype's mark. */}
+      <DsGroup title={t('designSystem.groups.mark')} note={t('designSystem.notes.logo')}>
         <DemoGrid cols={3}>
-          <Demo name="Wordmark · sm · md · lg" className="flex-col items-start gap-5">
-            <Wordmark name={t('common.appName')} size="sm" />
-            <Wordmark name={t('common.appName')} />
-            <Wordmark name={t('common.appName')} size="lg" />
+          <Demo name="MahbLogo · colour · on white" bare className="flex p-3">
+            <div className="flex min-h-32 flex-1 items-center justify-center rounded-md bg-[#fff] p-6 ring-1 ring-line">
+              <MahbLogo tone="colour" lazy className="h-14" />
+            </div>
           </Demo>
-          <Demo name="BrandMark" className="gap-6">
-            <BrandMark className="size-6" />
-            <BrandMark className="size-10" />
-            <BrandMark className="size-16" />
+          <Demo name="MahbLogo · reversed · bg-midnight" bare className="flex p-3">
+            <div className="on-media flex min-h-32 flex-1 items-center justify-center rounded-md bg-midnight p-6">
+              <MahbLogo tone="reversed" lazy className="h-14" />
+            </div>
           </Demo>
-          <Demo name="Wordmark · bg-inverse" bare className="flex p-3">
-            <div className="flex min-h-32 flex-1 items-center justify-center rounded-md bg-inverse p-5">
-              <Wordmark name={t('common.appName')} size="lg" className="text-on-inverse" />
+          <Demo name="MahbLogo · symbol · 24 · 40 · 64" bare className="flex p-3">
+            <div className="flex min-h-32 flex-1 items-end justify-center gap-6 rounded-md bg-[#fff] p-6 ring-1 ring-line">
+              <MahbLogo tone="colour" variant="symbol" lazy className="h-6" />
+              <MahbLogo tone="colour" variant="symbol" lazy className="h-10" />
+              <MahbLogo tone="colour" variant="symbol" lazy className="h-16" />
             </div>
           </Demo>
         </DemoGrid>

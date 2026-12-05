@@ -9,6 +9,11 @@ import { ExternalLink } from '@/components/common/external-link';
 import { PageHeader } from '@/components/common/page-header';
 import { Callout } from '@/components/ui/callout';
 import { Container } from '@/components/ui/container';
+import { MahbLogo } from '@/components/art/mahb-logo';
+
+/** Where the logo was traced from (round 10), and the licence of the map's coastlines. */
+const MAHB_LOGO_FILE = 'https://www.malaysiaairports.com.my/Logo.png';
+const NATURAL_EARTH_TERMS = 'https://www.naturalearthdata.com/about/terms-of-use/';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -17,7 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Photo credits: every photograph the site uses, with a thumbnail, the photographer, the licence
- * (linked), the original on Wikimedia Commons and what we changed. Static: everything comes from
+ * (linked), the original on Wikimedia Commons and what we changed. Round 10: first, whose the
+ * Malaysia Airports name and logo are and where the logo file came from, and the map data. Static: everything comes from
  * `src/content/images.ts`, so the page is fully in the static shell (no clock, no Suspense).
  */
 export default async function CreditsPage() {
@@ -36,6 +42,31 @@ export default async function CreditsPage() {
       <Container className="flex flex-col gap-12 pb-section">
         {/* While the library is empty (images.ts STATUS) the lead says so and nothing else is shown. */}
         {IMAGE_COUNT > 0 ? <Callout className="max-w-reading">{t('creditsPages.notOfficial')}</Callout> : null}
+
+        {/* Round 10: the Malaysia Airports logo (client request 3) and the map's coastlines (request 1). */}
+        <section aria-labelledby="credits-sources" className="grid max-w-wide gap-x-10 gap-y-8 lg:grid-cols-2">
+          <div className="min-w-0">
+            <h2 id="credits-sources" className="type-title-md text-ink">
+              {t('creditsPages.sources.brandHeading')}
+            </h2>
+            <div className="mt-4 flex items-center gap-6 border-t border-line pt-5">
+              <span className="flex shrink-0 items-center justify-center rounded-md bg-[#fff] p-3 ring-1 ring-line">
+                <MahbLogo tone="colour" alt="" lazy className="h-10" />
+              </span>
+              <p className="type-body min-w-0 text-ink">{t('creditsPages.sources.brandBody')}</p>
+            </div>
+            <p className="type-body-sm mt-3 text-ink-2">
+              {t('creditsPages.sources.brandFile')} <ExternalLink href={MAHB_LOGO_FILE}>{t('creditsPages.sources.brandFileLink')}</ExternalLink>
+            </p>
+          </div>
+          <div className="min-w-0">
+            <h2 className="type-title-md text-ink">{t('creditsPages.sources.mapHeading')}</h2>
+            <p className="type-body mt-4 border-t border-line pt-5 text-ink">{t('creditsPages.sources.mapBody')}</p>
+            <p className="type-body-sm mt-3">
+              <ExternalLink href={NATURAL_EARTH_TERMS}>{t('creditsPages.sources.mapLink')}</ExternalLink>
+            </p>
+          </div>
+        </section>
 
         {groups.map(({ group, images }) => (
           <section key={group} aria-labelledby={`credits-${group}`}>

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { GROUP_CONTACTS } from '@/content/airports';
 import { pick } from '@/content/values';
 import { useLang, useT } from '@/lib/i18n/client';
+import { MahbLogo } from '@/components/art/mahb-logo';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Sheet, SheetContent } from '@/components/ui/dialog';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -78,6 +79,10 @@ export function MenuPanel() {
         className="on-media border-[rgb(255_255_255/0.1)] bg-midnight max-sm:top-0 max-sm:max-h-none max-sm:rounded-none max-sm:border-0"
       >
         <div className="flex flex-col gap-8">
+          {/* Round 10 (client request 3): Malaysia Airports' own logo heads the menu, as a way home. */}
+          <LocaleLink href="/" onClick={() => closeOverlay()} aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="-my-2 self-start rounded-sm py-1">
+            <MahbLogo tone="reversed" lazy className="h-10" />
+          </LocaleLink>
           <AirportSwitcherButton variant="row" />
 
           <section>

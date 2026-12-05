@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getT } from '@/lib/i18n';
-import { Wordmark } from '@/components/art/wordmark';
+import { MahbLogo } from '@/components/art/mahb-logo';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { controlClasses } from '@/components/ui/field';
@@ -18,8 +18,9 @@ export function NotFoundContent() {
     <>
       <header className="on-media border-b border-[rgb(255_255_255/0.1)] bg-midnight text-ink">
         <Container className="flex h-header items-center justify-between gap-4">
-          <Link href="/en" className="rounded-sm">
-            <Wordmark name={en('common.appName')} />
+          <Link href="/en" aria-label={en('shell.homeLabel', { name: en('common.appName') })} className="rounded-sm">
+            {/* Round 10 (client request 3): Malaysia Airports' own logo, reversed for the midnight bar. */}
+            <MahbLogo tone="reversed" className="h-9 sm:h-11" />
           </Link>
           <nav aria-label={en('nav.languageLabel')} className="hidden items-center gap-1 sm:flex">
             <Link href="/en" hrefLang="en" className="type-body-sm link-action rounded-pill px-2 font-semibold text-ink-2 hover:text-ink">

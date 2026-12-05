@@ -20,6 +20,7 @@ import { conciergePageEn } from './features/concierge';
 import { corporatePagesEn } from './features/corporate';
 import { platformPagesEn } from './features/platform';
 import { creditsPagesEn } from './features/credits';
+import { comingSoonPagesEn } from './features/coming-soon';
 
 export const en = {
   common: {
@@ -562,6 +563,8 @@ export const en = {
     company: 'Company',
     support: 'Support',
     rights: 'Malaysia Airports names and marks belong to their owner.',
+    // Round 10: the client asked for MAHB's own logo; say whose it is and where it came from.
+    trademark: 'The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad, used in this private concept presentation. The logo is traced from the file on malaysiaairports.com.my.',
   },
   errors: {
     genericTitle: 'Something went wrong',
@@ -688,6 +691,8 @@ export const en = {
       motifs: 'Pucuk rebung (bamboo shoot), bunga tabur (scattered flowers) and a mengkuang weave. Keep them small, in one colour and clear of text.',
       vignettes: 'One family of line drawings in the current text colour, so each works in both themes.',
       mark: 'An original mark for this prototype. It is not the official Malaysia Airports logo.',
+      // Round 10: the client asked for MAHB's own logo in place of the prototype's mark.
+      logo: 'The Malaysia Airports logo, used at the client’s request in this private concept. Full colour on light surfaces only; the reversed version (white lettering, orange tower) on midnight, photographs and the dark theme; the symbol alone at small sizes. Keep clear space of a quarter of its height, and never recolour, stretch or redraw it.',
       display: 'Display type is for editorial headings only.',
       mono: 'Mono figures are for times, gates, codes and amounts.',
     },
@@ -910,6 +915,10 @@ export const en = {
       alt: 'Schematic map of Malaysia showing the {count} airports.',
       peninsular: 'Peninsular Malaysia',
       borneo: 'Sabah, Sarawak and Labuan',
+      // Round 10: real coastlines (Natural Earth) and the hub lines.
+      captionSources: 'Coastlines: Natural Earth, public domain. Airport positions are rounded, and the lines only join KUL to the other international airports on this drawing: they are not flight routes. Not for navigation.',
+      altMap: 'Map of Malaysia with the {count} airports. Lines join KUL to the other international airports.',
+      routesKey: 'Line from the KUL hub',
     },
   },
   airportPage: {
@@ -982,6 +991,13 @@ export const en = {
     demo: { notLive: 'Simulated, not live.', about: 'About' },
     nav: { assistance: 'Assistance', callLabel: 'Call Malaysia Airports' },
     airportBar: { sections: 'Sections', time: 'Time', overviewSuffix: ', airport overview' },
+    // Round 10 (client request 4): the "Coming soon" mark of a section without content yet, in
+    // the section tabs, the primary navigation and the home tiles (Client Components).
+    comingSoon: {
+      badge: 'Coming soon',
+      navSuffix: '{section}: coming soon for {airport}',
+      tileHint: 'Coming soon for {airport}',
+    },
     notPublished: {
       tileHint: 'Not published for {airport}',
       navSuffix: '{section}: not published for {airport}',
@@ -1072,6 +1088,8 @@ export const en = {
   platformPages: platformPagesEn,
   // Visual redesign: the photo credits page (server only, see SCOPED_NAMESPACES).
   creditsPages: creditsPagesEn,
+  // Round 10 (client request 4): coming-soon and network section pages (server only, see SCOPED_NAMESPACES).
+  comingSoonPages: comingSoonPagesEn,
   // Round 6 (third review 9.1 item 5, package ask): copy for the search documents only. Built on
   // the server (`src/lib/search/documents.ts`) and never sent with the root dictionary
   // (`SCOPED_NAMESPACES`), so it adds nothing to every page's HTML.

@@ -66,7 +66,7 @@ finish, never through ornament.
 - **Hanken Grotesk (licensed, already self-hosted) for headings and the interface.** Display sizes
   are big and tight: 44 to 88 px for a hero (`type-display-2xl`), 38 to 72 px for a page title,
   weight 650, tracking -0.03 to -0.04 em. Reading text stays at 16 to 18 px with generous leading.
-- **Fraunces becomes the accent, not the voice**: the wordmark, an occasional serif phrase or pull
+- **Fraunces becomes the accent, not the voice**: the wordmark (round 10: replaced by MAHB's own logo at the client's request), an occasional serif phrase or pull
   quote (`type-serif-*`). Never a whole page of headings.
 - **Geist Mono** keeps times, gates, codes and figures tabular.
 - No new font files: the payload is unchanged (Hanken 35 KB and Fraunces 67 KB preloaded, mono on

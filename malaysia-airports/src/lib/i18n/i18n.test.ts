@@ -123,6 +123,8 @@ describe('client dictionary (performance-09)', () => {
       searchIndex: [],
       // Visual redesign: the photo credits page is a Server Component; no Client Component may read it.
       creditsPages: [],
+      // Round 10: the coming-soon and network section pages are Server Components; no Client Component may read it.
+      comingSoonPages: [],
     };
     const offenders: string[] = [];
     const walk = (dir: string) => {

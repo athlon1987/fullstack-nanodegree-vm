@@ -340,7 +340,7 @@ describe('round 6: search (9.1 item 5)', () => {
       const [first, ...rest] = hits(searchIndex, query, options);
       expect(first?.title, query).toBe(title);
       expect(first?.type, query).toBe('unpublished');
-      expect(first?.href, query).toBe('/airports/not-published?airport=kch&section=parking');
+      expect(first?.href, query).toBe('/kch/parking');
       // Other airports' parking pages come after it, never before.
       expect(rest.every((hit) => hit.score < (first?.score ?? 0)), query).toBe(true);
     }
@@ -349,7 +349,7 @@ describe('round 6: search (9.1 item 5)', () => {
   });
 
   it('"langkawi taxi" says ground transport is not published at Langkawi first (EN and MS)', () => {
-    expect(hits(index, 'langkawi taxi')[0]).toMatchObject({ title: 'Ground transport at Langkawi International Airport: not published', href: '/airports/not-published?airport=lgk&section=transport' });
+    expect(hits(index, 'langkawi taxi')[0]).toMatchObject({ title: 'Ground transport at Langkawi International Airport: not published', href: '/lgk/transport' });
     expect(hits(malayIndex, 'teksi langkawi')[0]?.title).toBe('Pengangkutan darat di Lapangan Terbang Antarabangsa Langkawi: belum diterbitkan');
   });
 

@@ -40,18 +40,27 @@ function SectionLinks({ slug, sections, terminal, onNavigate }: { slug: string; 
   const segment = useSelectedLayoutSegment();
   return (
     <ul className="grid grid-cols-2 gap-1">
-      {AIRPORT_SECTIONS.filter((section) => sections.includes(section.id)).map((section) => {
+      {AIRPORT_SECTIONS.map((section) => {
         const current = (segment ?? '') === section.segment;
+        // Round 10: sections without content are listed too, marked "Coming soon".
+        const soon = !sections.includes(section.id);
         return (
           <li key={section.id} className="flex min-w-0">
             <LocaleLink
               href={sectionPath(slug, section.id, terminal)}
               aria-current={current ? 'page' : undefined}
+              data-coming-soon={soon ? '' : undefined}
               onClick={onNavigate}
-              className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-pill px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-fill hover:text-ink aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page"
+              className={cn(
+                'flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-pill px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-fill hover:text-ink aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page',
+                soon && 'rounded-2xl border border-dashed border-line-strong',
+              )}
             >
               <Icon name={section.icon} size="sm" className={current ? 'text-page' : 'text-ink-3'} />
-              <span className="min-w-0">{t(section.labelKey)}</span>
+              <span className="min-w-0">
+                {t(section.labelKey)}
+                {soon ? <span className={cn('type-caption block font-medium', current ? 'text-page' : 'text-ink-2')}>{t('shellExtras.comingSoon.badge')}</span> : null}
+              </span>
             </LocaleLink>
           </li>
         );

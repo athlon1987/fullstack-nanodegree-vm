@@ -49,19 +49,20 @@ const UNPUBLISHED_TOPICS = [
 /**
  * Templates for "not published at this airport" (round 6, 9.1 item 5): a query that names an
  * airport and a section or service it does not publish ("kuching parking", "langkawi taxi") gets
- * this first, filled in by the engine (`searchAll`). Kept out of the index itself.
+ * this first, filled in by the engine (`searchAll`). Kept out of the index itself. Round 10: the
+ * link is the section's real URL at that airport (`{airport}` is filled in), its coming-soon page.
  */
 const SECTION_GAP_TEMPLATES = [
-  { id: 'parking', key: 'parking', href: '/airports/not-published?section=parking' },
-  { id: 'transport', key: 'transport', href: '/airports/not-published?section=transport' },
-  { id: 'lounges', key: 'lounges', href: '/airports/not-published?section=lounges' },
-  { id: 'shop-dine', key: 'shopDine', href: '/airports/not-published?section=shop-dine' },
-  { id: 'facilities', key: 'facilities', href: '/airports/not-published?section=facilities' },
-  { id: 'atm', key: 'atm', href: '/airports/not-published?section=facilities' },
-  { id: 'pharmacy', key: 'pharmacy', href: '/airports/not-published?section=facilities' },
-  { id: 'money-changer', key: 'moneyChanger', href: '/airports/not-published?section=facilities' },
-  { id: 'lost-property', key: 'lostProperty', href: '/airports/not-published?section=facilities' },
-  { id: 'charging', key: 'charging', href: '/airports/not-published?section=facilities' },
+  { id: 'parking', key: 'parking', href: '/{airport}/parking' },
+  { id: 'transport', key: 'transport', href: '/{airport}/transport' },
+  { id: 'lounges', key: 'lounges', href: '/{airport}/lounges' },
+  { id: 'shop-dine', key: 'shopDine', href: '/{airport}/shop-dine' },
+  { id: 'facilities', key: 'facilities', href: '/{airport}/facilities' },
+  { id: 'atm', key: 'atm', href: '/{airport}/facilities' },
+  { id: 'pharmacy', key: 'pharmacy', href: '/{airport}/facilities' },
+  { id: 'money-changer', key: 'moneyChanger', href: '/{airport}/facilities' },
+  { id: 'lost-property', key: 'lostProperty', href: '/{airport}/facilities' },
+  { id: 'charging', key: 'charging', href: '/{airport}/facilities' },
 ] as const;
 
 /** Words of corporate pages that passengers' words do not reach (round 6: "advertising" led with the privacy FAQ). */

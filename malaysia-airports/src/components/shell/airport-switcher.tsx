@@ -106,7 +106,7 @@ export function AirportSwitcherButton({ variant = 'header', then, labelClassName
       ) : (
         <>
           <Icon name="map-pin" size="sm" strokeWidth={2} className={cn('shrink-0', unset && 'text-gold-bright')} />
-          {/* At 320 px and 125% text the header hides the wordmark's name to make room, and the
+          {/* At 320 px and 125% text the header shows the logo's symbol alone to make room, and the
               label wraps between words if it must, never letter by letter (A-16). Redesign round
               one (critique item 12): one line from 36rem; beside the Malay navigation (84 to 96rem)
               the last word is left to screen readers ("Pilih lapangan"), so the name still starts

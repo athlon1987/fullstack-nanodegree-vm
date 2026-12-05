@@ -520,13 +520,30 @@ Avoid:
   page is about a specific place, draw from that place.
 
 Before production use the motif drawings should be reviewed by a Malaysian textile or cultural
-adviser, and the mark and wordmark replaced by MAHB's own identity under its brand guidelines.
+adviser, and the logo's use checked against MAHB's own brand guidelines (round 10 uses the logo at
+the client's request; see 10.4).
 
-### 10.4 Brand mark
+### 10.4 Logo (round 10)
 
-The prototype's mark is original: two nested pucuk rebung chevrons (a roof, a runway in
-perspective) under a single gold lozenge, with "Malaysia Airports" set in the display face. It is
-**not** the official Malaysia Airports logo and is not to be presented as one.
+**Client decision (round 10, request 3: "Add mahb logo instead of made up one"):** the prototype's
+original mark (pucuk rebung chevrons under a gold lozenge, with a Fraunces wordmark) is retired and
+the Malaysia Airports logo is used in its place, in this private concept presentation only. The
+"Concept prototype, not an official Malaysia Airports website" banner stays on every page, and the
+footer and /credits say that the name and logo are trademarks of Malaysia Airports Holdings Berhad.
+
+`MahbLogo` (`src/components/art/mahb-logo.tsx`) draws vector traces of the official PNG
+(malaysiaairports.com.my/Logo.png) in MAHB's own colours: orange `#F26D24`, blue `#1664A8`, black
+`#231F20`.
+
+| Version | Where |
+|---|---|
+| Full colour | Light surfaces only (the design-system specimen; the Open Graph card's white plate). |
+| Reversed: white lettering and aircraft, orange tower | The midnight header, footer and menu, the 404 page, photographs and the dark theme. The blue does not read on navy (2.9:1 on `--color-midnight`), so it turns white; the orange (5.8:1) stays. |
+| Symbol (tower and aircraft) | Favicon, app icons, and the header when a narrow screen or 200% text needs the room. |
+
+Size the logo by height (44 px on the desktop header, 36 px on phones, 56 px in the footer), keep
+clear space of at least a quarter of its height on every side, and never recolour, stretch, redraw
+or animate it. Tracing method and fidelity measurements: `docs/qa/fixes/round10-brand-map.md`.
 
 ## 11. Component inventory
 

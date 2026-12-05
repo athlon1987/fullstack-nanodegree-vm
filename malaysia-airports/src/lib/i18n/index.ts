@@ -51,6 +51,9 @@ export const SCOPED_NAMESPACES = [
   'searchIndex',
   // Visual redesign: the photo credits page is a Server Component; no Client Component reads it.
   'creditsPages',
+  // Round 10: the coming-soon and network section pages are Server Components; the navigation's
+  // "Coming soon" mark reads `shellExtras.comingSoon`.
+  'comingSoonPages',
 ] as const satisfies readonly (keyof Dictionary)[];
 
 /**

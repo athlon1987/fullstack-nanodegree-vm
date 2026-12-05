@@ -290,34 +290,39 @@ test.describe('missing airport sections (C-06)', () => {
   test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL) && !process.env.E2E_STATUS_CODES, 'needs next start');
   test.describe.configure({ timeout: 600_000 });
 
-  test('every airport and section pair answers 200 or 404 from the first and a repeat request, with a matching title', async ({ request }) => {
+  // Round 10 (client request 4): every known airport and section pair is a page. Where the
+  // content layer has the section, its page (unchanged); otherwise its coming-soon page at the
+  // same URL, marked as such and titled "...: coming soon". An unknown airport is still a 404.
+  test('every airport and section pair answers 200 from the first and a repeat request: its content or its coming-soon page', async ({ request }) => {
     // The 39 airports, from the airport directory.
     const directory = await (await request.get('/en/airports')).text();
     const airports = [...new Set([...directory.matchAll(/href="\/en\/([a-z]{3})"/g)].map((match) => match[1]))];
     expect(airports).toHaveLength(39);
     // Airports with a content file (src/content/index.ts) get transit's simple page.
     const withContent = new Set(['kul', 'pen', 'bki', 'kch', 'lgk', 'szb']);
-    // The overview is checked below. Round 2: flights declares `ensureStatic` too (the C-06
-    // hand-off), so it is checked like the other sections.
     const sections = ['flights', 'map', 'facilities', 'transport', 'parking', 'shop-dine', 'lounges', 'transit'] as const;
     const failures: string[] = [];
+    let comingSoon = 0;
     for (const airport of airports) {
-      // The overview always exists; its section navigation links only the sections the airport has.
       const overview = await request.get(`/en/${airport}`, { maxRedirects: 0 });
       if (overview.status() !== 200) failures.push(`/en/${airport}: ${overview.status()}`);
-      const html = await overview.text();
-      const has = (section: string) => html.includes(`href="/en/${airport}/${section}"`);
       for (const section of sections) {
-        const expected = has(section) || (section === 'map' && has('facilities')) || (section === 'transit' && withContent.has(airport));
         const path = `/en/${airport}/${section}`;
         for (const attempt of ['first', 'repeat']) {
           const response = await request.get(path, { maxRedirects: 0 });
-          const status = response.status();
-          if (status !== (expected ? 200 : 404)) failures.push(`${path} (${attempt}): ${status}, expected ${expected ? 200 : 404}`);
-          if (!expected && attempt === 'first' && !(await response.text()).includes('<title>Page not found')) failures.push(`${path}: title is not "Page not found"`);
+          if (response.status() !== 200) failures.push(`${path} (${attempt}): ${response.status()}, expected 200`);
+          if (attempt === 'repeat') continue;
+          const html = await response.text();
+          const soon = html.includes(`data-coming-soon="${section}"`);
+          if (soon) comingSoon += 1;
+          if (soon && !/<title>[^<]*: coming soon/.test(html)) failures.push(`${path}: a coming-soon page without "coming soon" in its title`);
+          if (!soon && html.includes('<title>Page not found')) failures.push(`${path}: not-found title`);
+          if (section === 'transit' && withContent.has(airport) && soon) failures.push(`${path}: the simple transit page was replaced`);
         }
       }
     }
     expect(failures).toEqual([]);
+    expect(comingSoon).toBeGreaterThan(200);
+    for (const path of ['/en/zzz/parking', '/ms/zzz/transport']) expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
   });
 });

@@ -274,10 +274,11 @@ test.describe('search: the airport a query names, vocabulary and illustrative pl
     return link;
   };
 
+  // Round 10 (client request 4): the gap result links to the section's real URL, its coming-soon page.
   for (const { path, gap, href, other } of [
-    { path: '/en/search?q=kuching%20parking', gap: /^Parking at Kuching International Airport: not published/, href: /\/en\/airports\/not-published\?airport=kch&section=parking$/, other: /Parking at KLIA/ },
-    { path: '/en/search?q=langkawi%20taxi', gap: /^Ground transport at Langkawi International Airport: not published/, href: /\/en\/airports\/not-published\?airport=lgk&section=transport$/, other: /Airport taxi/ },
-    { path: '/ms/search?q=parkir%20kuching', gap: /^Parkir di Lapangan Terbang Antarabangsa Kuching: belum diterbitkan/, href: /\/ms\/airports\/not-published\?airport=kch&section=parking$/, other: /Parkir di KLIA/ },
+    { path: '/en/search?q=kuching%20parking', gap: /^Parking at Kuching International Airport: not published/, href: /\/en\/kch\/parking$/, other: /Parking at KLIA/ },
+    { path: '/en/search?q=langkawi%20taxi', gap: /^Ground transport at Langkawi International Airport: not published/, href: /\/en\/lgk\/transport$/, other: /Airport taxi/ },
+    { path: '/ms/search?q=parkir%20kuching', gap: /^Parkir di Lapangan Terbang Antarabangsa Kuching: belum diterbitkan/, href: /\/ms\/kch\/parking$/, other: /Parkir di KLIA/ },
   ]) {
     test(`${path}: "not published" for the named airport comes first, with its official page`, async ({ page }) => {
       await page.goto(path);

@@ -1,13 +1,13 @@
 import { isMultiTerminal, terminalLabel } from '@/content';
+import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { getT, toLang } from '@/lib/i18n';
 import { localAirport, airportSectionMetadata, loadAirportPageFor, mapEmptyState, type AirportPageParams } from '@/components/airport/section-page';
-import { MissingPage } from '@/components/common/missing-page';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { MapExplorer } from '@/components/map/map-explorer';
 import { MapUnavailable } from '@/components/map/map-unavailable';
 import { buildMapView, mapSourceIds, needsTranslationNotice, officialPages, sourceLookup } from '@/components/map/map-view.server';
-import { airportsWithSection } from '@/components/shell/sections.server';
+import { airportsWithSection, allAirportParams } from '@/components/shell/sections.server';
 import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
@@ -16,18 +16,23 @@ import { I18nPageScope } from '@/lib/i18n/page-scope';
  * Airports with a schematic map, plus those with a facilities directory: the latter get the
  * honest "no map yet" page that points to the directory and the official site.
  */
-export function generateStaticParams() {
+function ownPageParams() {
   const slugs = new Set([...airportsWithSection('map'), ...airportsWithSection('facilities')]);
   return [...(slugs.size > 0 ? slugs : new Set(['kul']))].map((airport) => ({
     airport,
   }));
 }
+const hasOwnPage = (slug: string) => ownPageParams().some((listed) => listed.airport === slug);
 
-/** Fully static for those airports; any other airport gets a 404 on the first request (C-06). */
+/** Round 10 (client request 4): every airport is prerendered; one without either gets its coming-soon page. */
+export const generateStaticParams = () => allAirportParams();
+
+/** Fully static for every airport (round 10: coming-soon pages for those without this section); an unknown code gets a 404 on the first request (C-06). */
 export const ensureStatic = 'navigation';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/map'>) {
   const { lang, airport: slug } = await params;
+  if (isComingSoonRoute(slug, hasOwnPage(slug))) return comingSoonMetadata(lang, slug, 'map');
   const airport = localAirport(slug, lang);
   const t = getT(toLang(lang));
   return airportSectionMetadata(
@@ -58,8 +63,8 @@ export default function MapPage({ params }: PageProps<'/[lang]/[airport]/map'>) 
 }
 
 async function TerminalMap({ params }: { params: AirportPageParams }) {
-  const { airport: slug } = await params;
-  if (!generateStaticParams().some((listed) => listed.airport === slug)) return <MissingPage />;
+  const { lang: rawLang, airport: slug } = await params;
+  if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="map" />;
   const { lang, t, airport, content, sections } = await loadAirportPageFor(params, (has) => has.includes('map') || mapEmptyState(has));
   const maps = content.maps.map((model) => buildMapView(model, content, lang));
   const official = officialPages(content);

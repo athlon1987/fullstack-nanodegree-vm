@@ -30,8 +30,8 @@ function NavLinks({ variant = 'bar', className, pathname }: PrimaryNavProps & { 
           and in this list in the phone menu (A-15). */}
       {PRIMARY_NAV.filter((item) => variant === 'list' || item.id !== 'assistance').map((item) => {
         const active = path !== null && isPrimaryNavActive(item, path);
-        // None of the item's sections exists at the chosen airport: the link leads to the "not
-        // published" state, and says so (A-07).
+        // None of the item's sections exists at the chosen airport: the link leads to the section's
+        // coming-soon page (round 10; before, the "not published" state), and says so (A-07).
         const missing = Boolean(item.section && selection && airport && primaryNavSection(item, selection, availability) === null);
         return (
           <li key={item.id}>
@@ -62,9 +62,9 @@ function NavLinks({ variant = 'bar', className, pathname }: PrimaryNavProps & { 
                 {t(item.labelKey)}
                 {missing && airport ? (
                   variant === 'list' ? (
-                    <span className="type-caption block font-medium text-ink-2">{t('shellExtras.notPublished.tileHint', { airport: airport.shortName })}</span>
+                    <span className="type-caption block font-medium text-ink-2">{t('shellExtras.comingSoon.tileHint', { airport: airport.shortName })}</span>
                   ) : (
-                    <span className="sr-only">, {t('shellExtras.notPublished.tileHint', { airport: airport.shortName })}</span>
+                    <span className="sr-only">, {t('shellExtras.comingSoon.tileHint', { airport: airport.shortName })}</span>
                   )
                 ) : null}
               </span>
@@ -84,7 +84,8 @@ function NavLinksForPath(props: PrimaryNavProps) {
 /**
  * Primary navigation: Flights, Plan your journey, At the airport, Shops and food, Transport and
  * parking, Help, Assistance. Airport-scoped items follow the remembered airport (`sectionHref`);
- * with none they lead to the airport chooser first.
+ * with none they lead to the section's network page (round 10: `/flights`, `/facilities`,
+ * `/shop-dine`, `/transport`), which features where it is ready and offers the airport picker.
  */
 export function PrimaryNav({ variant = 'bar', className }: PrimaryNavProps) {
   const t = useT();

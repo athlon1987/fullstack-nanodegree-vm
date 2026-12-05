@@ -10,6 +10,7 @@ import {
   PRIMARY_NAV,
   hasSection,
   notPublishedPath,
+  notPublishedRedirectPath,
   primaryNavHref,
   sameSectionPath,
   sectionHref,
@@ -29,7 +30,9 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
         const href = sectionHref(section, { airport: airport.slug }, availability);
         if (section === 'overview') expect(href).toBe(`/${airport.slug}`);
         else if (hasSection(availability, airport.slug, section)) expect(href, `${airport.slug}/${section}`).toBe(sectionPath(airport.slug, section));
+        // Round 10 (client request 4): the real URL, which answers with the coming-soon page.
         else expect(href, `${airport.slug}/${section}`).toBe(notPublishedPath(airport.slug, section));
+        expect(href, `${airport.slug}/${section}`).toBe(sectionPath(airport.slug, section));
         if (section !== 'overview') expect(href, `${airport.slug}/${section}`).not.toBe(`/${airport.slug}`);
         checked += 1;
       }
@@ -37,9 +40,21 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
     expect(checked).toBe(39 * 9);
   });
 
-  it('sends Subang parking and transport to the "not published" state', () => {
-    expect(sectionHref('parking', { airport: 'szb' }, availability)).toBe('/airports/not-published?airport=szb&section=parking');
-    expect(sectionHref('flights', null, availability)).toBe('/airports?then=flights');
+  it('sends Subang parking to its coming-soon page, and a section with no airport to its network page (round 10)', () => {
+    expect(hasSection(availability, 'szb', 'parking')).toBe(false);
+    expect(sectionHref('parking', { airport: 'szb' }, availability)).toBe('/szb/parking');
+    expect(sectionHref('flights', null, availability)).toBe('/flights');
+    expect(sectionHref('transit', null, availability)).toBe('/facilities');
+    for (const item of PRIMARY_NAV) {
+      if (item.section) expect(primaryNavHref(item, null, availability), item.id).not.toMatch(/^\/airports/);
+    }
+  });
+
+  it('redirects the retired "not published" notice to the real URL (round 10)', () => {
+    expect(notPublishedRedirectPath('szb', 'parking')).toBe('/szb/parking');
+    expect(notPublishedRedirectPath('KUL', 'nothing')).toBe('/kul');
+    expect(notPublishedRedirectPath('zzz', 'parking')).toBe('/airports');
+    expect(notPublishedRedirectPath(null, null)).toBe('/airports');
   });
 
   it('keeps the primary navigation honest at every airport', () => {
@@ -51,8 +66,11 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
     }
   });
 
-  it('switching airport on a section page goes to the same section or that airport home', () => {
-    expect(sameSectionPath('/kul/parking', { airport: 'pen' }, availability)).toBe(hasSection(availability, 'pen', 'parking') ? '/pen/parking' : '/pen');
+  it('switching airport on a section page goes to the same section at the new airport', () => {
+    // Round 10: always the same section (its coming-soon page where it has no content).
+    expect(sameSectionPath('/kul/parking', { airport: 'pen' }, availability)).toBe('/pen/parking');
+    expect(sameSectionPath('/kul/parking', { airport: 'szb' }, availability)).toBe('/szb/parking');
+    expect(sameSectionPath('/parking', { airport: 'kch' }, availability)).toBe('/kch/parking');
     expect(sameSectionPath('/guides', { airport: 'pen' }, availability)).toBeNull();
   });
 });

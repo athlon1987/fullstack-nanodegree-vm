@@ -235,7 +235,8 @@ test.describe('A-04 demo label in view', () => {
 test.describe('A-05 focus after a client-side navigation', () => {
   for (const [from, link, to] of [
     ['/en/kul', /Terminal map/, /\/en\/kul\/map/],
-    ['/en', /Shops and food/, /\/en\/airports/],
+    // Round 10 (client request 4): with no airport chosen, the tile leads to the section's network page.
+    ['/en', /Shops and food/, /\/en\/shop-dine$/],
     ['/en/guides', /My journey|Journey/, /\/en\/journey/],
   ] as const) {
     test(`focus lands on the new heading after ${from}`, async ({ page }) => {
@@ -291,13 +292,16 @@ test.describe('A-06 search palette states', () => {
 });
 
 test.describe('A-07 sections an airport does not publish', () => {
+  // Round 10 (client request 4): the tile says "coming soon" and leads to the section's real URL,
+  // its coming-soon page (it was the "not published" notice).
   test('home tiles for Subang say so and lead to an honest state', async ({ page }) => {
     await seed(page, { airport: 'szb' });
     await page.goto('/en');
-    const tile = page.getByRole('link', { name: /Parking: not published for Subang/ });
+    const tile = page.getByRole('link', { name: /Parking: coming soon for Subang/ });
     await expect(tile).toBeVisible();
     await tile.click();
-    await expect(page).toHaveURL(/\/en\/airports\/not-published\?airport=szb&section=parking/);
+    await expect(page).toHaveURL(/\/en\/szb\/parking$/);
+    await expect(page.locator('[data-coming-soon="parking"]')).toContainText('Coming soon');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Parking at Subang');
     await expect(page.getByRole("main").getByRole("link", { name: /\+60 3 8777 0000/ })).toBeVisible();
   });

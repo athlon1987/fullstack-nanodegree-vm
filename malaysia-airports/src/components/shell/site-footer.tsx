@@ -1,6 +1,6 @@
 import { GROUP_CONTACTS, getSource, pick, type Lang } from '@/content';
 import { getT } from '@/lib/i18n';
-import { Wordmark } from '@/components/art/wordmark';
+import { MahbLogo } from '@/components/art/mahb-logo';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Container } from '@/components/ui/container';
@@ -44,8 +44,8 @@ export function SiteFooter({ lang }: { lang: Lang }) {
         <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
           <div className="min-w-0">
             <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="inline-flex max-w-full rounded-sm">
-              {/* Round 6 (review-3 9.1 item 9): the name may take two lines at 200% device text. */}
-              <Wordmark name={t('common.appName')} nameClassName="whitespace-normal" />
+              {/* Round 10 (client request 3): Malaysia Airports' own logo, reversed for the midnight band. */}
+              <MahbLogo tone="reversed" lazy className="h-14 max-w-full object-contain object-left" />
             </LocaleLink>
             <p className="type-body mt-4 max-w-sm text-ink-2">{t('common.tagline')}</p>
             <div className="mt-8 rounded-2xl bg-[rgb(255_255_255/0.04)] p-5 ring-1 ring-[rgb(255_255_255/0.1)] sm:p-6">
@@ -121,7 +121,8 @@ export function SiteFooter({ lang }: { lang: Lang }) {
 
         <div className="type-caption mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[rgb(255_255_255/0.1)] pt-6 text-ink-2">
           <p className="min-w-0 flex-1 basis-80">
-            {t('footer.disclaimer')} {t('footer.rights')}
+            {/* Round 10: the trademark line names the owner of the logo now shown (it says more than `footer.rights`). */}
+            {t('footer.disclaimer')} {t('footer.trademark')}
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <LanguageSwitch variant="plain" />

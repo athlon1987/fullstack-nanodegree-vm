@@ -13,8 +13,8 @@ import { JOURNEY_ACTIONS, actionHintKey, actionTitleKey } from './journey-action
 export interface ModeQuickActionsProps {
   /**
    * Fix the actions to this airport (airport pages): only actions whose section exists there are
-   * shown. Omit it on network pages: links follow the remembered airport, or lead to the airport
-   * chooser when none is set.
+   * shown. Omit it on network pages: links follow the remembered airport, or lead to the
+   * section's network page when none is set (round 10; before, the airport chooser).
    */
   airport?: string;
   terminal?: TerminalId;
@@ -76,14 +76,14 @@ export function ModeQuickActions({ airport, terminal, tone = 'default', classNam
     >
       {actions.map((action, index) => {
         // A section the chosen airport does not publish says so on the tile itself (the hint is
-        // hidden on phones) and leads to the "not published" state, not the overview (A-07).
+        // hidden on phones) and leads to its coming-soon page (round 10), not the overview (A-07).
         const missing = isSectionMissing(action.section, selection, availability) && context.airport;
         const title = t(actionTitleKey(action.copy));
         return (
           <li key={action.copy} className={cn('flex min-w-0', tone === 'media' && 'max-sm:shrink-0 max-sm:snap-start')}>
             <QuickAction
               icon={action.icon}
-              title={missing ? t('shellExtras.notPublished.navSuffix', { section: title, airport: context.airport!.shortName }) : title}
+              title={missing ? t('shellExtras.comingSoon.navSuffix', { section: title, airport: context.airport!.shortName }) : title}
               hint={missing ? undefined : t(actionHintKey(action.copy))}
               href={sectionHref(action.section, selection, availability)}
               emphasis={index === 0 && !missing}

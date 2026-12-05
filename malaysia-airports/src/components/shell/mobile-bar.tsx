@@ -87,7 +87,8 @@ function Bar() {
   const saved = useSavedCount();
   const [first, second] = pathname ? stripLocale(pathname).split('/').filter(Boolean) : [];
   const onHome = pathname !== null && !first;
-  const onFlights = Boolean(first && getAirport(first) && second === 'flights');
+  // Round 10: the network flights page (`/flights`) is Flights too.
+  const onFlights = Boolean((first && getAirport(first) && second === 'flights') || (first === 'flights' && !second));
   const onJourney = first === 'journey';
 
   return (

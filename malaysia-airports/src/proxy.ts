@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isLang } from '@/content/values';
 import { createRouteLimiter, limitKey, policyFor, tooManyRequests } from '@/lib/concierge/rate-limit';
 import { negotiateLang } from '@/lib/locale';
+import { notPublishedRedirectPath } from '@/components/shell/sections';
 // Package B (fix round, B-14): flight pages get a cheap 404 or a codeshare 308 before rendering.
 import { flightRouteResponse } from '@/lib/providers/flight-route';
 
@@ -36,6 +37,14 @@ export async function proxy(request: NextRequest) {
   if (pathname === '/api' || pathname.startsWith('/api/')) return NextResponse.next();
   const flight = flightRouteResponse(request);
   if (flight) return flight;
+  // Round 10 (client request 4): the "not published" notice is retired; its links go to the
+  // section's real URL (its content, or its coming-soon page).
+  const retired = /^\/(en|ms)\/airports\/not-published\/?$/.exec(pathname);
+  if (retired) {
+    const params = request.nextUrl.searchParams;
+    const target = new URL(`/${retired[1]}${notPublishedRedirectPath(params.get('airport'), params.get('section')).replace(/^\/$/, '')}`, request.url);
+    return NextResponse.redirect(target, 308);
+  }
   if (isLang(pathname.split('/')[1])) return NextResponse.next();
 
   const cookie = request.cookies.get('lang')?.value;
@@ -61,6 +70,8 @@ export const config = {
     '/(en|ms)/journey/content/:airport',
     // Round 2: the network flight feed (several boards in one request) is limited like the board feed.
     '/(en|ms)/flights/feed',
+    // Round 10: the retired "not published" notice redirects to the section's real URL.
+    '/(en|ms)/airports/not-published',
     '/api',
     '/api/((?!concierge(?:/|$)).*)',
   ],

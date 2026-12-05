@@ -1,10 +1,11 @@
 import { terminalLabel, type Lang } from '@/content';
+import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
+import { allAirportParams } from '@/components/shell/sections.server';
 import { getT, toLang } from '@/lib/i18n';
 import { localAirport, airportSectionMetadata, loadAirportPage, sectionStaticParams, type AirportPageParams } from '@/components/airport/section-page';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
-import { MissingPage } from '@/components/common/missing-page';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import {
   REST_CATEGORIES,
@@ -27,13 +28,19 @@ import { GlancePanel } from '@/components/commerce/glance-panel';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
-export const generateStaticParams = () => sectionStaticParams('lounges');
+/** Airports with content for this section: they get the page below. */
+const ownPageParams = () => sectionStaticParams('lounges');
+const hasOwnPage = (slug: string) => ownPageParams().some((listed) => listed.airport === slug);
 
-/** Fully static for the airports that have this section; any other airport gets a 404 on the first request (C-06). */
+/** Round 10 (client request 4): every airport is prerendered; one without content gets its coming-soon page. */
+export const generateStaticParams = () => allAirportParams();
+
+/** Fully static for every airport (round 10: coming-soon pages for those without this section); an unknown code gets a 404 on the first request (C-06). */
 export const ensureStatic = 'navigation';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/lounges'>) {
   const { lang, airport: slug } = await params;
+  if (isComingSoonRoute(slug, hasOwnPage(slug))) return comingSoonMetadata(lang, slug, 'lounges');
   const airport = localAirport(slug, lang);
   const t = getT(toLang(lang));
   return airportSectionMetadata(params, 'lounges', airport ? { description: t('commercePages.lounges.metaDescription', { airport: airport.name }) } : {});
@@ -45,7 +52,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/
  * No page-level `<Suspense>` (round 3, the static shell round 2 gave the airport overview, board and
  * map): every listed airport is complete in the static HTML, so the heading and the first content
  * paint with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
- * transport). Any other airport gets `MissingPage`, a 404 with the site shell.
+ * transport). An airport without this section gets its coming-soon page (round 10); an unknown code gets `MissingPage`, a 404 with the site shell.
  */
 export default function LoungesPage({ params }: PageProps<'/[lang]/[airport]/lounges'>) {
   return (
@@ -100,8 +107,8 @@ function SideGroups({ items, lang, level, idPrefix, showTerminal }: { items: Res
 }
 
 async function Lounges({ params }: { params: AirportPageParams }) {
-  const { airport: slug } = await params;
-  if (!generateStaticParams().some((listed) => listed.airport === slug)) return <MissingPage />;
+  const { lang: rawLang, airport: slug } = await params;
+  if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="lounges" />;
   const { lang, t, airport, content, sections } = await loadAirportPage(params, 'lounges');
   const items = restViews(content, lang);
   const multiTerminal = airport.terminals.length > 1;

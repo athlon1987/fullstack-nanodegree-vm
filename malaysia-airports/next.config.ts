@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import type { NextConfig } from 'next';
 import { legacyRedirects } from './src/lib/seo/legacy-redirects';
+import { shortcutRedirects } from './src/lib/seo/shortcut-redirects';
 import { alternateLinkRules } from './src/lib/seo/link-headers';
 import { API_HEADERS, NOINDEX_HEADERS, ROUTE_SECURITY_OVERRIDES, overrideHeaders, securityHeaders } from './src/lib/seo/security-headers';
 import { EARLY_MODE_SCRIPT, EARLY_TAP_SCRIPT, SAVED_FLIGHT_FLAG_SCRIPT } from './src/lib/inline-scripts';
@@ -97,7 +98,8 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return legacyRedirects();
+    // Round 10: typed addresses (`/contact`, `/kul/arrivals`) after the old site's addresses.
+    return [...legacyRedirects(), ...shortcutRedirects()];
   },
   async rewrites() {
     // `[lang]` is a root segment, so it matches ANY first segment (`/api/nope`, `/x.txt`): such

@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { AIRPORTS, AIRPORT_CHOICES, CLASSIFICATION_LABELS, localizeAirport } from '@/content/airports';
 import { AIRPORT_CLASSIFICATIONS, pick } from '@/content/values';
@@ -24,7 +24,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { MediaImage } from '@/components/ui/media';
 import { Photo } from '@/components/ui/photo';
 import { AirportVignette } from '@/components/art/airport-vignette';
-import { MapMarker, NetworkMap } from './network-map';
+import { MapMarker, MapRouteKey, NetworkMap, type PanelId } from './network-map';
 import { DEPTH_COPY, DEPTH_ORDER, airportDepthLabel } from './airport-depth';
 
 type TypeFilter = 'all' | AirportClassification;
@@ -50,6 +50,11 @@ export interface AirportDirectoryViewProps {
    * one), resolved on the server (`src/content/images.ts` stays out of the browser bundle).
    */
   photos?: Readonly<Record<string, MediaImage>>;
+  /**
+   * Round 10: each map panel's coastlines, drawn on the server (`NetworkMapBackdrop`), so the
+   * Natural Earth geometry stays out of this Client Component's bundle.
+   */
+  mapBackdrops?: Partial<Record<PanelId, ReactNode>>;
 }
 
 /** The type filter's short labels (the legend and the group headings keep the full names). */
@@ -64,7 +69,7 @@ const SHORT_TYPE_LABELS = {
  * classification, with a search, a state filter and a type filter, beside a schematic map.
  * Choosing an airport remembers it and goes to its home, or straight to the `then` section.
  */
-export function AirportDirectoryView({ then, photos = {} }: AirportDirectoryViewProps) {
+export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: AirportDirectoryViewProps) {
   const t = useT();
   const lang = useLang();
   const availability = useSectionAvailability();
@@ -370,8 +375,9 @@ export function AirportDirectoryView({ then, photos = {} }: AirportDirectoryView
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_16%,transparent),transparent_70%)]" />
           <NetworkMap
             titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}
-            alt={t('airportsPage.map.alt', { count: AIRPORTS.length })}
+            alt={t('airportsPage.map.altMap', { count: AIRPORTS.length })}
             highlight={filtered ? highlight : undefined}
+            backdrops={mapBackdrops}
           />
           <figcaption className="mt-5 border-t border-line-strong pt-4">
             <ul className="type-caption flex flex-wrap gap-x-5 gap-y-1.5 text-ink">
@@ -381,8 +387,12 @@ export function AirportDirectoryView({ then, photos = {} }: AirportDirectoryView
                   {pick(CLASSIFICATION_LABELS[classification], lang)}
                 </li>
               ))}
+              <li className="flex items-center gap-1.5">
+                <MapRouteKey />
+                {t('airportsPage.map.routesKey')}
+              </li>
             </ul>
-            <p className="type-caption mt-2 text-ink-2">{t('airportsPage.map.caption')}</p>
+            <p className="type-caption mt-2 text-ink-2">{t('airportsPage.map.captionSources')}</p>
           </figcaption>
         </figure>
       </div>
@@ -402,7 +412,7 @@ export function AirportDirectoryView({ then, photos = {} }: AirportDirectoryView
 }
 
 /** Reads `?then=` and renders the directory. Wrap it in `<Suspense>` (it uses `useSearchParams`). */
-export function AirportDirectory({ photos }: Pick<AirportDirectoryViewProps, 'photos'>) {
+export function AirportDirectory({ photos, mapBackdrops }: Pick<AirportDirectoryViewProps, 'photos' | 'mapBackdrops'>) {
   const then = useSearchParams().get('then');
-  return <AirportDirectoryView then={isAirportSection(then) ? then : undefined} photos={photos} />;
+  return <AirportDirectoryView then={isAirportSection(then) ? then : undefined} photos={photos} mapBackdrops={mapBackdrops} />;
 }

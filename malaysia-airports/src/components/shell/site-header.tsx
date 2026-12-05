@@ -1,7 +1,7 @@
 import type { Lang } from '@/content/types';
 import { getT } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
-import { Wordmark } from '@/components/art/wordmark';
+import { MahbLogo } from '@/components/art/mahb-logo';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Icon } from '@/components/ui/icon';
 import { AirportSwitcherButton } from './airport-switcher';
@@ -56,7 +56,7 @@ const STRIP_LINK =
  * The strip carries the persistent "Concept prototype, not official" notice, Assistance, the
  * corporate site, the language switch and the display settings; it scrolls away. The header below
  * it is a midnight bar, exactly `--spacing-header` tall and sticky, so scroll padding keeps focus
- * clear of it: the wordmark, the primary navigation, the airport chooser as a pill (solid gold
+ * clear of it: the logo, the primary navigation, the airport chooser as a pill (solid gold
  * while no airport is chosen) and refined icon buttons for search, My journey and the concierge.
  */
 export function SiteHeader({ lang }: { lang: Lang }) {
@@ -70,7 +70,7 @@ export function SiteHeader({ lang }: { lang: Lang }) {
             href="/about-this-prototype"
             className="type-caption group inline-flex min-h-8 min-w-0 items-center gap-2.5 font-medium text-on-midnight-dim transition-colors duration-fast hover:text-on-midnight"
           >
-            {/* The brand's gold lozenge: a quiet marker for the notice. */}
+            {/* A small gold lozenge: a quiet marker for the notice. */}
             <span aria-hidden="true" className="size-1.5 shrink-0 rotate-45 bg-gold-bright" />
             <span className="underline decoration-transparent underline-offset-4 group-hover:decoration-current lg:hidden">{t('shell.prototypeMarkerShort')}</span>
             <span className="tracking-[0.01em] underline decoration-transparent underline-offset-4 group-hover:decoration-current max-lg:hidden">{t('shell.prototypeMarker')}</span>
@@ -98,12 +98,13 @@ export function SiteHeader({ lang }: { lang: Lang }) {
         <div className="group/hdr @container mx-auto h-full max-w-wide px-4 sm:px-6">
           <div className="flex h-full items-center gap-2 sm:gap-3">
             <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="shrink-0 rounded-sm">
-              {/* With no airport chosen, a narrow header (320 px, or 125% text) keeps the mark and
-                  hides the name visually, so "Choose airport" fits (A-16). The link keeps its name. */}
-              {/* Round 6 (review-3 9.1 item 9): with the device's text at 200% the name gives way to the
-                  mark (the header is measured in rem), so the airport control stays on screen. */}
-              <Wordmark name={t('common.appName')} size="sm" className="sm:hidden" nameClassName="@max-[21rem]:group-has-[[data-no-airport]]/hdr:sr-only @max-[14rem]:sr-only" />
-              <Wordmark name={t('common.appName')} className="max-sm:hidden" />
+              {/* Round 10 (client request 3): Malaysia Airports' own logo, reversed for the midnight
+                  bar, replaces the prototype's mark and wordmark. The link keeps its name. */}
+              {/* With no airport chosen, a narrow header (320 px, or 125% text) shows the tower and
+                  aircraft symbol alone, so "Choose airport" fits (A-16). Round 6 (review-3 9.1
+                  item 9): so does the device's text at 200% (the header is measured in rem). */}
+              <MahbLogo tone="reversed" className="h-9 sm:h-11 @max-[21rem]:group-has-[[data-no-airport]]/hdr:hidden @max-[14rem]:hidden" />
+              <MahbLogo tone="reversed" variant="symbol" lazy className="hidden h-9 @max-[21rem]:group-has-[[data-no-airport]]/hdr:block @max-[14rem]:block" />
             </LocaleLink>
             <PrimaryNav className={cn('ml-4', at.nav)} />
             <div className="ml-auto flex min-w-0 items-center gap-0.5">

@@ -2,9 +2,15 @@
  * The airport section registry and the one way to build links into airport-scoped pages.
  *
  * Build-spec section 4: primary navigation is the same everywhere. With an airport selected the
- * airport-scoped items go to `/[airport]/<section>`; with none they go to
- * `/airports?then=<section>` so the visitor chooses first and continues in one tap. A section is
- * shown for an airport only when the content layer has something for it.
+ * airport-scoped items go to `/[airport]/<section>`; with none they go to the section's network
+ * page (`hubPath`: `/flights`, `/transport`, ...), which features the airports where the section
+ * is ready and offers the airport picker (round 10; until then `/airports?then=<section>`).
+ *
+ * Round 10 (client request 4): every airport has a page for every section. A section "exists"
+ * (`hasSection`, `SectionAvailability`) only when the content layer has something for it, which
+ * keeps the concierge, search and status lines honest; every other section is "coming soon"
+ * (`isComingSoon`): its real URL answers with the coming-soon page, and navigation shows it,
+ * marked, instead of hiding it or sending the visitor to the old "not published" notice.
  *
  * This module is client-safe: it holds no content. Which sections exist for which airport is
  * computed on the server (`sections.server.ts`) and reaches Client Components through
@@ -89,11 +95,47 @@ export function sectionsForContent(content: SectionContentInput, options: { hasF
   return AIRPORT_SECTION_IDS.filter((id) => has[id]);
 }
 
-/** Does this airport have this section? Unknown airports have none; without availability data we assume yes. */
+/** Does this airport have this section (content exists)? Unknown airports have none; without availability data we assume yes. */
 export function hasSection(availability: SectionAvailability | undefined, airport: string, section: AirportSectionId): boolean {
   if (section === 'overview') return true;
   if (!availability) return true;
   return availability[airport]?.includes(section) ?? false;
+}
+
+/**
+ * Round 10: is this section "coming soon" at this airport? A known airport's section without
+ * content has a coming-soon page at its real URL (`sectionPath`). The overview never is.
+ */
+export function isComingSoon(availability: SectionAvailability | undefined, airport: string, section: AirportSectionId): boolean {
+  return Boolean(getAirport(airport)) && !hasSection(availability, getAirport(airport)!.slug, section);
+}
+
+/**
+ * Round 10: the network page of each section, where a link named after a section leads when no
+ * airport is chosen: a photographic page that features the airports where the section is ready,
+ * marks the others "Coming soon" and offers the airport picker. Terminal maps, lounges and
+ * transit share "At the airport" with facilities; parking also has its own page.
+ */
+export const SECTION_HUBS: Readonly<Record<AirportSectionId, string>> = {
+  overview: '/airports',
+  flights: '/flights',
+  map: '/map',
+  facilities: '/facilities',
+  transport: '/transport',
+  parking: '/parking',
+  'shop-dine': '/shop-dine',
+  lounges: '/lounges',
+  transit: '/facilities',
+};
+
+/** The network page for a section (no locale prefix). */
+/** The section a network page leads to once an airport is chosen (`/parking` -> parking). */
+const HUB_SECTIONS: Readonly<Record<string, AirportSectionId>> = Object.fromEntries(
+  (Object.entries(SECTION_HUBS) as [AirportSectionId, string][]).filter(([section, hub]) => section !== 'overview' && section !== 'transit' && hub !== '/airports').map(([section, hub]) => [hub, section]),
+);
+
+export function hubPath(section: AirportSectionId): string {
+  return SECTION_HUBS[section];
 }
 
 /** Path of a section at an airport: `/kul/parking`, `/kul` for the overview, `?t=T1` at KLIA when a terminal is given. */
@@ -111,13 +153,25 @@ export function chooseAirportPath(section: AirportSectionId = 'overview'): strin
 }
 
 /**
- * The honest state for a section an airport does not have (A-07): it says the section is not
- * published for that airport and points to the official site and phone. A link named after a
- * section never silently lands on the airport overview.
+ * Where a link to a section an airport does not have leads (A-07): since round 10 its real URL,
+ * which answers with the coming-soon page (what the page will show, what is ready now, where to
+ * check). The old `/airports/not-published?airport=…&section=…` notice redirects there
+ * (`src/proxy.ts`). A link named after a section never silently lands on the airport overview.
  */
 export function notPublishedPath(airport: string, section: AirportSectionId): string {
-  const slug = getAirport(airport)?.slug ?? airport.toLowerCase();
-  return `/airports/not-published?airport=${slug}&section=${section}`;
+  return sectionPath(getAirport(airport)?.slug ?? airport.toLowerCase(), section);
+}
+
+/**
+ * Round 10: where the retired `/airports/not-published?airport=…&section=…` notice now sends its
+ * visitor (`src/proxy.ts`, 308): the section's real URL, which shows its content or its
+ * coming-soon page; the airport overview when the section is unknown; the directory when the
+ * airport is.
+ */
+export function notPublishedRedirectPath(airport: string | null | undefined, section: string | null | undefined): string {
+  const known = airport ? getAirport(airport) : undefined;
+  if (!known) return '/airports';
+  return sectionPath(known.slug, isAirportSection(section) ? section : 'overview');
 }
 
 /**
@@ -125,11 +179,13 @@ export function notPublishedPath(airport: string, section: AirportSectionId): st
  *
  * @param section      Where the visitor wants to go.
  * @param selection    The remembered airport (`useAirportContext().selection`), an airport slug, or nothing.
- * @param availability Sections per airport (`useSectionAvailability()`); when the chosen airport
- *                     lacks the section the link goes to the "not published" state for it
- *                     (`notPublishedPath`), never to a 404 and never silently to the overview.
+ * @param availability Sections per airport (`useSectionAvailability()`). Round 10: every airport
+ *                     has a page for every section, so the link is always the real URL; where
+ *                     the section has no content that page is its coming-soon page. Never a 404
+ *                     and never silently the overview. Kept in the signature for callers that
+ *                     also mark coming-soon links (`isSectionMissing`).
  *
- * @example sectionHref('parking', selection, availability) // '/kul/parking?t=T1' or '/airports?then=parking'
+ * @example sectionHref('parking', selection, availability) // '/kul/parking?t=T1' or, with no airport, '/parking'
  */
 export function sectionHref(
   section: AirportSectionId,
@@ -138,12 +194,12 @@ export function sectionHref(
 ): string {
   const chosen = typeof selection === 'string' ? { airport: selection } : selection;
   const airport = chosen ? getAirport(chosen.airport) : undefined;
-  if (!chosen || !airport) return chooseAirportPath(section);
-  if (!hasSection(availability, airport.slug, section)) return notPublishedPath(airport.slug, section);
+  if (!chosen || !airport) return hubPath(section);
+  void availability;
   return sectionPath(airport.slug, section, chosen.terminal);
 }
 
-/** True when `sectionHref` would lead to the "not published" state for the chosen airport. */
+/** True when `sectionHref` leads to the coming-soon page of the chosen airport (round 10; before, the "not published" state). */
 export function isSectionMissing(
   section: AirportSectionId,
   selection: AirportSelection | string | null | undefined,
@@ -156,17 +212,24 @@ export function isSectionMissing(
 
 /**
  * Where choosing an airport should lead, given the page the visitor is on (`pathname` without
- * the locale): the same section at the new airport when it exists there, otherwise that
- * airport's home (the visitor chose an airport, not a section). Returns `null` when the current
- * page is not airport-scoped (stay where you are).
+ * the locale): the same section at the new airport (round 10: its coming-soon page where the
+ * section has no content there, instead of silently the airport's home). Returns `null` when the
+ * current page is not airport-scoped (stay where you are).
  */
 export function sameSectionPath(pathname: string, next: AirportSelection, availability?: SectionAvailability): string | null {
   const [first, second] = pathname.split(/[?#]/)[0].split('/').filter(Boolean);
+  // Round 10: on a section's network page (`/parking`), the same section at the chosen airport.
+  const hubSection = first && !second ? HUB_SECTIONS[`/${first}`] : undefined;
+  if (hubSection) {
+    const chosen = getAirport(next.airport);
+    return chosen ? sectionPath(chosen.slug, hubSection, next.terminal) : null;
+  }
   if (!first || !getAirport(first)) return null;
   const section: AirportSectionId = isAirportSection(second) ? second : 'overview';
   const airport = getAirport(next.airport);
   if (!airport) return null;
-  return sectionPath(airport.slug, hasSection(availability, airport.slug, section) ? section : 'overview', next.terminal);
+  void availability;
+  return sectionPath(airport.slug, section, next.terminal);
 }
 
 /* ---- Primary navigation --------------------------------------------------------------------- */
@@ -180,6 +243,8 @@ export interface PrimaryNavItem {
   section?: AirportSectionId;
   /** Tried in order when the chosen airport lacks `section`. */
   fallbacks?: readonly AirportSectionId[];
+  /** Round 10: the network page this item leads to when no airport is chosen. */
+  hub?: string;
   href?: string;
   /** Airport sections (second path segment) that mark this item as current. */
   activeSections?: readonly AirportSectionId[];
@@ -189,7 +254,7 @@ export interface PrimaryNavItem {
 
 /** Flights, Plan your journey, At the airport, Shops and food, Transport and parking, Help, Assistance. */
 export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
-  { id: 'flights', labelKey: 'nav.flights', icon: 'plane-takeoff', section: 'flights', activeSections: ['flights'] },
+  { id: 'flights', labelKey: 'nav.flights', icon: 'plane-takeoff', section: 'flights', hub: '/flights', activeSections: ['flights'], activePrefixes: ['/flights'] },
   { id: 'plan', labelKey: 'nav.plan', icon: 'route', href: '/guides', activePrefixes: ['/guides', '/journey'] },
   {
     id: 'at-airport',
@@ -197,10 +262,21 @@ export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
     icon: 'map-pin',
     section: 'facilities',
     fallbacks: ['map', 'lounges', 'transit'],
+    hub: '/facilities',
     activeSections: ['map', 'facilities', 'lounges', 'transit'],
+    activePrefixes: ['/facilities', '/map', '/lounges'],
   },
-  { id: 'shop-dine', labelKey: 'nav.shopDine', icon: 'utensils', section: 'shop-dine', activeSections: ['shop-dine'] },
-  { id: 'transport', labelKey: 'nav.transport', icon: 'train-front', section: 'transport', fallbacks: ['parking'], activeSections: ['transport', 'parking'] },
+  { id: 'shop-dine', labelKey: 'nav.shopDine', icon: 'utensils', section: 'shop-dine', hub: '/shop-dine', activeSections: ['shop-dine'], activePrefixes: ['/shop-dine'] },
+  {
+    id: 'transport',
+    labelKey: 'nav.transport',
+    icon: 'train-front',
+    section: 'transport',
+    fallbacks: ['parking'],
+    hub: '/transport',
+    activeSections: ['transport', 'parking'],
+    activePrefixes: ['/transport', '/parking'],
+  },
   { id: 'help', labelKey: 'nav.help', icon: 'circle-help', href: '/help', activePrefixes: ['/help', '/notices'] },
   // Assistance in the header, one interaction from any page (A-15, BR-18).
   { id: 'assistance', labelKey: 'shellExtras.nav.assistance', icon: 'accessibility', href: '/accessibility', activePrefixes: ['/accessibility'] },
@@ -214,12 +290,16 @@ export function primaryNavSection(item: PrimaryNavItem, selection: AirportSelect
   return candidates.find((candidate) => hasSection(availability, selection.airport, candidate)) ?? null;
 }
 
-/** The link of a primary navigation item for the current airport context. */
+/**
+ * The link of a primary navigation item for the current airport context: with no airport, the
+ * item's network page (round 10); with one, the first of its sections that has content there,
+ * else its own section's coming-soon page at the real URL.
+ */
 export function primaryNavHref(item: PrimaryNavItem, selection: AirportSelection | null | undefined, availability?: SectionAvailability): string {
   if (!item.section) return item.href ?? '/';
-  if (!selection) return chooseAirportPath(item.section);
+  if (!selection || !getAirport(selection.airport)) return item.hub ?? hubPath(item.section);
   const section = primaryNavSection(item, selection, availability);
-  return section ? sectionHref(section, selection, availability) : notPublishedPath(selection.airport, item.section);
+  return sectionHref(section ?? item.section, selection, availability);
 }
 
 /** Is this item the current one for a pathname (without the locale)? */

@@ -1,63 +1,56 @@
+import type { CSSProperties, ReactNode } from 'react';
 import { AIRPORTS } from '@/content/airports';
 import type { Airport } from '@/content/types';
 import { cn } from '@/lib/cn';
 
 /**
- * A schematic map of Malaysia in two panels (Peninsular Malaysia; Sabah, Sarawak and Labuan),
- * with every airport plotted from the registry coordinates.
+ * The network map in two panels (Peninsular Malaysia; Sabah, Sarawak and Labuan) at one shared
+ * scale, with every airport plotted from the registry coordinates.
  *
- * It is an orientation aid, not cartography: the coastlines are hand-simplified, registry
- * positions are rounded (`coordinates.approximate`), and island airports get a small disc to
- * stand on. The caption must say so wherever it is shown. Markers are not interactive: the
- * directory beside the map is the control.
+ * Round 10 (client request 1, docs/qa/fixes/round10-brand-map.md): the coastlines are Natural
+ * Earth 1:10m (public domain), with Malaysia's islands, so every island airport stands on real
+ * land, and the neighbouring land drawn faintly for context. They are precomputed by
+ * `scripts/art/build-network-map.mjs` into the static file `network-map-coast.svg`, which the
+ * server-only `NetworkMapBackdrop` (passed in as `backdrops`) points `<use>` elements at: neither
+ * the browser bundle nor the page's HTML holds the coastlines, only the markers, labels and the
+ * hub lines below.
+ *
+ * Registry positions are rounded (`coordinates.approximate`): the caption must say so wherever
+ * the map is shown. Markers are not interactive: the directory beside the map is the control.
+ *
+ * Motion hooks (static without them; the motion work animates them under `motion-safe` only):
+ * - `.network-route` paths, KUL to each other international airport, with `pathLength="1"`, so
+ *   `stroke-dasharray: 1; stroke-dashoffset: 1 -> 0` draws them from KUL outwards. A route to
+ *   Borneo is cut at the edge of each panel: `data-leg="out"` in the peninsular panel, then
+ *   `data-leg="in"` in the Borneo panel. `--route-index` (0 to 3) is there for a stagger.
+ * - `.network-hub-ring`: the two rings around KUL, for a slow pulse.
+ * - `.network-marker` groups, `data-kind` = hub, international, domestic or stolport.
  */
 
-/** Pixels per degree: both panels share it, so distances compare across them. */
-const SCALE = 46;
+/** Drawing units per degree: both panels share it, so distances compare across them. */
+export const SCALE = 46;
+
+export type PanelId = 'peninsular' | 'borneo';
 
 interface Panel {
-  id: 'peninsular' | 'borneo';
-  /** West, east, south and north edges in degrees. */
+  id: PanelId;
+  /** West, east, south and north edges in degrees (the same in scripts/art/build-network-map.mjs). */
   west: number;
   east: number;
   south: number;
   north: number;
-  /** Simplified land outline as [lon, lat] pairs. */
-  outline: readonly (readonly [number, number])[];
 }
 
-const PANELS: readonly Panel[] = [
-  {
-    id: 'peninsular',
-    west: 99.2,
-    east: 104.8,
-    south: 0.9,
-    north: 7.1,
-    outline: [
-      [100.12, 6.42], [100.35, 6.05], [100.38, 5.55], [100.45, 5.0], [100.62, 4.6], [100.7, 4.15], [100.95, 3.75], [101.3, 3.25], [101.38, 2.9],
-      [101.75, 2.6], [102.2, 2.2], [102.55, 1.9], [103.0, 1.6], [103.45, 1.35], [104.05, 1.37], [104.28, 1.4], [104.22, 1.9], [103.9, 2.4],
-      [103.55, 2.9], [103.42, 3.5], [103.45, 4.0], [103.42, 4.6], [103.2, 5.2], [102.95, 5.55], [102.6, 5.85], [102.3, 6.2], [102.1, 6.25],
-      [101.85, 5.85], [101.5, 5.8], [101.1, 5.65], [100.98, 6.05], [100.75, 6.45], [100.4, 6.6],
-    ],
-  },
-  {
-    id: 'borneo',
-    west: 109.2,
-    east: 119.7,
-    south: 0.6,
-    north: 7.4,
-    outline: [
-      [109.65, 2.05], [109.95, 1.75], [110.35, 1.75], [110.75, 1.55], [111.15, 1.45], [111.35, 2.0], [111.3, 2.4], [111.75, 2.75], [112.5, 2.95],
-      [113.05, 3.25], [113.6, 3.8], [114.0, 4.45], [114.55, 4.75], [115.05, 4.95], [115.45, 5.0], [115.6, 5.45], [116.0, 5.95], [116.35, 6.45],
-      [116.75, 6.95], [117.2, 6.75], [117.6, 6.45], [117.75, 5.95], [118.2, 5.8], [118.6, 5.55], [119.25, 5.2], [118.9, 4.95], [118.6, 4.5],
-      [118.0, 4.3], [117.6, 4.2], [116.6, 4.35], [115.9, 4.35], [115.6, 3.9], [115.55, 3.3], [115.1, 2.8], [114.8, 2.2], [114.6, 1.5],
-      [113.9, 1.35], [113.0, 1.45], [112.2, 1.15], [111.6, 1.0], [110.9, 0.9], [110.3, 0.95], [109.75, 1.45],
-    ],
-  },
+/** Both panels span the same latitudes, so side by side their routes meet across the gap. */
+export const PANELS: readonly Panel[] = [
+  { id: 'peninsular', west: 99.2, east: 104.8, south: 0.6, north: 7.5 },
+  { id: 'borneo', west: 109.2, east: 119.7, south: 0.6, north: 7.5 },
 ];
 
-/** Airports that sit on islands off the simplified coastline. */
-const ISLAND_AIRPORTS = new Set(['lgk', 'pen', 'pkg', 'rdn', 'tod', 'lbu']);
+/** The hub: the lines start here. */
+const HUB = 'kul';
+/** Drawing units between the panels when the routes are laid out (about the gap on a desktop). */
+const ROUTE_GAP = 48;
 
 const x = (panel: Panel, lon: number): number => Math.round((lon - panel.west) * SCALE * 10) / 10;
 const y = (panel: Panel, lat: number): number => Math.round((panel.north - lat) * SCALE * 10) / 10;
@@ -66,8 +59,8 @@ function panelOf(airport: Airport): Panel {
   return airport.region === 'peninsular' ? PANELS[0] : PANELS[1];
 }
 
-const panelWidth = (panel: Panel): number => Math.round((panel.east - panel.west) * SCALE);
-const panelHeight = (panel: Panel): number => Math.round((panel.north - panel.south) * SCALE);
+const panelWidth = (panel: Panel): number => Math.round((panel.east - panel.west) * SCALE * 10) / 10;
+const panelHeight = (panel: Panel): number => Math.round((panel.north - panel.south) * SCALE * 10) / 10;
 
 /** Label type size in drawing units (the drawing scales, so this is 11 px at 1:1). */
 const LABEL_SIZE = 11;
@@ -76,13 +69,17 @@ const LABEL_GAP = 9;
 /** Labels drawn to the right of their marker by preference; the rest go to the left. */
 const LABEL_RIGHT = new Set(['kch', 'kul']);
 /** Baseline below the marker's centre (default 4, centred on it): KUL sits under its marker, LGK clear of Alor Setar's. */
-const LABEL_DROP: Readonly<Record<string, number>> = { kul: 14, lgk: 1 };
+const LABEL_DROP: Readonly<Record<string, number>> = { kul: 15, lgk: 1 };
 
-/** A marker's centre and radius in drawing units (the island disc where there is one), for checks. */
+type MarkerKind = 'hub' | Airport['classification'];
+const markerKind = (airport: Airport): MarkerKind => (airport.slug === HUB ? 'hub' : airport.classification);
+/** Radius of each marker's solid shape, without its halo. */
+const MARKER_RADIUS: Readonly<Record<MarkerKind, number>> = { hub: 5.4, international: 4.4, domestic: 3.3, stolport: 2.8 };
+
+/** A marker's centre and radius in drawing units, for checks. */
 export function markerCircle(airport: Airport): { x: number; y: number; r: number } {
   const panel = panelOf(airport);
-  const r = ISLAND_AIRPORTS.has(airport.slug) ? 7 : airport.classification === 'international' ? 5 : 3.6;
-  return { x: x(panel, airport.coordinates.lon), y: y(panel, airport.coordinates.lat), r };
+  return { x: x(panel, airport.coordinates.lon), y: y(panel, airport.coordinates.lat), r: MARKER_RADIUS[markerKind(airport)] };
 }
 
 /** A label's width in drawing units: the data face's monospaced advance (about 0.6 em) plus room for its halo. */
@@ -127,6 +124,90 @@ export function labelPlacement(airport: Airport): LabelPlacement {
   };
 }
 
+/* ------------------------------------------------------------------------------------------ */
+/* Hub lines                                                                                  */
+
+type Point = readonly [number, number];
+
+export interface RouteLeg {
+  /** `kul-pen`, `kul-kch`... */
+  route: string;
+  panel: PanelId;
+  /** `whole` inside one panel; a route to Borneo is an `out` leg, then an `in` leg. */
+  leg: 'whole' | 'out' | 'in';
+  /** The quadratic curve, in the panel's drawing units. */
+  d: string;
+  /** The two airports at the ends of the whole route. */
+  from: string;
+  to: string;
+  index: number;
+}
+
+/** Both panels laid side by side with ROUTE_GAP between them (where the routes are drawn). */
+function joint(airport: Airport): Point {
+  const panel = panelOf(airport);
+  const offset = panel.id === 'peninsular' ? 0 : panelWidth(PANELS[0]) + ROUTE_GAP;
+  return [x(panel, airport.coordinates.lon) + offset, y(panel, airport.coordinates.lat)];
+}
+
+const lerp = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const fmt = (value: number): string => String(Math.round(value * 10) / 10);
+const quad = (p0: Point, p1: Point, p2: Point, dx = 0): string =>
+  `M${fmt(p0[0] - dx)} ${fmt(p0[1])}Q${fmt(p1[0] - dx)} ${fmt(p1[1])} ${fmt(p2[0] - dx)} ${fmt(p2[1])}`;
+
+/** The t at which the curve's x reaches `target` (x rises monotonically along these routes). */
+function solveX(p0: Point, p1: Point, p2: Point, target: number): number {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    const at = lerp(lerp(p0, p1, mid), lerp(p1, p2, mid), mid)[0];
+    if (at < target) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * The hub lines: KUL to every other international airport, as gentle arcs bowed to the left of
+ * the direction of travel (north of an eastbound line, like a great circle up here). They show
+ * which airports are joined to the hub on this drawing, not flight routes or schedules.
+ */
+export function hubRoutes(airports: readonly Airport[] = AIRPORTS): RouteLeg[] {
+  const hub = airports.find((airport) => airport.slug === HUB);
+  if (!hub) return [];
+  const legs: RouteLeg[] = [];
+  const destinations = airports.filter((airport) => airport.classification === 'international' && airport.slug !== HUB);
+  destinations.forEach((airport, index) => {
+    const p0 = joint(hub);
+    const p2 = joint(airport);
+    const dx = p2[0] - p0[0];
+    const dy = p2[1] - p0[1];
+    const length = Math.hypot(dx, dy);
+    const bow = length > 200 ? 0.16 : 0.22;
+    const p1: Point = [(p0[0] + p2[0]) / 2 + (dy / length) * length * bow, (p0[1] + p2[1]) / 2 - (dx / length) * length * bow];
+    const route = `${hub.slug}-${airport.slug}`;
+    const base = { route, from: hub.slug, to: airport.slug, index };
+    if (airport.region === 'peninsular') {
+      legs.push({ ...base, panel: 'peninsular', leg: 'whole', d: quad(p0, p1, p2) });
+      return;
+    }
+    // Cut where the curve leaves the peninsular panel and where it enters the Borneo panel (a
+    // little past each edge, so the line runs right up to it), and keep the two outer pieces.
+    const edge = panelWidth(PANELS[0]);
+    const t1 = solveX(p0, p1, p2, edge + 2);
+    const t2 = solveX(p0, p1, p2, edge + ROUTE_GAP - 2);
+    const at = (t: number) => lerp(lerp(p0, p1, t), lerp(p1, p2, t), t);
+    legs.push({ ...base, panel: 'peninsular', leg: 'out', d: quad(p0, lerp(p0, p1, t1), at(t1)) });
+    legs.push({ ...base, panel: 'borneo', leg: 'in', d: quad(at(t2), lerp(p1, p2, t2), p2, edge + ROUTE_GAP) });
+  });
+  return legs;
+}
+
+const ROUTES = hubRoutes();
+
+/* ------------------------------------------------------------------------------------------ */
+
 export interface NetworkMapProps {
   /** Panel titles, in page order: Peninsular Malaysia, then Sabah, Sarawak and Labuan. */
   titles: { peninsular: string; borneo: string };
@@ -134,56 +215,80 @@ export interface NetworkMapProps {
   alt: string;
   /** Slugs to draw at full strength; the rest are dimmed. Omit to show all. */
   highlight?: ReadonlySet<string>;
+  /**
+   * The sea, land and graticule of each panel, drawn on the server (`NetworkMapBackdrop`), so the
+   * coastlines never enter the browser bundle. Without them the markers stand on the plain panel.
+   */
+  backdrops?: Partial<Record<PanelId, ReactNode>>;
   className?: string;
 }
 
-/** The schematic network map. Pair it with a caption that says positions are approximate. */
-export function NetworkMap({ titles, alt, highlight, className }: NetworkMapProps) {
+const MARKER_HALO = 'stroke-midnight';
+
+/** The network map. Pair it with a caption that names the source and says positions are rounded. */
+export function NetworkMap({ titles, alt, highlight, backdrops, className }: NetworkMapProps) {
+  const dim = (slug: string) => (highlight ? !highlight.has(slug) : false);
   return (
     <div className={cn('grid gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,0.53fr)_minmax(0,1fr)] sm:items-end', className)}>
       {PANELS.map((panel) => {
         const width = panelWidth(panel);
         const height = panelHeight(panel);
-        const airports = AIRPORTS.filter((airport) => panelOf(airport) === panel);
+        const airports = AIRPORTS.filter((airport) => panelOf(airport) === panel)
+          // Smallest marks first, so the hub and the international airports are drawn on top.
+          .sort((a, b) => MARKER_RADIUS[markerKind(a)] - MARKER_RADIUS[markerKind(b)]);
+        const routes = ROUTES.filter((route) => route.panel === panel.id);
         return (
-          <div key={panel.id} className={cn('min-w-0', panel.id === 'peninsular' && 'max-sm:max-w-64')}>
+          <div key={panel.id} className={cn('min-w-0', panel.id === 'peninsular' && 'max-sm:max-w-72')}>
             <p className="type-eyebrow mb-2 text-ink-2">{titles[panel.id]}</p>
-            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${alt} ${titles[panel.id]}.`} className="block h-auto w-full" focusable="false">
-              <polygon
-                points={panel.outline.map(([lon, lat]) => `${x(panel, lon)},${y(panel, lat)}`).join(' ')}
-                className="fill-fill stroke-line-control"
-                strokeWidth={1}
-                strokeLinejoin="round"
-              />
-              {airports
-                .filter((airport) => ISLAND_AIRPORTS.has(airport.slug))
-                .map((airport) => (
-                  <circle
-                    key={`island-${airport.slug}`}
-                    cx={x(panel, airport.coordinates.lon)}
-                    cy={y(panel, airport.coordinates.lat)}
-                    r={7}
-                    className="fill-fill stroke-line-control"
-                    strokeWidth={1}
+            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${alt} ${titles[panel.id]}.`} className="block h-auto w-full overflow-hidden rounded-2xl" focusable="false">
+              {backdrops?.[panel.id] ?? <rect width={width} height={height} className="fill-[color-mix(in_srgb,var(--color-midnight-2)_70%,transparent)]" />}
+              <g fill="none" strokeLinecap="round">
+                {routes.map((route) => (
+                  <path
+                    key={`${route.route}-${route.leg}`}
+                    d={route.d}
+                    pathLength={1}
+                    data-route={route.route}
+                    data-leg={route.leg}
+                    style={{ '--route-index': route.index } as CSSProperties}
+                    className="network-route stroke-gold-bright transition-opacity duration-base"
+                    strokeWidth={1.25}
+                    vectorEffect="non-scaling-stroke"
+                    opacity={dim(route.from) || dim(route.to) ? 0.14 : 0.6}
                   />
                 ))}
+              </g>
               {airports.map((airport) => {
                 const cx = x(panel, airport.coordinates.lon);
                 const cy = y(panel, airport.coordinates.lat);
-                const dim = highlight ? !highlight.has(airport.slug) : false;
-                const international = airport.classification === 'international';
-                const label = international ? labelPlacement(airport) : undefined;
+                const kind = markerKind(airport);
+                const label = kind === 'hub' || kind === 'international' ? labelPlacement(airport) : undefined;
+                const r = MARKER_RADIUS[kind];
                 return (
-                  <g key={airport.slug} opacity={dim ? 0.22 : 1}>
-                    {international ? (
-                      <circle cx={cx} cy={cy} r={5} className="fill-gold stroke-surface" strokeWidth={1.5} />
-                    ) : airport.classification === 'domestic' ? (
-                      <circle cx={cx} cy={cy} r={3.6} className="fill-surface stroke-ink" strokeWidth={1.6} />
+                  <g key={airport.slug} data-kind={kind} className="network-marker transition-opacity duration-base" opacity={dim(airport.slug) ? 0.22 : 1}>
+                    {kind === 'hub' ? (
+                      <>
+                        <circle cx={cx} cy={cy} r={13} className="network-hub-ring fill-none stroke-gold-bright" strokeOpacity={0.22} strokeWidth={1} />
+                        <circle cx={cx} cy={cy} r={8.6} className="network-hub-ring fill-[color-mix(in_srgb,var(--color-gold)_18%,transparent)] stroke-gold-bright" strokeOpacity={0.5} strokeWidth={1} />
+                      </>
+                    ) : kind === 'international' ? (
+                      <circle cx={cx} cy={cy} r={7.4} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.4} strokeWidth={0.9} />
+                    ) : null}
+                    {kind === 'hub' || kind === 'international' ? (
+                      <circle cx={cx} cy={cy} r={r} className={cn('fill-gold-bright', MARKER_HALO)} strokeWidth={1.6} />
+                    ) : kind === 'domestic' ? (
+                      <circle cx={cx} cy={cy} r={r} className="fill-midnight stroke-ink" strokeWidth={1.5} />
                     ) : (
-                      <rect x={cx - 2.3} y={cy - 2.3} width={4.6} height={4.6} transform={`rotate(45 ${cx} ${cy})`} className="fill-ink-2" />
+                      <rect x={cx - r * 0.75} y={cy - r * 0.75} width={r * 1.5} height={r * 1.5} transform={`rotate(45 ${cx} ${cy})`} className={cn('fill-ink-2', MARKER_HALO)} strokeWidth={1} />
                     )}
                     {label ? (
-                      <text x={label.x} y={label.y} textAnchor={label.anchor} className="fill-ink font-mono text-xs font-semibold" style={{ paintOrder: 'stroke' }}>
+                      <text
+                        x={label.x}
+                        y={label.y}
+                        textAnchor={label.anchor}
+                        className="fill-ink font-mono text-xs font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
+                        strokeWidth={3}
+                      >
                         {label.text}
                       </text>
                     ) : null}
@@ -198,17 +303,29 @@ export function NetworkMap({ titles, alt, highlight, className }: NetworkMapProp
   );
 }
 
-/** The three marker shapes, for the legend: international, domestic, STOLport. */
+/** The marker shapes, for the legend: international, domestic, STOLport. */
 export function MapMarker({ kind, className }: { kind: Airport['classification']; className?: string }) {
   return (
     <svg viewBox="0 0 14 14" aria-hidden="true" focusable="false" className={cn('size-3.5 shrink-0', className)}>
       {kind === 'international' ? (
-        <circle cx={7} cy={7} r={5} className="fill-gold" />
+        <>
+          <circle cx={7} cy={7} r={6.2} className="fill-[color-mix(in_srgb,var(--color-gold)_14%,transparent)] stroke-gold-bright" strokeOpacity={0.45} strokeWidth={0.9} />
+          <circle cx={7} cy={7} r={3.8} className="fill-gold-bright" />
+        </>
       ) : kind === 'domestic' ? (
-        <circle cx={7} cy={7} r={4} className="fill-surface stroke-ink" strokeWidth={1.8} />
+        <circle cx={7} cy={7} r={3.6} className="fill-midnight stroke-ink" strokeWidth={1.6} />
       ) : (
-        <rect x={4.2} y={4.2} width={5.6} height={5.6} transform="rotate(45 7 7)" className="fill-ink-2" />
+        <rect x={4.6} y={4.6} width={4.8} height={4.8} transform="rotate(45 7 7)" className="fill-ink-2" />
       )}
+    </svg>
+  );
+}
+
+/** The hub line, for the legend. */
+export function MapRouteKey({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 22 14" aria-hidden="true" focusable="false" className={cn('h-3.5 w-5.5 shrink-0', className)}>
+      <path d="M1 11Q11 1 21 7" fill="none" className="stroke-gold-bright" strokeOpacity={0.75} strokeWidth={1.4} strokeLinecap="round" />
     </svg>
   );
 }

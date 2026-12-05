@@ -43,6 +43,16 @@ export const creditsPagesEn = {
     changesBody: 'The versions on this site are resized to at most 2,560 pixels on the long edge, given one light colour grade so the set looks consistent (a little warmth, softer highlights, even contrast), compressed and stripped of camera data; where a photo is cropped, the list says so. The originals are on Wikimedia Commons.',
     replace: 'Malaysia Airports can replace these with its own photography without changing any page: every photograph and its credit is defined in one place.',
   },
+  // Round 10: the Malaysia Airports logo (client request 3) and the map's coastlines (request 1).
+  sources: {
+    brandHeading: 'The Malaysia Airports name and logo',
+    brandBody: 'The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad. At the client’s request they are used in this private concept presentation, which is still not an official Malaysia Airports website.',
+    brandFile: 'The logo on this site is a vector trace of the official file, in its own colours:',
+    brandFileLink: 'Logo.png on malaysiaairports.com.my',
+    mapHeading: 'Map data',
+    mapBody: 'The coastlines on the airports map and on the image shown when a page is shared come from Natural Earth (1:10m countries and minor islands), which is in the public domain. Airport positions are rounded from the airport list.',
+    mapLink: 'Natural Earth terms of use',
+  },
 };
 
 export const creditsPagesMs: typeof creditsPagesEn = {
@@ -78,5 +88,15 @@ export const creditsPagesMs: typeof creditsPagesEn = {
     body: 'Anda boleh menggunakan semula mana-mana gambar ini di bawah lesen yang ditunjukkan, termasuk untuk tujuan komersial. Nyatakan nama jurugambar seperti yang disenaraikan, pautkan kepada lesen, dan nyatakan jika anda mengubah gambar itu. Bagi lesen ShareAlike, kongsi versi anda di bawah lesen yang sama.',
     changesBody: 'Versi di laman ini diubah saiznya kepada paling banyak 2,560 piksel pada sisi panjang, diberi satu pelarasan warna yang ringan supaya set ini kelihatan seragam (sedikit kehangatan, bahagian terang yang lebih lembut, kontras yang sekata), dimampatkan dan dibuang data kameranya; jika gambar dipangkas, senarai ini menyatakannya. Gambar asal ada di Wikimedia Commons.',
     replace: 'Malaysia Airports boleh menggantikan gambar ini dengan gambarnya sendiri tanpa mengubah mana-mana halaman: setiap gambar dan kreditnya ditetapkan di satu tempat.',
+  },
+  // Pusingan 10: logo Malaysia Airports (permintaan pelanggan 3) dan garis pantai peta (permintaan 1).
+  sources: {
+    brandHeading: 'Nama dan logo Malaysia Airports',
+    brandBody: 'Nama dan logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad. Atas permintaan pelanggan, ia digunakan dalam persembahan konsep peribadi ini, yang tetap bukan laman web rasmi Malaysia Airports.',
+    brandFile: 'Logo di laman ini dikesan semula sebagai vektor daripada fail rasmi, dalam warnanya sendiri:',
+    brandFileLink: 'Logo.png di malaysiaairports.com.my',
+    mapHeading: 'Data peta',
+    mapBody: 'Garis pantai pada peta lapangan terbang dan pada imej yang dipaparkan apabila halaman dikongsi diambil daripada Natural Earth (negara dan pulau kecil 1:10m), yang berada dalam domain awam. Kedudukan lapangan terbang dibundarkan daripada senarai lapangan terbang.',
+    mapLink: 'Syarat penggunaan Natural Earth',
   },
 };

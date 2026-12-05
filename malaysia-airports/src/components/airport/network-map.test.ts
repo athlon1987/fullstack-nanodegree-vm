@@ -43,3 +43,101 @@ describe('network map labels (round 5)', () => {
     expect(lgk.anchor).toBe('start');
   });
 });
+
+describe('network map coastlines (round 10)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { PANELS, SCALE, hubRoutes } = await import('./network-map');
+
+  /** The generated coastline file the map's `<use>` elements point at: a `<g>` per panel with its bounds and two paths. */
+  const coast = readFileSync(new URL('./network-map-coast.svg', import.meta.url), 'utf8');
+  const NETWORK_MAP_GEOMETRY = Object.fromEntries(
+    [...coast.matchAll(/<g id="(\w+)" ((?:data-\w+="[^"]+" ?)+)><path id="\1-malaysia"[^>]* d="([^"]+)"\/><path id="\1-neighbours"[^>]* d="([^"]+)"\/><\/g>/g)].map(
+      ([, id, data, malaysia, neighbours]) => {
+        const value = (name: string) => Number(new RegExp(`data-${name}="([^"]+)"`).exec(data)?.[1]);
+        const bounds = { west: value('west'), east: value('east'), south: value('south'), north: value('north'), width: value('width'), height: value('height') };
+        return [id, { ...bounds, malaysia, neighbours }];
+      },
+    ),
+  ) as Record<'peninsular' | 'borneo', { west: number; east: number; south: number; north: number; width: number; height: number; malaysia: string; neighbours: string }>;
+
+  /** Rings of a generated path (`M x y l dx dy ... z`), in absolute drawing units. */
+  const rings = (d: string): [number, number][][] =>
+    d
+      .split('M')
+      .filter(Boolean)
+      .map((part) => {
+        const [start, rest = ''] = part.replace(/z$/, '').split('l');
+        const at = (text: string) => (text.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+        const [x0, y0] = at(start);
+        const steps = at(rest);
+        const ring: [number, number][] = [[x0, y0]];
+        for (let i = 0; i < steps.length; i += 2) {
+          const [px, py] = ring[ring.length - 1];
+          ring.push([px + steps[i], py + steps[i + 1]]);
+        }
+        return ring;
+      });
+  /** Even-odd point in polygon, as the SVG fill draws it. */
+  const onLand = (d: string, x: number, y: number) =>
+    rings(d).reduce((inside, ring) => {
+      let crossings = 0;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) crossings++;
+      }
+      return crossings % 2 === 1 ? !inside : inside;
+    }, false);
+
+  it('is generated for the same panels and scale the markers use', () => {
+    for (const panel of PANELS) {
+      const g = NETWORK_MAP_GEOMETRY[panel.id];
+      expect([g.west, g.east, g.south, g.north]).toEqual([panel.west, panel.east, panel.south, panel.north]);
+      expect(g.width).toBeCloseTo((panel.east - panel.west) * SCALE, 1);
+      expect(g.height).toBeCloseTo((panel.north - panel.south) * SCALE, 1);
+    }
+  });
+
+  /** Shortest distance from a point to the outline (any ring). */
+  const toCoast = (d: string, x: number, y: number) =>
+    Math.min(
+      ...rings(d).flatMap((ring) =>
+        ring.map(([ax, ay], i) => {
+          const [bx, by] = ring[(i + 1) % ring.length];
+          const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+          return Math.hypot(x - (ax + t * (bx - ax)), y - (ay + t * (by - ay)));
+        }),
+      ),
+    );
+
+  it('puts every island airport on its island (no more island discs)', () => {
+    for (const code of ['LGK', 'PEN', 'PKG', 'RDN', 'TOD', 'LBU']) {
+      const airport = AIRPORTS.find((candidate) => candidate.code === code)!;
+      const { x, y } = markerCircle(airport);
+      const panel = airport.region === 'peninsular' ? 'peninsular' : 'borneo';
+      expect(onLand(NETWORK_MAP_GEOMETRY[panel].malaysia, x, y), `${code} at ${x}, ${y}`).toBe(true);
+    }
+  });
+
+  it('draws every marker on or touching Malaysian land (registry positions are rounded: BKI is on the shore, BKM on the border)', () => {
+    for (const airport of AIRPORTS) {
+      const { x, y, r } = markerCircle(airport);
+      const land = NETWORK_MAP_GEOMETRY[airport.region === 'peninsular' ? 'peninsular' : 'borneo'].malaysia;
+      expect(onLand(land, x, y) || toCoast(land, x, y) <= r, `${airport.code} at ${x}, ${y}`).toBe(true);
+    }
+  });
+
+  it('stays small enough to send in the page (no map library, compact paths)', () => {
+    const bytes = Object.values(NETWORK_MAP_GEOMETRY).reduce((sum, g) => sum + g.malaysia.length + g.neighbours.length, 0);
+    expect(bytes).toBeLessThan(20_000);
+  });
+
+  it('draws a line from KUL to each other international airport, cut at the panel edges for Borneo', () => {
+    const legs = hubRoutes();
+    expect([...new Set(legs.map((leg) => leg.route))].sort()).toEqual(['kul-bki', 'kul-kch', 'kul-lgk', 'kul-pen']);
+    for (const route of ['kul-bki', 'kul-kch']) {
+      expect(legs.filter((leg) => leg.route === route).map((leg) => `${leg.panel}:${leg.leg}`)).toEqual(['peninsular:out', 'borneo:in']);
+    }
+    for (const route of ['kul-pen', 'kul-lgk']) expect(legs.filter((leg) => leg.route === route).map((leg) => leg.leg)).toEqual(['whole']);
+  });
+});

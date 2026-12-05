@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { AIRPORTS } from '@/content';
 import { getT } from '@/lib/i18n';
 import { AirportDirectory, AirportDirectoryView } from '@/components/airport/airport-directory';
+import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { PageHeader } from '@/components/common/page-header';
 import { Container } from '@/components/ui/container';
@@ -33,6 +34,9 @@ export default async function AirportsPage() {
     const id = DIRECTORY_IMAGES[airport.slug] ?? AIRPORT_HERO_IMAGES[airport.slug]?.[0];
     if (id !== undefined) photos[airport.slug] = toMediaImage(IMAGES[id], lang, { decorative: true });
   }
+  // Round 10: the map's Natural Earth coastlines, drawn here on the server (one element per panel,
+  // shared by the fallback and the directory), so the browser bundle never carries them.
+  const mapBackdrops = { peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> };
   return (
     <>
       <PageHeader
@@ -42,8 +46,8 @@ export default async function AirportsPage() {
         breadcrumbs={<Breadcrumbs items={[{ label: t('nav.airports') }]} />}
       />
       <Container className="pb-section">
-        <Suspense fallback={<AirportDirectoryView photos={photos} />}>
-          <AirportDirectory photos={photos} />
+        <Suspense fallback={<AirportDirectoryView photos={photos} mapBackdrops={mapBackdrops} />}>
+          <AirportDirectory photos={photos} mapBackdrops={mapBackdrops} />
         </Suspense>
       </Container>
     </>

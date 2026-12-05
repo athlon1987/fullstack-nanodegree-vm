@@ -1,25 +1,30 @@
 import type { Metadata } from 'next';
+import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
+import { allAirportParams } from '@/components/shell/sections.server';
 import { getT } from '@/lib/i18n';
 import { airportSectionMetadata, localAirport, loadAirportPage, sectionStaticParams, type AirportPageParams } from '@/components/airport/section-page';
-import { MissingPage } from '@/components/common/missing-page';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { PageHeader } from '@/components/common/page-header';
 import { FlightBoardExplorer } from '@/components/flights/flight-board-explorer';
 import { Container } from '@/components/ui/container';
 
-/** Only airports with a demonstration board are prerendered; others answer with the not-found page. */
-export function generateStaticParams() {
-  return sectionStaticParams('flights');
-}
+/** Airports with a demonstration board: they get the board below. */
+const ownPageParams = () => sectionStaticParams('flights');
+const hasOwnPage = (slug: string) => ownPageParams().some((listed) => listed.airport === slug);
+
+/** Round 10 (client request 4): every airport is prerendered; one without content gets its coming-soon page. */
+export const generateStaticParams = () => allAirportParams();
 
 /**
- * Fully static for those airports (round 2; the C-06 hand-off): any other airport waits for the
- * complete render, so its first response is already a 404, and the page needs no fallback.
+ * Fully static for every airport (round 2; the C-06 hand-off; round 10: the airports without a
+ * board get their coming-soon page): an unknown code waits for the complete render, so its first
+ * response is already a 404, and the page needs no fallback.
  */
 export const ensureStatic = 'navigation';
 
 export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/flights'>): Promise<Metadata> {
   const { lang, airport: slug } = await params;
+  if (isComingSoonRoute(slug, hasOwnPage(slug))) return comingSoonMetadata(lang, slug, 'flights');
   const t = getT(lang);
   const airport = localAirport(slug, lang);
   // Through the shared helper (round 2, E-14): canonical, alternates and the not-found title.
@@ -43,8 +48,8 @@ export default function FlightsPage({ params }: PageProps<'/[lang]/[airport]/fli
 }
 
 async function Flights({ params }: { params: AirportPageParams }) {
-  const { airport: slug } = await params;
-  if (!generateStaticParams().some((listed) => listed.airport === slug)) return <MissingPage />;
+  const { lang: rawLang, airport: slug } = await params;
+  if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="flights" />;
   const { t, airport } = await loadAirportPage(params, 'flights');
   return (
     <>

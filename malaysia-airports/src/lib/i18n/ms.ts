@@ -20,6 +20,7 @@ import { conciergePageMs } from './features/concierge';
 import { corporatePagesMs } from './features/corporate';
 import { platformPagesMs } from './features/platform';
 import { creditsPagesMs } from './features/credits';
+import { comingSoonPagesMs } from './features/coming-soon';
 
 export const ms: Dictionary = {
   common: {
@@ -561,6 +562,8 @@ export const ms: Dictionary = {
     company: 'Syarikat',
     support: 'Sokongan',
     rights: 'Nama dan tanda Malaysia Airports adalah milik pemiliknya.',
+    // Pusingan 10: pelanggan meminta logo MAHB sendiri; nyatakan pemiliknya dan sumber failnya.
+    trademark: 'Nama dan logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad, digunakan dalam persembahan konsep peribadi ini. Logo ini dikesan semula daripada fail di malaysiaairports.com.my.',
   },
   errors: {
     genericTitle: 'Ada sesuatu yang tidak kena',
@@ -687,6 +690,8 @@ export const ms: Dictionary = {
       motifs: 'Pucuk rebung, bunga tabur dan anyaman mengkuang. Kekalkan kecil, satu warna dan jauh daripada teks.',
       vignettes: 'Satu keluarga lukisan garisan dalam warna teks semasa, supaya setiap satu sesuai dalam kedua-dua tema.',
       mark: 'Tanda asli untuk prototaip ini. Ia bukan logo rasmi Malaysia Airports.',
+      // Pusingan 10: pelanggan meminta logo MAHB sendiri menggantikan tanda prototaip.
+      logo: 'Logo Malaysia Airports, digunakan atas permintaan pelanggan dalam konsep peribadi ini. Warna penuh hanya pada permukaan cerah; versi songsang (huruf putih, menara jingga) pada latar tengah malam, gambar dan tema gelap; simbol sahaja pada saiz kecil. Kekalkan ruang kosong sekurang-kurangnya suku daripada tingginya, dan jangan sekali-kali menukar warna, meregang atau melukis semula logo ini.',
       display: 'Taip paparan hanya untuk tajuk editorial.',
       mono: 'Angka mono untuk waktu, pintu, kod dan jumlah.',
     },
@@ -906,6 +911,10 @@ export const ms: Dictionary = {
       alt: 'Peta skematik Malaysia yang menunjukkan {count} lapangan terbang.',
       peninsular: 'Semenanjung Malaysia',
       borneo: 'Sabah, Sarawak dan Labuan',
+      // Pusingan 10: garis pantai sebenar (Natural Earth) dan garisan hab.
+      captionSources: 'Garis pantai: Natural Earth, domain awam. Kedudukan lapangan terbang dibundarkan, dan garisan hanya menghubungkan KUL dengan lapangan terbang antarabangsa yang lain dalam lukisan ini: ia bukan laluan penerbangan. Bukan untuk navigasi.',
+      altMap: 'Peta Malaysia dengan {count} lapangan terbang. Garisan menghubungkan KUL dengan lapangan terbang antarabangsa yang lain.',
+      routesKey: 'Garisan dari hab KUL',
     },
   },
   airportPage: {
@@ -976,6 +985,12 @@ export const ms: Dictionary = {
     demo: { notLive: 'Simulasi, bukan langsung.', about: 'Info' },
     nav: { assistance: 'Bantuan khas', callLabel: 'Hubungi Malaysia Airports' },
     airportBar: { sections: 'Bahagian', time: 'Masa', overviewSuffix: ', gambaran keseluruhan lapangan terbang' },
+    // Round 10 (client request 4): the "Coming soon" mark of a section without content yet.
+    comingSoon: {
+      badge: 'Akan datang',
+      navSuffix: '{section}: akan datang untuk {airport}',
+      tileHint: 'Akan datang untuk {airport}',
+    },
     notPublished: {
       tileHint: 'Belum diterbitkan untuk {airport}',
       navSuffix: '{section}: belum diterbitkan untuk {airport}',
@@ -1063,6 +1078,8 @@ export const ms: Dictionary = {
   platformPages: platformPagesMs,
   // Visual redesign: the photo credits page (server only, see SCOPED_NAMESPACES).
   creditsPages: creditsPagesMs,
+  // Round 10 (client request 4): coming-soon and network section pages (server only, see SCOPED_NAMESPACES).
+  comingSoonPages: comingSoonPagesMs,
   // Pusingan 6: teks untuk dokumen carian sahaja (dibina di pelayan, tidak dihantar ke pelayar).
   searchIndex: {
     gaps: {
