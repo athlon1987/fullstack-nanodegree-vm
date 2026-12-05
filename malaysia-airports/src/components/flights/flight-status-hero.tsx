@@ -271,7 +271,7 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
             </dl>
 
             {departure ? (
-              <details className="group rounded-xl border border-line bg-board/60 [&_summary::-webkit-details-marker]:hidden">
+              <details className="disclose group rounded-xl border border-line bg-board/60 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="type-body-sm flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 font-semibold text-ink">
                   {t('flightPages.detail.countersTitle')}
                   <Icon name="chevron-down" size="sm" className="shrink-0 text-ink-2 transition-transform duration-fast motion-reduce:transition-none group-open:rotate-180" />

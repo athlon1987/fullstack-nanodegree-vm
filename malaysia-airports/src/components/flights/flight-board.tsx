@@ -148,6 +148,10 @@ export function FlightBoard({
       saved={savedIds?.has(flight.id) ?? false}
       onSaveChange={onSaveChange ? (saved) => onSaveChange(flight, saved) : undefined}
       day={rowDay?.(flight)}
+      // Round 10 (motion): each row arrives like a split-flap board when it first appears (the
+      // board loading, a filter showing new flights); a row that stays is not replayed. A rotation
+      // only: its words are never faded or hidden.
+      className="arrive-flip"
     />
   );
   const groupLabel = (group: FlightHourGroup) => {

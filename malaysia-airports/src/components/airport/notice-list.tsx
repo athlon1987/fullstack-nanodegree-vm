@@ -109,7 +109,7 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
               // order (ended notices last) say it has ended; only the decorative badge is faded.
               <li key={notice.id} id={notice.id} className="scroll-mt-28 border-b border-line last:border-b-0">
                 <article data-severity={notice.severity}>
-                  <details className="group/notice">
+                  <details className="disclose group/notice">
                     <summary className="flex min-h-16 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors duration-fast hover:bg-page-subtle focus-visible:focus-ring-inset sm:flex-nowrap sm:px-5 [&::-webkit-details-marker]:hidden">
                       <span aria-hidden="true" className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', badge.badge, state === 'expired' && 'opacity-60')}>
                         <Icon name={badge.icon} size="sm" strokeWidth={2} />

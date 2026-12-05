@@ -142,7 +142,10 @@ function Turn({ turn, onAsk, onRetry, busy }: { turn: ConciergeTurn; onAsk: (que
   const failed = turn.status === 'error' || isInterrupted(turn);
   return (
     <li data-turn={turn.id} className="flex scroll-mt-4 flex-col gap-4">
-      <h3 className="type-body ml-auto max-w-[85%] rounded-3xl rounded-br-md bg-primary px-5 py-3 font-medium break-words text-on-primary shadow-sm">
+      {/* Round 10 (motion): the question rises from its corner, the answer is wiped in from its top
+          (never faded: its words keep their contrast at every frame), and "Thinking" shows three
+          breathing dots. All of it only where motion is allowed. */}
+      <h3 className="bubble-in type-body ml-auto max-w-[85%] rounded-3xl rounded-br-md bg-primary px-5 py-3 font-medium break-words text-on-primary shadow-sm">
         <span className="sr-only">{t('conciergePage.log.you')}: </span>
         {turn.question}
       </h3>
@@ -155,7 +158,9 @@ function Turn({ turn, onAsk, onRetry, busy }: { turn: ConciergeTurn; onAsk: (que
         <div className="min-w-0 flex-1 pt-0.5">
           <p className="sr-only">{t('conciergePage.log.concierge')}</p>
           {turn.status === 'done' && turn.answer ? (
-            <ConciergeAnswerView answer={turn.answer} mode={turn.mode ?? 'grounded'} note={turn.note} onAsk={onAsk} busy={busy} />
+            <div className="unfurl">
+              <ConciergeAnswerView answer={turn.answer} mode={turn.mode ?? 'grounded'} note={turn.note} onAsk={onAsk} busy={busy} />
+            </div>
           ) : failed ? (
             <Callout
               tone="warning"
@@ -169,7 +174,11 @@ function Turn({ turn, onAsk, onRetry, busy }: { turn: ConciergeTurn; onAsk: (que
           ) : (
             <div className="flex flex-col gap-2.5 pt-1">
               <p className="type-body-sm inline-flex items-center gap-2 text-ink-2">
-                <Icon name="loader-circle" size="sm" className="motion-safe:animate-spin" />
+                <span aria-hidden="true" className="inline-flex h-4 items-center gap-1 text-gold-ink">
+                  {[0, 1, 2].map((dot) => (
+                    <span key={dot} className="size-1.5 rounded-full bg-current motion-ok:animate-typing-dot" style={{ animationDelay: `${dot * 160}ms` }} />
+                  ))}
+                </span>
                 {t('conciergePage.log.thinking')}
               </p>
               <Skeleton className="h-4 w-11/12" />

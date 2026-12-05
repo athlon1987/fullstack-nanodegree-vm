@@ -42,7 +42,7 @@ export function SourceNote({ sources, defaultOpen = false, citedBy, label, class
   if (sources.length === 0) return null;
   const count = t.count('shellExtras.sources.count', sources.length);
   return (
-    <details open={defaultOpen} className={cn('group/src min-w-0', className)}>
+    <details open={defaultOpen} className={cn('disclose group/src min-w-0', className)}>
       <summary
         data-source-marker=""
         className="type-caption -mx-1 inline-flex min-h-8 items-center gap-1 rounded-sm px-1 font-semibold text-ink-2 transition-colors duration-fast hover:text-ink touch:min-h-11"

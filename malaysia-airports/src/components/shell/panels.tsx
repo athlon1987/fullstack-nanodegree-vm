@@ -78,7 +78,9 @@ export function MenuPanel() {
         onCloseAutoFocus={dialog.onCloseAutoFocus}
         className="on-media border-[rgb(255_255_255/0.1)] bg-midnight max-sm:top-0 max-sm:max-h-none max-sm:rounded-none max-sm:border-0"
       >
-        <div className="flex flex-col gap-8">
+        {/* Round 10 (motion): as the panel opens, its sections follow it in, 45 ms apart (a rise
+            only; nothing fades). */}
+        <div className="stagger-in flex flex-col gap-8">
           {/* Round 10 (client request 3): Malaysia Airports' own logo heads the menu, as a way home. */}
           <LocaleLink href="/" onClick={() => closeOverlay()} aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="-my-2 self-start rounded-sm py-1">
             <MahbLogo tone="reversed" lazy className="h-10" />

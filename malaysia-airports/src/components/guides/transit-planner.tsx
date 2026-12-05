@@ -301,7 +301,7 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
             <Icon name="info" size="sm" className="mt-0.5 shrink-0" />
             <span>{t('guidePages.transit.time.confirm')}</span>
           </p>
-          <details className="group/est mt-4 border-t border-line pt-3">
+          <details className="disclose group/est mt-4 border-t border-line pt-3">
             <summary className="type-body-sm inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-ink">
               {t('guidePages.transit.time.segment')}
               <Icon name="chevron-down" size="sm" className="transition-transform duration-fast group-open/est:rotate-180" />

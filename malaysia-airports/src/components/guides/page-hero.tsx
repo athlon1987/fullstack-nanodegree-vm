@@ -58,7 +58,7 @@ export interface PageHeroProps {
 function Kicker({ children }: { children: ReactNode }) {
   return (
     <p className="type-overline mb-4 flex items-center gap-3 text-gold-ink">
-      <span aria-hidden="true" className="h-px w-8 bg-gold" />
+      <span aria-hidden="true" className="draw-in h-px w-8 bg-gold" />
       <span className="min-w-0">{children}</span>
     </p>
   );

@@ -39,7 +39,7 @@ export interface StatusPillProps extends HTMLAttributes<HTMLSpanElement> {
   size?: keyof typeof SIZES;
   /** An icon before the words. Without one a small dot is shown; the words always carry the meaning. */
   icon?: IconKey;
-  /** A breathing ring around the dot for a live, time-critical state (boarding now). Off with reduced motion. */
+  /** A breathing ring around the dot (or the icon) for a live, time-critical state (boarding now). Off with reduced motion. */
   live?: boolean;
   /** Extra detail after the words in tabular figures: the new time of a delayed flight, a gate. */
   detail?: ReactNode;
@@ -71,7 +71,16 @@ export function StatusPill({ tone, variant = 'soft', size = 'md', icon, live = f
       {...rest}
     >
       {icon ? (
-        <Icon name={icon} size={s.icon} strokeWidth={2} />
+        live ? (
+          // Round 10: a live status keeps its icon, with a soft ring breathing out of it (inside the
+          // pill; off with reduced motion, where the ring rests invisible).
+          <span aria-hidden="true" className="relative inline-flex shrink-0">
+            <span className="absolute inset-0 rounded-full bg-current opacity-0 motion-ok:animate-live-ring" />
+            <Icon name={icon} size={s.icon} strokeWidth={2} className="relative" />
+          </span>
+        ) : (
+          <Icon name={icon} size={s.icon} strokeWidth={2} />
+        )
       ) : (
         <span aria-hidden="true" className="relative inline-flex size-2 shrink-0">
           {live ? <span className="absolute inset-0 animate-pulse-ring rounded-full bg-current opacity-0" /> : null}

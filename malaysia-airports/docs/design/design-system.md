@@ -394,18 +394,47 @@ Three planes: the page; cards (`shadow-sm` and a hairline); floating things (`sh
 | `duration-base` | 240 ms | Card lift, popovers, accordion, switch |
 | `duration-slow` | 420 ms | Sheets |
 | `duration-slower` | 700 ms | A photograph easing in on hover |
+| `duration-reveal` (round 10) | 760 ms | A section rising into place as it scrolls into view |
+| `duration-draw` | 1100 ms | A route line drawing itself (terminal map, network map) |
+| `duration-hero` | 2400 ms | The hero photograph settling from 106 % to 100 % |
 | `ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Entrances and hover |
-| `ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Exits |
+| `ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Exits, a line drawing |
+| `ease-settle` (round 10) | `cubic-bezier(0.16, 1, 0.3, 1)` | Long, soft landings: reveals, the hero, rows arriving |
+| `ease-overshoot` | `cubic-bezier(0.34, 1.45, 0.64, 1)` | Small marks only (map markers); never text or panels |
+| `motion-rise` / `motion-nudge` | 1.75 rem / 0.5 rem | How far a section rises; how far a bubble or answer travels |
+| `motion-hero-zoom` / `motion-photo-zoom` | 1.06 / 1.1 | Start scale of the hero and of a card photograph fading in |
+| `motion-stagger` | 70 ms | Gap between siblings in a reveal (capped at the sixth) |
 | `animate-scale-in`, `animate-rise-in`, `animate-sheet-*`, `animate-pulse-ring` | | Dialog and popover entrances, sheets, the live boarding dot |
+| `animate-live-ring`, `animate-typing-dot` (round 10) | 2 s, 1.2 s, infinite | The ring round a boarding or final-call icon; the concierge's three thinking dots |
 
 - **Movement only where it explains**: a card lifts 2 px, a photograph eases in 4 to 5 %, a button
   presses to 97 %, a sheet slides from its edge, a live dot breathes.
 - Every transform that moves something uses the **`motion-ok:`** variant, which applies only when
   both `prefers-reduced-motion` and the site's own setting allow motion. Under either, every
   duration token is 0 ms, animations and transitions finish at once, and nothing moves.
-- No scroll-triggered reveals. The `h1` and first content are static HTML and never animate in
-  (static-shell rules: no clock or random values in render, no page-level Suspense, the `h1` never
-  revealed by `$RC`).
+- The `h1` and first content are static HTML and never animate in (static-shell rules: no clock or
+  random values in render, no page-level Suspense, the `h1` never revealed by `$RC`). The hero
+  photograph only settles in scale, which neither hides it nor delays the LCP.
+- **Text never changes opacity.** Words move (`transform`) or are uncovered (`clip-path`) at full
+  colour, so contrast holds on every frame and nothing is hidden from assistive technology. Only
+  photographs, rings, dots and map marks fade.
+- **Scroll reveals (round 10), CSS only.** `reveal-group` (its children rise in turn) and
+  `reveal-scope` (named descendants animate) carry a scroll-driven trigger inside
+  `@supports (animation-timeline: view())`: when the block is 3 rem into the window the time-based
+  animations below it start and play once at their own pace. Before that they are paused in a
+  state that only moves text down 1.75 rem. Browsers without scroll timelines, reduced motion and
+  print show the final state; no JavaScript is involved. A reveal's nearest scroll container is
+  the trigger, so a revealed block never sits in `overflow: hidden` (use `overflow-clip`).
+- **Classes**: `hero-settle` (hero photographs), `draw-in` (the hero eyebrow hairline on load),
+  `reveal-group`, `reveal-scope`, `reveal-photo` (card photographs), `reveal-rule` (a heading's gold
+  hairline), `arrive-flip` (board rows flip down like a split-flap, 40 ms apart), `bubble-in` (the
+  concierge question), `unfurl` (the answer uncovered top to bottom), `stagger-in` (menu panel
+  groups), `route-draw` (a `pathLength="1"` route drawing itself), `disclose` on a `<details>`
+  (height eases open with `interpolate-size` and `::details-content`). The network map draws its
+  routes and settles its markers west to east once it is in view. Keyboard focus rings settle in
+  from a wider offset (140 ms).
+- Infinite animation only for tiny status signals: the live ring, the thinking dots and the
+  coming-soon dot. No view transitions between pages, no parallax, no autoplaying media.
 
 ## 8. Imagery
 
@@ -431,7 +460,8 @@ Three planes: the page; cards (`shadow-sm` and a hairline); floating things (`sh
 `StatusPill` is the v2 status: words, an icon (or a dot) and a colour tuned for the status, as a
 soft pill for lists and boards or a solid pill for the one status that matters most on a view.
 `flightStatusPill(status)` maps the flight model to a tone and variant (final call is solid
-boarding blue). `live` adds a breathing ring to the dot for a time-critical state (off with reduced
+boarding blue). `live` adds a breathing ring to the dot (or, since round 10, round the icon) for a
+time-critical state: boarding and final call on the board and flight pages (off with reduced
 motion). In high contrast and forced colours the pill gains a border. `FlightStatusChip`
 (`src/components/common`, shape-coded v1 chip) remains on the live board until the page designers
 move it to `StatusPill`; the style guide shows both side by side for every status.
@@ -654,7 +684,7 @@ WCAG 2.2 level AA is the floor. How the system meets it:
 | 1.4.12 Text spacing | No fixed heights on text containers; chips and buttons grow |
 | 1.4.13 Content on hover or focus | Tooltips are dismissible, hoverable and persistent (Radix) |
 | 2.1.1 Keyboard, 2.1.2 No trap | Native controls first; Radix primitives for dialogs, popovers, tabs and accordions; scroll regions are focusable |
-| 2.3.3, 2.2.2 Motion | System and in-app reduced motion zero every duration token; `motion-ok:` guards every transform; nothing moves on its own except the opt-in live dot, which stops with reduced motion |
+| 2.3.3, 2.2.2 Motion | System and in-app reduced motion zero every duration token and remove the reveal, draw and settle animations (final state at once); `motion-ok:` guards every transform; text never fades; the only endless motion is the live ring, the thinking dots and the coming-soon dot, all small and stopped by reduced motion |
 | 2.4.1 Bypass blocks | Skip link as the first focusable element |
 | 2.4.7 Focus visible, 2.4.11 Focus not obscured, 2.4.13 Focus appearance | Dedicated focus colour (light orchid over media), 2 to 3 px ring, scroll padding under the sticky header |
 | 2.5.8 Target size | 44 px primary targets on touch; 24 px floor |

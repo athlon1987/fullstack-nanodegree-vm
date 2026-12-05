@@ -132,7 +132,7 @@ export default async function ConciergePage() {
  */
 function HowAnswers({ id, title, lead, steps }: { id: string; title: string; lead: string; steps: readonly string[] }) {
   return (
-    <details className="group/how max-w-reading">
+    <details className="disclose group/how max-w-reading">
       <summary className="type-body-sm inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm font-medium text-ink-2 hover:text-ink focus-visible:focus-ring [&::-webkit-details-marker]:hidden">
         <Icon name="shield-check" size="sm" className="shrink-0 text-gold-ink" />
         <span id={id}>{title}</span>

@@ -17,6 +17,13 @@ export interface FlightStatusPillProps {
 }
 
 /**
+ * Round 10 (motion): the time-critical moments of a departure carry a soft live ring around their
+ * icon (boarding, final call). The flight model has no separate "gate open" status, so none is
+ * shown for it.
+ */
+const LIVE_STATUSES: ReadonlySet<FlightStatus> = new Set<FlightStatus>(['boarding', 'final-call']);
+
+/**
  * A flight's status as a v2 `StatusPill` (redesign round one): the status model's icon and words,
  * and the colour tuned for that status in both themes and on the board. Carries `data-status`,
  * as `FlightStatusChip` did, so pages and tests find statuses the same way.
@@ -26,7 +33,7 @@ export function FlightStatusPill({ status, size = 'sm', variant, detail, classNa
   const meta = flightStatusMeta(status);
   const pill = flightStatusPill(status);
   return (
-    <StatusPill data-status={status} tone={pill.tone} variant={variant ?? pill.variant} size={size} icon={meta.icon} detail={detail} className={className}>
+    <StatusPill data-status={status} tone={pill.tone} variant={variant ?? pill.variant} size={size} icon={meta.icon} live={LIVE_STATUSES.has(status)} detail={detail} className={className}>
       {t(meta.i18nKey)}
     </StatusPill>
   );

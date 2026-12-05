@@ -191,7 +191,12 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
                     : '(min-width: 80rem) 33vw, (min-width: 40rem) 50vw, 100vw'
               }
               quality={60}
-              className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.04]"
+              className={cn(
+                // The mosaic is the first thing on the page (its lead photo is the LCP), so it
+                // never fades in; grid cards further down fade in as they scroll into view.
+                !mosaic && 'reveal-photo',
+                'object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.04]',
+              )}
             />
           ) : (
             <>
@@ -273,7 +278,7 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
           </ul>
         ) : (
           <>
-            {group.some(featured) ? <ul className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{group.filter(featured).map((airport) => featureCard(airport))}</ul> : null}
+            {group.some(featured) ? <ul className="reveal-group mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{group.filter(featured).map((airport) => featureCard(airport))}</ul> : null}
             {group.some((airport) => !featured(airport)) ? (
               <ul className="grid gap-x-6 gap-y-1 rounded-2xl border border-line bg-surface p-2 shadow-sm sm:p-3 lg:grid-cols-2">
                 {group.filter((airport) => !featured(airport)).map(row)}
@@ -371,7 +376,9 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
         </form>
 
         {/* Redesign round one: the network map as a night chart on midnight (an `on-media` scope). */}
-        <figure className="on-media surface-midnight relative isolate min-w-0 overflow-hidden rounded-3xl p-5 text-ink shadow-lg sm:p-7">
+        {/* Round 10: `overflow-clip`, not `hidden` (a clipping box, not a scroll container), so the
+            map's reveal measures its place in the window. */}
+        <figure className="on-media surface-midnight relative isolate min-w-0 overflow-clip rounded-3xl p-5 text-ink shadow-lg sm:p-7">
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_16%,transparent),transparent_70%)]" />
           <NetworkMap
             titles={{ peninsular: t('airportsPage.map.peninsular'), borneo: t('airportsPage.map.borneo') }}

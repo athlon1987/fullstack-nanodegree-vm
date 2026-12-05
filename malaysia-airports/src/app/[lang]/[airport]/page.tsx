@@ -144,7 +144,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
             {t('flightPages.look.glanceTitle')}
           </h2>
           {glance.length > 0 ? (
-            <ul className={cn('grid gap-3 sm:grid-cols-2', glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
+            <ul className={cn('reveal-group grid gap-3 sm:grid-cols-2', glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
               {glance.map((item) => (
                 <Card as="li" key={item.id} interactive className="flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5">
                   <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-midnight text-gold-bright shadow-sm">
@@ -195,7 +195,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
             </h2>
             <p className="type-body-sm text-ink-2">{soon.length > 0 ? t('comingSoonPages.overviewLead') : t('airportPage.exploreLead')}</p>
           </div>
-          <ul className={cn('grid gap-3 sm:grid-cols-2 sm:gap-4', cards.length >= 4 ? 'lg:grid-cols-4' : cards.length === 3 ? 'lg:grid-cols-3' : '')}>
+          <ul className={cn('reveal-group grid gap-3 sm:grid-cols-2 sm:gap-4', cards.length >= 4 ? 'lg:grid-cols-4' : cards.length === 3 ? 'lg:grid-cols-3' : '')}>
             {cards.map(({ section, soon: comingSoon }) => {
               const count = comingSoon ? undefined : counts[section.id];
               // Polish 1b (critique-redesign1b item 9): the airport's own photograph where the library
@@ -266,7 +266,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
       {bookable.length > 0 ? (
         <Section spacing="md" aria-labelledby="airport-services-title" className="pt-0">
           <SectionHeading id="airport-services-title" title={t('airportPage.servicesTitle')} lead={t('airportPage.servicesLead')} variant="title" />
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="reveal-group grid gap-4 sm:grid-cols-2">
             {bookable.map((facility) => (
               <Card as="li" key={facility.id} variant="midnight" className="flex min-w-0 flex-col gap-2 rounded-2xl p-5 sm:p-6">
                 <h3 className="type-title-md text-ink">
@@ -297,7 +297,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
 
       <Section tone={cards.length > 0 ? 'subtle' : 'page'} spacing="md" aria-labelledby="airport-facts-title">
         <SectionHeading id="airport-facts-title" title={t('airportPage.factsTitle')} lead={t('airportPage.factsLead')} variant="title" />
-        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="reveal-group grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {/* Round 5 (A-14, at most 8 type sizes): the two codes in the data face at the step the
               page already uses for times (20 px), not a 24 px step of their own. */}
           <KeyFact label={t('airportPage.facts.iata')} value={<span className="type-data-lg">{airport.code}</span>} provenance={tag('code')} hint={hint('code')} />
@@ -339,7 +339,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
             <span>{t('flightPages.overview.ownContactMissing')}</span>
           </p>
         ) : null}
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="reveal-group grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {airport.contacts.map((contact) => (
             <li key={`${contact.kind}-${contact.value}`} className="flex min-w-0 gap-3.5 rounded-xl border border-line bg-surface p-4 shadow-sm">
               <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">

@@ -130,7 +130,7 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
             <div className={cn('flex flex-col justify-end', photo && 'max-md:min-h-[calc(12.5rem-clamp(1rem,3vh,3rem)-clamp(1rem,3.5vh,3.5rem))]')}>
             <div className={cn('on-media max-w-[60rem] text-ink', photo && 'scrim-feather max-md:[--scrim-feather-top:4rem]')}>
               <p className="type-caption mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tracking-[0.16em] text-ink-2 uppercase max-sm:hidden [@media(max-height:46rem)]:hidden">
-                <span aria-hidden="true" className="h-px w-8 bg-gold-bright" />
+                <span aria-hidden="true" className="draw-in h-px w-8 bg-gold-bright" />
                 <span lang="ms">{t('home.greeting')}</span>
                 <span aria-hidden="true">·</span>
                 <span>{t('home.eyebrow', { count: AIRPORTS.length })}</span>
@@ -201,7 +201,8 @@ export function HomeBoard({ lang }: { lang: Lang }) {
       {/* Redesign round one (critique items 16 and 9): the heading above a board as wide as the
           container (the table layout from 1024 px, no empty column beside it), five rows on phones. */}
       <SectionHeading id="home-board-title" eyebrow={t('home.board.eyebrow')} title={t('home.v2.boardTitle')} lead={t('home.v2.boardLead')} />
-      <DemoMarkedList className="min-w-0 max-sm:[&_ul>li:nth-child(n+6)]:hidden">
+      {/* Round 10 (motion): the preview's rows flip in when the board scrolls into view. */}
+      <DemoMarkedList className="reveal-scope min-w-0 max-sm:[&_ul>li:nth-child(n+6)]:hidden">
         <LazyBoardPreview rows={8} headingLevel={3} className="shadow-xl" />
       </DemoMarkedList>
     </Section>
@@ -290,7 +291,7 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
       {/* A swipeable rail on phones (the next card peeks in), four up from `lg`. */}
       <ul
         aria-labelledby="home-network-title"
-        className="-mx-gutter flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter pt-1 pb-4 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden"
+        className="reveal-group -mx-gutter flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter pt-1 pb-4 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden"
       >
         {destinations.map((airport) => (
           <DestinationCard
@@ -306,7 +307,7 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
       <h3 id="home-gateways-title" className="type-title-lg mt-12 mb-5 text-[1.25rem] text-ink sm:mt-14">
         {t('home.v2.gatewaysTitle')}
       </h3>
-      <ul aria-labelledby="home-gateways-title" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-5">
+      <ul aria-labelledby="home-gateways-title" className="reveal-group grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-5">
         {gateways.flatMap((airport) =>
           isMultiTerminal(airport)
             ? airport.terminals.map((terminal) => (
@@ -316,13 +317,15 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
         )}
       </ul>
 
-      <div className="surface-midnight on-media relative mt-12 overflow-hidden rounded-3xl text-ink shadow-lg sm:mt-14">
-        <span aria-hidden="true" className="rule-gold absolute inset-x-8 top-0" />
+      {/* `overflow-clip`, not `hidden`: a clipping box that is not a scroll container, so the reveal
+          inside measures its place in the window (round 10). */}
+      <div className="reveal-scope surface-midnight on-media relative mt-12 overflow-clip rounded-3xl text-ink shadow-lg sm:mt-14">
+        <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
         <div className="grid items-center gap-x-12 gap-y-7 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <h3 className="type-display-md">{t('home.network.title', { count: AIRPORTS.length })}</h3>
             <p className="type-body mt-3 max-w-reading text-ink-2">{t('home.network.bandLead')}</p>
-            <dl className="mt-7 grid max-w-xl grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-8 gap-y-5">
+            <dl className="reveal-group mt-7 grid max-w-xl grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-8 gap-y-5">
               {stats.map((stat) => (
                 <div key={stat.label} className="flex flex-col-reverse gap-1.5">
                   <dt className="type-caption text-ink-2">{stat.label}</dt>
@@ -409,7 +412,7 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
           <SectionHeading id="home-shop-title" eyebrow={t('home.shop.eyebrow')} title={t('home.shop.title')} lead={t('home.shop.lead')} />
           <LazyShopDineStrip outletCounts={outletCounts} usableFilters={usableFilters} />
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="reveal-group grid gap-3 sm:grid-cols-2">
           {showcase.map((item, index) => {
             const photo = SHOP_CARD_PHOTOS[index];
             return (
@@ -428,7 +431,7 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
                       quality={60}
                       blurDataURL={photo.blurDataURL}
                       style={{ objectPosition: objectPosition(photo) }}
-                      className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/shop:scale-[1.04]"
+                      className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/shop:scale-[1.04]"
                     />
                   </div>
                 ) : (
@@ -473,7 +476,7 @@ export function HomeConcierge({ lang }: { lang: Lang }) {
   const t = getT(lang);
   const note = getAirportContent(SAMPLE_ANSWER.airport)?.guidesNotes.find((item) => item.id === SAMPLE_ANSWER.note);
   return (
-    <Section tone="midnight" aria-labelledby="home-concierge-title" className="relative overflow-hidden">
+    <Section tone="midnight" aria-labelledby="home-concierge-title" className="relative overflow-clip">
       <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <SectionHeading id="home-concierge-title" eyebrow={t('home.concierge.eyebrow')} title={t('home.concierge.title')} lead={t('concierge.intro')} />
@@ -490,7 +493,7 @@ export function HomeConcierge({ lang }: { lang: Lang }) {
               </span>
               <Badge tone="gold">{t('home.concierge.preview')}</Badge>
             </figcaption>
-            <div className="flex flex-col gap-4 px-5 py-6 sm:px-6">
+            <div className="reveal-group flex flex-col gap-4 px-5 py-6 sm:px-6">
               <p className="type-body ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 font-medium text-on-primary">{t('home.concierge.sampleQuestion')}</p>
               <div className="max-w-[92%] rounded-2xl rounded-bl-sm bg-[rgb(255_255_255/0.06)] px-4 py-3.5 ring-1 ring-[rgb(255_255_255/0.12)]">
                 <p className="type-title-sm text-ink">{pick(note.title, lang)}</p>

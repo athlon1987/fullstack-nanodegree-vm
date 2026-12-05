@@ -18,7 +18,10 @@ import { cn } from '@/lib/cn';
  * Registry positions are rounded (`coordinates.approximate`): the caption must say so wherever
  * the map is shown. Markers are not interactive: the directory beside the map is the control.
  *
- * Motion hooks (static without them; the motion work animates them under `motion-safe` only):
+ * Motion (round 10, docs/qa/fixes/round10-motion.md; static without it, and only where motion is
+ * allowed): the root is a `reveal-scope`, so once the map scrolls into view the markers pop in
+ * (hub first, then by kind, west to east by `--marker-i`; labels never fade) and the hub lines
+ * draw out of KUL. The hooks:
  * - `.network-route` paths, KUL to each other international airport, with `pathLength="1"`, so
  *   `stroke-dasharray: 1; stroke-dashoffset: 1 -> 0` draws them from KUL outwards. A route to
  *   Borneo is cut at the edge of each panel: `data-leg="out"` in the peninsular panel, then
@@ -229,7 +232,8 @@ const MARKER_HALO = 'stroke-midnight';
 export function NetworkMap({ titles, alt, highlight, backdrops, className }: NetworkMapProps) {
   const dim = (slug: string) => (highlight ? !highlight.has(slug) : false);
   return (
-    <div className={cn('grid gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,0.53fr)_minmax(0,1fr)] sm:items-end', className)}>
+    // Round 10 (motion): `reveal-scope` plays the map once it scrolls into view (globals.css).
+    <div className={cn('reveal-scope grid gap-x-8 gap-y-6 sm:grid-cols-[minmax(0,0.53fr)_minmax(0,1fr)] sm:items-end', className)}>
       {PANELS.map((panel) => {
         const width = panelWidth(panel);
         const height = panelHeight(panel);
@@ -237,6 +241,8 @@ export function NetworkMap({ titles, alt, highlight, backdrops, className }: Net
           // Smallest marks first, so the hub and the international airports are drawn on top.
           .sort((a, b) => MARKER_RADIUS[markerKind(a)] - MARKER_RADIUS[markerKind(b)]);
         const routes = ROUTES.filter((route) => route.panel === panel.id);
+        // West to east, for the markers' stagger as the map plays.
+        const sweep = new Map([...airports].sort((a, b) => a.coordinates.lon - b.coordinates.lon).map((airport, index) => [airport.slug, index]));
         return (
           <div key={panel.id} className={cn('min-w-0', panel.id === 'peninsular' && 'max-sm:max-w-72')}>
             <p className="type-eyebrow mb-2 text-ink-2">{titles[panel.id]}</p>
@@ -265,7 +271,13 @@ export function NetworkMap({ titles, alt, highlight, backdrops, className }: Net
                 const label = kind === 'hub' || kind === 'international' ? labelPlacement(airport) : undefined;
                 const r = MARKER_RADIUS[kind];
                 return (
-                  <g key={airport.slug} data-kind={kind} className="network-marker transition-opacity duration-base" opacity={dim(airport.slug) ? 0.22 : 1}>
+                  <g
+                    key={airport.slug}
+                    data-kind={kind}
+                    className="network-marker transition-opacity duration-base"
+                    opacity={dim(airport.slug) ? 0.22 : 1}
+                    style={{ '--marker-i': sweep.get(airport.slug) ?? 0 } as CSSProperties}
+                  >
                     {kind === 'hub' ? (
                       <>
                         <circle cx={cx} cy={cy} r={13} className="network-hub-ring fill-none stroke-gold-bright" strokeOpacity={0.22} strokeWidth={1} />

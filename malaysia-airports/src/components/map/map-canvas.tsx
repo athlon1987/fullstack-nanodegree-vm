@@ -439,11 +439,22 @@ export function MapCanvas({
               const points = line.points.map(([x, y]) => `${x},${y}`).join(' ');
               const dim = stepActive && !line.active;
               return (
-                <g key={line.key} className={cn('animate-fade-in transition-opacity duration-base', dim && 'opacity-35')}>
-                  <polyline points={points} className="fill-none stroke-surface" strokeWidth={line.active ? 16 : 13} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                // Round 10 (motion): a walked leg draws itself from its start (`route-draw`, with its
+                // white casing); a ride (dotted) fades in as before. Only where motion is allowed.
+                <g key={line.key} className={cn('transition-opacity duration-base', line.ride && 'animate-fade-in', dim && 'opacity-35')}>
                   <polyline
                     points={points}
-                    className="fill-none stroke-primary"
+                    pathLength={line.ride ? undefined : 1}
+                    className={cn('fill-none stroke-surface', !line.ride && 'route-draw')}
+                    strokeWidth={line.active ? 16 : 13}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <polyline
+                    points={points}
+                    pathLength={line.ride ? undefined : 1}
+                    className={cn('fill-none stroke-primary', !line.ride && 'route-draw')}
                     strokeWidth={line.active ? 9 : 6.5}
                     strokeLinecap="round"
                     strokeLinejoin="round"
