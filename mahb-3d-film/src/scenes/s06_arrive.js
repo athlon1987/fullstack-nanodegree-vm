@@ -39,7 +39,8 @@ export default async function arrive(ctx) {
   // palms on median and verges
   for (let i = 0; i < 18; i++) {
     const z = 4 - i * 18;
-    const p = palm(i + 3, 7 + (i % 3)); p.position.set(0, 0.4, z); p.scale.setScalar(0.9); scene.add(p);
+    // keep the median clear in front of the gantry so no palm blocks the sign
+    if (z < -60) { const p = palm(i + 3, 7 + (i % 3)); p.position.set(0, 0.4, z); p.scale.setScalar(0.9); scene.add(p); }
     for (const s of [-1, 1]) { const q = palm(i * 7 + (s > 0 ? 1 : 2), 8 + (i % 2) * 2); q.position.set(s * (24 + (i % 3) * 2), 0, z - 9); scene.add(q); }
   }
 
