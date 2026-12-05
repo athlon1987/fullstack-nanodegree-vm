@@ -153,8 +153,75 @@ intermittent map test (section 7).
 
 ## 7. Measurements
 
-MEASUREMENTS
+Production build 1 of 1 (`NEXT_DIST_DIR=.next-motion-prod`, `next start` on port 3493). Browser
+clock fixed at 09:30 in Kuala Lumpur where boards matter.
+
+- **Static checks**: `tsc --noEmit` and ESLint clean; **unit tests 641 of 641**.
+- **First-load JS** (`scripts/qa/first-load-js.mjs`, gzip KB), against the pages agent's figures:
+  home 197.1 → **197.2**, airports 179.2 → **179.3**, help 170.2 → **170.2**, credits 170.3 →
+  **170.3**, corporate **168.3**, guides **169.8**, airport overview 197.7, board 202.9, map 199.7,
+  concierge 185.5. At most **+0.1 KB** on any route (the live ring's wrapper and the three dots);
+  over 250 KB: 0. The motion is CSS: the block is about **1.5 KB gzip** of the shared stylesheet
+  (6.1 KB minified source; the whole stylesheet is 36.5 KB gzip, which includes the other round-10
+  agents' classes).
+- **End to end** (all 724 tests, 4 workers, `--trace off`): **690 passed, 33 skipped (project
+  conditions, by design), 1 failed**: `map.spec.ts` "search a place, read its details and get
+  written directions to it" (desktop), axe `target-size` on the breadcrumbs' Home link 7 px under the
+  sticky section bar. This is the intermittent failure documented in `docs/qa/qa-report.md` (4 of
+  40 repeats before this round: the browser's focus scroll after "Route here" stops at one of two
+  places). Repeated 6 times on this build: **6 of 6 passed**. The failure screenshot shows the page
+  at rest; the cause is where the focus scroll stops, not an animation.
+- **axe** (WCAG 2.0, 2.1, 2.2 A and AA), 12 page types (home in English and Malay, KLIA overview,
+  airports directory and map, board, terminal map with a route, a coming-soon page, a network page,
+  a section page, concierge, guides, corporate) at 390 and 1440, light and dark, each scanned
+  **right after load and right after a scroll pass, while reveals were running**: 96 scans,
+  **0 violations at rest**; 2 after scrolling, both phone, both `target-size` on an element cut by
+  the top edge of the window at that scroll position (a board row's save button at y −11, the
+  corporate news link at y −1 under the sticky header). Both reproduce identically with reduced
+  motion, so they are positions, not motion. The photo-contrast runs below scanned another 48 pages:
+  0 violations.
+- **Text over photographs at both ends of the hero animation** (pixel check, every text run over a
+  photograph, 1st percentile per run; 6 pages: home, KLIA, airports, a coming-soon page, a section
+  band, a network page; 390 and 1440; light and dark):
+  start of the animation (hero at 106 %, card photographs not yet faded in) **0 fails, lowest
+  5.50:1** (1440) and **6.85:1** (390); end (hero at 100 %, photographs in) **0 fails, lowest
+  5.29:1** (1440, home) and **6.85:1** (390). Large-text minimum 3:1, body 4.5:1. Text never fades,
+  so frames in between lie between these.
+- **CLS, 4x CPU** (`scripts/qa/layout-shift.mjs`, 3 runs, 390 and 1440): home 0 / 0.0004, KLIA
+  0.0036 / 0.003, KLIA transport 0.0036 / 0.0006, terminal map with a route (`from=l5-kerb&to=g-gates-c`)
+  0.0036 / 0.001, `/en/kch/parking` 0.0036 / 0.0004, airports directory 0 / 0.0012. **Worst 0.0036**
+  (the header airport switcher, as before this round). Transforms do not count as shifts.
+- **Lighthouse mobile** (median of 3, simulated slow 4G and 4x CPU) against
+  `docs/qa/lighthouse-final`: home performance 86 → **92**, LCP 3042 → **3317 ms** (runs 3088 to
+  3777; round nine's runs were 2612 to 3488), TBT 348 → **68 ms**, CLS 0 → **0**; KLIA 87 → **92**,
+  LCP 3352 → **3320 ms**, TBT 265 → **70 ms**, CLS 0.004 → **0.004**. Accessibility 100 on both. The
+  machine is faster than round nine's (TBT); LCP is within the run-to-run spread. No regression.
+- **Interaction latency** (`scripts/qa/interaction-latency.mjs`, Pixel 7, 4x CPU, worst interaction,
+  3 runs): board typing 184 / 144 / 120 (round nine 64 to 256), board direction 128 / 128 / 128 (88
+  to 144), home journey mode 216 / 224 / 216 (224 to 368), home airport switcher 296 / 304 / 216 (288
+  to 480), KLIA switcher 248 / 224 / 232 (288 to 432). Unchanged or lower: nothing was added to their
+  responses.
+- **Looked at, frame by frame** (6 frames over 1 to 2 s, on the dev server and on the build): the
+  network map on `/airports` at 1440 (labels, then hub and markers west to east, then routes, then
+  the Borneo legs); home destination cards rising with photographs fading up; a heading's hairline
+  drawing; the home board preview's rows flipping as it comes into view; the hero settle (home,
+  KLIA, `/en/kch/parking` at 390); coming-soon "Ready now" cards rising at 390; the terminal map
+  route drawing from the kerb to the gates; the concierge's question, thinking dots and answer
+  unfurling; a disclosure opening (125 → 253 → 296 → 302 px over 150 ms). With reduced motion
+  (system setting and the site's setting, `data-motion="reduce"`): no running animation, the routes
+  drawn, the markers in place, reveal children untransformed, the disclosure at full height at
+  once, no live ring. Dark theme looked at on the airports map; axe and the contrast check ran in both themes.
 
 ## 8. Open
 
-OPEN
+- **The intermittent map test** (section 7) is not this round's: the fix proposed in
+  `docs/qa/qa-report.md` (bring the route planner to a fixed place before focusing From) stands.
+- **Firefox** has no view timelines yet, so it shows every reveal's final state (no reveal, no
+  map sequence); everything else (hero settle, rows, bubble, answer, route drawing, focus) runs.
+  `::details-content` is Chromium-only for now: elsewhere disclosures open at once, as before.
+- **A block near the fold plays its reveal as the page opens** (for example the guides hub's first
+  heading at 1440): CSS cannot tell "in view at load" from "scrolled into view". It only rises, at
+  full colour. The airports directory's mosaic was taken out of the reveal for this reason.
+- **The photo-contrast script** (scratch, from round eight) waited forever for images to load: the
+  header's reversed MAHB symbol is a hidden `loading="lazy"` image that never loads. My copy caps that
+  wait at 5 s. Anyone re-running the round-eight script needs the same change.
