@@ -1930,54 +1930,73 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
      drawing (no non-scaling-stroke, so their pathLength dashes cover the whole line). */
   .network-panel svg {
     --nm-px: calc(var(--nm-units) * 1px / 128);
+    --nm-k: calc(var(--nm-units) / 128);
   }
   @container (width >= 160px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 160);
+      --nm-k: calc(var(--nm-units) / 160);
     }
   }
   @container (width >= 200px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 200);
+      --nm-k: calc(var(--nm-units) / 200);
     }
   }
   @container (width >= 250px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 250);
+      --nm-k: calc(var(--nm-units) / 250);
     }
   }
   @container (width >= 312px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 312);
+      --nm-k: calc(var(--nm-units) / 312);
     }
   }
   @container (width >= 390px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 390);
+      --nm-k: calc(var(--nm-units) / 390);
     }
   }
   @container (width >= 488px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 488);
+      --nm-k: calc(var(--nm-units) / 488);
     }
   }
   @container (width >= 610px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 610);
+      --nm-k: calc(var(--nm-units) / 610);
     }
   }
   @container (width >= 762px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 762);
+      --nm-k: calc(var(--nm-units) / 762);
     }
   }
   @container (width >= 952px) {
     .network-panel svg {
       --nm-px: calc(var(--nm-units) * 1px / 952);
+      --nm-k: calc(var(--nm-units) / 952);
     }
   }
+  /* Verification round ten (A-14, at most 8 type sizes on a page): a gateway label's font size is a
+     size of the type scale (13 px, the site's smallest), and it is scaled about its anchor to the
+     same size on screen as before (12 px at the band's lower edge, `--nm-k` = drawing units per
+     screen pixel there, as a number). Sized in drawing units, the five gateway codes added two
+     computed sizes to the home (12.36 and 23.18 px at 390) and four to the directory. The halo keeps
+     its 3 drawing units. `transform-origin` is the anchor, set per label in network-map.tsx. */
   .network-label {
-    font-size: calc(var(--nm-px) * 12);
+    font-size: 13px;
+    transform-box: view-box;
+    scale: calc(var(--nm-k) * 12 / 13);
+    stroke-width: calc(39px / (12 * var(--nm-k)));
   }
   .network-route {
     stroke-width: calc(var(--nm-px) * 1.25);
@@ -2006,8 +2025,12 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
      edge on a small map, where the same 10 px are more drawing units than its placement allows. */
   .network-code {
     --nm-code: var(--nm-lit, 0);
-    font-size: calc(var(--nm-px) * 10 * var(--nm-code));
-    stroke-width: calc(var(--nm-px) * 2.6);
+    /* Verification round ten (A-14): 13 px of the type scale, scaled about its anchor to 10 px on
+       screen at the band's lower edge, as before; the halo stays 2.6 screen pixels (3.38 x 10 / 13). */
+    font-size: calc(13px * var(--nm-code));
+    transform-box: view-box;
+    scale: calc(var(--nm-k) * 10 / 13);
+    stroke-width: 3.38px;
     opacity: var(--nm-code);
   }
   /* Polish 3 (critique round 10-3, issue 7): from 1024 px the codes that fit at that size

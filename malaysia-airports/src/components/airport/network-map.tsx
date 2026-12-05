@@ -502,6 +502,8 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                           y={label.y}
                           textAnchor={label.anchor}
                           data-anchor={label.anchor}
+                          // Verification round ten: the label is scaled about its anchor (globals.css).
+                          style={{ transformOrigin: `${label.x}px ${label.y}px` }}
                           className="network-label fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                           strokeWidth={3}
                         >
@@ -518,6 +520,7 @@ export function NetworkMap({ titles, alt, highlight, dimOpacity = 0.22, backdrop
                           data-anchor={code.anchor}
                           data-placed={code.placed ? '' : undefined}
                           data-placed-md={code.placedMd ? '' : undefined}
+                          style={{ transformOrigin: `${code.x}px ${code.y}px` }}
                           className="network-code fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                           strokeWidth={2.6}
                         >

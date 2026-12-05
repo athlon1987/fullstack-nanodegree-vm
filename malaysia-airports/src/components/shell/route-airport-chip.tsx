@@ -19,7 +19,11 @@ export function RouteAirportChip({ airport, lang }: { airport: Airport; lang: La
   const label = lang === 'ms' ? '@container (width>=84rem){' + chip + '::after{display:none}}' : '@container (width>=73rem){' + chip + '::after{display:none}}@container (width>=85rem){' + chip + '::after{display:inline}}';
   const css =
     `${chip}{border-color:rgb(255 255 255/.2);background-color:rgb(255 255 255/.06)}` +
-    `${chip}>:not(:last-child){display:none}` +
+    // Verification round ten: the "Choose airport" words stay the button's name until the airport
+    // is set (visually hidden, not removed): with them removed the button had no name that axe can
+    // read before hydration (button-name, critical, on airport pages in the e2e suite under load).
+    `${chip}>svg:not(:last-child){display:none}` +
+    `${chip}>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}` +
     `${chip}::before{content:${JSON.stringify(airport.code)};font-family:var(--font-mono);font-size:.8125rem;line-height:1.3;letter-spacing:.04em;font-weight:700;text-transform:uppercase}` +
     `${chip}::after{content:${JSON.stringify(airport.shortName)};order:1;display:none;line-height:1.25}` +
     `${chip}>:last-child{order:2}` +

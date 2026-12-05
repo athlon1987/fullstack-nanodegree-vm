@@ -4,6 +4,11 @@
  * point at a page that answers 200 (no redirect), and its #fragment, if any, must be an id in that
  * page's server HTML.
  *
+ * Round 10 (verification): a "not published" template (`gap-section:` id) is not a page link: the
+ * search engine fills its `{airport}` with the airport a query names. Each template is checked filled
+ * with every one of the 39 airports instead (the directory's links), so its `{airport}` never reads as
+ * a broken link and every link it can produce is checked.
+ *
  * Usage: node scripts/qa/search-index.mjs [BASE_URL]   (default http://localhost:3100)
  * Exit code 1 when a document is broken or its anchor is missing.
  */
@@ -11,12 +16,22 @@ const BASE = (process.argv[2] || 'http://localhost:3100').replace(/\/$/, '');
 const CLIENT_HEADER = 'x-e2e-client-ip';
 const ip = () => `10.${1 + Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
 
+const directory = await (await fetch(`${BASE}/en/airports`, { headers: { [CLIENT_HEADER]: ip() } })).text();
+const airports = [...new Set([...directory.matchAll(/href="\/en\/([a-z]{3})"/g)].map((match) => match[1]))];
+
 const docs = [];
+let templates = 0;
 for (const lang of ['en', 'ms']) {
   const res = await fetch(`${BASE}/${lang}/search/index.json`, { headers: { [CLIENT_HEADER]: ip() } });
   const json = await res.json();
   const list = Array.isArray(json) ? json : json.documents ?? json.docs ?? Object.values(json).find(Array.isArray) ?? [];
-  for (const d of list) docs.push({ lang, href: d.href ?? d.url ?? d.path });
+  for (const d of list) {
+    const href = d.href ?? d.url ?? d.path;
+    if (String(d.id ?? '').startsWith('gap-section:') && href?.includes('{airport}')) {
+      templates++;
+      for (const slug of airports) docs.push({ lang, href: href.replaceAll('{airport}', slug), template: d.id });
+    } else docs.push({ lang, href });
+  }
 }
 
 const pages = new Map();
@@ -41,7 +56,10 @@ for (const d of docs) {
 }
 
 console.log(JSON.stringify({
-  documents: docs.length,
+  documents: docs.filter((d) => !d.template).length + templates,
+  templates,
+  airports: airports.length,
+  templateLinks: docs.filter((d) => d.template).length,
   pages: pages.size,
   anchors: docs.filter((d) => d.href && d.href.includes('#')).length,
   broken,
