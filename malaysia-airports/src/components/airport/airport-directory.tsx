@@ -457,7 +457,10 @@ export function AirportDirectory({ photos, mapBackdrops }: Pick<AirportDirectory
       <Suspense fallback={null}>
         <ThenParam onChange={setThen} />
       </Suspense>
-      <AirportDirectoryView then={then} photos={photos} mapBackdrops={mapBackdrops} />
+      {/* With `?then=` (rare: the "choose an airport first" step), the directory is drawn afresh
+          with its banner, as before round 11. Inserting the banner above the hydrated cards would
+          push them down the screen (layout shift 0.04 to 0.07); a new tree replaces them instead. */}
+      <AirportDirectoryView key={then ?? ''} then={then} photos={photos} mapBackdrops={mapBackdrops} />
     </>
   );
 }

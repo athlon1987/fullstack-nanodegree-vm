@@ -519,3 +519,106 @@ with round ten's map interface (for first-load JS); all removed.
   fall outside the first view (zoom 1 is the minimum); every place is in view.
 - The terminal switcher is rendered twice (the side column on a desktop, the plan's bar on a phone), one hidden.
 - I ran one read-only `git status` by mistake early in the session; it changed nothing.
+
+## Speed
+
+Owner: assignment items 1 to 3 (LCP of the photo-led pages, the directory's TBT, first-load JS, CLS and axe). Builds:
+production `.next-r11speed-a` on 3514 (baseline, the tree as it stood at 19:18) and `.next-r11speed-b` on 3515 (after;
+two builds). Method as R10-7: `scripts/qa/lighthouse.mjs --diagnostics`, Lighthouse 13.6, mobile, simulated slow 4G and
+4x CPU, 3 runs, median, the optimizer warmed first (`warm.mjs` of R10). This machine: benchmark index 1,945 to 3,221 (45 runs),
+load average under 2.5 while measuring. Summaries and full reports of the after set: session scratch,
+`r11-speed/lh-after/` (verification will produce the committed ones).
+
+### What changed
+
+1. **The airports directory hydrates instead of being rebuilt** (`src/components/airport/airport-directory.tsx`,
+   `src/app/[lang]/airports/page.tsx`). The whole directory sat in the Suspense boundary that `useSearchParams()` (for
+   `?then=`) makes the browser render: the static HTML was the fallback, and after the scripts loaded the browser built
+   all 1,136 elements again (39 cards, the map) and swapped them in. Trace, unthrottled: one 102 ms render task, then a
+   90 ms restyle and relayout of the page (Lighthouse's phone: a 415 ms and a 178 ms long task). Now only a leaf that
+   draws nothing (`ThenParam`) reads `useSearchParams` in its own boundary (the next16-notes rule "Suspense at the
+   smallest leaf"); the directory hydrates from its static HTML, in React's 5 to 14 ms slices, with no long task.
+   `?then=` applies after hydration; with it the directory is drawn afresh with its banner (a `key`), because inserting
+   the banner above hydrated cards measured CLS 0.04 to 0.07 (the old swap measured 0, new nodes do not count). So a
+   `?then=` visit costs what every visit cost before; a plain visit does not. Visitors without JavaScript get the same
+   directory as before.
+2. **The directory's largest paint is fetched first.** The lead card's photograph (KLIA, the mosaic's large card) was
+   lazy: requested after the first layout (resource load delay 170 to 310 ms, Lighthouse "LCP resources shouldn't use
+   loading=lazy" and "fetchpriority=high should be applied"). It is now `priority` (preloaded in the head with
+   `fetchPriority="high"`, eager); the four other mosaic photos stay lazy, so nothing else joins the first load.
+
+No photograph, motion, colour, copy or layout changed: screenshots of `/en/airports` and `/en/airports?then=parking`
+at 390 and 1440, device scale 2, before and after: 0 pixels differ (looked at).
+
+### Measured (before = build A, after = build B; runs in brackets; hero = the LCP photograph at Lighthouse's phone size)
+
+| Page | Performance | LCP (runs) | LCP element | TBT (runs) | CLS | Hero transfer |
+|---|---|---|---|---|---|---|
+| `/en/airports` before | 80 | **3.77 s** (3.77/3.83/3.70) | a lazy card photograph (Lighthouse names none) | **377** (332/445/377); first set 880 (880/426, one run `NO_NAVSTART`) | 0 | 14.5 KB, Low priority, requested at about 320 ms |
+| `/en/airports` after | **92** | **3.10 s** (3.49/3.10/3.10) | the lead card's photograph (`li.group/card img`) | **139** (150/139/92) | 0 | 14.5 KB, High, preloaded |
+| `/en` before / after (unchanged code) | 89 / 86 | 3.33 (3.33/3.33/4.10) / 4.08 (4.11/3.33/4.08) | the hero clip's poster | 95 / 78 | 0 / 0 | 14.8 KB |
+| `/en/kul` | 91 / 92 | 3.34 (3.14/3.34/3.63) / 3.11 (3.63/3.11/3.11) | the hero clip's poster | 141 / 158 | 0.003 / 0.003 | 9.7 KB |
+| `/en/kul/transport` | 91 / 91 | 3.40 (3.07/3.63/3.40) / 3.41 (3.49/3.41/3.06) | the place band's photograph | 83 / 149 | 0.003 / 0.003 | 9.2 KB |
+| `/en/kul/parking` | 91 / 93 | 3.33 (3.57/3.14/3.33) / 3.12 (3.12/3.03/3.32) | the place band's photograph | 111 / 59 | 0.003 / 0 | 14.3 KB |
+| `/en/guides` | 93 / 93 | 3.19 (3.19/2.52/3.32) / 3.17 (3.18/3.17/2.80) | the hero photograph | 51 / 51 | 0 / 0 | 13.5 KB |
+| `/en/kch/parking` | 94 / 94 | 3.04 (3.41/3.04/3.04) / 3.05 (3.05/3.03/3.47) | the hero photograph | 56 / 46 | 0 / 0 | 11.8 KB |
+
+- **Directory: TBT 377 → 139 ms (target 200 met), performance 80 → 92, LCP 3.77 → 3.10 s.** With applied
+  throttling (`--profile=slow4g-applied,150,1638,750,4`, 3 runs) LCP 2.33 → 1.99 s and TBT 979 → 531 ms.
+- **The six other photo-led pages: unchanged, 3.04 to 3.41 s simulated (target 2.5 s not met).** Their code did not
+  change; the differences above are run spread (the home's runs span 3.33 to 4.11 s in both builds). With applied
+  throttling (1 run each, build B) the photograph paints at **1.99 to 2.19 s** on all six.
+- **Video heroes** (checked in the traces): the poster is the LCP element on `/en` and `/en/kul`; the clip is requested
+  after `load` (home: load 522 ms, clip 677 ms; KLIA 451 and 619 ms) and is not in Lighthouse's LCP graph; TBT unchanged.
+- First-load JS (`scripts/qa/first-load-js.mjs`): `/[lang]/airports` 181.64 → **181.70 KB** (+66 bytes, the leaf and
+  its boundary); every other route unchanged. Against R10-8 (180.8) the route is +0.9 KB: 0.8 the map's per-band codes
+  (map log above), 0.06 this change.
+- CLS (`scripts/qa/layout-shift.mjs`, CPU=4, 2 runs, 390, 412 and 1440): `/en/airports`, `/ms/airports`,
+  `/en/airports?then=parking`, `/ms/airports?then=transport` worst **0.0045** (before: 0.0106 on `/ms/airports` at 1440).
+- axe (WCAG 2.0 to 2.2 A and AA): `/en`, `/ms` airports, plain and `?then=parking`, 390 and 1440, light and dark: 16
+  loads, **0** violations, no console errors.
+
+### Why the photo-led pages stay at about 3 s in this method (traces, and Lantern recomputed from saved traces)
+
+Every per-page check the assignment lists comes out clean: each hero is in the static HTML, preloaded in the head
+with `fetchPriority="high"` and `sizes="100vw"` (the 750 px AVIF, 9.2 to 14.8 KB, 2 to 4 % of the bytes charged); the
+observed (unthrottled) LCP equals FCP on every page, so no reveal, scrim or `hero-settle` animation delays the
+photograph's first paint (phases: TTFB 12 to 20 ms, load delay 22 to 48, load 12 to 59, render delay 89 to 222 ms,
+the page's first style and layout). The 3 s comes from how Lighthouse simulates an **image** LCP
+(`@paulirish/trace_engine/.../LargestContentfulPaint.js`): it charges every request that finished before the observed
+paint. Next.js 16 writes the route's 13 to 15 chunks as `async` scripts in the head (React `preinit`,
+`next/dist/server/app-render/required-scripts.js`; no setting changes it); Chrome requests them the moment the
+stylesheet arrives, and on a local server they finish 3 to 45 ms later, always before the first frame (about 170 ms
+after the stylesheet). A script counts unless its evaluation task survives Lantern's 10 ms pruning and starts after the
+paint; React DOM's (72 KB) evaluates in 4 ms, so it always counts. Text LCPs are simulated from HTML and CSS only, which
+is why the text-led pages sit at 1.2 to 1.5 s. Served variants of the home (`variant-proxy.mjs`, same build, 3 runs):
+
+| `/en` variant | LCP |
+|---|---|
+| as built | 3.34 s (3.34/3.63/3.23) |
+| without its 4 home-only chunks (44 KB) | 3.34 s (3.79/3.34/3.11) |
+| only React and the Next.js runtime (4 chunks) | **3.04 s** (3.04/3.04/3.04) |
+| no first-load script at all | **2.13 s** (2.28/2.11/2.13) |
+| `content-visibility: auto` below the hero | 3.36 s, and Lighthouse accessibility 97 (contrast cannot be read in skipped content): rejected |
+
+So with the framework's own two chunks charged the floor is about 3.0 s however little the page ships; 2.5 s needs
+the scripts to finish after the first paint, which is Next.js's script injection, not the pages. Trimming the
+stylesheet (44 KB, one per site), Hanken (36.5 KB) or the document (the home's 75 KB, 45 KB of it the RSC payload)
+would each save under 0.2 s and is a larger project than this round. Not done for that reason.
+
+### Tests
+
+- No test changed, skipped or loosened. The smoke test's comment "its tree is replaced once, so retry the reading"
+  no longer describes a plain visit; the retry is harmless and the assertion unchanged.
+- `tsc` and `eslint` clean; `vitest run` **738 of 738**. Production e2e on build B (both projects, 4 workers,
+  `--trace off`): `smoke`, `polish2-round10`, `map-round11`, `polish-round10`, `polish-round5`, `trust`, `handoffs`,
+  `map`, `pages-round11`, `shell`: **307 passed, 45 skipped by design, 0 failed** (build 1, without `shell`: 240 and 42).
+
+### Open
+
+- The six photo-led pages: 3.0 to 3.4 s simulated (2.0 to 2.2 s applied), for the reason above.
+- The same client-rendered-boundary pattern remains elsewhere: `/en/kul/transport` (a 514-element boundary: the
+  planner reads its query through `useSearchParams`; applied-throttling TBT 1,031 ms in one run) and `/en/kul/parking`
+  (61 and 293 elements). Their simulated TBT is under 200 ms today; the fix is the directory's (read the URL in a leaf).
+- First-frame style and layout is 98 to 139 ms unthrottled on the home and the directory (about 900 elements styled
+  twice; container queries); it does not move the simulated LCP but does delay the real first paint on slow phones.
