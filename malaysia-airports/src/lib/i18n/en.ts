@@ -1099,6 +1099,8 @@ export const en = {
   // the server (`src/lib/search/documents.ts`) and never sent with the root dictionary
   // (`SCOPED_NAMESPACES`), so it adds nothing to every page's HTML.
   searchIndex: {
+    // Polish 0 (critique 11-0, blocker 1): one brand at several places on a floor plan.
+    planPlaces: '{count} places',
     gaps: {
       pharmacy: {
         title: 'Pharmacies: not published yet',

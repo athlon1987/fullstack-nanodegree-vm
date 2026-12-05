@@ -85,7 +85,9 @@ function PlaceBand({ image, motion, className }: { image: MediaImage; motion?: R
       {motion ? <HeroDrift className="-z-10">{photo}</HeroDrift> : photo}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-[color-mix(in_srgb,var(--color-scrim)_38%,transparent)] to-transparent" />
       {image.credit ? (
-        <p className={cn('type-caption absolute top-2.5 right-3 max-w-[70%] truncate rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim', motion && 'top-3.5 right-15 max-w-[calc(100%-5rem)]')}>
+        // Polish 0 (critique 11-0, issue 10): with a Pause/Play button, both sit in the bottom right
+        // corner, the button last (`placeMotion`), as on every hero.
+        <p className={cn('type-caption absolute top-2.5 right-3 max-w-[70%] truncate rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim', motion && 'top-auto right-15 bottom-[1.0625rem] max-w-[calc(100%-5rem)]')}>
           {image.credit}
         </p>
       ) : null}

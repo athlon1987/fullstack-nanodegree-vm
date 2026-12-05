@@ -85,7 +85,11 @@ describe('hero clips', () => {
       expect(credit.licenceUrl, video.id).toMatch(/^https:\/\/creativecommons\.org\/.+\/$/);
       expect(credit.sourceUrl, video.id).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
       expect(credit.modified).toMatch(/^trimmed, (cropped, )?colour-graded and re-encoded$/);
-      expect(credit.segment.end - credit.segment.start, video.id).toBeGreaterThanOrEqual(video.duration);
+      // Polish 0 (critique 11-0, issue 2): a boomerang loop plays its segment forward and back,
+      // easing over 0.6 s at each turn, so it lasts twice the segment plus 1.2 s; any other loop
+      // is at most as long as its segment.
+      if (video.loop === 'boomerang') expect(Math.abs(2 * (credit.segment.end - credit.segment.start + 0.6) - video.duration), video.id).toBeLessThanOrEqual(0.2);
+      else expect(credit.segment.end - credit.segment.start, video.id).toBeGreaterThanOrEqual(video.duration);
       expect(video.alt.en.trim()).not.toBe('');
       expect(video.alt.ms.trim()).not.toBe('');
       expect(video.alt.ms).not.toBe(video.alt.en);

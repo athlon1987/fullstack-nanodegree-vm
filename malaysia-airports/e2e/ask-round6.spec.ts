@@ -297,10 +297,12 @@ test.describe('search: the airport a query names, vocabulary and illustrative pl
   }
 
   for (const { path, first, absent } of [
-    { path: '/en/search?q=pharmacy', first: /Pharmacies: not published yet/, absent: null },
-    { path: '/ms/search?q=farmasi', first: /Farmasi: belum diterbitkan/, absent: null },
-    { path: '/en/search?q=charging', first: /Charging points: not published yet/, absent: /Train between Terminal 1 and Terminal 2/ },
-    { path: '/en/search?q=money%20changer', first: /Money changers: not published yet/, absent: /KLIA Ekspres/ },
+    // Polish 0 (critique 11-0, blocker 1): the floor plans publish these, so search finds the places
+    // and the "not published yet" lines are gone.
+    { path: '/en/search?q=pharmacy', first: /Caring Pharmacy/, absent: /Pharmacies: not published yet/ },
+    { path: '/ms/search?q=farmasi', first: /Caring Pharmacy/, absent: /Farmasi: belum diterbitkan/ },
+    { path: '/en/search?q=charging', first: /Charging station/, absent: /Train between Terminal 1 and Terminal 2|Charging points: not published yet/ },
+    { path: '/en/search?q=money%20changer', first: /GLOBAL EXCHANGE|Travelex/, absent: /KLIA Ekspres|Money changers: not published yet/ },
     { path: '/en/search?q=atm', first: /^ATMs/, absent: null },
     { path: '/en/search?q=lost%20and%20found', first: /Lost & Found/, absent: /Travel Club Lounge|Medical services|Kepler/ },
     { path: '/en/search?q=advertising', first: /Business with us/, absent: null },

@@ -5,8 +5,8 @@
  *
  * Source: Wikimedia Commons, free licences only (the photo library's `ALLOWED_LICENCES`: CC0,
  * public domain, CC BY, CC BY-SA; never NC or ND). Each clip is a short part of the original,
- * trimmed to a loop (its seam cross-faded), colour-graded like the photographs and re-encoded
- * twice: about 1280 px wide for screens from 768 px, and a crop for the phone heroes' band, each as
+ * trimmed to a loop (played forward and back with eased turns, or its seam cross-faded: `loop`), colour-graded like the photographs and re-encoded
+ * twice: about 1280 px wide for screens from 768 px, and a 480 x 360 crop for the phone heroes' band (polish 0: about 340 kbps, 0.3 MB), each as
  * VP9 WebM and H.264 MP4 with no audio track. Its poster is the loop's first frame, graded the same
  * way and served through the image optimizer like a photograph (it is the page's LCP element).
  * Every clip is credited on `/[lang]/credits` with its author, licence, source and the changes.
@@ -53,10 +53,21 @@ export interface SiteVideo {
   poster: { src: `/video/${string}.jpg`; width: number; height: number; blurDataURL: string };
   /** Loop length in seconds. */
   duration: number;
+  /**
+   * Polish 0 (critique 11-0, issue 2): how the loop closes. `'boomerang'`: the segment plays forward
+   * and back, easing to a stop over 0.6 s at each turn, so there is no seam to blend (the cross-fade
+   * showed the two ends of a drone shot at once). Absent: the segment's end blended into its start.
+   */
+  loop?: 'boomerang';
   /** What it shows, plainly (the poster's alt text where the picture is not decorative). */
   alt: { en: string; ms: string };
   /** The point kept in view when the frame is cropped (as the photo library's), 0 to 1. */
   focal: { x: number; y: number };
+  /**
+   * Polish 0 (critique 11-0, issue 3): a still zoom of poster and clip together in the phone band
+   * (below 768 px), about `origin` (a CSS transform origin), to keep something out of the band.
+   */
+  phoneZoom?: { scale: number; origin: string };
   place: ImagePlace;
   credit: VideoCredit;
 }
@@ -65,9 +76,10 @@ const DATA = {
   // Round 11: the home. Langkawi from a drone: the bay at Kuah, its beach and the town under the hills.
   'langkawi-coast': {
     desktop: { webm: '/video/langkawi-coast.webm', mp4: '/video/langkawi-coast.mp4', width: 1280, height: 720 },
-    phone: { webm: '/video/langkawi-coast-phone.webm', mp4: '/video/langkawi-coast-phone.mp4', width: 720, height: 540 },
-    poster: { src: '/video/langkawi-coast.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAwT/xAAcEAACAgMBAQAAAAAAAAAAAAABAgAEAxExMnH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAA//EABoRAAICAwAAAAAAAAAAAAAAAAABAgMSITH/2gAMAwEAAhEDEQA/AI9qF2hYHvSTAe3YUFQ+RV+nUbDwQrvpYm2uEa5ZaZ//2Q==' },
-    duration: 8,
+    phone: { webm: '/video/langkawi-coast-phone.webm', mp4: '/video/langkawi-coast-phone.mp4', width: 480, height: 360 },
+    poster: { src: '/video/langkawi-coast.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAwT/xAAdEAACAQUBAQAAAAAAAAAAAAABAgADBBESMTJx/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAP/xAAaEQACAgMAAAAAAAAAAAAAAAAAAQIDEiEx/9oADAMBAAIRAxEAPwCMldcpsD3pyYD3VwoKh6qr9OI1HghXvtYm2uEa5ZaZ/9k=' },
+    duration: 8.1,
+    loop: 'boomerang',
     alt: {
       en: 'A drone flies over the bay at Kuah, Langkawi: turquoise sea, a curved beach, the town and the forested hills behind it',
       ms: 'Dron terbang di atas teluk di Kuah, Langkawi: laut biru kehijauan, pantai yang melengkung, pekan dan bukit berhutan di belakangnya',
@@ -80,16 +92,17 @@ const DATA = {
       licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:DJI_Phantom_3_Pro_-_Langkawi_,Malaysia.webm',
       modified: 'trimmed, cropped, colour-graded and re-encoded',
-      segment: { start: 94, end: 103 },
+      segment: { start: 98.5, end: 102 },
       crop: 'The letterbox bars removed and the frame cut to 16:9 around the bay (1,451 of the 1,920 pixels across).',
     },
   },
   // Langkawi's overview: Pantai Cenang, the beach beside the airport's runway, with its resorts.
   'langkawi-cenang': {
     desktop: { webm: '/video/langkawi-cenang.webm', mp4: '/video/langkawi-cenang.mp4', width: 1280, height: 720 },
-    phone: { webm: '/video/langkawi-cenang-phone.webm', mp4: '/video/langkawi-cenang-phone.mp4', width: 720, height: 540 },
-    poster: { src: '/video/langkawi-cenang.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABgQF/8QAIRAAAgEDAwUAAAAAAAAAAAAAAQMCAAQRBSExMjM2cYL/xAAVAQEBAAAAAAAAAAAAAAAAAAABAv/EABgRAQADAQAAAAAAAAAAAAAAAAEAAhEh/9oADAMBAAIRAxEAPwC7VdTciyW+36ZkxkTvg0eN457SZMkSRznG1a95499ijqO5H0aLPZNDQn//2Q==' },
-    duration: 6,
+    phone: { webm: '/video/langkawi-cenang-phone.webm', mp4: '/video/langkawi-cenang-phone.mp4', width: 480, height: 360 },
+    poster: { src: '/video/langkawi-cenang.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABgQF/8QAIBAAAQQCAQUAAAAAAAAAAAAAAQACAxEEBSEyMzZxgv/EABUBAQEAAAAAAAAAAAAAAAAAAAEC/8QAGBEBAAMBAAAAAAAAAAAAAAAAAQACESH/2gAMAwEAAhEDEQA/ALtrs5oMKKfH6XktcTzRR85k08pLpCSRd3XC1s3x77CPQdxvoos9k0NCf//Z' },
+    duration: 7.1,
+    loop: 'boomerang',
     alt: {
       en: 'A drone glides along Pantai Cenang, Langkawi: white sand, shallow turquoise water and red-roofed resorts among the palms',
       ms: 'Dron meluncur di sepanjang Pantai Cenang, Langkawi: pasir putih, air cetek biru kehijauan dan resort berbumbung merah di celah pokok kelapa',
@@ -102,14 +115,14 @@ const DATA = {
       licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:DJI_Phantom_3_Pro_-_Langkawi_,Malaysia.webm',
       modified: 'trimmed, cropped, colour-graded and re-encoded',
-      segment: { start: 123.7, end: 130.7 },
+      segment: { start: 126.7, end: 129.7 },
       crop: 'The letterbox bars removed and the frame cut to 16:9 along the beach (1,451 of the 1,920 pixels across).',
     },
   },
   // KLIA's overview and the Flights network page: the approach to KLIA from a passenger window.
   'klia-approach': {
     desktop: { webm: '/video/klia-approach.webm', mp4: '/video/klia-approach.mp4', width: 1280, height: 720 },
-    phone: { webm: '/video/klia-approach-phone.webm', mp4: '/video/klia-approach-phone.mp4', width: 720, height: 540 },
+    phone: { webm: '/video/klia-approach-phone.webm', mp4: '/video/klia-approach-phone.mp4', width: 480, height: 360 },
     poster: { src: '/video/klia-approach.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAgMEBv/EACEQAAIBAwMFAAAAAAAAAAAAAAECAwAEEUFxsQUSMTQ1/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAWEQEBAQAAAAAAAAAAAAAAAAABAAL/2gAMAwEAAhEDEQA/ACXrLuCA7lguc58VRZ3U09hNeNcRNHHnujJIcEaZ0rNx+vPsOac3ybndOKDS0Bf/2Q==' },
     duration: 8,
     alt: {
@@ -117,6 +130,9 @@ const DATA = {
       ms: 'Ladang kelapa sawit, ladang solar dan sebatang sungai di bawah sayap dan enjin pesawat ketika menghampiri Lapangan Terbang Antarabangsa Kuala Lumpur',
     },
     focal: { x: 0.3, y: 0.5 },
+    // Polish 0: the airline's winglet logo sits in the top 90 px, right of centre: zoomed 1.25 from
+    // the bottom-left corner, the phone band ends below it (an operator's page stays airline-neutral).
+    phoneZoom: { scale: 1.25, origin: '0% 100%' },
     place: 'kul',
     credit: {
       author: 'Meandkancil2020',

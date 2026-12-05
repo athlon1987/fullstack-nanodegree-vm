@@ -504,7 +504,7 @@ export function NetworkMap({ titles, alt, highlight, dim: dimStyle = 'filter', d
   return (
     // Round 10 (motion): `reveal-scope` plays the map once it scrolls into view (globals.css).
     // Round 11: on a phone the panels are stacked, Borneo (26 of the 39 airports) across the whole
-    // column and the peninsula at half of it beside its title, so Borneo is the wider and the
+    // column and the peninsula at half of it under its title, so Borneo is the wider and the
     // taller panel and both are at about one scale; from `sm` they stand side by side at one
     // shared scale, as before.
     <div
@@ -530,12 +530,15 @@ export function NetworkMap({ titles, alt, highlight, dim: dimStyle = 'filter', d
           <div
             key={panel.id}
             data-panel={panel.id}
-            className={cn('network-panel min-w-0', peninsular && 'max-sm:grid max-sm:grid-cols-[minmax(8.5rem,50%)_minmax(0,1fr)] max-sm:items-start max-sm:gap-x-4')}
+            className="network-panel min-w-0"
           >
-            <p className={cn('type-eyebrow mb-2 text-ink-2', peninsular && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:mb-0 max-sm:pt-1')}>{titles[panel.id]}</p>
+            {/* Polish 0 (critique 11-0, blocker 3): on a phone the peninsula's title stands above its
+                half-width panel, as Borneo's does; beside it, "Semenanjung" broke mid-word at 360 px
+                and 125 % text. */}
+            <p className="type-eyebrow mb-2 text-ink-2">{titles[panel.id]}</p>
             {/* Round 11: the frame, not the panel, is the size container, so on a phone the
                 peninsula's half column sets its type sizes (`.network-frame` in globals.css). */}
-            <div className={cn('network-frame relative', peninsular && 'max-sm:col-start-1 max-sm:row-start-1')}>
+            <div className={cn('network-frame relative', peninsular && 'max-sm:w-1/2 max-sm:min-w-[8.5rem]')}>
               <svg
                 viewBox={`0 0 ${width} ${height}`}
                 role="img"

@@ -17,9 +17,15 @@ export interface LeaderCardProps {
   crossLink?: { href: string; label: string };
 }
 
-/** The portrait, or a monogram when none is published. Decorative sizes; the file is 360 px square. */
+/**
+ * The portrait, or a monogram when none is published; the file is 360 px square. Polish 0
+ * (critique 11-0, issue 8): a 3:4 frame (180 x 240 on the lead cards and from `sm` on the others),
+ * the studio's white blended into a light frame (`mix-blend-multiply` in an isolated frame), the
+ * same light frame in both themes, a little greyer in the dark one, so no white square glares on a
+ * midnight card.
+ */
 function Portrait({ leader, lang, t, lead }: { leader: Leader; lang: Lang; t: Translator; lead: boolean }) {
-  const size = lead ? 'size-28 sm:size-40' : 'size-20 sm:size-24';
+  const size = lead ? 'w-28 h-[9.333rem] sm:w-[11.25rem] sm:h-60' : 'w-24 h-32 sm:w-[11.25rem] sm:h-60';
   const alt = t('corporatePages.leadership.portraitAlt', { name: leader.name, title: pick(leader.title, lang) });
   if (!leader.portrait) {
     const initials = leader.name
@@ -35,16 +41,18 @@ function Portrait({ leader, lang, t, lead }: { leader: Leader; lang: Lang; t: Tr
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- a 6 KB AVIF already at its display size; next/image would re-encode it and add client code
-    <img
-      src={leader.portrait.src}
-      width={leader.portrait.width}
-      height={leader.portrait.height}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={cn(size, 'shrink-0 rounded-xl bg-page-subtle object-cover')}
-    />
+    <span className={cn(size, 'isolate block shrink-0 overflow-hidden rounded-xl bg-[#eceef3] dark:bg-[#c9cfdc]')}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a 6 KB AVIF already at its display size; next/image would re-encode it and add client code */}
+      <img
+        src={leader.portrait.src}
+        width={leader.portrait.width}
+        height={leader.portrait.height}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="size-full object-cover object-[50%_30%] mix-blend-multiply"
+      />
+    </span>
   );
 }
 
@@ -60,7 +68,6 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
   const sources = resolveCorporateSources(leader.sources);
   const paragraphs = leader.bio.map((paragraph) => pick(paragraph, lang));
   const shown = lead ? paragraphs.slice(0, 1) : [];
-  const hidden = lead ? paragraphs.slice(1) : paragraphs;
   const committees = leader.committees ?? [];
 
   return (
@@ -69,7 +76,7 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
       aria-labelledby={`${leader.id}-name`}
       className={cn('flex scroll-mt-32 flex-col rounded-2xl border border-line bg-surface shadow-sm', lead ? 'p-5 sm:p-7' : 'p-4 sm:p-5')}
     >
-      <div className={cn('flex items-start', lead ? 'gap-5 sm:gap-7' : 'gap-4')}>
+      <div className={cn('flex items-start', lead ? 'gap-5 sm:gap-7' : 'gap-4 sm:flex-col sm:gap-4')}>
         <Portrait leader={leader} lang={lang} t={t} lead={lead} />
         <div className="min-w-0 pt-1">
           <Heading id={`${leader.id}-name`} className={cn('text-ink', lead ? 'type-title-lg sm:type-display-sm' : 'type-title-md')}>
@@ -96,12 +103,14 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
       <BioToggle
         className={lead ? 'pt-3' : 'pt-2'}
         showLabel={t('corporatePages.leadership.readBio')}
-        hideLabel={t('corporatePages.leadership.hideBio')}
+        closeLabel={t('corporatePages.leadership.closeBio')}
         name={leader.name}
+        title={title}
       >
+        {/* Polish 0 (critique 11-0, issue 8): the whole biography, at reading size, in the sheet. */}
         <div className="flex max-w-reading flex-col gap-3">
-          {hidden.map((paragraph) => (
-            <p key={paragraph} className="type-body-sm text-ink-2">
+          {paragraphs.map((paragraph) => (
+            <p key={paragraph} className="type-body text-ink-2">
               {paragraph}
             </p>
           ))}

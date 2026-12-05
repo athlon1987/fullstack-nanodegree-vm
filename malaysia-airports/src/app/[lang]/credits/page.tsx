@@ -216,7 +216,7 @@ function VideoCreditItem({ video, lang, t }: { video: SiteVideo; lang: Lang; t: 
             </ExternalLink>
           </dd>
           <dt className="font-medium text-ink">{t('creditsPages.videos.used')}</dt>
-          <dd className="min-w-0">{t('creditsPages.videos.usedValue', { start: clock(credit.segment.start), end: clock(credit.segment.end) })}</dd>
+          <dd className="min-w-0">{t(video.loop === 'boomerang' ? 'creditsPages.videos.usedValueBoomerang' : 'creditsPages.videos.usedValue', { start: clock(credit.segment.start), end: clock(credit.segment.end) })}</dd>
           <dt className="font-medium text-ink">{t('creditsPages.videos.changes')}</dt>
           <dd className="min-w-0">{t(credit.modified.includes('cropped') ? 'creditsPages.videos.modified.cropped' : 'creditsPages.videos.modified.trimmed')}</dd>
         </dl>

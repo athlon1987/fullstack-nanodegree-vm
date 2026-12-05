@@ -7,7 +7,7 @@
  * The poster (a graded frame of the clip, the page's LCP element) is always painted first. The
  * clip's file is attached only once the page has loaded, while the hero is in view, and never when
  * the visitor asks for less motion (the system setting or the site's own Display setting), asks
- * to save data, or is on a 2G-class connection. It pauses when the hero leaves the view, when the
+ * to save data, is on a 2G-class connection, or is on a phone on 3G. It pauses when the hero leaves the view, when the
  * tab is hidden and when the visitor presses Pause (remembered for the session).
  */
 
@@ -18,11 +18,17 @@ export interface MotionEnvironment {
   saveData: boolean;
   /** `navigator.connection.effectiveType`, where the browser reports it (`slow-2g`, `2g`, `3g`, `4g`). */
   effectiveType?: string;
+  /** Below `md` (`PHONE_QUERY`): the phone band's rendition. */
+  phone?: boolean;
 }
 
-/** Whether the clip must not load at all: reduced motion, Save-Data, or a 2G-class connection. */
-export function videoBlocked({ reducedMotion, saveData, effectiveType }: MotionEnvironment): boolean {
-  return reducedMotion || saveData || effectiveType === 'slow-2g' || effectiveType === '2g';
+/**
+ * Whether the clip must not load at all: reduced motion, Save-Data, a 2G-class connection, or
+ * (polish 0, critique 11-0 issue 5) a phone on 3G, where the clip's 0.3 MB would compete with the
+ * page itself; the poster drifts instead.
+ */
+export function videoBlocked({ reducedMotion, saveData, effectiveType, phone = false }: MotionEnvironment): boolean {
+  return reducedMotion || saveData || effectiveType === 'slow-2g' || effectiveType === '2g' || (phone && effectiveType === '3g');
 }
 
 export interface PlayState {
@@ -65,5 +71,6 @@ export function readMotionEnvironment(): MotionEnvironment {
     reducedMotion: setting === 'reduce' || setting === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches,
     saveData: Boolean(connection?.saveData),
     effectiveType: connection?.effectiveType,
+    phone: matchMedia(PHONE_QUERY).matches,
   };
 }

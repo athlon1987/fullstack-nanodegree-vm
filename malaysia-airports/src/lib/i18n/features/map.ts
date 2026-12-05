@@ -59,6 +59,8 @@ export const mapPagesEn = {
   },
   canvas: {
     label: 'Schematic map: {level}',
+    // Polish 0 (critique 11-0, issue 1): an area's places without a name at this zoom, counted.
+    morePlaces: '+{count} places',
     instructions: 'Arrow keys move the plan, plus and minus zoom, zero resets the view. Places drawn with an icon are buttons; small dots are places too close together to show at this zoom: zoom in, or use the list of places.',
     controls: 'Map controls',
     panUp: 'Move the map up',
@@ -301,6 +303,7 @@ export const mapPagesMs: typeof mapPagesEn = {
   },
   canvas: {
     label: 'Peta skematik: {level}',
+    morePlaces: '+{count} tempat',
     instructions: 'Kekunci anak panah menggerakkan pelan, tambah dan tolak mengezum, sifar menetapkan semula paparan. Tempat yang dilukis dengan ikon ialah butang; titik kecil ialah tempat yang terlalu rapat untuk ditunjukkan pada zum ini: zum masuk, atau gunakan senarai tempat.',
     controls: 'Kawalan peta',
     panUp: 'Gerakkan peta ke atas',

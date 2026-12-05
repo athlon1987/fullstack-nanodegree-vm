@@ -79,8 +79,10 @@ export function AirportBanner({ airport, lang, sections, search }: AirportHeader
     <div data-airport-chrome="full" className="contents">
       <div className="relative isolate overflow-hidden bg-midnight" data-hero-motion={motion ? (video ? 'video' : 'drift') : undefined}>
         <AirportBackdrop slug={airport.slug} code={airport.code} lang={lang} variant="hero" />
-        {/* Round 11: the Pause/Play button, in the photograph's top right corner (on a phone, its band). */}
-        {motion ? <HeroMotionControl video={Boolean(video)} className="top-3 right-3" /> : null}
+        {/* Round 11: the Pause/Play button. Polish 0 (critique 11-0, issue 10): in one place on every
+            hero, as on the home: the bottom right corner from 768 px, the credit beside it; on a phone
+            the top right corner of the photograph's band. */}
+        {motion ? <HeroMotionControl video={Boolean(video)} className="top-3 right-3 md:top-auto md:bottom-2" /> : null}
         {/* Redesign 1b: over a photograph the words and the search heading sit on one feathered
             scrim (no visible box; 4.5:1 or more over the brightest part of any photograph). On a
             phone the photograph has the top of the banner to itself, then fades under the words,
@@ -126,7 +128,7 @@ export function AirportBanner({ airport, lang, sections, search }: AirportHeader
           </div>
         </Container>
         {credit ? (
-          <p className="on-media type-caption absolute right-3 bottom-3 max-w-[60%] rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden">
+          <p className={cn('on-media type-caption absolute right-3 bottom-3 max-w-[60%] rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden', motion && 'right-15 bottom-[1.0625rem]')}>
             {credit}
           </p>
         ) : null}

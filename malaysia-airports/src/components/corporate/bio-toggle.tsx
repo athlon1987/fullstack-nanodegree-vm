@@ -1,46 +1,84 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/cn';
 
 export interface BioToggleProps {
-  /** "Read biography" and "Hide biography". */
+  /** "Read biography". */
   showLabel: string;
-  hideLabel: string;
-  /** The person's name: read after the label by screen readers, so 29 buttons are told apart. */
+  /** "Close biography": the sheet's close button. */
+  closeLabel: string;
+  /** The person's name: read after the label by screen readers, so 29 buttons are told apart; the sheet's heading. */
   name: string;
-  /** The biography, rendered on the server: it is in the HTML, hidden until opened. */
+  /** The person's title, under the name in the sheet. */
+  title: string;
+  /** The biography, rendered on the server: it is in the HTML, inside the closed sheet. */
   children: ReactNode;
   className?: string;
 }
 
 /**
- * Round 11 (leadership page): a biography behind a button with `aria-expanded` and
- * `aria-controls`. Closed in the server HTML, so opening one never moves anything above it
- * (layout shift stays 0); Enter and Space open it as on any button, and focus stays on the button.
+ * Round 11 (leadership page): a biography behind a button. Polish 0 (critique 11-0, issue 8): it
+ * opens in a sheet (a modal `<dialog>`) at the right of the screen on a desktop and across a phone,
+ * at a reading width, instead of about 30 narrow lines inside a 260 px card. Focus moves to the
+ * sheet's Close button and back to the button that opened it; Escape, Close or a click outside
+ * closes it. Nothing on the page moves (layout shift stays 0); no motion.
  */
-export function BioToggle({ showLabel, hideLabel, name, children, className }: BioToggleProps) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
+export function BioToggle({ showLabel, closeLabel, name, title, children, className }: BioToggleProps) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
   return (
     <div className={className}>
       <button
+        ref={opener}
         type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="dialog"
+        onClick={() => sheet.current?.showModal()}
         className="link-action inline-flex min-h-11 items-center gap-1.5 text-left font-semibold text-ink"
       >
         <span>
-          {open ? hideLabel : showLabel}
+          {showLabel}
           <span className="sr-only">: {name}</span>
         </span>
-        <Icon name="chevron-down" size="sm" strokeWidth={2} className={cn('shrink-0 transition-transform duration-fast motion-reduce:transition-none', open && 'rotate-180')} />
+        <Icon name="arrow-right" size="sm" strokeWidth={2} className="shrink-0" />
       </button>
-      <div id={id} hidden={!open} className="pt-2">
-        {children}
-      </div>
+      <dialog
+        ref={sheet}
+        aria-labelledby={headingId}
+        data-bio-sheet=""
+        onClose={() => opener.current?.focus()}
+        onClick={(event) => {
+          // A click on the backdrop (the dialog element itself, outside its panel) closes it.
+          if (event.target === event.currentTarget) sheet.current?.close();
+        }}
+        className={cn(
+          'm-0 ml-auto h-dvh max-h-none w-[min(34rem,100vw)] max-w-none border-0 bg-surface p-0 text-ink shadow-xl',
+          'backdrop:bg-[color-mix(in_srgb,var(--color-scrim)_60%,transparent)] max-sm:w-full',
+        )}
+      >
+        <div className="flex min-h-full flex-col gap-5 px-5 pt-5 pb-10 sm:px-8 sm:pt-7">
+          <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
+            <div className="min-w-0">
+              <h2 id={headingId} className="type-title-lg text-ink">
+                {name}
+              </h2>
+              <p className="type-body mt-1 text-ink-2">{title}</p>
+            </div>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => sheet.current?.close()}
+              aria-label={closeLabel}
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-fill text-ink hover:bg-fill-hover focus-visible:focus-ring"
+            >
+              <Icon name="x" size="sm" strokeWidth={2} />
+            </button>
+          </div>
+          {children}
+        </div>
+      </dialog>
     </div>
   );
 }

@@ -1762,6 +1762,14 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   .hero-video[data-ready] {
     opacity: 1;
   }
+  /* Polish 0 (critique 11-0, issue 3): a clip's still zoom in the phone band (`phoneZoom` in
+     videos.ts), poster and clip together; with or without motion, so the still frame matches. */
+  @media (width < 48rem) {
+    .hero-drift[data-phone-zoom] {
+      scale: var(--phone-zoom);
+      transform-origin: var(--phone-zoom-origin);
+    }
+  }
   /* The Pause/Play button (HeroMotionToggle): 40 px (44 on touch), a dark glass disc with a light
      icon and ring, in the corner its hero places it in (`absolute` plus the hero's own offsets). */
   .hero-motion-toggle {
@@ -1808,6 +1816,14 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
          rests while the hero is out of view. Its button appears only here. */
       & .hero-drift {
         animation: hero-drift var(--duration-drift) var(--ease-in-out) infinite alternate;
+      }
+      /* Polish 0 (critique 11-0, issue 3): once its clip plays, a layer stops drifting and rests at
+         the drift's first frame (a few seconds in, the drift has hardly moved, so nothing jumps): the
+         clip is the motion, and the push to 110 % softened 1280 px footage. Where the clip may not
+         load (Save-Data, a slow connection), the poster keeps drifting. */
+      & .hero-drift:has(.hero-video[data-ready]) {
+        animation: none;
+        transform: scale(1.03);
       }
       & [data-hero-motion]:has([data-hero-toggle]:is([data-paused], [data-offscreen])) .hero-drift {
         animation-play-state: paused;

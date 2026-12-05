@@ -63,13 +63,15 @@ export const creditsPagesEn = {
     licence: 'Licence',
     used: 'Part used',
     usedValue: '{start} to {end} of the original, looped',
+    // Polish 0 (critique 11-0, issue 2): the Langkawi clips play forward and back.
+    usedValueBoomerang: '{start} to {end} of the original, played forward and back',
     changes: 'Changes',
     modified: {
       trimmed: 'Trimmed, colour-graded and re-encoded',
       cropped: 'Trimmed, cropped, colour-graded and re-encoded',
     },
     source: 'Original on Wikimedia Commons',
-    changesBody: 'Each clip is a few seconds of the original, its end blended into its start so it loops without a jump, given the photographs’ colour grade, and re-encoded at two sizes without sound. Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
+    changesBody: 'Each clip is a few seconds of the original, looped without a jump: the Langkawi clips play forward and then back, easing to a stop at each turn, and the KLIA clip has its end blended into its start. Each is given the photographs’ colour grade and re-encoded at two sizes without sound. Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
   },
 };
 
@@ -127,12 +129,13 @@ export const creditsPagesMs: typeof creditsPagesEn = {
     licence: 'Lesen',
     used: 'Bahagian digunakan',
     usedValue: '{start} hingga {end} daripada video asal, diulang',
+    usedValueBoomerang: '{start} hingga {end} daripada video asal, dimainkan ke hadapan dan ke belakang',
     changes: 'Perubahan',
     modified: {
       trimmed: 'Dipendekkan, warna dilaraskan dan dikodkan semula',
       cropped: 'Dipendekkan, dipangkas, warna dilaraskan dan dikodkan semula',
     },
     source: 'Video asal di Wikimedia Commons',
-    changesBody: 'Setiap klip ialah beberapa saat daripada video asal, dengan penghujungnya dicampurkan ke permulaannya supaya ia berulang tanpa lompatan, diberi pelarasan warna yang sama seperti gambar, dan dikodkan semula dalam dua saiz tanpa bunyi. Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
+    changesBody: 'Setiap klip ialah beberapa saat daripada video asal yang berulang tanpa lompatan: klip Langkawi dimainkan ke hadapan kemudian ke belakang, perlahan hingga berhenti pada setiap pusingan, dan penghujung klip KLIA dicampurkan ke permulaannya. Setiap klip diberi pelarasan warna yang sama seperti gambar dan dikodkan semula dalam dua saiz tanpa bunyi. Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
   },
 };

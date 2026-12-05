@@ -11,11 +11,14 @@ import {
   DEFAULT_FRAME,
   MAX_ZOOM,
   MIN_ZOOM,
+  clampView,
   declutterMarkers,
   fitView,
   kindPriority,
   labelAllowed,
   panByPixels,
+  SPARSE_LEVEL,
+  SPARSE_PRIORITY,
   pinchFrame,
   pinchView,
   placeLabels,
@@ -204,16 +207,21 @@ export function MapCanvas({
   }, [routeLines, box.x, box.y, box.scale]);
 
   // Which places are full markers at this zoom, and which are dots (round 11).
-  const emphasis = (id: string) => (id === selectedId ? 100 : id === toId || id === fromId ? 90 : id === hot ? 80 : 0);
+  // Polish 0 (critique 11-0, blocker 2): a level with fewer than six places is a labelled row:
+  // every place a full marker with its name.
+  const sparse = useMemo(() => map.pois.filter((poi) => poi.level === level.id).length < SPARSE_LEVEL, [map.pois, level.id]);
+  const emphasis = (id: string) => (id === selectedId ? 100 : id === toId || id === fromId ? 90 : id === hot ? 80 : sparse ? SPARSE_PRIORITY : 0);
   const visible = pois.filter((poi) => {
     if (emphasis(poi.id) > 0) return true;
     const screen = toScreen(poi.x, poi.y);
     return screen.x > -CULL && screen.y > -CULL && screen.x < frame.width + CULL && screen.y < frame.height + CULL;
   });
-  const full = declutterMarkers(
-    visible.map((poi) => ({ id: poi.id, ...toScreen(poi.x, poi.y), priority: emphasis(poi.id) || kindPriority(poi.kind) })),
-    radius * 2 + 6,
-  );
+  const full = sparse
+    ? new Set(visible.map((poi) => poi.id))
+    : declutterMarkers(
+        visible.map((poi) => ({ id: poi.id, ...toScreen(poi.x, poi.y), priority: emphasis(poi.id) || kindPriority(poi.kind) })),
+        radius * 2 + 6,
+      );
   const markers = visible.filter((poi) => full.has(poi.id));
   const dots = visible.filter((poi) => !full.has(poi.id));
 
@@ -267,6 +275,73 @@ export function MapCanvas({
     })];
     return placeLabels(candidates, frame, { radius: radius + 2, charWidth: CHAR_WIDTH, reserved, segments, segmentPad: 9 });
   })();
+
+  // Polish 0 (critique 11-0, issue 1): in each area, the places with no name at this zoom (dots,
+  // and markers whose name has no room) are counted in one badge at the foot of the area; a tap
+  // zooms in on the area. Like the dots it is a pointer convenience: the list names every place.
+  const badges = (() => {
+    if (sparse) return [];
+    const taken: { x1: number; y1: number; x2: number; y2: number }[] = [
+      ...zoneLabels.map((item) => item.screen),
+      ...markers.map((poi) => {
+        const m = toScreen(poi.x, poi.y);
+        return { x1: m.x - radius, y1: m.y - radius, x2: m.x + radius, y2: m.y + radius };
+      }),
+      ...markers.flatMap((poi) => {
+        const side = labelSides.get(poi.id);
+        if (!side) return [];
+        const m = toScreen(poi.x, poi.y);
+        const width = poi.short.length * CHAR_WIDTH + 4;
+        const gap = radius + 6;
+        if (side === 'right') return [{ x1: m.x + gap, y1: m.y - 9, x2: m.x + gap + width, y2: m.y + 9 }];
+        if (side === 'left') return [{ x1: m.x - gap - width, y1: m.y - 9, x2: m.x - gap, y2: m.y + 9 }];
+        if (side === 'below') return [{ x1: m.x - width / 2, y1: m.y + radius + 2, x2: m.x + width / 2, y2: m.y + radius + 20 }];
+        return [{ x1: m.x - width / 2, y1: m.y - radius - 20, x2: m.x + width / 2, y2: m.y - radius - 2 }];
+      }),
+    ];
+    const out: { id: string; x: number; y: number; width: number; text: string; zone: ZoneView }[] = [];
+    for (const zone of map.zones) {
+      if (zone.level !== level.id) continue;
+      const unnamed = visible.filter((poi) => poi.zoneName === zone.name && !labelSides.has(poi.id)).length;
+      if (unnamed < 3) continue;
+      const text = t('mapPages.canvas.morePlaces', { count: unnamed });
+      const width = text.length * 6.6 + 18;
+      const ys = zone.shape.type === 'rect' ? [zone.shape.y, zone.shape.y + zone.shape.height] : zone.shape.points.map(([, y]) => y);
+      const xs = zone.shape.type === 'rect' ? [zone.shape.x, zone.shape.x + zone.shape.width] : zone.shape.points.map(([x]) => x);
+      const mid = toScreen((Math.min(...xs) + Math.max(...xs)) / 2, 0).x;
+      const bottom = toScreen(0, Math.max(...ys)).y;
+      const top = toScreen(0, Math.min(...ys)).y;
+      // The foot of the area (a polygon's lowest corner is narrow: a little higher), else its head,
+      // else just outside it, above or below.
+      // A rectangle's top-right corner (its name is top-left) is tried first.
+      const inset = zone.shape.type === 'rect' ? 16 : 34;
+      const right = toScreen(Math.max(...xs), 0).x - width / 2 - 12;
+      const spots: [number, number][] = [
+        ...(zone.shape.type === 'rect' ? ([[right, top + 20], [right, bottom - inset]] as [number, number][]) : []),
+        [mid, bottom - inset],
+        [mid, top + inset],
+        [mid, top - 16],
+        [mid, bottom + 16],
+      ];
+      for (const [x, y] of spots) {
+        const pill = { x1: x - width / 2 - 2, y1: y - 13, x2: x + width / 2 + 2, y2: y + 13 };
+        const inside = pill.x1 >= 4 && pill.y1 >= 4 && pill.x2 <= frame.width - 4 && pill.y2 <= frame.height - 4;
+        if (!inside || taken.some((box) => pill.x1 < box.x2 && box.x1 < pill.x2 && pill.y1 < box.y2 && box.y1 < pill.y2)) continue;
+        out.push({ id: zone.id, x, y, width, text, zone });
+        taken.push(pill);
+        break;
+      }
+    }
+    return out;
+  })();
+  const zoomToZone = (zone: ZoneView) => {
+    const xs = zone.shape.type === 'rect' ? [zone.shape.x, zone.shape.x + zone.shape.width] : zone.shape.points.map(([x]) => x);
+    const ys = zone.shape.type === 'rect' ? [zone.shape.y, zone.shape.y + zone.shape.height] : zone.shape.points.map(([, y]) => y);
+    const base = box.scale / view.k;
+    const fit = Math.min(frame.width / ((Math.max(...xs) - Math.min(...xs)) * 0.75), frame.height / ((Math.max(...ys) - Math.min(...ys)) * 0.75));
+    const k = Math.min(MAX_ZOOM, Math.max(view.k * 1.6, fit / base));
+    onViewChange(clampView({ k, cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 }, bounds), true);
+  };
 
   // The walkways between areas. Round 11: the walk graph's spokes to each published shop and
   // service, and dead ends to unpublished lift cores, are routing only, not drawn: they are not
@@ -576,6 +651,26 @@ export function MapCanvas({
                   onViewChange(zoomAround(view, 2, { x: poi.x, y: poi.y }, bounds), true);
                 }}
               />
+            ))}
+          </g>
+
+          {/* Polish 0: an area's places without a name at this zoom, counted; a tap zooms in on the area. */}
+          <g aria-hidden="true">
+            {badges.map((badge) => (
+              <g
+                key={badge.id}
+                data-zone-badge={badge.id}
+                transform={`translate(${box.x + badge.x / box.scale} ${box.y + badge.y / box.scale}) scale(${u})`}
+                className="cursor-zoom-in"
+                onClick={() => {
+                  if (!suppressClick.current) zoomToZone(badge.zone);
+                }}
+              >
+                <rect x={-badge.width / 2} y={-12} width={badge.width} height={24} rx={12} className="fill-surface stroke-line-strong" strokeWidth={1} />
+                <text y={4.5} textAnchor="middle" fontSize={12} className="fill-ink-2 font-sans font-semibold">
+                  {badge.text}
+                </text>
+              </g>
             ))}
           </g>
 

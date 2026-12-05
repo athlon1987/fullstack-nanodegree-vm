@@ -195,13 +195,13 @@ export default async function AboutPrototypePage() {
 
         <PageSection id="integrations" number={5} title={t('corporatePages.prototype.integrations.title')} lead={t('corporatePages.prototype.integrations.lead')}>
           <TableScroll label={t('corporatePages.prototype.integrations.tableCaption')}>
-            <Table className="min-w-[48rem]">
+            <Table className="sm:min-w-[48rem]">
               <caption className="sr-only">{t('corporatePages.prototype.integrations.tableCaption')}</caption>
               <THead>
                 <Tr>
                   <Th>{t('corporatePages.prototype.integrations.colIntegration')}</Th>
                   <Th>{t('corporatePages.prototype.integrations.colProvides')}</Th>
-                  <Th>{t('corporatePages.prototype.integrations.colDepends')}</Th>
+                  <Th className="max-sm:hidden">{t('corporatePages.prototype.integrations.colDepends')}</Th>
                 </Tr>
               </THead>
               <TBody>
@@ -210,8 +210,17 @@ export default async function AboutPrototypePage() {
                     <RowHeader className="align-top">
                       {t(`corporatePages.prototype.integrations.rows.${id}.name`)}
                     </RowHeader>
-                    <Td className="align-top">{t(`corporatePages.prototype.integrations.rows.${id}.provides`)}</Td>
-                    <Td className="align-top text-ink-2">{t(`corporatePages.prototype.integrations.rows.${id}.depends`)}</Td>
+                    {/* Polish 0 (critique 11-0, issue 9): on a phone, as the data table above, two columns
+                        that fit the screen, "Depends on" written under what it provides (the 768 px table
+                        was cut at the screen edge with no cue). */}
+                    <Td className="align-top">
+                      {t(`corporatePages.prototype.integrations.rows.${id}.provides`)}
+                      <span className="type-body-sm mt-1.5 block text-ink-2 sm:hidden">
+                        <span className="font-semibold text-ink">{t('corporatePages.prototype.integrations.colDepends')}:</span>{' '}
+                        {t(`corporatePages.prototype.integrations.rows.${id}.depends`)}
+                      </span>
+                    </Td>
+                    <Td className="align-top text-ink-2 max-sm:hidden">{t(`corporatePages.prototype.integrations.rows.${id}.depends`)}</Td>
                   </Tr>
                 ))}
               </TBody>

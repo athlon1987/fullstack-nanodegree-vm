@@ -12,6 +12,7 @@
  */
 import { createEdgeBuilder } from '@/lib/map/build';
 import { lt, type LocalizedText, type MapListing, type MapModel, type MapNode, type MapPoi, type MapPoiKind, type MapZone } from '../types';
+import { layoutArea } from './layout';
 import { cat, FLOOR_PLAN_BASIS, type FloorLink } from './shared';
 
 interface CandidateZone {
@@ -50,7 +51,7 @@ interface CandidateSpec {
 }
 
 /**
- * Places points on a grid inside their zone, a hub at the zone's top-left, zones chained per level,
+ * Places points centred in their zone (`layoutArea`), a hub at the zone's top-left, zones chained per level,
  * and a lift core per level for the walk graph (where the lifts are is not published: nodes only,
  * never drawn or listed).
  */
@@ -63,11 +64,11 @@ function buildCandidate(spec: CandidateSpec): MapModel {
     const [x, y, width, height] = zone.rect;
     nodes.push({ id: hub(zone), level: zone.level, x: x + 14, y: y + 14 });
     const places = spec.places.filter((place) => place.zone === zone.id);
-    const columns = Math.max(1, Math.ceil(Math.sqrt((places.length * width) / height)));
-    const rows = Math.max(1, Math.ceil(places.length / columns));
+    // Polish 0 (critique 11-0, blocker 2): centred in the area, 48 units from its walls; five or
+    // fewer on its centre line (`layoutArea`). Was a grid from the area's top-left corner.
+    const spots = layoutArea({ type: 'rect', x, y, width, height }, places.length);
     places.forEach((place, index) => {
-      const px = Math.round(x + ((index % columns) + 0.5) * (width / columns));
-      const py = Math.round(y + (Math.floor(index / columns) + 0.5) * (height / rows));
+      const { x: px, y: py } = spots[index];
       const { zone: zoneId, landmark, ...rest } = place;
       pois.push({ ...rest, level: zone.level, zone: zoneId, x: px, y: py, ...(landmark ? { landmark, precision: 'landmark' } : { precision: 'zone' }), provenance: 'official', node: place.id });
       nodes.push({ id: place.id, level: zone.level, x: px, y: py });

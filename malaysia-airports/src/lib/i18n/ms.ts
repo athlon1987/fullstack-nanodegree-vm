@@ -1087,6 +1087,8 @@ export const ms: Dictionary = {
   heroMotion: heroMotionMs,
   // Pusingan 6: teks untuk dokumen carian sahaja (dibina di pelayan, tidak dihantar ke pelayar).
   searchIndex: {
+    // Polish 0 (kritikan 11-0, penyekat 1): satu jenama di beberapa tempat pada pelan lantai.
+    planPlaces: '{count} tempat',
     gaps: {
       pharmacy: {
         title: 'Farmasi: belum diterbitkan',

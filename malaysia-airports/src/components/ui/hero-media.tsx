@@ -115,7 +115,7 @@ export function HeroMedia({
             script. On a phone the words cover most of the photograph on their scrim: quality 55. */}
         {motion ? (
           // Round 11: the picture (and its clip) drift together, so the clip fades in exactly over its poster.
-          <HeroDrift>
+          <HeroDrift video={motion.video}>
             {photo}
             {motion.video ? <HeroClip video={motion.video} phoneCrop={!phoneBand} style={{ objectPosition: objectPosition(image.focal) }} /> : null}
           </HeroDrift>
@@ -153,10 +153,12 @@ export function HeroMedia({
           </div>
         </div>
       ) : null}
-      {motion ? <HeroMotionControl video={Boolean(motion.video)} className="top-3 right-3" /> : null}
+      {/* Polish 0 (critique 11-0, issue 10): the Pause/Play button in one place on every hero, as on
+          the home: the bottom right corner from 768 px, the credit beside it; on a phone the top right. */}
+      {motion ? <HeroMotionControl video={Boolean(motion.video)} className="top-3 right-3 md:top-auto md:bottom-2" /> : null}
       {creditText ? (
         // Phones: under the words (never over them); wider screens: the bottom-right corner.
-        <p className="type-caption relative z-10 mx-gutter mb-3 self-end rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim md:absolute md:right-3 md:bottom-3 md:m-0 md:max-w-[60%]">
+        <p className={cn('type-caption relative z-10 mx-gutter mb-3 self-end rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim md:absolute md:right-3 md:bottom-3 md:m-0 md:max-w-[60%]', motion && 'md:right-15 md:bottom-[1.0625rem]')}>
           {creditText}
         </p>
       ) : null}

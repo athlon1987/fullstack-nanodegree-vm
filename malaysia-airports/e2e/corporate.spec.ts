@@ -88,8 +88,13 @@ test.describe('corporate', () => {
     await expect(main.getByRole('heading', { name: 'What Malaysia Airports does' })).toBeVisible();
     await expect(main.getByText(/five international airports, 17 domestic airports and 17 STOLports/)).toBeVisible();
     await expect(main.getByText(/Leadership as of 5 December 2026/)).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'Tan Sri (Dr) Azmil Khalid' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'Dato’ Mohd Izani Ghani' })).toBeVisible();
+    // Polish 0 (critique 11-0, issue 12): About's timeline now spells the Chairman's name as published
+    // too ("Tan Sri (Dr) Azmil Khalid becomes Chairman"), so the card's heading is matched exactly.
+    await expect(main.getByRole('heading', { name: 'Tan Sri (Dr) Azmil Khalid', exact: true })).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Tan Sri (Dr) Azmil Khalid becomes Chairman' })).toBeVisible();
+    // Our own words use the published form; the other stays only inside a quoted source headline.
+    await expect(main.getByRole('heading', { name: /Tan Sri Dr\./ })).toHaveCount(0);
+    await expect(main.getByRole('heading', { name: 'Dato’ Mohd Izani Ghani', exact: true })).toBeVisible();
     await main.getByRole('link', { name: 'Meet the Board and the management team' }).click();
     await expect(page).toHaveURL(/\/en\/corporate\/leadership$/);
   });
@@ -114,26 +119,26 @@ test.describe('corporate', () => {
     }
     await expect(board.getByRole('img', { name: 'Portrait of Tan Sri (Dr) Azmil Khalid, Chairman' })).toBeVisible();
 
-    // The Chairman's biography opens and closes from the keyboard; focus stays on the button.
+    // Polish 0 (critique 11-0, issue 8): the Chairman's biography opens from the keyboard in a sheet
+    // (a modal dialog named by the person), focus moves to its Close button, and Escape closes it
+    // and gives focus back to the button (was: an inline panel, focus staying on the button).
     const chairman = board.getByRole('article', { name: 'Tan Sri (Dr) Azmil Khalid' });
-    // The label changes from Read to Hide, so the button is found by what both share.
-    const toggle = chairman.getByRole('button', { name: /biography\s?: Tan Sri \(Dr\) Azmil Khalid/ });
-    await expect(toggle).toHaveAccessibleName(/^Read biography/);
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    const panel = page.locator(`[id="${await toggle.getAttribute('aria-controls')}"]`);
+    const toggle = chairman.getByRole('button', { name: /^Read biography\s?: Tan Sri \(Dr\) Azmil Khalid/ });
+    await expect(toggle).toHaveAttribute('aria-haspopup', 'dialog');
+    const panel = page.getByRole('dialog', { name: 'Tan Sri (Dr) Azmil Khalid' });
     await expect(panel).toBeHidden();
     await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle).toHaveAccessibleName(/^Hide biography/);
     await expect(panel).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Close biography' })).toBeFocused();
     await expect(panel.getByText(/Honorary Doctorate of Science/)).toBeVisible();
     await expect(panel.getByText('Photograph: Malaysia Airports Holdings Berhad', { exact: false })).toBeVisible();
-    await expect(toggle).toBeFocused();
+    // A sheet at a reading width, not inside the card: at least 30 rem wide on a desktop.
+    expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(page.viewportSize()!.width < 640 ? page.viewportSize()!.width - 1 : 480);
     await expectNoAxeViolations(page);
-    await page.keyboard.press('Space');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
+    await expect(toggle).toBeFocused();
 
     // Committees name a chair, linked to the director's card.
     const committees = main.getByRole('region', { name: 'Board committees' });
@@ -145,7 +150,8 @@ test.describe('corporate', () => {
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Kepimpinan' })).toBeVisible();
     const chairman = main.getByRole('article', { name: 'Tan Sri (Dr) Azmil Khalid' });
-    await expect(chairman.getByText('Pengerusi', { exact: true })).toBeVisible();
+    // Polish 0: the title is also in the (closed) biography sheet: the card's own line comes first.
+    await expect(chairman.getByText('Pengerusi', { exact: true }).first()).toBeVisible();
     await expect(chairman.getByRole('img', { name: 'Potret Tan Sri (Dr) Azmil Khalid, Pengerusi' })).toBeVisible();
     await expect(main.getByText(/diambil pada 5 Disember 2026/).first()).toBeVisible();
     await expectNoAxeViolations(page);

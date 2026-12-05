@@ -122,6 +122,32 @@ describe('coming-soon card and hero photographs (round 11)', () => {
     expect([...uses.keys()].filter((id) => /^(klia|aircraft)/.test(id)).length).toBeGreaterThanOrEqual(6);
   });
 
+  // Polish 0 (critique 11-0, issue 6): the cards turn within a pool that fits the section.
+  it('fit the section: shops and food never on the airfield, the tower or a jet; parking and transport on the terminal, its road or its rail link', () => {
+    let shops = 0;
+    let travel = 0;
+    for (const { slug, section } of pages) {
+      for (const other of airportsReadyFor(section, slug).slice(0, ELSEWHERE_CARDS)) {
+        const image = elsewhereCardImage(slug, section, other.slug);
+        if (!image || !['kul', 'pen'].includes(other.slug)) continue;
+        if (section === 'shop-dine') {
+          shops += 1;
+          expect(['aircraft', 'airside'], `${slug}/${section}: ${image.id}`).not.toContain(image.subject);
+          expect(image.id, `${slug}/${section}`).not.toMatch(/airfield|tower|aircraft/);
+          // Penang's: the street stall or George Town, never the airport's runway side.
+          if (other.slug === 'pen') expect(['george-town-street', 'george-town-blue-mansion']).toContain(image.id);
+        }
+        if (section === 'parking' || section === 'transport') {
+          travel += 1;
+          expect(['terminal', 'rail'].includes(image.subject ?? '') || image.id === 'penang-bridge', `${slug}/${section}: ${image.id}`).toBe(true);
+          expect(image.id, `${slug}/${section}`).not.toMatch(/airfield|khoo|mansion/);
+        }
+      }
+    }
+    expect(shops).toBeGreaterThan(5);
+    expect(travel).toBeGreaterThan(10);
+  });
+
   it('never show one photograph twice on a page, and keep Penang\'s stall for shops and food', () => {
     for (const { slug, section } of pages) {
       const ids = [comingSoonImage(slug, section).id];

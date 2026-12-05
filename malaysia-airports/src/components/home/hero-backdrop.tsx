@@ -86,7 +86,7 @@ export function HeroBackdrop({ photo, lang, motion }: { photo?: SiteImage; lang:
     <div aria-hidden={picture ? undefined : true} className="absolute inset-0 -z-10 overflow-hidden bg-midnight max-md:bottom-auto max-md:h-[var(--hero-band,100%)]">
       {picture ? (
         <>
-          {motion ? <HeroDrift>{picture}</HeroDrift> : picture}
+          {motion ? <HeroDrift video={video}>{picture}</HeroDrift> : picture}
           <span aria-hidden="true" className="scrim-header absolute inset-x-0 top-0 h-[calc(var(--spacing-header)+6rem)]" />
           {/* Polish 1b (critique-redesign1b item 3): depth only in the bottom third, behind the tiles
               (solid glass panels of their own), so the rest of the photograph is at full strength;

@@ -200,13 +200,20 @@ const UNPUBLISHED_PHRASES = ['accessible toilet', 'accessible toilets', 'disable
  * What a query can ask an airport for, and how its documents show the airport publishes it
  * (round 6, third review 9.1 item 5). The `id` matches a `gap-section:<id>` template.
  */
+/**
+ * A facility record, or (polish 0, critique 11-0 blocker 1) a published place on a floor plan
+ * (`place:<map>:plan:<name>` from `buildSearchDocuments`): either shows the airport publishes it.
+ */
+const servesKind = (document: SearchDocument, keyword: string): boolean =>
+  (document.type === 'facility' || (document.type === 'place' && document.id.includes(':plan:'))) && storedKeywords(document).includes(` ${keyword} `);
+
 const SECTION_TOPICS: readonly { id: string; words: readonly string[]; has: (document: SearchDocument) => boolean }[] = [
   // Services before sections: "atm penang" is about ATMs, not every facility.
-  { id: 'atm', words: ['atm', 'atms', 'cash machine', 'mesin atm'], has: (document) => document.type === 'facility' && storedKeywords(document).includes(' atm ') },
-  { id: 'pharmacy', words: ['pharmacy', 'pharmacies', 'chemist', 'farmasi'], has: (document) => document.type === 'facility' && storedKeywords(document).includes(' pharmacy ') },
-  { id: 'money-changer', words: ['money changer', 'money changers', 'currency exchange', 'pengurup wang', 'tukar wang'], has: (document) => document.type === 'facility' && storedKeywords(document).includes(' money changer ') },
-  { id: 'lost-property', words: ['lost and found', 'lost property', 'barang hilang'], has: (document) => document.type === 'facility' && storedKeywords(document).includes(' lost property ') },
-  { id: 'charging', words: ['charging', 'charging point', 'charging points', 'charger', 'mengecas', 'pengecas'], has: (document) => document.type === 'facility' && storedKeywords(document).includes(' charging ') },
+  { id: 'atm', words: ['atm', 'atms', 'cash machine', 'mesin atm'], has: (document) => servesKind(document, 'atm') },
+  { id: 'pharmacy', words: ['pharmacy', 'pharmacies', 'chemist', 'farmasi'], has: (document) => servesKind(document, 'pharmacy') },
+  { id: 'money-changer', words: ['money changer', 'money changers', 'currency exchange', 'pengurup wang', 'tukar wang'], has: (document) => servesKind(document, 'money changer') },
+  { id: 'lost-property', words: ['lost and found', 'lost property', 'barang hilang'], has: (document) => servesKind(document, 'lost property') },
+  { id: 'charging', words: ['charging', 'charging point', 'charging points', 'charger', 'mengecas', 'pengecas'], has: (document) => servesKind(document, 'charging') },
   { id: 'parking', words: ['parking', 'park', 'car park', 'carpark', 'parkir', 'tempat letak kereta', 'letak kereta'], has: (document) => document.type === 'parking' },
   {
     id: 'transport',

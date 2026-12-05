@@ -387,20 +387,33 @@ export const ELSEWHERE_CARDS = 3;
  * entrance, and the terminal across the airfield (the grey frame polish 3 took off its single
  * card). Airports not listed keep `cardImageFor`.
  */
-const CARD_TURNS: Readonly<Partial<Record<string, { all: readonly ImageId[]; also?: Partial<Record<PageSection, readonly ImageId[]>> }>>> = {
+const CARD_TURNS: Readonly<Partial<Record<string, { all: readonly ImageId[]; only?: Partial<Record<PageSection, readonly ImageId[]>> }>>> = {
+  // Polish 0 (critique 11-0, issue 6): a section with its own pool (`only`) turns within it. KLIA's
+  // shops and food show the terminal buildings, inside and out (the library has no photograph of
+  // KLIA's shops or restaurants yet), never the airfield, the tower or a taxiing jet; its parking
+  // and transport the KLIA Ekspres, the kerbside canopies of the main building and the terminal
+  // from the air. Penang's parking and transport show the bridge road and the terminal, never
+  // George Town's heritage houses; its shops and food the street stall and the terminal.
   kul: {
     all: ['aircraft-terminal-1', 'klia-t1-canopy', 'klia-t1-aerial', 'klia-t1-airfield', 'klia-t1-roof', 'klia2-terminal', 'aircraft-malaysia-airlines', 'klia-tower'],
-    also: { transport: ['klia-ekspres'], parking: ['klia-ekspres'] },
+    only: {
+      'shop-dine': ['klia-t1-canopy', 'klia-t1-roof', 'klia-t1-aerial'],
+      transport: ['klia-ekspres', 'klia-t1-roof', 'klia-t1-aerial'],
+      parking: ['klia-t1-roof', 'klia-ekspres', 'klia-t1-aerial'],
+    },
   },
-  pen: { all: ['penang-bridge', 'pen-terminal', 'khoo-kongsi', 'george-town-blue-mansion'], also: { 'shop-dine': ['george-town-street'] } },
+  pen: {
+    all: ['khoo-kongsi', 'george-town-blue-mansion'], only: { 'shop-dine': ['george-town-street', 'george-town-blue-mansion'], transport: ['penang-bridge', 'pen-terminal'], parking: ['pen-terminal', 'penang-bridge'] },
+  },
   bki: { all: ['mount-kinabalu', 'bki-terminal', 'bki-airfield'] },
   lgk: { all: ['langkawi-sky-bridge', 'langkawi-beach', 'langkawi-eagle-square', 'lgk-terminal'] },
   kch: { all: ['kuching-waterfront', 'kch-terminal'] },
 };
 
-function cardTurns(slug: string, section: PageSection): readonly ImageId[] {
+/** The photographs a ready airport's card takes in turn on a section's coming-soon pages. */
+export function cardTurns(slug: string, section: PageSection): readonly ImageId[] {
   const turns = CARD_TURNS[slug];
-  return turns ? [...turns.all, ...(turns.also?.[section] ?? [])] : [];
+  return turns ? (turns.only?.[section] ?? turns.all) : [];
 }
 
 /**

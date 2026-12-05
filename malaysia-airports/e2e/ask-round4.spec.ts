@@ -150,7 +150,8 @@ test.describe('search relevance (6.1.5)', () => {
     await expect(main.getByRole('link', { name: /Fast Track \(Terminal 2\)/ })).toBeVisible();
 
     for (const [query, first] of [
-      ['smoking', 'Smoking rooms: not published yet'],
+      // Polish 0 (critique 11-0, blocker 1): the floor plans publish smoking rooms, so the gap is retired.
+      ['smoking', 'Smoking lounge'],
       ['wifi', 'Wi-Fi: not published yet'],
       ['accessible toilet', 'Accessible toilets: not published yet'],
     ] as const) {

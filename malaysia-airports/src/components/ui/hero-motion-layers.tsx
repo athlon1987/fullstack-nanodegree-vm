@@ -15,8 +15,21 @@ import { cn } from '@/lib/cn';
  * picture, and the clip where there is one, go inside, so the clip fades in exactly over its
  * poster. It fills its positioned parent.
  */
-export function HeroDrift({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('hero-drift absolute inset-0', className)}>{children}</div>;
+export function HeroDrift({ children, className, video }: { children: ReactNode; className?: string; video?: SiteVideo }) {
+  // Polish 0 (critique 11-0, issue 3): a layer holding a clip does not drift (`:has(.hero-video)` in
+  // globals.css): the 110 % push softened footage that is already only 1280 px wide. A clip can
+  // ask for a still zoom on phones (`phoneZoom`), applied to poster and clip together so they stay
+  // aligned: KLIA's crops the airline's winglet logo out of the phone band.
+  const zoom = video?.phoneZoom;
+  return (
+    <div
+      data-phone-zoom={zoom ? '' : undefined}
+      style={zoom ? ({ '--phone-zoom': zoom.scale, '--phone-zoom-origin': zoom.origin } as CSSProperties) : undefined}
+      className={cn('hero-drift absolute inset-0', className)}
+    >
+      {children}
+    </div>
+  );
 }
 
 /**

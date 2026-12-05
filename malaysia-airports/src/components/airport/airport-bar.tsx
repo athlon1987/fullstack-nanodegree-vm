@@ -110,13 +110,17 @@ export function AirportBar({ slug, name, fullName, code, timeZone, terminals, se
 
   return (
     <>
-      {/* Redesign round one: a slim midnight band (the airport's photograph behind a veil, or the
-          branded pattern), the same in both themes; its words take the light ink (`on-media`).
+      {/* Redesign round one: a slim band (in the dark theme midnight, the airport's photograph behind
+          a veil, or the branded pattern).
           55 px: at most 56 px on a phone at 100% text (A-01). The bar is a size container, so at
           360 px or 125% text it drops the code pill (the name stays) and shows the Sections
           control as an icon, instead of squeezing the name letter by letter. */}
-      <div className="on-media relative isolate overflow-hidden bg-midnight text-ink">
-        {backdrop}
+      {/* Polish 0 (critique 11-0, issue 4): in the light theme the band is a light navy tint with navy
+          words and a hairline under the white header, so header, band and section bar read as one
+          light unit under the prototype strip (it was a midnight band between two white bars). The
+          dark theme keeps the midnight band with the airport's photograph behind a veil. */}
+      <div className="relative isolate overflow-hidden border-b border-line bg-primary-soft text-ink dark:border-transparent dark:bg-midnight">
+        <div className="hidden dark:contents">{backdrop}</div>
         <Container className="@container flex min-h-[3.4375rem] items-center gap-x-3 py-1 md:min-h-13">
           <LocaleLink href={`/${slug}`} className="group/name flex min-h-11 min-w-0 items-center gap-2.5 rounded-md text-ink">
             <AirportCode
@@ -125,7 +129,7 @@ export function AirportBar({ slug, name, fullName, code, timeZone, terminals, se
               size="sm"
               className="inline-flex h-7 items-center rounded-pill bg-gold px-2.5 font-semibold text-on-gold @max-[21rem]:hidden"
             />
-            <span className="type-title-md min-w-0 leading-tight [overflow-wrap:normal] group-hover/name:underline group-hover/name:decoration-gold-bright group-hover/name:underline-offset-4">{name}</span>
+            <span className="type-title-md min-w-0 leading-tight [overflow-wrap:normal] group-hover/name:underline group-hover/name:decoration-gold group-hover/name:underline-offset-4 dark:group-hover/name:decoration-gold-bright">{name}</span>
             <span className="sr-only">{t('shellExtras.airportBar.overviewSuffix')}</span>
           </LocaleLink>
           {terminals.length > 0 ? (
@@ -135,8 +139,8 @@ export function AirportBar({ slug, name, fullName, code, timeZone, terminals, se
               </Suspense>
             </span>
           ) : null}
-          <span className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-white/15 bg-white/[0.06] px-3 max-xs:border-0 max-xs:bg-transparent max-xs:px-0">
-            <Icon name="clock" size="xs" className="text-gold-bright max-xs:hidden" />
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line-strong bg-surface/70 px-3 max-xs:border-0 max-xs:bg-transparent max-xs:px-0 dark:border-white/15 dark:bg-white/[0.06]">
+            <Icon name="clock" size="xs" className="text-gold-ink max-xs:hidden dark:text-gold-bright" />
             <span className="type-caption text-ink-2 max-xs:sr-only">{t('shellExtras.airportBar.time')}</span>
             <LocalTime timeZone={timeZone} zone="never" />
           </span>

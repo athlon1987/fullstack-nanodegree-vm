@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIRPORTS, getAirportContent } from '@/content';
 import { SEARCH_DOC_TYPES, buildSearchDocuments, createSearchIndex, expandQuery, looksLikeFlightQuery, searchAll } from './index';
+import { GAP_KINDS, plannedKinds } from './documents';
 
 const english = buildSearchDocuments('en');
 const malay = buildSearchDocuments('ms');
@@ -125,9 +126,9 @@ describe('vocabulary and ranking (A-12)', () => {
     elevator: 'place:kul-t1-schematic:l5-lifts',
     troli: 'unpublished:trolley',
     trolley: 'unpublished:trolley',
-    'tukar wang': 'unpublished:moneyChanger',
-    'pengurup wang': 'unpublished:moneyChanger',
-    'money changer': 'unpublished:moneyChanger',
+    // Polish 0 (critique 11-0, blocker 1): money changers are published on the KLIA floor plans
+    // now, so "money changer" finds them (asserted in "floor-plan places in search" below).
+    'caring pharmacy': 'place:kul-t2-floor-plan:plan:caring-pharmacy',
     halal: 'outlet:kul-t1-paul-le-cafe',
     'hearing loop': 'unpublished:hearingLoop',
     'accessible parking': 'unpublished:accessibleParking',
@@ -143,7 +144,7 @@ describe('vocabulary and ranking (A-12)', () => {
     for (const [query, id] of Object.entries(EXPECTED)) {
       expect(first(index, query), `en "${query}"`).toBe(id);
     }
-    for (const query of ['surau', 'lif', 'troli', 'tukar wang', 'halal', 'hearing loop', 'AirAsia']) {
+    for (const query of ['surau', 'lif', 'troli', 'caring pharmacy', 'halal', 'hearing loop', 'AirAsia']) {
       expect(first(malayIndex, query), `ms "${query}"`).toBe(EXPECTED[query]);
     }
   });
@@ -211,11 +212,19 @@ describe('search relevance (round 4, 6.1.5)', () => {
     expect(english.find((document) => document.id === 'facility:kul-t1-sensory-walls')?.title).toBe('Sensory walls (Terminal 1)');
   });
 
-  it('answers "smoking" and "merokok" honestly', () => {
-    expect(ranked(index, 'smoking')[0]?.id).toBe('unpublished:smoking');
-    expect(ranked(index, 'smoking room', { airport: 'kul' })[0]?.id).toBe('unpublished:smoking');
-    expect(ranked(malayIndex, 'merokok')[0]?.id).toBe('unpublished:smoking');
-    expect(ranked(malayIndex, 'merokok')[0]?.title).toBe('Bilik merokok: belum diterbitkan');
+  // Polish 0 (critique 11-0, blocker 1): the floor plans publish smoking rooms at KLIA and Penang,
+  // so the "not published" line is retired and the published rooms lead.
+  it('answers "smoking" and "merokok" with the published smoking rooms', () => {
+    for (const [searchIndex, query, options] of [
+      [index, 'smoking', {}],
+      [index, 'smoking room', { airport: 'kul' }],
+      [malayIndex, 'merokok', {}],
+    ] as const) {
+      const hits = ranked(searchIndex, query, options);
+      expect(hits[0]?.id, query).toMatch(/^place:(kul-t1-schematic|kul-t2-floor-plan|pen-floor-plan):plan:smoking-/);
+      expect(hits.some((hit) => hit.type === 'unpublished'), query).toBe(false);
+    }
+    expect(ranked(index, 'smoking room', { airport: 'kul' })[0]?.airport).toBe('kul');
   });
 
   it('"wifi" leads with the honest answer, not guides that start with "wi" or "fi"', () => {
@@ -359,15 +368,18 @@ describe('round 6: search (9.1 item 5)', () => {
     expect(hits(index, 'penang parking').some((hit) => hit.type === 'unpublished' && hit.airport === 'pen')).toBe(false);
   });
 
-  it('"pharmacy" and "farmasi" answer "not published" instead of nothing', () => {
-    expect(hits(index, 'pharmacy').map((hit) => hit.title)).toEqual(['Pharmacies: not published yet']);
-    expect(hits(malayIndex, 'farmasi')[0]?.title).toBe('Farmasi: belum diterbitkan');
+  // Polish 0 (critique 11-0, blocker 1): klia2's plan publishes Caring Pharmacy and Penang's its
+  // charging stations, so these lead instead of the retired "not published" lines.
+  it('"pharmacy" and "farmasi" find the published pharmacy', () => {
+    expect(hits(index, 'pharmacy')[0]).toMatchObject({ title: 'Caring Pharmacy', href: expect.stringMatching(/^\/kul\/map\?t=T2&.*poi=/) });
+    expect(hits(malayIndex, 'farmasi')[0]?.title).toBe('Caring Pharmacy');
+    expect(hits(index, 'pharmacy').some((hit) => hit.type === 'unpublished')).toBe(false);
   });
 
-  it('"charging" answers "not published" and no longer lists the trains', () => {
+  it('"charging" finds the published charging points and no longer lists the trains', () => {
     const found = hits(index, 'charging');
-    expect(found[0]?.title).toBe('Charging points: not published yet');
-    expect(found.some((hit) => hit.type === 'transport')).toBe(false);
+    expect(found[0]?.id).toMatch(/^place:pen-floor-plan:plan:charging-/);
+    expect(found.some((hit) => hit.type === 'transport' || hit.type === 'unpublished')).toBe(false);
   });
 
   it('"atm" finds the ATMs; "atm penang" says ATMs are not published at Penang first', () => {
@@ -375,9 +387,17 @@ describe('round 6: search (9.1 item 5)', () => {
     expect(hits(index, 'atm penang')[0]?.title).toBe('ATMs at Penang International Airport: not published');
   });
 
-  it('"money changer" is the honest gap alone, without unrelated trains, airlines or car parks', () => {
-    expect(hits(index, 'money changer').map((hit) => hit.title)).toEqual(['Money changers: not published yet']);
-    expect(hits(malayIndex, 'pengurup wang')[0]?.title).toBe('Pengurup wang: belum diterbitkan');
+  // Polish 0 (critique 11-0, blocker 1): the KLIA plans publish 18 bureaux de change.
+  it('"money changer" lists the published money changers alone, without unrelated trains, airlines or car parks', () => {
+    for (const [searchIndex, query] of [
+      [index, 'money changer'],
+      [malayIndex, 'pengurup wang'],
+      [malayIndex, 'tukar wang'],
+    ] as const) {
+      const found = hits(searchIndex, query);
+      expect(found.length, query).toBeGreaterThanOrEqual(5);
+      expect(found.every((hit) => hit.type === 'place' && hit.id.includes(':plan:')), query).toBe(true);
+    }
   });
 
   it('"lost and found" leads with Lost & Found and drops the lounges and unrelated pages (134 results before)', () => {
@@ -420,5 +440,69 @@ describe('round 6: search (9.1 item 5)', () => {
   it('the "not published at this airport" templates stay out of ordinary results', () => {
     expect(allIds('parking').some((id) => id.startsWith('gap-section:'))).toBe(false);
     expect(allIds('not published').some((id) => id.startsWith('gap-section:'))).toBe(false);
+  });
+});
+
+/* -------------------------------------------------------------------------------------------
+ * Polish 0 (critique round 11-0, blocker 1): search agrees with the floor plans
+ * ---------------------------------------------------------------------------------------- */
+
+describe('polish 0: floor-plan places in search', () => {
+  const hits = (searchIndex: typeof index, query: string, options: Parameters<typeof searchAll>[2] = {}) =>
+    searchAll(searchIndex, query, { limit: 50, ...options }).groups.flatMap((group) => group.hits).sort((a, b) => b.score - a.score);
+  const drawn = plannedKinds();
+
+  it('no "not published" document covers a kind a registered floor plan draws (EN and MS)', () => {
+    expect(drawn.has('money-changer') && drawn.has('pharmacy') && drawn.has('smoking')).toBe(true);
+    for (const documents of [english, malay]) {
+      const gaps = documents.filter((document) => document.id.startsWith('unpublished:'));
+      expect(gaps.length).toBeGreaterThan(0);
+      for (const gap of gaps) {
+        const id = gap.id.slice('unpublished:'.length);
+        // Every gap says which kinds it is about, so a new gap cannot slip past this test.
+        expect(GAP_KINDS[id], id).toBeDefined();
+        expect(GAP_KINDS[id].filter((kind) => drawn.has(kind)), id).toEqual([]);
+      }
+    }
+  });
+
+  it('an airport whose plan draws a service never gets that service\'s "not published at" line', () => {
+    const words: Partial<Record<string, string>> = { atm: 'atm', pharmacy: 'pharmacy', 'money-changer': 'money changer', 'lost-property': 'lost and found', charging: 'charging' };
+    let checked = 0;
+    for (const airport of AIRPORTS) {
+      for (const map of getAirportContent(airport.slug)?.maps ?? []) {
+        for (const kind of new Set(map.pois.filter((poi) => poi.precision && poi.provenance !== 'demo').map((poi) => poi.kind))) {
+          const word = words[kind];
+          if (!word) continue;
+          checked += 1;
+          const found = hits(index, `${word} ${airport.city}`);
+          expect(found.some((hit) => hit.type === 'unpublished' && hit.airport === airport.slug), `${word} ${airport.city}`).toBe(false);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(8);
+  });
+
+  it('one result per brand per terminal, listing its places, linking to the plan', () => {
+    const starbucks = hits(index, 'starbucks').filter((hit) => hit.id.includes(':plan:'));
+    expect(starbucks.map((hit) => hit.title).sort()).toEqual(['Starbucks (Terminal 1)', 'Starbucks (Terminal 2)']);
+    for (const hit of starbucks) {
+      expect(hit.href).toMatch(/^\/kul\/map\?t=T[12]&level=[A-Z0-9]+&poi=starbucks-/);
+      expect(hit.summary).toMatch(/2 places/);
+    }
+    // A lot number finds its outlet.
+    expect(hits(index, 'S6-3-A04')[0]?.title).toBe('A&W');
+    // Malay summaries count in Malay.
+    expect(hits(malayIndex, 'starbucks').find((hit) => hit.id.includes(':plan:'))?.summary).toMatch(/2 tempat/);
+  });
+
+  it('KLIA\'s facility records no longer say what the plan places is "not yet verified"', () => {
+    for (const id of ['kul-t1-prayer-rooms', 'kul-t1-lost-and-found', 'kul-t1-medical-services', 'kul-t1-atms']) {
+      for (const documents of [english, malay]) {
+        const summary = documents.find((document) => document.id === `facility:${id}`)?.summary ?? '';
+        expect(summary, id).not.toMatch(/(location|locations|lokasi)[^.]*(not yet verified|belum disahkan)/i);
+      }
+    }
+    expect(hits(index, 'prayer room klia')[0]?.summary).not.toMatch(/not yet verified/);
   });
 });

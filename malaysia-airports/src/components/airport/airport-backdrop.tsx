@@ -107,7 +107,7 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
         {/* Redesign 3: `Photo` (no image script); the phone renditions (a 19rem band above the
             words) at quality 55. */}
         {motion ? (
-          <HeroDrift>
+          <HeroDrift video={video}>
             {photo}
             {video ? <HeroClip video={video} style={position} className={ART_DIRECTED_POSITION} /> : null}
           </HeroDrift>

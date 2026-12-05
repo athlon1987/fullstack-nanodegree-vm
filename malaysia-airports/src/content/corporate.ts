@@ -507,7 +507,7 @@ export const CORPORATE_MILESTONES: CorporateMilestone[] = [
   {
     id: 'chairman-appointed',
     date: '2026-06-18',
-    title: lt('Tan Sri Dr. Azmil Khalid becomes Chairman', 'Tan Sri Dr. Azmil Khalid menjadi Pengerusi'),
+    title: lt('Tan Sri (Dr) Azmil Khalid becomes Chairman', 'Tan Sri (Dr) Azmil Khalid menjadi Pengerusi'),
     sources: ['corp-mahb-news-1787', 'corp-thestar-chairman-2026'],
   },
 ];
@@ -1014,10 +1014,10 @@ export const MEDIA_ITEMS: CorporateMediaItem[] = [
     kind: 'release',
     topic: 'company',
     date: '2026-06-18',
-    title: lt('Tan Sri Dr. Azmil Khalid appointed Chairman; Managing Director’s tenure extended', 'Tan Sri Dr. Azmil Khalid dilantik Pengerusi; tempoh Pengarah Urusan dilanjutkan'),
+    title: lt('Tan Sri (Dr) Azmil Khalid appointed Chairman; Managing Director’s tenure extended', 'Tan Sri (Dr) Azmil Khalid dilantik Pengerusi; tempoh Pengarah Urusan dilanjutkan'),
     summary: lt(
-      "Tan Sri Dr. Azmil Khalid became non-independent non-executive Chairman with effect from 18 June 2026, succeeding Dr. Nungsari Ahmad Radhi. The tenure of Managing Director Dato' Mohd Izani Ghani was extended for two years from 1 August 2026, with the approval of the Ministry of Finance (Incorporated).",
-      "Tan Sri Dr. Azmil Khalid menjadi Pengerusi bukan bebas bukan eksekutif berkuat kuasa 18 Jun 2026, menggantikan Dr. Nungsari Ahmad Radhi. Tempoh perkhidmatan Pengarah Urusan Dato' Mohd Izani Ghani dilanjutkan dua tahun mulai 1 Ogos 2026, dengan kelulusan Menteri Kewangan (Diperbadankan).",
+      "Tan Sri (Dr) Azmil Khalid became non-independent non-executive Chairman with effect from 18 June 2026, succeeding Dr. Nungsari Ahmad Radhi. The tenure of Managing Director Dato' Mohd Izani Ghani was extended for two years from 1 August 2026, with the approval of the Ministry of Finance (Incorporated).",
+      "Tan Sri (Dr) Azmil Khalid menjadi Pengerusi bukan bebas bukan eksekutif berkuat kuasa 18 Jun 2026, menggantikan Dr. Nungsari Ahmad Radhi. Tempoh perkhidmatan Pengarah Urusan Dato' Mohd Izani Ghani dilanjutkan dua tahun mulai 1 Ogos 2026, dengan kelulusan Menteri Kewangan (Diperbadankan).",
     ),
     sources: ['corp-mahb-news-1787', 'corp-thestar-chairman-2026', 'corp-edge-chairman-2026', 'corp-nst-chairman-2026'],
   },

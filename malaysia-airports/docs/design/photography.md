@@ -417,8 +417,8 @@ key pages drift their photograph.
 
 | Clip | Part of the original | Used on |
 |---|---|---|
-| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | 1:34 to 1:43 (8 s loop) | Home |
-| `langkawi-cenang`: Pantai Cenang, the beach beside the airport's runway, and its resorts | 2:04 to 2:11 (6 s loop) | Langkawi overview |
+| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | 1:38.5 to 1:42 (polish 0: played forward and back, 8.1 s loop; was 1:34 to 1:43, cross-faded) | Home |
+| `langkawi-cenang`: Pantai Cenang, the beach beside the airport's runway, and its resorts | 2:06.7 to 2:09.7 (polish 0: forward and back, 7.1 s loop; was 2:04 to 2:11, cross-faded) | Langkawi overview |
 | `klia-approach`: plantations, a solar farm and a river below the wing and engine on the approach to KLIA | 0:32 to 0:41 (8 s loop) | KLIA overview, Flights network page |
 
 Processing (ffmpeg 6.1, script in the session scratch folder): trim one second longer than the loop; that last second
@@ -430,6 +430,25 @@ H.264 MP4 (High profile, `faststart`), no audio track. Poster: the loop's first 
 settings (sharp, mozjpeg quality 80, progressive, sRGB, no metadata) and its 16 px blur placeholder. Sizes: 0.81 to 1.74
 MB per desktop file, 0.42 to 0.78 MB per phone file, posters 71 to 135 KB; `public/video` 10.99 MB in all (budget 15 MB,
 checked by `videos.test.ts`).
+
+**Polish 0 (critique 11-0, issues 2, 3 and 5).**
+- *Seams.* The cross-fade blended two viewpoints about 60 degrees apart, so the two Langkawi loops showed the bay and
+  the town at once 0.15 to 0.55 s into every loop. They are now boomerangs: a clean stretch of one slow, single-direction
+  move (3.5 s and 3.0 s, taken after the old cross-fade) played forward and then back, the speed easing to a stop over
+  0.6 s at each turn (trapezoid velocity; each output frame blends the two nearest source frames, 1/30 s apart, so
+  nothing ghosts). Seam check (luma at 25 % scale, last frame against first, against the clip's median frame step):
+  `langkawi-coast` 0.29 x (was 0.59 x, with the double exposure inside the loop), `langkawi-cenang` 0.33 x (was 1.08 x);
+  phone renditions 0.57 x and 0.67 x. Re-encoded from the round-11 1280 px files (the originals were not kept), so
+  re-cut them from the Commons originals when the clips are next touched. `videos.ts` marks them `loop: 'boomerang'`;
+  the credits page says "played forward and back".
+- *Phone renditions:* 480 x 360 (4:3, cut at the poster's own object position, `focal.x` x 320 px, so clip and poster
+  coincide), VP9 two-pass at 340 kbps and H.264 at 380 kbps: 0.29 to 0.35 MB each (were 0.42 to 0.78 MB). The home moves
+  1.00 MB on a Lighthouse phone run (was 1.44 MB). A phone on 3G keeps the poster (`videoBlocked`), which drifts.
+- *KLIA:* the phone band is zoomed 1.25 from its bottom-left corner (`phoneZoom`, poster and clip together), so the
+  airline's winglet logo in the top 90 px of the frame stays out of it; a layer whose clip plays no longer drifts (it
+  rests at the drift's first frame, 103 %), so the 1280 px footage is not pushed to 110 %. Still to do: re-encode from the
+  720p original when Commons serves it, and ask Malaysia Airports for its own KLIA, Penang, Kuching and Kota Kinabalu
+  footage (airline-neutral, and sharper).
 
 To replace a clip with Malaysia Airports' own footage, process it the same way, keep the id or add one, and update its
 entry and `HERO_MOTION`; to give a drifting key page a clip, add the clip and point its `HERO_MOTION` key at it.

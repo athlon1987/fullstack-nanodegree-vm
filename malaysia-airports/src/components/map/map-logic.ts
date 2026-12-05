@@ -406,7 +406,7 @@ export interface Bounds {
    * places rather than the whole drawing, so a wide level on a phone is not a thin strip in the
    * middle of an empty frame.
    */
-  focus?: { minX: number; minY: number; maxX: number; maxY: number };
+  focus?: { minX: number; minY: number; maxX: number; maxY: number; count?: number };
 }
 
 /** `k` is the zoom factor over "fit the level"; `cx`, `cy` the centre in map units. */
@@ -460,7 +460,7 @@ export function levelBounds(view: Pick<MapView, 'zones' | 'pois'>, levelId: stri
     minY: Math.min(...ys) - padding,
     maxX: Math.max(...xs) + padding,
     maxY: Math.max(...ys) + padding,
-    ...(px.length > 0 ? { focus: { minX: Math.min(...px), minY: Math.min(...py), maxX: Math.max(...px), maxY: Math.max(...py) } } : {}),
+    ...(px.length > 0 ? { focus: { minX: Math.min(...px), minY: Math.min(...py), maxX: Math.max(...px), maxY: Math.max(...py), count: px.length } } : {}),
   };
 }
 
@@ -488,22 +488,41 @@ export function fitView(bounds: Bounds, frame: FrameSize = DEFAULT_FRAME): ViewS
 
 /**
  * Pixels per map unit at zoom 1. Redesign three: at least "contain" (the whole drawing fits);
- * where the frame is much taller than the drawing is wide (a phone), up to the scale at which the
- * level's places still fit with `FOCUS_MARGIN` around them, and never past "cover". On a wide
- * frame the two are the same and nothing changes.
+ * where the level's places fill less of the frame than that (a phone, or a level with a few
+ * places), up to the scale at which the places fill the frame (polish 0: their box plus 15 %).
  */
 export function baseScale(bounds: Bounds, frame: FrameSize): number {
   const width = bounds.maxX - bounds.minX;
   const height = bounds.maxY - bounds.minY;
   const contain = Math.min(frame.width / width, frame.height / height);
   const focus = bounds.focus;
-  // Round 11: a level with its places in one small part of the drawing (Penang's Level 2 has one)
-  // is shown whole: framing a single place filled the frame with one area and cut its name.
-  if (!focus || Math.max((focus.maxX - focus.minX) / width, (focus.maxY - focus.minY) / height) < 0.4) return contain;
-  const cover = Math.max(frame.width / width, frame.height / height);
-  const places = Math.min(Math.max(frame.width - 2 * FOCUS_MARGIN, 1) / Math.max(focus.maxX - focus.minX, 1), Math.max(frame.height - 2 * FOCUS_MARGIN, 1) / Math.max(focus.maxY - focus.minY, 1));
-  return Math.max(contain, Math.min(cover, places));
+  if (!focus) return contain;
+  // Polish 0 (critique 11-0, blocker 2): the first view frames the level's places, their box plus
+  // 15 % (and at least `FOCUS_MIN` map units, so one place is not blown up), never less than the
+  // whole drawing and never more than `FOCUS_ZOOM_CAP` times it. A level with a few places in a
+  // large hall opens on its places, not on an empty hall with markers at one wall.
+  const span = (low: number, high: number, least: number) => Math.max((high - low) * FOCUS_PAD, least);
+  // On a sparse level (every name drawn) `FOCUS_MARGIN` pixels stay free at each edge: room for
+  // the outer places' names.
+  const room = (focus.count ?? 0) < SPARSE_LEVEL ? FOCUS_MARGIN : 0;
+  const across = Math.max(frame.width - 2 * room, 1) / span(focus.minX, focus.maxX, FOCUS_MIN.width);
+  const down = Math.max(frame.height - 2 * room, 1) / span(focus.minY, focus.maxY, FOCUS_MIN.height);
+  // On a tall frame (a phone) a crowded level's wide band of places would be a strip: it opens
+  // larger, filling more of the height, and is panned sideways (critique 11-0, issue 1).
+  const tall = frame.height > frame.width * 1.05 && (focus.count ?? 0) >= CROWDED_LEVEL;
+  const places = tall ? Math.min(down, across * PORTRAIT_BOOST) : Math.min(across, down);
+  return Math.max(contain, Math.min(contain * FOCUS_ZOOM_CAP, places));
 }
+
+/** The places' box is framed with this much room: 15 %. */
+export const FOCUS_PAD = 1.15;
+/** The smallest stretch of plan the first view shows, in map units (one place, or a short row). */
+export const FOCUS_MIN = { width: 420, height: 200 } as const;
+/** The first view is never more than this many times the whole drawing's scale. */
+export const FOCUS_ZOOM_CAP = 2.4;
+/** On a tall frame, a crowded level (`CROWDED_LEVEL` places or more) opens up to this much larger than its places' width allows. */
+export const PORTRAIT_BOOST = 1.6;
+export const CROWDED_LEVEL = 12;
 
 export function clampView(view: ViewState, bounds: Bounds): ViewState {
   const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.k));
@@ -713,14 +732,20 @@ export function declutterMarkers(candidates: readonly MarkerCandidate[], spacing
 }
 
 /**
- * Whether a full marker may carry a label at zoom `k`: near the first view only the places people
- * look for first (priority 4 and up) are named; shops, food and money are named once the plan is
- * zoomed in (and then only where the label fits: `placeLabels`).
+ * Whether a full marker may carry a label at zoom `k`. Polish 0 (critique 11-0, issue 1): every
+ * place is named wherever its short name fits (`placeLabels` decides, the places people look for
+ * first winning the room), from the first view: the client asked to see "all the shops", and at
+ * zoom 1 shops and food had no names at all. Was: shops, food and money only from zoom 1.4.
  */
-export const LABEL_ZOOM = 1.4;
+export const LABEL_ZOOM = 1;
 export function labelAllowed(priority: number, k: number): boolean {
   return priority >= 4 || k >= LABEL_ZOOM;
 }
+
+/** A level with fewer places than this is drawn as a labelled row: every marker full, every name drawn. */
+export const SPARSE_LEVEL = 6;
+/** The label priority of a place on a sparse level: above every kind, below the route's own ends. */
+export const SPARSE_PRIORITY = 85;
 
 /** Two touches on screen: their midpoint and the distance between them, in pixels. */
 export interface PinchFrame {

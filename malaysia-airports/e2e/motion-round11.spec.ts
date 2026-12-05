@@ -122,7 +122,9 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     }
   });
 
-  test('Pause stops the clip and the drift, is named and announced, and holds for the session', async ({ page }) => {
+  // Polish 0 (critique 11-0, issue 3): a clip hero stops drifting once its clip plays (the clip is
+  // the motion); before that, and where the clip may not load, its poster drifts.
+  test('Pause stops the clip, is named and announced, and holds for the session', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(VIDEO_PAGES[1]);
     const video = heroVideo(page);
@@ -136,7 +138,8 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     await expect(button).toHaveAccessibleName('Play the background video');
     await expect(page.getByRole('status').filter({ hasText: 'Background video paused' })).toHaveCount(1);
     expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
-    expect(await driftState(page)).toEqual(['paused']);
+    // The clip played, so the picture no longer drifts: only the clip moves, and it is paused.
+    expect(await driftState(page)).toEqual([]);
     // Target size: at least 24 by 24 px (it is 40, 44 on touch).
     const box = (await button.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(40);
@@ -151,7 +154,8 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     await toggle(page).click();
     await expect(toggle(page)).toHaveAccessibleName('Pause the background video');
     await expect(heroVideo(page)).toHaveAttribute('data-ready', '', { timeout: 20_000 });
-    expect(await driftState(page)).toEqual(['running']);
+    // The clip plays: the poster's drift has stopped.
+    expect(await driftState(page)).toEqual([]);
   });
 
   test('the clip pauses out of view and in a hidden tab, and resumes', async ({ page }) => {
@@ -162,7 +166,8 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     const paused = () => video.evaluate((element: HTMLVideoElement) => element.paused);
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     await expect.poll(paused).toBe(true);
-    await expect.poll(() => driftState(page)).toEqual(['paused']);
+    // Polish 0: a playing clip's hero does not drift at all.
+    expect(await driftState(page)).toEqual([]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await expect.poll(paused).toBe(false);
     await page.evaluate(() => {

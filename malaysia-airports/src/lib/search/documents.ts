@@ -18,9 +18,12 @@ import {
   getNotices,
   isMultiTerminal,
   localizeAirport,
+  mapPoiKindLabel,
   pick,
   type Lang,
   type LocalizedText,
+  type MapPoi,
+  type MapPoiKind,
 } from '@/content';
 import { FEATURED_AIRPORT_SLUGS } from '@/content/airports';
 import { LEADERS } from '@/content/leadership';
@@ -29,6 +32,43 @@ import { CORPORATE_SECTIONS } from '@/components/corporate/corporate-sections';
 import type { SearchDocument } from './engine';
 
 const both = (text: LocalizedText): string[] => (text.ms ? [text.en, text.ms] : [text.en]);
+
+/**
+ * Polish 0 (critique 11-0, blocker 1): the map point kinds each "not published yet" topic is
+ * about. A topic whose kind a registered floor plan draws from Malaysia Airports' own listing is
+ * published after all, so its gap is retired (`buildSearchDocuments`) and search finds the plan's
+ * places instead; `search.test.ts` asserts that no gap is left covering a drawn kind.
+ */
+export const GAP_KINDS: Readonly<Record<string, readonly MapPoiKind[]>> = {
+  accessibleParking: [],
+  hearingLoop: [],
+  moneyChanger: ['money-changer'],
+  trolley: [],
+  fastTrack: [],
+  accessibleToilet: ['accessible-toilet'],
+  wifi: [],
+  smoking: ['smoking'],
+  pharmacy: ['pharmacy'],
+  charging: ['charging'],
+};
+
+/** Point kinds drawn from published sources on a registered floor plan (they carry a `precision`). */
+export function plannedKinds(): Set<MapPoiKind> {
+  const kinds = new Set<MapPoiKind>();
+  for (const airport of AIRPORTS) {
+    for (const map of getAirportContent(airport.slug)?.maps ?? []) {
+      for (const poi of map.pois) if (poi.precision && poi.provenance !== 'demo') kinds.add(poi.kind);
+    }
+  }
+  return kinds;
+}
+
+/** One brand's (or one facility's) name on a plan, without the lot some repeated names carry ("Little Malaysia (SAT-P-A22)"). */
+const planGroupName = (poi: Pick<MapPoi, 'name' | 'lots'>, lang: Lang): string => {
+  const name = pick(poi.name, lang);
+  const lot = poi.lots?.find((item) => name.endsWith(`(${item})`));
+  return lot ? name.slice(0, -(lot.length + 2)).trim() : name;
+};
 
 /** Topics people search for that the content layer does not publish yet (needs MAHB data). */
 const UNPUBLISHED_TOPICS = [
@@ -216,9 +256,52 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
     // meeting points): "lift" and "lif" find them (A-12). Positions are illustrative and the map
     // page says so; the search result only names the place and its level.
     for (const map of content.maps) {
+      // Polish 0 (critique 11-0, blocker 1): the floor plans' published places (they carry a
+      // `precision`) are results, one per brand (or facility) per terminal, listing its lots and
+      // levels and linking to its first place on the plan (`?poi=`). Places tied to a facility
+      // record are found through that record, as before.
+      const groups = new Map<string, MapPoi[]>();
       for (const poi of map.pois) {
-        // Round 11: the floor plans' published shops and facilities (they carry a `precision`) are not
-        // search results yet: how search lists one brand at several lots is the floor-plan interface's call.
+        if (!poi.precision || poi.ref || poi.provenance === 'demo') continue;
+        const key = planGroupName(poi, 'en').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        groups.set(key, [...(groups.get(key) ?? []), poi]);
+      }
+      const planName = pick(map.name, lang);
+      const levelName = (id: string) => {
+        const name = map.levels.find((level) => level.id === id)?.name;
+        return name ? pick(name, lang).split(':')[0].trim() : id;
+      };
+      for (const [key, pois] of groups) {
+        const [first] = pois;
+        const id = `place:${map.id}:plan:${key}`;
+        place(id, map.terminal);
+        const levels = [...new Set(pois.map((poi) => levelName(poi.level)))];
+        const lots = [...new Set(pois.flatMap((poi) => poi.lots ?? []))];
+        const kindLabel = mapPoiKindLabel(first.kind, lang);
+        const counted = pois.length > 1 ? t('searchIndex.planPlaces', { count: pois.length }) : undefined;
+        documents.push({
+          id,
+          type: 'place',
+          title: planGroupName(first, lang),
+          summary: clip(joinParts(' · ', [first.category ? pick(first.category, lang) : kindLabel, counted, levels.join(', '), pois.length === 1 && first.location ? pick(first.location, lang) : lots.slice(0, 6).join(', '), planName])),
+          href: `/${airport.slug}/map?t=${map.terminal}&level=${encodeURIComponent(first.level)}&poi=${encodeURIComponent(first.id)}`,
+          airport: airport.slug,
+          keywords: [
+            // Every kind and published category the brand has here (Aviserv is a porter and a service).
+            ...new Set(
+              pois.flatMap((poi) => [mapPoiKindLabel(poi.kind, 'en'), mapPoiKindLabel(poi.kind, 'ms'), poi.kind.replace(/-/g, ' '), ...(poi.category ? both(poi.category) : [])]),
+            ),
+            ...both(first.name),
+            ...lots,
+            'floor plan',
+            'pelan lantai',
+            map.terminal,
+            airport.code,
+            airport.shortName,
+          ],
+        });
+      }
+      for (const poi of map.pois) {
         if (poi.ref || poi.kind === 'gate' || poi.precision) continue;
         // Map places repeat by level ("Toilets" on Levels 5 and 3): the level tells them apart.
         const levelName = map.levels.find((level) => level.id === poi.level)?.name;
@@ -365,8 +448,11 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
   // say only that nothing is published; they state no fact about the airports.
   // A gap closes by itself once a real record covers it: "fast track" then finds that record.
   const published = (phrase: string) => documents.some((document) => document.title.toLowerCase().includes(phrase));
+  const drawn = plannedKinds();
   for (const gap of UNPUBLISHED_TOPICS) {
     if (gap.id === 'fastTrack' && published('fast track')) continue;
+    // Polish 0: a floor plan draws it from Malaysia Airports' listing, so it is published.
+    if ((GAP_KINDS[gap.id] ?? []).some((kind) => drawn.has(kind))) continue;
     documents.push({
       id: `unpublished:${gap.id}`,
       type: 'unpublished',

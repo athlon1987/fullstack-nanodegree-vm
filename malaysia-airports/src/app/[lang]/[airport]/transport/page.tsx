@@ -85,7 +85,7 @@ async function Transport({ params }: { params: AirportPageParams }) {
         eyebrow={t('transportPages.frame.group')}
         place={servicePlace(airport.slug, lang, 'transport')}
         // Round 11 (client request 2): KLIA transport is a key page: its place band drifts, with a Pause button.
-        placeMotion={heroMotionFor(`transport:${airport.slug}`) ? <HeroMotionControl video={false} className="top-2 right-3" /> : undefined}
+        placeMotion={heroMotionFor(`transport:${airport.slug}`) ? <HeroMotionControl video={false} className="right-3 bottom-2" /> : undefined}
         title={t('transportPages.transport.title', { airport: airport.shortName })}
         summary={t('transportPages.frame.transportSummary')}
         summaryClassName="max-sm:sr-only"

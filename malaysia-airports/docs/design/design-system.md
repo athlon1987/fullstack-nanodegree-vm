@@ -559,8 +559,8 @@ service pages' bands elsewhere and every other photograph stay still.
 
 | Kind | What moves | Where |
 |---|---|---|
-| Clip | A licensed Commons clip (6 to 12 s, its seam cross-faded, graded like the photographs, no sound) plays over its poster, its own first frame. The poster is the page's LCP element; the clip is attached only after the window's `load`, while the hero is in view, and fades in on its first frame (700 ms opacity on the picture, never on text). | The pages listed in `HERO_MOTION` with a clip id (section 7.8 table in round11.md) |
-| Drift | The picture (and the clip, where there is one) pushes in from 103 % to 110 % and drifts under 2 % up and to the left over 26 s (`--duration-drift`), then back, ease-in-out, `transform` only, never showing an edge. | Every moving hero |
+| Clip | A licensed Commons clip (6 to 12 s, closed without a jump: played forward and back with eased turns, or its seam cross-faded where the two ends show the same view; graded like the photographs, no sound) plays over its poster, its own first frame. The poster is the page's LCP element; the clip is attached only after the window's `load`, while the hero is in view, and fades in on its first frame (700 ms opacity on the picture, never on text). | The pages listed in `HERO_MOTION` with a clip id (section 7.8 table in round11.md) |
+| Drift | The picture pushes in from 103 % to 110 % and drifts under 2 % up and to the left over 26 s (`--duration-drift`), then back, ease-in-out, `transform` only, never showing an edge. Polish 0: once a clip plays, its layer stops drifting and rests at 103 % (the clip is the motion; the push softened 1280 px footage). | Every moving hero (a clip hero until its clip plays, or always where the clip may not load) |
 
 **Rules.**
 
@@ -569,12 +569,14 @@ service pages' bands elsewhere and every other photograph stay still.
    `<video>` is in the HTML with no source (`preload="none"`). No layout depends on motion, so CLS is
    unchanged.
 2. **The clip loads only when it should**: after `load`, in view, the tab visible, not paused, and
-   never under reduced motion (the system setting or the Display setting), Save-Data or a 2G-class
-   connection (`hero-motion-rules.ts`, unit-tested). Under Save-Data or 2G the poster still drifts
+   never under reduced motion (the system setting or the Display setting), Save-Data, a 2G-class
+   connection or (polish 0) a phone on 3G (`hero-motion-rules.ts`, unit-tested). Under Save-Data, 2G
+   or a phone's 3G the poster still drifts
    (no extra bytes); under reduced motion nothing moves and there is no button.
 3. **Pause is always there** (WCAG 2.2.2): a 40 px (44 px on touch) dark glass disc with a light
-   pause or play icon, in a corner of the picture (top right; the home from 768 px: bottom right
-   beside the credit), shown only where motion is allowed. Its name says what pressing does ("Pause
+   pause or play icon, in one place on every hero (polish 0): from 768 px the bottom right corner,
+   8 px from the hero's foot, with the credit beside it to its left; on a phone the top right corner
+   of the picture's band. Shown only where motion is allowed. Its name says what pressing does ("Pause
    the background video" / "Jeda video latar"; "... motion" / "gerakan latar" for a drift), a polite
    status line confirms the change, and the choice holds for the session on every key page.
 4. **It rests when nobody sees it**: out of view or in a hidden tab the clip pauses and the drift

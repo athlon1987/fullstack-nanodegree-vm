@@ -8,6 +8,8 @@ import {
   clampView,
   filterCounts,
   filterForKind,
+  FOCUS_PAD,
+  FOCUS_ZOOM_CAP,
   fitView,
   levelBounds,
   gatePlaceId,
@@ -167,7 +169,11 @@ describe('view maths', () => {
     expect(clampView({ k: 99, cx: -500, cy: 9999 }, bounds)).toEqual({ k: 8, cx: bounds.minX, cy: bounds.maxY });
   });
 
-  it('frames the places on a tall phone frame and keeps the whole drawing on a wide one (redesign three)', () => {
+  // Polish 0 (critique 11-0, blocker 2): the first view frames the level's places (their box plus
+  // 15 %), on a phone and on a wide frame alike, at least the whole drawing's scale and at most
+  // FOCUS_ZOOM_CAP times it (was: at most "cover" on a wide frame, which left sparse levels as
+  // empty halls with their places at one wall).
+  it('frames the places, their box plus 15 %, on a tall phone frame and on a wide one', () => {
     const phone = { width: 356, height: 285 };
     const wide = { width: 800, height: 420 };
     const width = bounds.maxX - bounds.minX;
@@ -175,7 +181,10 @@ describe('view maths', () => {
     const contain = (frame: { width: number; height: number }) => Math.min(frame.width / width, frame.height / height);
     expect(baseScale(bounds, phone)).toBeGreaterThan(contain(phone));
     expect(baseScale(bounds, wide)).toBeGreaterThanOrEqual(contain(wide));
-    expect(baseScale(bounds, wide)).toBeLessThanOrEqual(Math.max(wide.width / width, wide.height / height));
+    expect(baseScale(bounds, wide)).toBeLessThanOrEqual(contain(wide) * FOCUS_ZOOM_CAP);
+    const focus = bounds.focus!;
+    const fitted = Math.min(wide.width / ((focus.maxX - focus.minX) * FOCUS_PAD), wide.height / ((focus.maxY - focus.minY) * FOCUS_PAD));
+    expect(baseScale(bounds, wide)).toBeCloseTo(Math.max(contain(wide), fitted), 6);
     // Every place of the level stays inside the first phone view.
     const box = viewBoxFor(fitView(bounds, phone), bounds, phone);
     for (const poi of view.pois.filter((item) => item.level === 'L5')) {
@@ -453,11 +462,13 @@ describe('round 11: floor plans', () => {
       expect([...declutterMarkers([...points].reverse(), 30)].sort()).toEqual([...full].sort());
     });
 
-    it('names shops and food only once the plan is zoomed in', () => {
+    it('names shops and food from the first view (polish 0; was: only once zoomed in)', () => {
       expect(labelAllowed(kindPriority('gate'), 1)).toBe(true);
       expect(labelAllowed(kindPriority('information'), 1)).toBe(true);
-      expect(labelAllowed(kindPriority('shop'), 1)).toBe(false);
+      // Polish 0 (critique 11-0, issue 1): shops and food are named from the first view, where they fit.
+      expect(labelAllowed(kindPriority('shop'), 1)).toBe(true);
       expect(labelAllowed(kindPriority('dine'), LABEL_ZOOM)).toBe(true);
+      expect(LABEL_ZOOM).toBe(1);
     });
 
     it('keeps every label of a crowded level apart and inside the frame', () => {
@@ -543,4 +554,34 @@ describe('round 11: floor plans', () => {
       expect(applyQueryPatch('?cat=shops&level=GATES', { category: 'food', cat: null })).toBe('?level=GATES&category=food');
     });
   });
+});
+
+describe('polish 0: sparse levels open on their places (critique 11-0, blocker 2)', () => {
+  const t2 = buildMapView(kul.maps.find((map) => map.terminal === 'T2')!, kul, 'en');
+  const wide = { width: 900, height: 520 };
+  const phone = { width: 358, height: 420 };
+  for (const [name, mapView, levelId] of [
+    ['T1 Level 4', view, 'L4'],
+    ['T1 Level 2', view, 'L2'],
+    ['T1 Level 1', view, 'L1'],
+    ['T2 Level 3A', t2, 'L3A'],
+    ['T2 Level 1', t2, 'L1'],
+  ] as const) {
+    it(`${name}: the places sit in the middle of the first view, not at a wall`, () => {
+      const level = levelBounds(mapView, levelId);
+      for (const frame of [wide, phone]) {
+        const box = viewBoxFor(fitView(level, frame), level, frame);
+        const pois = mapView.pois.filter((poi) => poi.level === levelId);
+        const xs = pois.map((poi) => (poi.x - box.x) / box.width);
+        const ys = pois.map((poi) => (poi.y - box.y) / box.height);
+        // Every place inside the view, and the places' middle within the middle fifth of it.
+        for (const value of [...xs, ...ys]) {
+          expect(value).toBeGreaterThan(0.02);
+          expect(value).toBeLessThan(0.98);
+        }
+        expect(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - 0.5)).toBeLessThan(0.1);
+        expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - 0.5)).toBeLessThan(0.1);
+      }
+    });
+  }
 });

@@ -622,3 +622,157 @@ would each save under 0.2 s and is a larger project than this round. Not done fo
   (61 and 293 elements). Their simulated TBT is under 200 ms today; the fix is the directory's (read the URL in a leaf).
 - First-frame style and layout is 98 to 139 ms unthrottled on the home and the directory (about 900 elements styled
   twice; container queries); it does not move the simulated LCP but does delay the real first paint on slow phones.
+
+## Polish 0
+
+Owner: every blocker and issue of `docs/design/critique-round11-0.md` (7.5 / 10). Builds: dev `.next-r11polish0` on
+3520, production `.next-r11polish0-prod` on 3524 (two builds, 928 static pages each, exit 0, no warnings); both
+folders, the server's `.data` and the `.next-r11polish0*` lines of `tsconfig.json` and `next-env.d.ts` removed
+afterwards. No new dependency; no fact added (every place, lot, hour and location is the floor-plan data's, from
+Malaysia Airports' pages read 5 December 2026; the clips and portraits are the round's own files, re-cut or re-framed).
+Before: the critique's measurements (the generator of the floor-plan coordinates was not kept, so the round-11 tree was
+the only "before"); after: production build 2 unless noted. Looked at every before and after screenshot named below.
+
+### Blockers
+
+1. **Search agrees with the floor plans** (`src/lib/search/documents.ts`, `engine.ts`, `src/content/airports/kul.ts`).
+   - The plans' published places are results: one per brand (or facility) per terminal, 237 per language, listing its
+     levels and lots ("Cafes · 2 places · Gates, Satellite mezzanine · CPI-4-A03, SAT-M-A20"), linked to its first place
+     on the plan (`/kul/map?t=T1&level=GATES&poi=starbucks-cpi-4-a03`); titles that repeat across terminals get the
+     terminal ("Starbucks (Terminal 1)"). A lot number finds its outlet ("S6-3-A04" → A&W). Places tied to a facility
+     record are still found through that record.
+   - Gaps retired where a registered plan draws the kind (`GAP_KINDS`, `plannedKinds()`): money changers, pharmacies,
+     smoking rooms (KLIA T1, T2 and Penang) and charging points (Penang). "money changer" now lists the 18 bureaux,
+     "pharmacy"/"farmasi" Caring Pharmacy, "smoking"/"merokok" the published smoking rooms, "starbucks" both terminals.
+     The "not published at {airport}" lines count plan places too (`servesKind`), so "pharmacy penang" still says
+     Penang does not publish one, and "money changer klia" no longer can.
+   - KLIA's facility records no longer call what the plan places "not yet verified": prayer rooms (published on all
+     levels of the Main Terminal Building and in the Satellite Building; the plan places the Satellite's), Lost & Found
+     (Level 2, next to the Food Garden entrance, as published; linked to the plan's point), medical services (Menara
+     Clinic, 24 hours, MTB-3-L14 and SAT-P-A07) and ATMs (the plan places CIMB Bank and Bank Islam). EN and MS.
+   - Search index (`/en/search/index.json`, fetched on first use): 217 KB raw, 37.3 KB gzip.
+2. **Sparse levels no longer look broken** (new `src/content/floorplans/layout.ts`; `kul-t1.ts`, `kul-t2.ts`, one
+   point in `kul.ts`, `candidates.ts`; `map-logic.ts` `baseScale`; `map-canvas.tsx`).
+   - Points sit on an evenly spaced grid centred in their published area, at least 48 units from its walls (cells 2.4
+     times wider than tall, for the names), clear of the points already drawn there (gates, checkpoints); an area with
+     five places or fewer has them as one row on its centre line. A place published "next to" a drawn place sits 36 to
+     54 units from it (Lost & Found by Food Garden, the Calm Room by Din Tai Fung, the klia2 satellite sensory wall by
+     Michael Kors); in a row its neighbour goes in the middle. 286 KLIA points re-laid once by a script (scratch, kept
+     out of the repository as before; rerunning it moves nothing); the candidates (Penang, Langkawi, Kota Kinabalu,
+     Kuching) are laid by `layoutArea` when built.
+   - The first view frames the level's places, their box plus 15 % (at least 420 x 200 units, at most 2.4 times the
+     whole drawing's scale; on a sparse level 30 px of room at each edge for the outer names); on a tall phone frame a
+     crowded level (12 places or more) opens up to 1.6 times larger and pans sideways.
+   - A level with fewer than six places is a labelled row: every place a full marker with its name.
+   - Measured (first view, places named): T1 Level 4 1 of 1 (was one icon on the left wall at (76, 390)), Level 2 4 of
+     4 at 1440 and 390 (was 7-ELEVEN top left, Food Garden and Lost and Found stacked bottom right), Level 1 6 of 6
+     (390: 4 of 6), klia2 Level 3A 3 of 3, Level 1 2 of 2, Penang Level 2 1 of 1 and Level 1 2 of 2, all in the middle
+     of the view (unit test: the places' middle within a tenth of the view's).
+3. **"Semenanjung" whole at 360 px and 125 %** (`network-map.tsx`): below `sm` the peninsula's title stands above its
+   half-width panel, as Borneo's does. `e2e/layout-round4` "Malay at 360 px and 125% text" passes (both projects);
+   `map-round11` (panels, Borneo the larger on a phone) passes.
+
+### Issues
+
+1. **The plan names its places at the first zoom** (`map-logic.ts` `labelAllowed`, `map-canvas.tsx`). Every place is
+   named where its short name fits (`placeLabels`, no overlaps, the places people look for first winning room), and
+   each area's unnamed places are counted in one badge ("+22 places" / "+22 tempat", top right of a rectangular area
+   or at the foot of the satellite) that zooms in on the area when tapped (a pointer convenience like the dots: the list
+   names every place). Named at the first view, 1440 / 390: T1 L5 48 % / 24 % (was 13 labels, all zones and
+   checkpoints), Gates 25 % / 13 % (was 5 labels), Level 3 63 % / 44 %, Satellite mezzanine 100 % / 100 % (was 2
+   labels), klia2 L3 52 % / 27 % (was 2), L2 42 % / 29 % (was 3), L1A 80 % / 53 % (was 0); 0 label overlaps
+   everywhere. **Partly fixed:** the target of 60 % / 30 % is met on Level 3, the mezzanine, L1A and every sparse
+   level, not on T1 Level 5, Gates or klia2 L2 (the satellites hold 40 to 50 places each); the landmarks (check-in
+   rows, Aerotrain, piers, kerb) are drawn as the areas and points they already were, not as new named shapes.
+2. **The clip seams no longer ghost** (`public/video/langkawi-coast*`, `langkawi-cenang*`): each is a boomerang of one
+   clean, single-direction stretch (3.5 s and 3.0 s after the old cross-fade), easing to a stop over 0.6 s at each
+   turn; loops 8.1 s and 7.1 s; new posters (the loops' first frames, 127 and 96 KB) and blur placeholders. Seam
+   (luma, 25 % scale) against the median frame step: 0.29 x and 0.33 x (was 0.59 x and 1.08 x, with the double
+   exposure inside the loop); looked at the 4 fps tiles: no frame shows two viewpoints. Credits: "played forward and
+   back" (EN/MS) and the changes paragraph; `docs/design/photography.md` updated. Re-cut from the 1280 px files, not the
+   Commons originals (not kept).
+3. **KLIA clip** (`videos.ts` `phoneZoom`, `hero-motion-layers.tsx`, `globals.css`): the phone band (KLIA overview and
+   the Flights network page) is zoomed 1.25 from its bottom-left corner, poster and clip together, so the winglet logo
+   is out of it (looked at 0.5, 3 and 6 s on both pages); a layer whose clip plays stops drifting and rests at 103 %
+   (was pushed to 110 %). **Partly fixed:** the desktop frame still shows the winglet's tip, and the 720p original and
+   MAHB's own footage are still to come.
+4. **No light-theme zebra** (`airport-bar.tsx`): in the light theme the airport strip is a light navy tint
+   (`primary-soft`) with navy words, the gold code badge and a hairline, so header, strip and section bar are one light
+   unit under the prototype strip; the dark theme keeps the midnight band and its photograph.
+5. **Lighter home** (`videos.ts`, `hero-motion-rules.ts`): phone renditions re-encoded at 480 x 360 (4:3, cut at the
+   poster's own object position so clip and poster coincide) and 340 to 380 kbps: 0.29 to 0.35 MB (were 0.42 to 0.78);
+   a phone on 3G keeps the (drifting) poster. Lighthouse mobile, 3 runs: home total 1.00 MB (was 1.44), LCP 4.07 s
+   median (3.63/4.07/4.08; was 3.78, 3.32 to 4.09), TBT 126 ms; KLIA 3.32 s (3.10/3.32/3.64; was 3.12), 0.97 MB;
+   Langkawi 3.10 s (3.10/3.10/3.76), 0.91 MB; accessibility 100 in every run. The LCP element is the poster (750 px
+   AVIF 13.0 KB). **Partly fixed:** the 2.5 s simulated target is not met (the speed log's head-script floor); real-
+   device filmstrips are still to be recorded.
+6. **Section-aware cards** (`coming-soon-model.ts` `CARD_TURNS.only`, `cardTurns`): KLIA's shops-and-food cards turn
+   through the terminal buildings (canopy, roof, aerial), its parking and transport cards through the KLIA Ekspres,
+   the kerbside roof and the aerial view; Penang's parking and transport cards through the bridge road and the
+   terminal, its shops and food through the street stall and the Blue Mansion. No photograph over 25 % of the pages.
+   **Partly fixed:** the library has no photograph of KLIA's shops or restaurants, so a KLIA shops card shows the
+   terminal, not food or retail.
+7. **Pangkor, Labuan and Sibu on the wing photograph: not fixed.** It needs new licensed photographs (Labuan's
+   waterfront, Pangkor's jetty) through `docs/design/photography.md`; not sourced in this pass.
+8. **Leadership: portrait-led** (`leader-card.tsx`, `bio-toggle.tsx`): 3:4 portraits, 180 x 240 on the lead cards and
+   from `sm` on every card (96 x 128 on a phone), name and title under them, the studio white blended into a light
+   rounded frame (greyer in the dark theme, so no white square glares); the biography opens whole, at body size, in a
+   sheet (a modal `<dialog>`, 34 rem at the right on a desktop, full width on a phone) named by the person, focus on
+   its Close button ("Close biography" / "Tutup biodata") and back to the button on Escape, Close or a click outside.
+   Source lines and committee cards unchanged.
+9. **About this prototype, "What production would need"**: on a phone two columns that fit, "Dependencies:" written
+   under what each integration provides (as the data table above it). No sideways scroll at 390.
+10. **Pause in one place**: from 768 px the bottom right corner of every hero, 8 px from its foot, the credit beside it
+    (home, airport overviews, network and corporate heroes, the place band); on a phone the top right of the band.
+    Measured at 768, 1024, 1280, 1440 and 1920 on ten key pages: at x 1388 (1440) on every one, covering nothing.
+11. **klia2 published locations verbatim**: the S6 lots' "Published location" reads "Level 2, international departure
+    level, lot …" (MAHB: "LEVEL 2 - INTERNATIONAL DEPARTURE LEVEL"); "(Satellite Building)" stays in the area's name.
+12. **One spelling of the Chairman's name**: "Tan Sri (Dr) Azmil Khalid" in About's timeline and the news item (EN and
+    MS); "Tan Sri Dr." only inside the quoted source headline.
+
+### Checks
+
+- `tsc --noEmit` clean; `eslint` clean on every changed file; `vitest run` 54 files, 748 tests passed.
+- e2e on the production build (desktop and phone): `layout-round4`, `map-round11`, `map`, `floor-plan-round11`,
+  `ask-round4`, `ask-round6`, `motion-round11`, `corporate`, `logo-round11`, `pages-round11`: 316 passed, 40 skipped by
+  design, 4 failed in `corporate` (locators my changes made ambiguous; updated below; `corporate` again: 28 passed);
+  `motion-round11` and the Malay layout test again on build 2: 52 passed.
+  `guides`, `access-round6`, `shell`, `smoke`: 203 passed, 3 failed, all failures listed before this pass by "Floor
+  plans: interface" (the guides hub's two status regions, the home's "Try again" timeout on the phone).
+- axe (WCAG 2.0 to 2.2 A and AA, after a scroll pass): 0 violations in 68 scans (17 pages x 1440 light and dark, 390
+  light and dark: the light strip, the plans' sparse and badge levels, search, credits, leadership, About, `/ms`). No
+  sideways scroll. Badge text ink-2 on surface 9.8:1 (light).
+- CLS, 4x CPU, 2 runs, 390 / 412 / 1440: worst 0.0032 (`/en/kul/map?t=T1&level=L2`); home, `/ms`, leadership, About,
+  `/ms/parking` 0.
+- First-load JS (gzip): `/[lang]/[airport]/map` 206.6 KB (205.7 in "Floor plans: interface": +0.9, the badges and the
+  view rules); `/[lang]/corporate/leadership` 169.9 (169.6: +0.3, the sheet); the home and airport routes change by a
+  few hundred bytes of class strings and one flag.
+
+### Tests changed (deliberate behaviour changes)
+
+- `src/lib/search/search.test.ts`: "tukar wang", "pengurup wang", "money changer" no longer expect the
+  money-changer gap (replaced in the 15-query list by "caring pharmacy"); "smoking"/"merokok", "pharmacy"/"farmasi",
+  "charging" and "money changer" now expect the published places and no gap. Added "polish 0: floor-plan places in
+  search" (no gap covers a drawn kind; no "not published at" line for an airport whose plan draws the service; one
+  result per brand per terminal; KLIA facility texts).
+- `src/components/map/map-logic.test.ts`: the first view frames the places' box plus 15 % on a wide frame too (was:
+  never past "cover"); shops and food are named from zoom 1 (`LABEL_ZOOM` 1, was 1.4). Added five "sparse levels open
+  on their places" tests.
+- `src/content/videos.test.ts`: a boomerang loop lasts twice its segment plus 1.2 s (others: at most the segment).
+- `src/components/ui/hero-motion-rules.test.ts`: a phone on 3G is blocked (added).
+- `src/components/coming-soon/coming-soon-photos.test.ts`: added "fit the section".
+- `e2e/motion-round11.spec.ts`: once the clip plays, a clip hero has no drift (was: drift paused or running with it).
+- `e2e/ask-round4.spec.ts`, `e2e/ask-round6.spec.ts`: "smoking", "pharmacy", "farmasi", "charging", "money changer"
+  lead with the published places and show no "not published yet" line.
+- `e2e/corporate.spec.ts`: the biography opens in a named dialog, focus to Close and back on Escape (was: inline,
+  `aria-expanded`); About's Chairman heading matched exactly (the timeline now spells the name the same way) and no
+  heading uses "Tan Sri Dr."; the Malay card's title is the first of two (the sheet repeats it).
+
+### Open
+
+- Issue 1: the dense satellite levels name a quarter to a half of their places at the first view; drawn landmarks.
+- Issues 3, 5: the desktop KLIA frame still shows the winglet tip; Commons 720p and MAHB footage; real-device LCP.
+- Issue 6: a KLIA shops-and-food photograph; issue 7: Labuan and Pangkor photographs.
+- The relayout script and the boomerang script are in the session's scratch folder, not the repository, as the
+  round's data generator was.
+- During clean-up I ran one read-only `git status` by mistake (its output discarded); it changed nothing.
