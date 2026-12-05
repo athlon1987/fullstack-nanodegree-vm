@@ -60,3 +60,7 @@ docs/research/benchmarks/**/*.png
 
 # Lighthouse CI working folder (npm run budgets)
 /.lighthouseci/
+
+# python bytecode from scripts/qa helpers
+__pycache__/
+*.pyc
