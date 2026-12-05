@@ -182,14 +182,14 @@ export default async function pier(ctx) {
     const ph = lt * 1.0 / 1.5 * Math.PI * 2;
     const phone = sstep(3.9, 4.6, lt) * (1 - sstep(6.6, 7.2, lt));
     const turn = sstep(1.0, 1.8, lt) * (1 - sstep(3.6, 4.2, lt));
-    hero.pose(ph, { amt: 1 - 0.55 * phone, look: 0.85 * turn, lookUp: 0.08 * turn, phoneUp: phone });
+    hero.pose(ph, { amt: 1 - 0.55 * phone, look: 0.85 * turn, lookUp: 0.08 * turn, phoneUp: phone, t: lt });
     const scr = hero.userData.phoneScreen;
     if (scr) scr.material.color.setRGB(0.7 + 0.5 * phone, 0.75 + 0.1 * phone, 1.0 - 0.45 * phone).multiplyScalar(1.4);
     crowd.forEach(c => {
-      if (c.sit) { c.p.pose(0, { amt: 0, sit: 1, look: 0.3 * Math.sin(t * 0.3 + c.ph) }); return; }
+      if (c.sit) { c.p.pose(0, { amt: 0, sit: 1, look: 0.3 * Math.sin(t * 0.3 + c.ph), t: t + c.ph }); return; }
       c.p.position.z = c.z + (c.dir > 0 ? 1 : -1) * c.v * lt;
       c.p.position.y = c.ride ? 0.12 : 0;
-      c.p.pose(c.ride ? 0 : c.v * lt / 1.5 * Math.PI * 2 + c.ph, { amt: c.ride ? 0 : 1 });
+      c.p.pose(c.ride ? 0 : c.v * lt / 1.5 * Math.PI * 2 + c.ph, { amt: c.ride ? 0 : 1, t: t + c.ph });
     });
     corrMat.uniforms.uZ.value = hz; corrMat.uniforms.uT.value = t; corrMat.uniforms.uOn.value = ease.inOutCubic(range(lt, 0.2, 1.4));
 

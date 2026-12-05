@@ -9,6 +9,7 @@ import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
 import { Font } from 'three/addons/loaders/FontLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { W, H, lerp, sstep, range, clamp } from './lib.js';
+import { loadPeople } from './people.js';
 
 
 export const DURATION = 110;
@@ -137,6 +138,8 @@ async function init() {
     bold: await loadFont('assets/InterDisplay-Bold.otf'),
     xbold: await loadFont('assets/InterDisplay-ExtraBold.otf'),
   };
+  const only0 = new URLSearchParams(location.search).get('only');
+  if (!only0 || /k0[678]/.test(only0)) await loadPeople();
   const ctx = { renderer, envMap, fonts };
   const names = ['s01_hero', 's02_globe', 's03_klia', 's04_beyond', 's05_growing', 's05b_penang', 's06_arrive', 'k06_checkin', 's07_wait', 'k07_pier', 's08_move', 'k08_satellite', 's09_network', 's11_partner', 's12_build'];
   const only = new URLSearchParams(location.search).get('only');

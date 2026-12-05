@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const [outDir, only, ...times] = process.argv.slice(2);
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  p.on('console', m => { const s = m.text(); if (!/GPU stall|GL Driver/.test(s)) console.log('console:', s); });
+  p.on('console', m => { const s = m.text(); if (!/GPU stall|GL Driver|TGA loader|PropertyBinding/.test(s)) console.log('console:', s); });
   p.on('pageerror', e => console.log('pageerror:', e.message));
   const q = only && only !== 'all' ? `?only=${only}` : '';
   await p.goto(`http://localhost:8765/index.html${q}`);

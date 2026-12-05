@@ -20,7 +20,145 @@ function text(ctx, s, x, y, size, weight = 700, color = '#fff', align = 'left', 
   ctx.fillText(s, x, y);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 }
-function hibiscus(ctx, x, y, r, rot, col = '#e8123c', centre = '#ffd34d') {
+// A naturalistic hibiscus (Bunga Raya): five ruffled, veined petals overlapping in a pinwheel, a deep crimson
+// throat, and the long staminal column with its pollen-laden anthers and five velvety stigma pads.
+// Painted once per colour into an offscreen sprite and then stamped (rotated / scaled) into the ads.
+const hibiscusCache = new Map();
+function mixHex(a, b, k) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (p, sh) => (p >> sh) & 255;
+  const m = sh => Math.round(ch(pa, sh) + (ch(pb, sh) - ch(pa, sh)) * k);
+  return `rgb(${m(16)},${m(8)},${m(0)})`;
+}
+function hibiscusSprite(col) {
+  if (hibiscusCache.has(col)) return hibiscusCache.get(col);
+  const S = 900, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'); const R = S * 0.42;
+  x.translate(S / 2, S / 2);
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const throat = mixHex(col, '#1a0004', 0.75), deep = mixHex(col, '#3a0010', 0.45), light = mixHex(col, '#ff5a40', 0.32), edge = mixHex(col, '#a8001a', 0.25);
+
+  // petal outline (pointing up the -y axis), with a ruffled, slightly asymmetric outer edge
+  const petalPts = () => {
+    const pts = [];
+    const wob = [rnd(), rnd(), rnd(), rnd()];
+    const W = R * (0.6 + 0.05 * wob[0]);
+    pts.push([0, R * 0.02]);
+    for (let i = 1; i <= 14; i++) { const u = i / 14; pts.push([W * Math.pow(Math.sin(u * Math.PI / 2), 1.3) * (0.98 + 0.03 * wob[1]), -R * 0.62 * u]); }
+    for (let i = 0; i <= 60; i++) {
+      const a = (i / 60) * Math.PI;
+      const ruffle = 1 + 0.045 * Math.sin(a * 9 + wob[2] * 6) + 0.025 * Math.sin(a * 17 + wob[3] * 9) + 0.02 * (rnd() - 0.5);
+      const rx = W * ruffle, ry = R * 0.42 * ruffle;
+      pts.push([Math.cos(a) * rx, -R * 0.62 - Math.sin(a) * ry]);
+    }
+    for (let i = 14; i >= 1; i--) { const u = i / 14; pts.push([-W * Math.pow(Math.sin(u * Math.PI / 2), 1.3), -R * 0.62 * u]); }
+    return pts;
+  };
+  const tracePetal = pts => {
+    x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; x.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    x.closePath();
+  };
+
+  for (let k = 0; k < 5; k++) {
+    x.save();
+    x.rotate((k / 5) * Math.PI * 2 + 0.12 * (rnd() - 0.5));
+    x.translate(R * 0.07, 0);          // pinwheel overlap
+    x.rotate(-0.12);
+    const pts = petalPts(); const petalPath = () => tracePetal(pts);
+    // soft shadow cast onto the petal underneath
+    x.save(); x.shadowColor = 'rgba(40,0,8,0.55)'; x.shadowBlur = R * 0.07; x.shadowOffsetX = R * 0.02; x.shadowOffsetY = R * 0.02;
+    petalPath(); x.fillStyle = col; x.fill(); x.restore();
+    petalPath(); x.save(); x.clip();
+    // body colour: dark eye at the base, saturated mid, lighter translucent rim
+    let g = x.createRadialGradient(0, 0, 0, 0, -R * 0.3, R * 1.05);
+    g.addColorStop(0, throat); g.addColorStop(0.14, deep); g.addColorStop(0.34, col); g.addColorStop(0.7, light); g.addColorStop(0.92, col); g.addColorStop(1, edge);
+    x.fillStyle = g; x.fillRect(-R, -R * 1.2, R * 2, R * 1.4);
+    // cross-shading so each petal reads as a cupped surface
+    g = x.createLinearGradient(-R * 0.6, 0, R * 0.6, 0);
+    g.addColorStop(0, 'rgba(60,0,10,0.32)'); g.addColorStop(0.45, 'rgba(255,255,255,0.0)'); g.addColorStop(0.7, 'rgba(255,220,225,0.10)'); g.addColorStop(1, 'rgba(60,0,10,0.25)');
+    x.fillStyle = g; x.fillRect(-R, -R * 1.2, R * 2, R * 1.4);
+    // fan of fine veins
+    for (let i = 0; i < 60; i++) {
+      const a = -Math.PI / 2 + (i / 59 - 0.5) * 1.95 + 0.02 * (rnd() - 0.5);
+      const L = R * (0.6 + 0.45 * rnd());
+      x.beginPath(); x.moveTo(0, 0);
+      const bend = 0.3 * (rnd() - 0.5);
+      x.quadraticCurveTo(Math.cos(a + bend) * L * 0.5, Math.sin(a + bend) * L * 0.5, Math.cos(a) * L, Math.sin(a) * L);
+      const vg = x.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L);
+      if (i % 2) { vg.addColorStop(0, 'rgba(60,0,10,0.32)'); vg.addColorStop(0.6, 'rgba(90,0,18,0.12)'); vg.addColorStop(1, 'rgba(90,0,18,0)'); }
+      else { vg.addColorStop(0, 'rgba(255,170,150,0)'); vg.addColorStop(0.5, 'rgba(255,170,150,0.07)'); vg.addColorStop(1, 'rgba(255,170,150,0)'); }
+      x.strokeStyle = vg; x.lineWidth = R * (i % 2 ? 0.005 : 0.004); x.stroke();
+    }
+    // a few soft folds in the ruffled outer half
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (rnd() - 0.5) * 1.5;
+      const r0 = R * 0.45, r1 = R * 1.05;
+      const lg = x.createLinearGradient(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1);
+      lg.addColorStop(0, 'rgba(70,0,12,0)'); lg.addColorStop(1, 'rgba(70,0,12,0.22)');
+      x.strokeStyle = lg; x.lineWidth = R * (0.015 + 0.02 * rnd());
+      x.beginPath(); x.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); x.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); x.stroke();
+    }
+    // satin sheen
+    const hx = R * (0.25 * (rnd() - 0.5)), hy = -R * (0.62 + 0.1 * rnd());
+    const hg = x.createRadialGradient(hx, hy, 0, hx, hy, R * 0.42);
+    hg.addColorStop(0, 'rgba(255,225,215,0.22)'); hg.addColorStop(1, 'rgba(255,225,215,0)');
+    x.fillStyle = hg; x.fillRect(-R, -R * 1.2, R * 2, R * 1.4);
+    // darker translucent rim
+    x.strokeStyle = 'rgba(120,0,20,0.35)'; x.lineWidth = R * 0.02; petalPath(); x.stroke();
+    x.restore();
+    x.restore();
+  }
+  // glowing deep throat
+  let g = x.createRadialGradient(0, 0, 0, 0, 0, R * 0.3);
+  g.addColorStop(0, 'rgba(40,0,8,0.85)'); g.addColorStop(0.6, 'rgba(70,0,14,0.35)'); g.addColorStop(1, 'rgba(70,0,14,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, R * 0.3, 0, 7); x.fill();
+  for (let i = 0; i < 5; i++) {   // the dark star of the eye, running into each petal
+    x.save(); x.rotate((i / 5) * Math.PI * 2 + 0.25);
+    const sg = x.createLinearGradient(0, 0, 0, -R * 0.36);
+    sg.addColorStop(0, 'rgba(30,0,6,0.7)'); sg.addColorStop(1, 'rgba(30,0,6,0)');
+    x.fillStyle = sg; x.beginPath(); x.moveTo(-R * 0.05, 0); x.quadraticCurveTo(-R * 0.03, -R * 0.2, 0, -R * 0.36); x.quadraticCurveTo(R * 0.03, -R * 0.2, R * 0.05, 0); x.fill();
+    x.restore();
+  }
+
+  // staminal column, arching out of the throat
+  const ang = -0.95, len = R * 0.95;
+  x.save(); x.rotate(ang);
+  x.save(); x.shadowColor = 'rgba(30,0,6,0.6)'; x.shadowBlur = R * 0.04; x.shadowOffsetX = R * 0.02; x.shadowOffsetY = R * 0.03;
+  x.beginPath(); x.moveTo(0, -R * 0.032); x.quadraticCurveTo(len * 0.5, -R * 0.075, len, -R * 0.016); x.lineTo(len, R * 0.016); x.quadraticCurveTo(len * 0.5, -R * 0.02, 0, R * 0.032); x.closePath();
+  const tg = x.createLinearGradient(0, -R * 0.03, 0, R * 0.03);
+  tg.addColorStop(0, mixHex(col, '#ffe0e6', 0.55)); tg.addColorStop(0.5, mixHex(col, '#ffffff', 0.2)); tg.addColorStop(1, deep);
+  x.fillStyle = tg; x.fill(); x.restore();
+  // anthers on short filaments along the upper column
+  for (let i = 0; i < 46; i++) {
+    const u = 0.5 + 0.4 * (i / 45) + 0.02 * (rnd() - 0.5);
+    const px = len * u, py = -R * 0.045 * Math.sin(u * Math.PI);
+    const fa = (rnd() - 0.5) * Math.PI * 1.6 - Math.PI / 2 * (i % 2 ? 1 : -1);
+    const fl = R * (0.03 + 0.03 * rnd());
+    const ax = px + Math.cos(fa) * fl, ay = py + Math.sin(fa) * fl;
+    x.strokeStyle = mixHex(col, '#ffffff', 0.35); x.lineWidth = R * 0.004; x.beginPath(); x.moveTo(px, py); x.lineTo(ax, ay); x.stroke();
+    const pg = x.createRadialGradient(ax - R * 0.005, ay - R * 0.005, 0, ax, ay, R * 0.02);
+    pg.addColorStop(0, '#fff6c2'); pg.addColorStop(0.5, '#ffc83a'); pg.addColorStop(1, '#c97a00');
+    x.fillStyle = pg; x.beginPath(); x.ellipse(ax, ay, R * 0.02, R * 0.014, fa, 0, 7); x.fill();
+  }
+  // five velvety stigma pads at the tip
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5 - 0.5) * 1.9;
+    const sx = len + Math.cos(a) * R * 0.065, sy = Math.sin(a) * R * 0.065;
+    x.strokeStyle = deep; x.lineWidth = R * 0.006; x.beginPath(); x.moveTo(len, 0); x.lineTo(sx, sy); x.stroke();
+    const sg = x.createRadialGradient(sx - R * 0.005, sy - R * 0.005, 0, sx, sy, R * 0.022);
+    sg.addColorStop(0, mixHex(col, '#ffffff', 0.25)); sg.addColorStop(0.6, deep); sg.addColorStop(1, throat);
+    x.fillStyle = sg; x.beginPath(); x.arc(sx, sy, R * 0.026, 0, 7); x.fill();
+  }
+  x.restore();
+  hibiscusCache.set(col, c);
+  return c;
+}
+function hibiscus(ctx, x, y, r, rot, col = '#e0101f') {
+  const spr = hibiscusSprite(col), d = r * 2 / 0.84;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(spr, -d / 2, -d / 2, d, d); ctx.restore();
+}
+function hibiscusMotif(ctx, x, y, r, rot, col = '#e8123c', centre = '#ffd34d') {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   for (let i = 0; i < 5; i++) {
     ctx.save(); ctx.rotate((i / 5) * Math.PI * 2);
@@ -68,8 +206,8 @@ const designs = [
     cover(ctx, w, h, ['#6a0a22', '#c8102e', '#ff5a1f'], 0);
     radial(ctx, w * 0.75, h * 0.4, h * 0.9, 'rgba(255,200,120,0.55)');
     const s = Math.min(w, h);
-    hibiscus(ctx, w * 0.76, h * 0.55, s * 0.36, t * 0.25);
-    hibiscus(ctx, w * 0.95, h * 0.1, s * 0.18, -t * 0.3 + 1, '#ff2d55');
+    hibiscus(ctx, w * 0.82, h * 0.55, s * 0.33, t * 0.25);
+    hibiscus(ctx, w * 0.95, h * 0.1, s * 0.18, -t * 0.3 + 1, '#ea1a30');
     text(ctx, 'Selamat Datang', w * 0.07, h * 0.48, s * 0.17, 800, '#fff');
     text(ctx, 'WELCOME TO MALAYSIA', w * 0.07, h * 0.62, s * 0.06, 600, 'rgba(255,230,200,0.9)', 'left', s * 0.012);
   },
@@ -174,7 +312,7 @@ const designs = [
     const s = Math.min(w, h);
     radial(ctx, w * 0.72, h * 0.75, s * 0.8, 'rgba(255,210,120,0.6)');
     ctx.globalAlpha = 0.18;
-    for (let i = 0; i < 6; i++) hibiscus(ctx, (i % 3) * w * 0.4 + w * 0.1, Math.floor(i / 3) * h * 0.6 + h * 0.2, s * 0.22, t * 0.1 + i, '#ffe9b0', '#ffffff');
+    for (let i = 0; i < 6; i++) hibiscusMotif(ctx, (i % 3) * w * 0.4 + w * 0.1, Math.floor(i / 3) * h * 0.6 + h * 0.2, s * 0.22, t * 0.1 + i, '#ffe9b0', '#ffffff');
     ctx.globalAlpha = 1;
     towers(ctx, w * 0.74, h * 1.0, h * 0.75, 'rgba(10,30,40,0.85)');
     text(ctx, 'Discover', w * 0.06, h * 0.36, s * 0.14, 300, '#fff');

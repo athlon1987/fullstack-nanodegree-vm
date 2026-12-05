@@ -155,10 +155,10 @@ export default async function checkin(ctx) {
     hero.position.set(-2.5, 0, hz);
     const ph = (7.2 - hz) / 1.5 * Math.PI * 2;
     const up = sstep(1.5, 2.6, lt) * (1 - sstep(5.6, 6.6, lt));
-    hero.pose(ph, { amt: 1, look: -0.55 * up, lookUp: 0.42 * up });
+    hero.pose(ph, { amt: 1, look: -0.55 * up, lookUp: 0.42 * up, t: lt });
     crowd.forEach(c => {
       if (c.v) { const d = c.v * lt * (c.ry === 0 ? 1 : -1); c.p.position.z = c.z + d; c.p.pose(Math.abs(d) / 1.5 * Math.PI * 2 + c.ph, { amt: 1 }); }
-      else c.p.pose(0, { amt: 0, look: 0.2 * Math.sin(t * 0.4 + c.ph), lookUp: 0.05 });
+      else c.p.pose(0, { amt: 0, look: 0.2 * Math.sin(t * 0.4 + c.ph), lookUp: 0.05, t: t + c.ph });
     });
 
     // 3D display: power on, then the fragrance breaks out through the corner

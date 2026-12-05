@@ -48,5 +48,9 @@ Open `http://localhost:8765/index.html?play` and click to preview in real time w
 (film time). `SYNC` in `src/main.js` maps film time onto the music's bar lines; `?mb=1` turns motion blur off.
 
 `tools/prep-geo.mjs` regenerates `assets/globe_dots.json` and `assets/malaysia.json` from Natural Earth data
-(`world-atlas`). Travellers (`src/people.js`) are procedural figures with a walk cycle; the 3D displays
+(`world-atlas`). Travellers (`src/people.js`) are motion-captured 3D people from the
+[Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence, © Microsoft):
+a mixed crowd of business, casual and sporty travellers plus flight crew, with real walk, idle, phone and seated
+animations stored in `assets/people/` (textures reduced to 1024/512 px). The hibiscus in the ads is painted procedurally
+(`hibiscusSprite` in `src/ads.js`). The 3D displays
 (`src/formats.js`) use interior mapping so the screen has real depth from any viewpoint. The logo and the three venue photos were taken from the original film.

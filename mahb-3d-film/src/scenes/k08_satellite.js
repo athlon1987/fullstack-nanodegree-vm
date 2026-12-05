@@ -182,7 +182,7 @@ export default async function satellite(ctx) {
     hero.position.set(1.2, Y_MEZZ, hz); hero.rotation.y = Math.PI;
     const phase = (19.0 - hz) / 1.5 * Math.PI * 2;
     const phone = sstep(2.5, 3.2, lt);
-    hero.pose(phase, { amt: 1 - sstep(2.0, 2.7, lt), lookUp: 0.32 * (1 - phone) * sstep(0.6, 1.6, lt) + 0.08, phoneUp: phone });
+    hero.pose(phase, { amt: 1 - sstep(2.0, 2.7, lt), lookUp: 0.32 * (1 - phone) * sstep(0.6, 1.6, lt) + 0.08, phoneUp: phone, t: lt });
     const conn = sstep(3.2, 4.4, lt);
     const pg = hero.userData.phone && hero.userData.phone.userData.glow;
     if (pg) { pg.material.color.set(conn > 0.5 ? '#ffb36b' : '#9fd0ff'); pg.material.opacity = 0.35 + 0.6 * conn; }
