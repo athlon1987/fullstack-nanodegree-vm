@@ -1,6 +1,6 @@
 // SATELLITE BUILDING: the landmark. Around the rainforest atrium, an immersive LED halo hangs over the trees,
 // a 3D display launches an aircraft out of its screen and an LED fascia ribbon wraps the mezzanine.
-// A business traveller stops at the balustrade and the halo's content lands on his phone.
+// A business traveller stops at the balustrade and checks the halo's content on his phone.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -36,7 +36,7 @@ function tree(seed) {
 function haloArt() {
   const W0 = 4096, H0 = 512;
   return canvasTexture(W0, H0, (c, w, h) => {
-    const ids = [0, 4, 3, 8];
+    const ids = ['ev', 4, 3, 8];
     ids.forEach((id, i) => { const ad = makeAd(id, w / ids.length, h); ad.update(2.0 + i); c.drawImage(ad.canvas, i * w / ids.length, 0); });
     // soft seams
     for (let i = 0; i < ids.length; i++) { const x = i * w / ids.length; const g = c.createLinearGradient(x - 60, 0, x + 60, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - 60, 0, 120, h); }
@@ -153,11 +153,6 @@ export default async function satellite(ctx) {
   const ringWalker = (seed, rr, a0, y, v) => { const p = crowdMember(seed); scene.add(p); crowd.push({ p, rr, a0, y, v, ph: seed }); };
   for (let i = 0; i < 9; i++) ringWalker(300 + i, 15 + (i % 3) * 2.2, i * 0.7 + 0.2, Y_MEZZ, (i % 2 ? 1 : -1) * (1.0 + (i % 3) * 0.15));
   for (let i = 0; i < 12; i++) ringWalker(320 + i, 12 + (i % 4) * 2.4, i * 0.53, 0, (i % 2 ? 1 : -1) * (1.05 + (i % 3) * 0.12));
-  // engagement: a stream of light from the halo into the phone
-  const NB = 70;
-  const beamGeo = new THREE.BufferGeometry(); beamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NB * 3), 3));
-  const beam = new THREE.Points(beamGeo, new THREE.PointsMaterial({ color: new THREE.Color('#ffb36b').multiplyScalar(2.2), size: 0.09, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-  beam.frustumCulled = false; scene.add(beam);
   const motes = dust(500, [40, 16, 40], '#ffe0b8', 0.04, 81); motes.position.set(0, 8, 0); scene.add(motes);
 
   // ---------- UI
@@ -167,7 +162,7 @@ export default async function satellite(ctx) {
   const pins = ['Immersive LED halo', '3D digital display', 'LED fascia ribbon'].map(s => formatPin(L, s));
   const sKey = statusKey(L);
 
-  const look = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3(), ph = new THREE.Vector3();
+  const look = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3();
   const J0 = new THREE.Vector3(), J1 = new THREE.Vector3();
   function update(lt, t) {
     motes.material.uniforms.uTime.value = t;
@@ -188,22 +183,6 @@ export default async function satellite(ctx) {
     if (pg) { pg.material.color.set(conn > 0.5 ? '#ffb36b' : '#9fd0ff'); pg.material.opacity = 0.35 + 0.6 * conn; }
     if (hero.userData.phoneScreen) hero.userData.phoneScreen.material.color.setRGB(0.6 + 0.9 * conn, 0.75 + 0.2 * conn, 1.0 - 0.5 * conn).multiplyScalar(1.2);
     crowd.forEach(c => { const ang = c.a0 + c.v * lt / c.rr; c.p.position.set(Math.cos(ang) * c.rr, c.y, Math.sin(ang) * c.rr); c.p.rotation.y = -ang + (c.v > 0 ? 0 : Math.PI); c.p.pose(Math.abs(c.v) * lt / 1.5 * Math.PI * 2 + c.ph, { amt: 1 }); });
-
-    // beam of content from the halo to the phone
-    hero.updateMatrixWorld(true);
-    if (hero.userData.phone) hero.userData.phone.getWorldPosition(ph); else ph.copy(hero.position);
-    const src = q.set(Math.sin(t * 0.03) * 0, 11.0, 7.3);
-    const arr = beamGeo.attributes.position.array;
-    for (let i = 0; i < NB; i++) {
-      const u = ((i / NB) + lt * 0.55) % 1;
-      const mid = v.set((src.x + ph.x) / 2, Math.max(src.y, ph.y) + 1.4, (src.z + ph.z) / 2);
-      const x = (1 - u) * (1 - u) * src.x + 2 * (1 - u) * u * mid.x + u * u * ph.x;
-      const y = (1 - u) * (1 - u) * src.y + 2 * (1 - u) * u * mid.y + u * u * ph.y;
-      const z = (1 - u) * (1 - u) * src.z + 2 * (1 - u) * u * mid.z + u * u * ph.z;
-      arr[i * 3] = x; arr[i * 3 + 1] = y; arr[i * 3 + 2] = z;
-    }
-    beamGeo.attributes.position.needsUpdate = true;
-    beam.material.opacity = 0.9 * sstep(3.0, 3.6, lt) * (1 - sstep(5.6, 6.4, lt));
 
     // 3D display: aircraft leaves the screen toward the atrium
     box.setOn(ease.inOutCubic(range(lt, 0.4, 1.4)));
@@ -236,6 +215,7 @@ export default async function satellite(ctx) {
       const sp = toScreen(P[i], camera);
       place(p, sp.x + 12, sp.y - 18, 'topleft');
       setFade(p, lt, [1.4, 4.4, 2.6][i], [7.2, 7.2, 4.5][i], { dy: 10, blur: 6 });
+      p.style.opacity = (+p.style.opacity * clamp((sp.x - 30) / 120)).toFixed(3);  // fade out rather than clip at the left edge
     });
     co.update(lt, 4.5, 7.25);
     setFade(sKey, lt, 1.4, 7.25, { dy: 0, blur: 0 });

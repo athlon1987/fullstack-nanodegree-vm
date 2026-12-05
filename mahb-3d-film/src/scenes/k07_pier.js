@@ -28,10 +28,20 @@ function granite() {
 // the travelling story: a sky panorama with a brand message and an aircraft that keeps pace with the traveller
 function corridorArt() {
   const bg = canvasTexture(2048, 512, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a6fd0'); g.addColorStop(0.5, '#6cb4f2'); g.addColorStop(0.82, '#ffc896'); g.addColorStop(1, '#ff9a5a');
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a1f5c'); g.addColorStop(0.55, '#1f4fb8'); g.addColorStop(0.86, '#e98a4e'); g.addColorStop(1, '#ffb070');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
-    let r = 4; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(255,255,255,${0.12 + rnd() * 0.25})`; c.beginPath(); c.ellipse(rnd() * w, h * (0.55 + rnd() * 0.3), 120 + rnd() * 220, 18 + rnd() * 20, 0, 0, 7); c.fill(); }
+    // livery sweeps
+    for (let i = 0; i < 4; i++) {
+      const x = i * w / 4; const lg = c.createLinearGradient(x, 0, x + w * 0.18, 0);
+      lg.addColorStop(0, 'rgba(255,190,120,0)'); lg.addColorStop(0.5, 'rgba(255,200,140,.22)'); lg.addColorStop(1, 'rgba(255,190,120,0)');
+      c.fillStyle = lg; c.beginPath(); c.moveTo(x, h); c.lineTo(x + w * 0.1, 0); c.lineTo(x + w * 0.18, 0); c.lineTo(x + w * 0.08, h); c.fill();
+    }
+    // brand mark repeated along the run
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = "700 30px 'Inter Display'"; c.textBaseline = 'middle';
+    for (let i = 0; i < 4; i++) { c.fillText('AURA AIRWAYS', i * w / 4 + w * 0.15, h * 0.86); }
+    // top and bottom edge falloff
+    const e = c.createLinearGradient(0, 0, 0, h); e.addColorStop(0, 'rgba(0,0,0,.35)'); e.addColorStop(0.08, 'rgba(0,0,0,0)'); e.addColorStop(0.94, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,.3)');
+    c.fillStyle = e; c.fillRect(0, 0, w, h);
   }).tex;
   bg.wrapS = THREE.RepeatWrapping;
   const st = canvasTexture(1536, 512, (c, w, h) => {
@@ -113,22 +123,24 @@ export default async function pier(ctx) {
     vertexShader: `varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform sampler2D bg, st; uniform float uZ, uT, uOn; varying vec3 vW; varying vec2 vUv;
       void main(){
-        float y = (vW.y - 0.8)/4.2;
-        vec3 c = pow(texture2D(bg, vec2(-vW.z/38. + uT*0.01, y)).rgb, vec3(2.2));
+        float y = (vW.y - 1.0)/3.4;
+        vec3 c = pow(texture2D(bg, vec2(-vW.z/40. + uT*0.01, y)).rgb, vec3(2.2));
         // the story panel rides with the traveller: 14 m wide, centred just ahead of him
         vec2 su = vec2((uZ + 2.0 - vW.z)/15., y);
         vec4 s = texture2D(st, su);
         if (su.x < 0. || su.x > 1.) s.a = 0.;
         c = mix(c, vec3(1.), s.a*0.95);
-        float px = 0.88 + 0.12*step(0.2, fract(vUv.x*220.))*step(0.2, fract(vUv.y*380.));
+        float px = 1.0;
         float on = smoothstep(0., 0.1, uOn*1.2 - vUv.y);
         gl_FragColor = vec4(mix(vec3(0.004,0.006,0.012), c*1.35*px, on), 1.); }`,
   });
-  for (let i = 0; i < 24; i++) {
-    const z = 6 - i * 4.0;
-    const fr = new THREE.Mesh(new RoundedBoxGeometry(0.14, 4.4, 3.7, 2, 0.04), new THREE.MeshStandardMaterial({ color: '#1d2027', metalness: 0.6, roughness: 0.35 })); fr.position.set(-7.88, 3.0, z); scene.add(fr);
-    const sc = new THREE.Mesh(new THREE.PlaneGeometry(3.55, 4.2), corrMat); sc.rotation.y = Math.PI / 2; sc.position.set(-7.8, 3.0, z); scene.add(sc);
-  }
+  // one continuous, wall-mounted LED screen in a slim black bezel (z from +8 to -90, 3.4 m tall)
+  const SZ0 = 8, SZ1 = -90, SY0 = 1.0, SY1 = 4.4;
+  const housing = new THREE.Mesh(new RoundedBoxGeometry(0.16, SY1 - SY0 + 0.16, SZ0 - SZ1 + 0.16, 2, 0.04), new THREE.MeshStandardMaterial({ color: '#15171c', metalness: 0.6, roughness: 0.35 }));
+  housing.position.set(-7.9, (SY0 + SY1) / 2, (SZ0 + SZ1) / 2); scene.add(housing);
+  const sc = new THREE.Mesh(new THREE.PlaneGeometry(SZ0 - SZ1, SY1 - SY0), corrMat); sc.rotation.y = Math.PI / 2; sc.position.set(-7.81, (SY0 + SY1) / 2, (SZ0 + SZ1) / 2); scene.add(sc);
+  // brushed trim lines above and below
+  for (const y of [SY0 - 0.12, SY1 + 0.12]) { const tr = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, SZ0 - SZ1 + 0.2), steel); tr.position.set(-7.84, y, (SZ0 + SZ1) / 2); scene.add(tr); }
   const corrGlow = glowSprite('#7fb6ff', 10, 0.0);
 
   // travelators: two lanes with glass balustrades, centred at x = 2.6 and 4.6
@@ -207,7 +219,7 @@ export default async function pier(ctx) {
     camera.lookAt(look);
     camera.fov = 46; camera.updateProjectionMatrix();
 
-    const sp = toScreen(v.set(-7.8, 5.3, hz - 7), camera);
+    const sp = toScreen(v.set(-7.8, 4.6, hz - 7), camera);
     place(pin, sp.x + 10, sp.y - 30, 'topleft');
     setFade(pin, lt, 1.6, 4.4, { dy: 10, blur: 6 });
     const sp2 = toScreen(v.set(0.6, 8.9, -26), camera);

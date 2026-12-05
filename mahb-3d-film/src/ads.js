@@ -200,6 +200,62 @@ function towers(ctx, x, base, h, col) {
   ctx.fillRect(x - h * 0.16, base - h * 0.47, h * 0.32, h * 0.025);
 }
 
+
+// Electric supercar (fictional brand): low mid-engine side profile facing left.
+// Unit coords: x 0..1 nose to tail, y up from the ground; sx stretches it horizontally.
+function supercar(ctx, x0, base, len, sx = 1) {
+  ctx.save(); ctx.translate(x0, base); ctx.scale(len * sx, len);
+  const px = 1 / len;   // one canvas pixel in unit space
+  const Q = (cx, cy, x, y) => ctx.quadraticCurveTo(cx, -cy, x, -y), Lt = (x, y) => ctx.lineTo(x, -y);
+  const WF = 0.2, WR = 0.79, WY = 0.074, TR = 0.078;
+  // ground shadow
+  ctx.save(); ctx.scale(1, 0.06); const sh = ctx.createRadialGradient(0.5, 0, 0, 0.5, 0, 0.62);
+  sh.addColorStop(0, 'rgba(0,0,0,.8)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0.5, 0, 0.62, 0, 7); ctx.fill(); ctx.restore();
+  // body
+  const body = () => {
+    ctx.beginPath(); ctx.moveTo(0.0, -0.1); Lt(0.015, 0.052); Lt(WF - 0.097, 0.05);
+    ctx.arc(WF, -WY, 0.097, Math.PI, 2 * Math.PI); Lt(WF + 0.1, 0.048); Lt(WR - 0.1, 0.048);
+    ctx.arc(WR, -WY, 0.099, Math.PI, 2 * Math.PI); Lt(WR + 0.1, 0.05); Lt(0.975, 0.062); Lt(0.996, 0.12); Lt(0.992, 0.178);
+    Q(0.95, 0.2, 0.86, 0.206); Q(0.79, 0.222, 0.71, 0.224); Q(0.62, 0.262, 0.53, 0.262); Q(0.44, 0.26, 0.37, 0.2);
+    Q(0.3, 0.188, 0.21, 0.196); Q(0.12, 0.192, 0.06, 0.15); Q(0.015, 0.125, 0.0, 0.1); ctx.closePath();
+  };
+  const g = ctx.createLinearGradient(0, -0.27, 0, -0.04);
+  g.addColorStop(0, '#ff7560'); g.addColorStop(0.22, '#ee1a1e'); g.addColorStop(0.6, '#b80b10'); g.addColorStop(1, '#4a0306');
+  body(); ctx.fillStyle = g; ctx.fill();
+  // glasshouse
+  const gl = ctx.createLinearGradient(0.4, -0.26, 0.68, -0.2);
+  gl.addColorStop(0, '#1a2230'); gl.addColorStop(0.42, '#55667f'); gl.addColorStop(0.52, '#0c1018'); gl.addColorStop(1, '#05070b');
+  ctx.beginPath(); ctx.moveTo(0.39, -0.207); Q(0.45, 0.25, 0.53, 0.252); Q(0.62, 0.25, 0.675, 0.218); Lt(0.6, 0.212); Lt(0.4, 0.207); ctx.closePath(); ctx.fillStyle = gl; ctx.fill();
+  ctx.fillStyle = '#b80b10'; ctx.fillRect(0.575, -0.252, 0.01, 0.045);
+  // side intake ahead of the rear wheel, door line
+  const ig = ctx.createLinearGradient(0.58, 0, 0.69, 0); ig.addColorStop(0, 'rgba(18,2,3,0)'); ig.addColorStop(1, '#140203');
+  ctx.beginPath(); ctx.moveTo(0.56, -0.165); Q(0.65, 0.185, 0.69, 0.168); Lt(0.688, 0.115); Q(0.63, 0.11, 0.56, 0.165); ctx.closePath(); ctx.fillStyle = ig; ctx.fill();
+  ctx.strokeStyle = 'rgba(60,0,0,.6)'; ctx.lineWidth = 1.5 * px;
+  ctx.beginPath(); ctx.moveTo(0.4, -0.2); Q(0.38, 0.12, 0.42, 0.06); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0.31, -0.085); Q(0.5, 0.09, 0.68, 0.078); ctx.stroke();
+  // highlights along the fenders
+  ctx.strokeStyle = 'rgba(255,225,215,.8)'; ctx.lineWidth = 2.5 * px; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0.05, -0.14); Q(0.14, 0.19, 0.22, 0.193); Q(0.3, 0.186, 0.36, 0.198); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0.72, -0.219); Q(0.8, 0.217, 0.86, 0.203); Q(0.94, 0.196, 0.985, 0.176); ctx.stroke();
+  // lights
+  ctx.lineWidth = 3 * px; ctx.strokeStyle = '#f4fbff'; ctx.shadowColor = '#bfe6ff'; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.moveTo(0.025, -0.118); Lt(0.115, 0.152); ctx.stroke();
+  ctx.strokeStyle = '#ff3a30'; ctx.shadowColor = '#ff2020';
+  ctx.beginPath(); ctx.moveTo(0.99, -0.17); Lt(0.995, 0.13); ctx.stroke(); ctx.shadowBlur = 0;
+  // wheels
+  for (const wx of [WF, WR]) {
+    ctx.fillStyle = '#08080a'; ctx.beginPath(); ctx.arc(wx, -WY, TR, 0, 7); ctx.fill();
+    const rr = TR * 0.7, rg = ctx.createRadialGradient(wx - rr * 0.25, -WY - rr * 0.3, rr * 0.05, wx, -WY, rr);
+    rg.addColorStop(0, '#aeb4bc'); rg.addColorStop(0.6, '#5d636c'); rg.addColorStop(1, '#202328');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(wx, -WY, rr, 0, 7); ctx.fill();
+    ctx.fillStyle = '#121418';
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(wx + Math.cos(a) * rr * 0.28, -WY + Math.sin(a) * rr * 0.28); ctx.lineTo(wx + Math.cos(a + 0.2) * rr * 0.95, -WY + Math.sin(a + 0.2) * rr * 0.95); ctx.lineTo(wx + Math.cos(a + 0.42) * rr * 0.95, -WY + Math.sin(a + 0.42) * rr * 0.95); ctx.fill(); }
+    ctx.fillStyle = '#e0b400'; ctx.beginPath(); ctx.ellipse(wx + rr * 0.45, -WY - rr * 0.25, rr * 0.1, rr * 0.24, 0.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#8d939b'; ctx.beginPath(); ctx.arc(wx, -WY, rr * 0.16, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
 const designs = [
   // 0 Selamat Datang
   (ctx, w, h, t) => {
@@ -320,11 +376,36 @@ const designs = [
   },
 ];
 
+
+// Extra creatives addressed by name, kept out of the numbered set so the programmatic grid stays unchanged
+const named = {
+  // electric supercar launch (fictional brand)
+  ev: (ctx, w, h, t) => {
+    cover(ctx, w, h, ['#050506', '#1a0507', '#3a070b'], 0.2);
+    const s = Math.min(w, h);
+    radial(ctx, w * 0.62, h * 0.62, s * 0.95, 'rgba(255,60,40,0.32)');
+    // speed streaks
+    for (let i = 0; i < 16; i++) {
+      const y = h * (0.3 + 0.55 * fract(i * 0.618)), x = (1 - fract(t * 0.35 + i * 0.37)) * w * 1.4 - w * 0.2, l = w * (0.12 + 0.2 * fract(i * 0.41));
+      const g = ctx.createLinearGradient(x, 0, x + l, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.2, `rgba(255,${190 + i * 4},${170 + i * 4},${0.12 + 0.2 * fract(i * 0.29)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(x, y, l, Math.max(1, s * 0.004));
+    }
+    // glossy floor
+    const fl = ctx.createLinearGradient(0, h * 0.86, 0, h); fl.addColorStop(0, 'rgba(255,255,255,0.10)'); fl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = fl; ctx.fillRect(0, h * 0.86, w, h * 0.14);
+    supercar(ctx, w * 0.42, h * 0.88, Math.min(w * 0.48, h * 1.7), 1.12);
+    text(ctx, 'RAZZO', w * 0.06, h * 0.22, s * 0.065, 700, '#ffffff', 'left', s * 0.03);
+    text(ctx, 'Pure electric.', w * 0.06, h * 0.42, s * 0.12, 800, '#fff');
+    text(ctx, 'Pure emotion.', w * 0.06, h * 0.56, s * 0.12, 800, '#ff3b30');
+    text(ctx, '0–100 km/h in 2.1 s', w * 0.06, h * 0.68, s * 0.05, 500, 'rgba(255,225,215,0.85)');
+  },
+};
+
 export const AD_COUNT = designs.length;
 
 export function makeAd(id, w = 1024, h = 512) {
   const ct = canvasTexture(w, h);
-  const draw = designs[id % designs.length];
+  const draw = typeof id === 'string' ? named[id] : designs[id % designs.length];
   let last = -1;
   const ad = {
     tex: ct.tex, canvas: ct.canvas,

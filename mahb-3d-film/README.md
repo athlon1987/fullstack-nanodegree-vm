@@ -18,9 +18,9 @@ by frame in headless Chromium with motion blur. The soundtrack is an original fu
 | 0:35 | Penang terminal expansion | Centralised check-in hall with a curved "Welcome to Penang" LED ribbon; 6.5m → 12m passengers, 10,595 → 18,124 m² commercial area, 2024–2028; media positions light up |
 | 0:43 | KERBSIDE | Night approach road and kerbside: palms, light trails, LED gantry, roadside spectaculars, kerbside lightboxes |
 | 0:50.5 | CHECK-IN | A business traveller walks into the KLIA check-in hall; an anamorphic 3D LED display above the islands launches a fragrance out of its screen; digital fascias, kiosks, queues |
-| 0:58 | CONTACT PIER | Timber-slat pier, granite floor, glass wall onto the gates; the traveller rides the travelator while a synchronised digital corridor carries one story at his pace; hanging digital banners |
+| 0:58 | CONTACT PIER | Timber-slat pier, granite floor, glass wall onto the gates; the traveller rides the travelator while a continuous wall-length LED screen (synchronised digital corridor) carries one airline story at his pace; hanging digital banners |
 | 1:05.5 | AEROTRAIN | Tracking alongside an ad-wrapped Aerotrain past digital tunnel panels, then inside the car with the traveller and fellow passengers: in-car screens, an end-wall screen and the next-stop sign |
-| 1:13 | SATELLITE BUILDING | Rainforest atrium: an immersive LED halo over the trees, a 3D display launching an aircraft, an LED fascia ribbon; the halo's content streams to the traveller's phone |
+| 1:13 | SATELLITE BUILDING | Rainforest atrium: an immersive LED halo over the trees (electric-supercar launch, airline and fragrance creatives), a 3D display launching an aircraft, an LED fascia ribbon; the traveller checks the content on his phone |
 | 1:20.5 | AEROBRIDGE | Exterior of the bridge docked to the aircraft at night with its full-length wrap, then over the traveller's shoulder down the bridge past digital panels to the aircraft door |
 | 1:28 | One network | Curved wall of 260 screens trading creatives programmatically; 21 airports connected to retail, events and the wider tourism ecosystem |
 | 1:33.5 | A more vibrant terminal that earns more | The wall clears to three premium screens under a wayfinding sign |
