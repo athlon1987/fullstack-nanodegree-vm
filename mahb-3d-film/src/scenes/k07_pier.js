@@ -109,7 +109,7 @@ function corridorArt() {
 }
 
 export default async function pier(ctx) {
-  const start = 57.0, end = 64.5;
+  const start = 65.0, end = 72.5;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#2a5aa8', '#f2a36b', '#ffd2a0', new THREE.Vector3(1, -0.02, -0.4), 0.9, 6));
@@ -251,7 +251,7 @@ export default async function pier(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(2,6,18,.86) 0%, rgba(2,6,18,.5) 30%, rgba(2,6,18,0) 52%)' });
-  const co = callout(L, 'Contact Pier', 'Content that moves with you', 'Synchronised digital corridors and hanging banners along the travelators');
+  const co = callout(L, 'Contact pier', 'Content that moves with you', 'Synchronised digital corridors · hanging banners');
   const pin = formatPin(L, 'Synchronised digital corridor');
   const pin2 = formatPin(L, 'Hanging digital banners');
   const sKey = statusKey(L);

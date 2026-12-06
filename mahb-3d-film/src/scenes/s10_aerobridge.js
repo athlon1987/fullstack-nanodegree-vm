@@ -11,7 +11,7 @@ import { person, crowdMember } from '../people.js';
 const SPLIT = 3.0; // cut from the apron to inside the bridge
 
 export default async function aerobridge(ctx) {
-  const start = 79.0, end = 86.5;
+  const start = 87.0, end = 94.5;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#0a1c3d', '#010309', '#ff7a3a', new THREE.Vector3(0, -0.03, -1), 0.45, 30));
@@ -96,7 +96,7 @@ export default async function aerobridge(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.8), rgba(1,5,16,0) 42%)' });
-  const co = callout(L, 'Aerobridge', 'The final steps before take-off', 'Branded bridges and digital panels at every gate');
+  const co = callout(L, 'Aerobridge', 'The final steps before take-off', 'Branded bridges · digital panels at every gate');
   const pinW = formatPin(L, 'Aerobridge wrap'), pinP = formatPin(L, 'Aerobridge digital panels');
   const sKey = statusKey(L);
 

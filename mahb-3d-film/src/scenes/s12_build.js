@@ -5,7 +5,7 @@ import { layer, mk, setFade, revealWords, splitWords } from '../ui.js';
 import { AIRPORTS, proj, buildMap, seaGrid } from './s04_beyond.js';
 
 export default async function build(ctx) {
-  const start = 103.7, end = 109.51;
+  const start = 111.7, end = 117.51;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#061a40', '#01030a', '#ff8a3d', new THREE.Vector3(0, 0.0, -1), 0.25, 30));
@@ -42,7 +42,7 @@ export default async function build(ctx) {
   mk(L, 'shade', '', { background: 'radial-gradient(ellipse 55% 45% at 50% 52%, rgba(1,5,16,.72), rgba(1,5,16,0) 80%)' });
   const big = mk(L, '', 'Build it with us.', { left: '0', width: '1920px', textAlign: 'center', top: '262px', font: "800 104px 'Inter Display'", letterSpacing: '-0.035em', textShadow: '0 6px 50px rgba(0,8,30,.8)' });
   splitWords(big);
-  const facts = mk(L, '', '21 airports&nbsp;&nbsp;·&nbsp;&nbsp;3 packages&nbsp;&nbsp;·&nbsp;&nbsp;New operators from September 2027', { left: '0', width: '1920px', textAlign: 'center', top: '412px', font: '400 34px Inter', color: '#d3e0f7' });
+  const facts = mk(L, '', '21 airports&nbsp;&nbsp;·&nbsp;&nbsp;3 packages', { left: '0', width: '1920px', textAlign: 'center', top: '400px', font: "700 50px 'Inter Display'", color: '#e8eef9', letterSpacing: '-0.01em', textShadow: '0 4px 30px rgba(0,8,30,.8)' });
   const due = mk(L, '', 'Proposals due 26 February 2027', { left: '0', width: '1920px', textAlign: 'center', top: '480px', font: "700 50px 'Inter Display'", color: '#ff7a2e', letterSpacing: '-0.01em', textShadow: '0 0 40px rgba(255,122,46,.35)' });
   const logoWrap = mk(L, '', '', { left: '760px', top: '610px', width: '400px', height: '211px' });
   logoWrap.innerHTML = `<img src="assets/logo.png" style="width:400px;display:block;opacity:.96">

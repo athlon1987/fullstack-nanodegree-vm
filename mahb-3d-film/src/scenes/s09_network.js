@@ -10,7 +10,7 @@ import { adScreen, mirrorFloor } from '../props.js';
 const COLS = 26, ROWS = 10, TW = 0.95, TH = 0.56, GX = 1.06, GY = 0.67, RAD = 24, Y0 = 3.6;
 
 export default async function network(ctx) {
-  const start = 86.5, end = 98.3;
+  const start = 94.5, end = 106.3;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#051534', '#01040b', '#1f5fd6', new THREE.Vector3(0, 0.2, -1), 0.14, 3));
@@ -95,8 +95,8 @@ export default async function network(ctx) {
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(1,5,16,.82), rgba(1,5,16,0) 40%)' });
   const title = mk(L, 'title', 'One network'); splitWords(title);
-  const co1 = callout(L, 'Sold by audience, in real time', 'Programmatic, measured, connected', '21 airports on one platform, connected to our retail, events and wider tourism ecosystem');
-  const co2 = callout(L, 'Energetic and commercially attractive', 'A more vibrant terminal that earns more', 'Wayfinding first; quality standards at every airport', { style: { top: '700px' } });
+  const co1 = callout(L, 'One network', 'Programmatic, measured, connected', '21 airports on one platform · sold by audience, in real time');
+  const co2 = callout(L, 'Fewer, better', 'A more vibrant terminal that earns more', 'Wayfinding first · quality standards at every airport', { style: { top: '700px' } });
 
   const o = new THREE.Object3D(), look = new THREE.Vector3();
   function update(lt, t) {

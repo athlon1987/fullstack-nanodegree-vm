@@ -108,7 +108,7 @@ export default async function arrive(ctx) {
   const pinG = formatPin(L, 'LED gantry'), pinS = formatPin(L, 'Roadside spectaculars'), pinK = formatPin(L, 'Kerbside lightboxes');
   const sKey = statusKey(L);
   const pv = new THREE.Vector3();
-  const co = callout(L, 'Kerbside', 'The first and last view of the airport', 'Approach roads and kerbside: LED gantries, roadside spectaculars and lightboxes');
+  const co = callout(L, 'Kerbside', 'The first and last view of the airport', 'Approach roads · LED gantries · roadside spectaculars');
 
   const look = new THREE.Vector3();
   function update(lt, t) {

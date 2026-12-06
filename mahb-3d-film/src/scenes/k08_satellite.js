@@ -44,7 +44,7 @@ function haloArt() {
 }
 
 export default async function satellite(ctx) {
-  const start = 71.5, end = 79.0;
+  const start = 79.5, end = 87.0;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#3d74c9', '#f4b07a', '#ffe2b8', new THREE.Vector3(0.3, 0.6, -0.6), 0.9, 4));
@@ -158,7 +158,7 @@ export default async function satellite(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(2,6,18,.86) 0%, rgba(2,6,18,.5) 30%, rgba(2,6,18,0) 52%)' });
-  const co = callout(L, 'Satellite Building', 'Landmark installations', 'Immersive LED, 3D digital displays and signature brand spaces');
+  const co = callout(L, 'Satellite building', 'Landmark installations', 'Signature brand spaces in the satellite — show us what you would build');
   const pins = ['Immersive LED halo', '3D digital display', 'LED fascia ribbon'].map(s => formatPin(L, s));
   const sKey = statusKey(L);
 

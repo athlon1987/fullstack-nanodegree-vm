@@ -140,7 +140,7 @@ export default async function checkin(ctx) {
   // ---------- UI
   const L = layer();
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(2,6,18,.86) 0%, rgba(2,6,18,.5) 30%, rgba(2,6,18,0) 52%)' });
-  const co = callout(L, 'Check-in', 'Where every journey starts', '3D digital displays and immersive screens above the check-in islands');
+  const co = callout(L, 'Check-in hall', 'Where every journey starts', '3D digital displays · immersive screens above the islands');
   const pin = formatPin(L, '3D digital display');
   const pinF = formatPin(L, 'Digital fascia screens');
   const sKey = statusKey(L);
