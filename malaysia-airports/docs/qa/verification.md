@@ -5517,3 +5517,127 @@ Files changed in this round's verification: `src/lib/concierge/understand.ts`, `
 `src/components/facilities/facility-quick-finds.tsx`, `e2e/map.spec.ts` (C-07), `docs/qa/fixes/round13.md`
 ("Verification fixes"), `docs/qa/lighthouse-round13/` (new) and this section. `.next` holds build 2
 (`kpW5LjzI8aQaHreJcviyk`). No git command was run.
+
+# Round thirteen, polish
+
+Owner: release and verification (independent check). Date: 6 December 2026 (checks 16:55 to 18:30 UTC, 00:55 to 02:30
+Kuala Lumpur time on 7 December). Scope: the eight review-six defects P1 to P8 that `docs/qa/fixes/round13.md`, "Polish
+after review six", logs as fixed. Each was measured first with my own scripts on the panel's build
+(`kpW5LjzI8aQaHreJcviyk`, round thirteen's build 2, still in `.next` at the start) and then on a fresh production
+build of the current tree: **`TdxSD14naCW8tSMyGndkk`** (`NEXT_PUBLIC_SITE_URL=http://localhost:3632 npx next build`),
+which stays in `.next`. Both were served by `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip METRICS_STORE=memory npx next
+start -p 3632` in its own process group. Browser clock 09:00 on 7 December, Kuala Lumpur, unless noted. Items are
+numbered **R13P-1** onwards. Flight, queue and status data are demonstration data.
+
+**Result.** **All eight items accepted** on the new build; nothing was fixed here and no second build was needed. Full
+suite **926 passed, 0 failed, 76 skipped** of 1,002; **axe 0** on 72 loads; `/ms/kul` at 1440 now shifts **0.0014 to
+0.0026** at 4x CPU (was 0.028). Two small concierge misroutes and one display cost remain (R13P-5).
+
+## R13P-1. Static checks, unit tests, build
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | 0 errors |
+| `npx eslint src e2e`, and `npx eslint` (whole tree) | 0 problems, 0 problems (no `.next-*` folder was left by the fix agent) |
+| `npx vitest run` | **57 files, 853 passed** (839 + 14: the 13 "review six" cases and the guard test in `questions.test.ts`; the 40-question set and the place agreement test pass) |
+| `next build` | **928 pages, 0 warnings**, 1 min 26 s; 910 static HTML files. `tsconfig.json` and `next-env.d.ts` identical to the copies taken before the build |
+| First-load JS (`first-load-js.mjs`, gzip) against the panel build (my run on `kpW5LjzI8aQaHreJcviyk` matched R13-4 exactly on all 50 routes) | overview `/[lang]/[airport]` 204,413 → 204,918 (**+505 B**); facilities +247; shops and food 206,627 → 206,863 (+236); outlet page +230; design system, parking, transit, flights, map, flight page, transport, lounges +209 to +227; 22 routes +47 to +58 (dictionary strings); the rest +0 to +2. CSS 41,110 → 41,272 B (+162) |
+
+## R13P-2. End-to-end (4 workers, `--trace off`, desktop 1440 x 900 and phone Pixel 7 390 x 844)
+
+| Run | Tests | Passed | Failed | Skipped | Time |
+|---|---|---|---|---|---|
+| Full suite, new build | 1,002 | **926** | **0** | 76 | 25.2 min (17:33 to 17:58 UTC) |
+
+No failure, so nothing was re-run alone. The 76 skips are the specs' own conditions, as in R13-3. `shell.spec.ts:572`
+(home CLS), which the fix log saw fail once, passed in both projects.
+
+## R13P-3. axe, CLS, screenshots
+
+- **axe** (`axe-sweep.mjs`, WCAG 2.0 to 2.2 A and AA): shops and food (plain, near gate P16, `?kind=service`), the KLIA
+  overview, notices, the accessibility statement, the Flights hub, the concierge and the concierge with a halal answer
+  ("Is there halal food at klia2?" / "Ada makanan halal di klia2?"); en and ms × 1440 and 390 × light and dark:
+  **72 loads, 0 violations**, all 200, one `h1` each, no sideways scroll, no console error.
+- **CLS, 4x CPU** (`cls5.mjs`, 3 loads per case, browser time zone UTC as in R13-5; extra loads in brackets):
+
+  | Page | 1440 en | 1440 ms | 390 en | 390 ms |
+  |---|---|---|---|---|
+  | Home `/` | 0, 0, **0.0139** | 0, 0, 0 | 0 | 0 |
+  | `/kul` | 0.0012 to 0.0031 (11 loads: 0.0011 to 0.0038, median 0.0017) | 0.0014 to 0.0022 (11 loads: 0.0014 to 0.0026) | 0.0023 | 0 to 0.0043 |
+  | `/kul/shop-dine` | | | 0.0023 | |
+
+  The 11 loads per language at 1440 include 5 more in UTC and 3 in the Kuala Lumpur time zone. Over all 31 `/kul` and
+  shop loads, **no shift came from the operational line or the header's time row**: the sources are the header's
+  airport switcher (`div.ml-auto.flex`, up to 0.0043, the R13-5 figure), the hero's Pause button, the flight search's
+  example chips (up to 0.0008) and the tab bar. The home's 0.0139 is the quick-action row at the hero's foot
+  (h 16 → 159 at 0.5 s), R13-11 item 3, not this pass.
+- **Screenshots looked at (15):** shops and food at 360 with filters on (near gate P16, en and ms; every filter on with
+  the panel open, en and ms; Malay at 125 % with Terminal 1's levels open); the KLIA overview's
+  first screen at 1440 (en, Kuala Lumpur time zone; ms, UTC) and 390 (en; ms, UTC) and Malay at 1024 (UTC); the Flights
+  hub's card grid at 125 % (en 390) and 200 % (ms 390, ms 1440) and the featured cards at 200 % (en 1440, ms 390). Nothing new
+  looks wrong. "Clear all" sits beside the toggle in English and under it in Malay; long level and category chips wrap
+  inside their pill. Two visible costs, both expected: the Malay operational line at 390 holds one empty line under its
+  text, and in the Kuala Lumpur time zone the English chip shows a gap of about 50 px after "09:00" (the reserved zone).
+
+## R13P-4. The eight items (panel build → new build, my measurements)
+
+| Item | Verdict | Measured |
+|---|---|---|
+| **P1** "Services 0" chip | **Accept** | Panel: "All 214 · Dine 94 · Shop 120 · Services 0" (Malay "… Perkhidmatan 0"). New, en and ms at 1440: "All 214 · Dine 94 · Shop 120" / "Semua 214 · Makan 94 · Beli-belah 120"; `?kind=dine` the same three chips. `?kind=service` keeps the chip, pressed ("Services 0" / "Perkhidmatan 0"), with "No services are in this directory yet" / "Belum ada perkhidmatan dalam direktori ini". Only KLIA has a directory today (Penang, Kota Kinabalu, Kuching, Langkawi and Subang are coming-soon pages, 200); the rule is per directory, not per airport |
+| **P2** Shops pan sideways on phones | **Accept** | 252 loads per build: 320, 360, 390 × en, ms × 100, 125 % site text × 16 URLs (none, `t=T1`, `t=T2`, `kind`, `cat`, two `level`s, both `area`s, `halal`, `open`, the flight page's `?gate=T2-P16&near=1&t=T2`, `?gate=T1-C1&near=1`, `q`, `sort`, all filters at once) plus the filter panel opened in 5 states. Panel: **198 of 252** overflow (144 of 192 closed, 54 of 60 with the panel open), widest 624 px (ms, 125 %, 390); the near-gate link 439 to 624 px in 12 of 12; "Clear all" at 382 to 509 (en 390). New: **0 of 252**, `scrollWidth` = viewport in every case, all 60 panels opened |
+| **P3** Operational line clamped | **Accept, with a cost** | en, ms × 1440, 1024, 390, 360 × 100, 125 % site text, 200 % device text (24 cases). Panel: the basis "…; no live feed" hidden in **21 of 24**, the notice link in 16, up to 714 px hidden (ms 200 % 360); "no notice in effect" twice. New: status, link and basis visible in **24 of 24**, no line clamp anywhere in the line, "no notice in effect" once ("Services: no notice in effect in our sources. · Coming up: KLIA Ekspres adult fare: RM65 from 1 January 2027 · From notices published up to 7 Oct 2026; no live feed", and its Malay). Heights at 100 %: 64 at 1440 (unchanged), 64/85 at 1024 (en/ms), 106/148 at 390, 127/148 at 360. Height is the same before and after the clock at 1440 and 390, en and ms, for clocks of 7 and 25 December and 2 January 2027 (the "Newest notice in effect" state). CLS: above, none from the line; `/en/kul` at 1440 median 0.0017 (the R13-5 figure was 0.0023); two of 11 loads were 0.0031 and 0.0038, both from the header. **Cost:** the reserved states leave empty space under the text: about one line (24 to 30 px) in 5 of the 16 cases at 100 and 125 % (all at 390 and 360), one to two lines (48 to 90 px) in 6 of the 8 cases at 200 % |
+| **P4** Wording; the statement's nursing rooms | **Accept** | Panel: "from our verified content" on notices, "Only sections with verified content are shown" on the KLIA overview (and the Malay "kandungan kami yang disahkan", "kandungan yang disahkan"); 2 to 4 further copies in each page's HTML. New: "verified content" **0** times on `/notices`, `/kul`, `/accessibility`, `/concierge` in visible text and in the HTML, en and ms; "our sourced content" / "kandungan bersumber kami" once on notices and once on the overview. The statement's paragraph still opens "Checked on 21 November 2026", no longer lists nursing rooms among the places not in our sources, and ends "Nursing and baby care rooms are published now: Malaysia Airports lists them in 4 places, …" (Malay to match); "Last reviewed 6 December 2026" / "Kali terakhir disemak pada 6 Disember 2026" unchanged |
+| **P5** Concierge misses | **Accept** | Production API (`api.cjs`): 28 questions on the panel build, the same 28 and 6 more variants on the new one, and 7 through the concierge page ("Answered on this device"). (a) "Is there halal food at klia2?", "… after security at klia2?", "… in KLIA Terminal 2?", "Ada makanan halal di klia2?" and its after-security form: panel "No food or drink outlets are published for KLIA Terminal 2"; new "Halal status is published for only some outlets, none of them in KLIA Terminal 2: ask at the outlet. Food and drink published for KLIA Terminal 2: A&W, Ahh Yum, …" with Terminal 2 cards, all after security. (b) "Is there halal food near gate P16?" (KLIA) and two Malay forms: panel PAUL Le Cafe (Terminal 1); new "Near gate P16 at KLIA Terminal 2, by the floor plan's areas: Ahh Yum, Asia Street Cooking, …", cards marked "Gate P area (estimated)", also with Terminal 1 as the page's terminal and when "KLIA Terminal 1" is picked in the page's clarify. (c) "Is there halal food in KLIA Terminal 1?" (and Malay, and the business review's "…in Terminal 1 after security?"): card location "Satellite Building, mezzanine, lot SAT-M-A17" (panel: not published), "Halal certified", with "Other places to eat may be halal too…". (d) "Who runs Malaysia Airports?", "Siapa yang menguruskan Malaysia Airports?", "Who is the CEO of Malaysia Airports?", "Siapa CEO Malaysia Airports?", "Who leads MAHB?": leadership, "Dato' Mohd Izani Ghani is the Managing Director of Malaysia Airports, appointed on 1 August 2024" (panel: the feedback website, "cannot answer", the support line); "Who runs the airport taxi service at KLIA?" stays transport. (e) "Ada kedai ubat di klia2?", "Ubat sakit kepala boleh beli di mana di klia2?": Caring Pharmacy, lot S2-3-A42, after security, 07:00 to 23:00 (panel: "cannot answer"); "Boleh bawa ubat dalam beg kabin?" keeps its baggage answer. (f) "Can I take my power bank on the plane?", "Is a power bank allowed on board?", "Can I bring a power bank in my checked luggage?" and two Malay forms: airline-policy, Malaysia Airlines' rule and "Ask your airline" with no MAHB contact (panel, English: the MAHB group line); "Where can I charge my power bank at KLIA?" and "Di mana boleh cas power bank di klia2?" give the charging stations (panel: the airline answer) |
+| **P6** Flights hub cards split names | **Accept** | en, ms × 1440, 1024, 768, 390, 360, 320 × 100, 112, 125 % site text and 200 % device text (48 cases), words of 5 letters or more inside the "also ready" card grid. Panel: splits in **28 of 48** cases, 780 split words (210 in the names), from "Terengganu" at 1024 and 112 % to one letter per line at 200 %. New: **0 in 48 of 48**. Columns at 100 % unchanged (4 at 1440 and 1024, 2 at 768, 390 and 360); 320 px goes to 1 column; 125 % gives 3 at 1024 and 1 at 390; 200 % gives 2 at 1440 and 1024, 1 below |
+| **P7** "Not published: Level" beside a level | **Accept** | Cards whose missing-facts line names Level ("Aras") while the location names a level, floor or mezzanine. Panel, each language: **7** facility cards (Calm Room T2, Plaza Premium Lounge and First, three Golden Lounges, Sama-Sama Express), **6** lounge cards and **4** of 7 outlet pages (PAUL Le Cafe "mezzanine", Kapten Batik "passenger level", 7-Eleven Cafe, Gateway klia2). New: **0** on all three. The Calm Room reads "Location: Mezzanine Floor (Level 3A) of the Departure Hall. Not published: Opening hours and Accessibility". "Level" stays unpublished where the location names no floor (6 facility cards, 3 lounges, 3 outlet pages) |
+| **P8** `/ms/kul` shifts when the clock arrives | **Accept** | Header row measured with scripts off (the server's paint) and on, en and ms × 1440, 1280, 1024, 768, 390 × UTC and Kuala Lumpur time zones (plus London at 1440). Panel: the time chip widened in 12 of 22 cases (Malay 192 → 292 px, English 119 → 219); at 1440 in Malay "Semua lapangan terbang" dropped a row (row 38 → 78 px) and the operational line moved 481 → 521; at 1024 in English the same (+40 px). New: **0 of 22** move: chip 241 px (ms) and 168 px (en) from 1280 px and below 640, 192/119 from 640 to 1279 (no zone there), row and link positions identical before and after. "09:00 UTC+8" for a visitor outside Malaysia, "09:00" in Malaysia. CLS at 1440, 4x CPU: **`/ms/kul` 0.0014 to 0.0026** (11 loads), `/en/kul` 0.0011 to 0.0038 (11 loads): under 0.005 in both languages |
+
+## R13P-5. Open issues, ranked (owner in brackets)
+
+1. **Concierge edge cases** (team). "Who is the CEO of AirAsia?" and "Who is the CEO of Batik Air?" now answer with
+   Malaysia Airports' Managing Director. The pass's "CEO" rule extends a pattern that was already there: "Who is the
+   managing director of AirAsia?" and "Who is the chairman of Malaysia Airlines?" already answered with Malaysia
+   Airports' leaders. Each answer names Malaysia Airports. "Where can I charge my power bank before my flight at
+   KLIA?" gets the airline answer, because "flight" counts as a carrying word. On the panel build every
+   "charge my power bank" question got the airline answer. "Di mana kedai ubat di KLIA Terminal 1?" (like "Where is the
+   pharmacy in KLIA Terminal 1?") names Terminal 2's Caring Pharmacy without saying that Terminal 1 has none published.
+   That is the older place-answer behaviour.
+2. **Operational line, reserved space** (team; the fix log's trade-off). One empty line (24 to 30 px) under the text in
+   5 of 16 cases at 100 and 125 % (phones), one to two (48 to 90 px) in 6 of 8 at 200 %; seen in Malay at 390. And a page clock set before
+   the build (the panel's 22 November review clock) is outside the reserved states: `/en/kul` at 390 grows 106 → 127 px
+   when the clock arrives, CLS 0.0072 at 4x CPU (0.0049 from the line). Real visitors' clocks are after the build.
+3. **Airport-time chip** (team; trade-off). In Malaysia's time zone the chip keeps the zone's width with no zone shown (a
+   gap of about 50 px after "09:00" at 1440, English); from 640 to 1279 px a visitor outside Malaysia sees "09:00"
+   without "UTC+8".
+4. **Copy outside P4** (content). About this prototype's KLIA note "Checked against this site on 5 December 2026" still
+   lists nursing rooms as not published and says the outlets' lots and hours are "not yet in the shop and dine
+   directory" (`kul-content-gaps`, en and ms); "verified content" remains on the privacy page's concierge note and the
+   about page's provenance table.
+5. **200 % device text, pre-existing** (team). Sideways scroll at 320 px on `/kul` (357 px; Malay 362, and 361 at
+   360), shops and food (333) and the Flights hub (333), from the hero media, the terminal control, the tab bar and the
+   search field; the Flights hub at 768 and 1024 (1,012 to 1,078 px). Words still split outside the airport cards
+   (the "coming soon" band's heading at 1024, the demonstration note, a featured card's eyebrow).
+6. **Carried**: the home's quick-action row shift (0.0139 in 1 of 6 loads here; R13-11 item 3), the header's own
+   0.0023 to 0.0043, the R13-11 list.
+
+## R13P-6. How to reproduce, and the files changed
+
+```bash
+npx tsc --noEmit && npx eslint src e2e && npx eslint && npx vitest run
+NEXT_PUBLIC_SITE_URL=http://localhost:3632 npx next build
+TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip METRICS_STORE=memory setsid npx next start -p 3632 &   # own process group
+PLAYWRIGHT_BASE_URL=http://localhost:3632 npx playwright test --workers=4 --trace off --reporter=line --output=<outside the repository>
+node scripts/qa/first-load-js.mjs .next out/fljs.json
+# session scratch (r13-polish-check/scripts), NODE_PATH=/opt/node-tools/node_modules:
+ITEMS=p1,p2,p3,p4,p6,p7,p8 LABEL=new node items.cjs     # P1 to P8 except P5; LABEL=panel on the panel build
+LABEL=new node api.cjs                                  # P5, 34 questions on POST /api/concierge (28 on the panel build)
+node ui-ask.cjs; node ui-clarify.cjs; node opsgap.cjs; node opsclock.cjs; node shots.cjs; node hubmain.cjs; node over200.cjs
+DATE=2026-12-07 CPU=4 PAGES='/,/kul' node cls5.mjs http://localhost:3632 out.json 3 1440,390 morning en,ms
+SCROLL=top ASKQ_EN='Is there halal food at klia2?' ASKQ_MS='Ada makanan halal di klia2?' node axe-sweep.mjs \
+  http://localhost:3632 out.json 1440,390 light,dark en,ms '/{L}/kul/shop-dine' '/{L}/kul/shop-dine?gate=T2-P16&near=1&t=T2' \
+  '/{L}/kul/shop-dine?kind=service' '/{L}/kul' '/{L}/notices' '/{L}/accessibility' '/{L}/flights' '/{L}/concierge' '/{L}/concierge?ask'
+```
+
+Files changed in this check: this section only. `.next` holds **`TdxSD14naCW8tSMyGndkk`**. The server was stopped by
+its process group; no `test-results/` or `.data/` was left in the repository; `tsconfig.json` and `next-env.d.ts` are
+unchanged. No git command was run.
