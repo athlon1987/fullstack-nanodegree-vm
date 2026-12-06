@@ -5264,3 +5264,256 @@ Files changed in this round's verification: `src/app/[lang]/corporate/leadership
 R12-6), `e2e/corporate.spec.ts` (the Board heading not covered, R12-6), `docs/qa/fixes/round12.md` ("Verification
 fixes"), `docs/qa/lighthouse-round12/` (new: four page summaries and one `_summary-*.json`) and this section. `.next`
 holds build 2 (`FHgasgMH7VP-BeyuixLIB`). No git command was run.
+
+# Round thirteen: one place model, a concierge grounded in it, first screens
+
+Owner: release and verification. Date: 6 December 2026 (checks 12:34 to 14:25 UTC, 20:34 to 22:25 Kuala Lumpur time).
+Scope: everything `docs/qa/fixes/round13.md` logs: **Concierge and search**, **Places** and **First screens and
+polish**. Compared with Round twelve (R12-1 to R12-13); round twelve's first-load JS and HTML were measured from its
+own build 2 (`FHgasgMH7VP-BeyuixLIB`), still in `.next` at the start, before it was replaced. Production builds of the
+current tree (`NEXT_PUBLIC_SITE_URL=http://localhost:3616 npx next build`, served by
+`TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3616`): **build 1 `1yoWXjEyM2QjXYKqPdO8X`** (the tree as
+the fix agents left it) and, after the five fixes of R13-2, **build 2 `kpW5LjzI8aQaHreJcviyk`**, which stays in
+`.next`. Five screenshots were looked at. Items are numbered **R13-1** onwards. Flight, queue and status data are
+demonstration data.
+
+**Result.** The round is **accepted after five fixes made here** (R13-2), each a failure that repeated when its test
+ran alone on build 1: "Is my flight on time?" answered with the watch shop "Time"; a KLIA question answered with
+Penang's "Shower facility"; the KLIA overview shifted 0.021 at 1440; the parking pages scrolled sideways at 320 px and
+125 % text; the facilities quick find "Nursing and baby care room · 4 places" did not open its group. On build 2 the
+full suite gave **925 passed, 1 failed (passed 6 of 6 alone), 76 skipped** of 1,002; **axe 0** on 64 loads; the 20
+places spot-checked agree between the plan, their page, search and the concierge except where noted (R13-9), and all
+24 of review five's failing questions now answer from the plans. **Not met or not proven**: the operational line hides
+its "no live feed" basis below 1440 px (line clamp); `/ms/kul` at 1440 shifts **0.028** (airport-time chip, older
+than this round); the home's 4x-CPU CLS test fails intermittently in Malay (0.013 to 0.017); photo-led LCP is
+still over 2.5 s. Ranked in R13-11.
+
+## R13-1. Checks against Round twelve
+
+| Check | Round twelve (R12-1) | Round thirteen |
+|---|---|---|
+| Clean-up | `test-results/` deleted | **`test-results/`** (a `.last-run.json` of 12:34 UTC, "passed") deleted. No `.next-*` folder, no listener on 3610 to 3616, no `__pycache__`; `tsconfig.json` has no `.next-*` line and `next-env.d.ts` names only `.next` (copies kept; identical after both builds) |
+| tsc, eslint | 0, 0 | **0, 0** (whole tree, before and after the fixes) |
+| vitest | 54 files, 767 | **57 files, 837** at the start; **839** after the fixes (2 added, R13-2) |
+| `next build` | 928 pages, 0 warnings | **928 pages, 0 warnings**: build 1 75 s, build 2 58 s |
+| Static HTML in `.next` | 910 files, 229.2 MB | **910 files, 231.5 MB** |
+| Playwright (4 workers, `--trace off`) | 958: 882 passed, 76 skipped, 0 failed | **1,002**: build 1 **915 passed, 11 failed**, 76 skipped (25.9 min); build 2 **925 passed, 1 failed**, 76 skipped (23.9 min) |
+| axe (WCAG 2.0 to 2.2 A, AA) | 72 loads, 0 | **64 loads, 0 violations** (R13-6) |
+| CLS, 4x CPU | 48 loads, max 0.0043 | **48 loads**: 45 at 0.0064 or less; `/ms/kul` at 1440 **0.0278 to 0.0284** (R13-5) |
+| First-load JS, home / map / shops and food | 199.5 / 209.4 / 199.3 KB | **199.5 / 209.5 / 201.8** (+67 B / +96 B / **+2,579 B**); every other route +0.7 KB or less (R13-4) |
+| First-load CSS | 39.8 KB | **40.1** (40,774 → 41,110 B gzip) |
+| Lighthouse mobile, median of 3 | home 78, 3.69 s, 459 ms | home **76, 3.68 s, 584 ms** on a slower host (R13-7) |
+| Video a phone downloads, home | 300,087 B | **516,359 B** (`klia-rimba-phone.webm`, 480 x 360) |
+
+## R13-2. Defects found and fixed
+
+All five are logged in `docs/qa/fixes/round13.md`, "Verification fixes".
+
+1. **Concierge: "Is my flight on time?" and "Is AK6336 on time?" led with the watch shop "Time"** (SAT-P-A43). A
+   one-word place name (weight 7) outranked the phrase "on time". `speed-round5.spec.ts:46` failed in both projects,
+   alone too. Fix in `understand.ts`: a one-word name inside another topic's multi-word phrase does not name the place.
+   Build 2: both are flight-status answers ("AK 6336 shows as departed in the demonstration data…"), Malay too;
+   "Where is Time in KLIA Terminal 1?" still finds the shop.
+2. **Concierge: a name only another airport publishes answered for that airport.** "Is there a shower facility at
+   klia2?" → "Shower facility is listed for Penang: Level 2, CIC toilet". Found by the 20-place check (R13-9). Fix in
+   `engine.ts` (`place`): the topic's answer for the airport asked about. Build 2: "Published for KLIA Terminal 2:
+   Shower facility (Satellite Building), …".
+3. **KLIA overview, 1440, English: CLS 0.020 to 0.024** (`motion-round11.spec.ts:273`, 0.0238). The operational
+   line's notice link was `link-action` (inline-flex, 2 rem tall): when the clock filled the line in it grew from 64 to
+   75 px and moved the flight search 11 px. Fix in `ops-line.tsx`: the inline `link` style. Build 2: **0.0023** (3
+   loads, 4x CPU; the header's own shifts). The line is now 481 to 545 at 1440 x 900 and 571 to 656 at 390 x 844.
+4. **Parking pages scrolled sideways at 320 px and 125 % text: 473 px** (`shell.spec.ts:395`; KLIA, Penang and Kota
+   Kinabalu). The new label's host, "airports.malaysiaairports.com.my", is one 32-character word and widened the
+   calculator's column to 412 px. Fix: the four links that carry the host may break inside it. Build 2: the test's 15
+   pages pass in both projects (on build 1 it stopped at the first parking page); at 320 px the button is a tall pill that breaks the host
+   across three lines (seen; R13-11 item 6).
+5. **Facilities: "Nursing and baby care room · 4 places" did not open its group.** The client router scrolled to
+   `#places-nursing-room` inside a closed `<details>`, which stayed closed (the first room hidden, 10,782 px down).
+   Fix in `facility-quick-finds.tsx`: those rows are plain same-document links, whose fragment navigation opens the
+   group and scrolls to it (same `href`). Build 2: the group opens with its 4 rooms in view (seen at 390).
+
+Tests: `e2e/map.spec.ts` C-07 asserted behaviour "Places" changed on purpose (the nursing room under "Not published
+yet", its filter button); it now asserts the accessible toilet is still unpublished, the nursing room is not, and the
+quick find opens the group with 4 rooms in view, axe clean. New: two unit tests in `questions.test.ts` (items 1, 2).
+
+## R13-3. End-to-end (desktop 1440 x 900, phone Pixel 7 390 x 844)
+
+| Run | Build | Tests | Passed | Failed | Skipped | Notes |
+|---|---|---|---|---|---|---|
+| Full suite | 1 | 1,002 | 915 | **11** | 76 | 12:41 to 13:07 UTC |
+| The 11, alone (1 worker) | 1 | 16 | 8 | **7** | 1 | real: `map` C-07 (2), `motion-round11:273` (1), `shell:395` (2), `speed-round5:46` (2); passed alone: `access-round6:54` "Try again" (en, ms), `speed-round5:128` tooltip, `concierge:67` |
+| Affected specs (8 files) | 2 | 244 | 232 | 2 | 10 | the four real failures pass; `speed-round5:128` and `shell:572` failed under 4 workers |
+| Those two, 3 times each, alone | 2 | 30 | 26 | 1 | 3 | `shell:572` home CLS (desktop, ms, day, 0.0126) once: R13-11 item 3 |
+| Full suite | 2 | 1,002 | **925** | **1** | 76 | 13:38 to 14:02 UTC; `commerce:150` (PAUL Le Cafe's plan link) passed 6 of 6 alone |
+
+The 76 skips are the specs' own conditions, as in round twelve. `flights.spec.ts:263` and `handoffs.spec.ts:11`,
+which the places log saw fail once, passed in both full runs.
+
+## R13-4. First-load JavaScript (`first-load-js.mjs`, gzip; 50 routes) against round twelve's build 2
+
+| Route | Round twelve | Build 2 | Change | Agent |
+|---|---|---|---|---|
+| `/[lang]/[airport]/shop-dine` | 204,048 | 206,627 | **+2,579 B** (route budget 4 KB) | places |
+| `/[lang]/[airport]` (overview) | 203,750 | 204,413 | +663 B | places (ops line, tile) |
+| `/[lang]/search` | 198,169 | 198,597 | +428 B | concierge |
+| `/[lang]/[airport]/shop-dine/[outlet]` | 187,029 | 187,365 | +336 B | places |
+| `/[lang]/[airport]/lounges` | 186,754 | 186,990 | +236 B | places |
+| `/[lang]/concierge` | 189,986 | 190,199 | +213 B | concierge |
+| `/[lang]/[airport]/flights`, `/[lang]/journey`, map, parking, flight page | | | +77 to +148 B | screens, concierge (header sync) |
+| Every other route | | | −4 to +67 B | shared strings |
+
+Build 1 → build 2: parking +16 B (the fix), every other route −2 to 0 B. Largest route My journey 224.5 KB; 23 of 50
+routes at 170 KB or less (round twelve 23). HTML, prerendered, round twelve → build 2 (raw / gzip): `/en/kul/shop-dine`
+310,598 / 54,327 → **469,124 / 66,445**; `/en/kul/facilities` 427,773 / 60,854 → **614,795 / 73,202**;
+`/en/kul/lounges` 340,798 → 364,304; `/en/kul` 357,777 → 363,874; `/en` 416,191 → 417,836. The concierge's lazy
+`/en/concierge/knowledge.json` is 878,210 B (135,683 gzip; places 268,430 B).
+
+## R13-5. Layout shift with a 4x slower CPU (`cls5.mjs`, clock 09:00 Kuala Lumpur time on 7 December; build 2)
+
+3 loads per case, 48 loads, all 200, FCP 256 to 868 ms, 14:02 to 14:07 UTC, nothing else running.
+
+| Page | 1440: English / Malay | 390: English / Malay |
+|---|---|---|
+| Home | 0 / 0 to 0.0004 | 0 / 0 |
+| `/kul` | **0.0023** (build 1: 0.021) / **0.0278 to 0.0284** | 0.0023 / 0.0043 to 0.0064 |
+| `/kul/shop-dine` | 0.0004 to 0.0013 / 0.0006 | 0 to 0.0023 / 0 to 0.0043 |
+| `/kul/map` | 0.0004 to 0.0021 / 0.0006 to 0.0029 | 0.0023 / 0.0043 |
+
+- **`/ms/kul` at 1440: 0.0264 at about 3.3 s**, every load. The airport-time chip changes from "Waktu lapangan
+  terbang UTC+8" to "… 09:00 MYT (UTC+8)" when the clock arrives, which pushes "Semua lapangan terbang" to a second row
+  (the header block 197–441 → 197–481) and moves the operational line and the flight search 40 px. English fits on
+  one row. Not from this round's files (round eleven measured 0.032 on this page); not fixed: no build was left.
+- The places log's `/ms/kul` 0.0292 "at 390" is not reproduced at 390 (0.0043 to 0.0064: the header switcher and the
+  bar); it matches this 1440 shift.
+- Home, separately (the `shell.spec.ts:572` clocks of 24 November, 4 loads per case, 32 loads): 0 to 0.0031 except
+  **one Malay load at 1440 by night, 0.0165**: the quick-action row at the hero's foot grew from 68 to 181 px and its
+  top moved up 113 px at 1.0 s. `shell.spec.ts:572` failed 2 of its 40 runs on build 2 (0.0136, phone, Malay, night;
+  0.0126, desktop, Malay, day, the same row): intermittent, and new with the four-block hero (round twelve: 0 on every
+  home load).
+
+## R13-6. axe (`axe-sweep.mjs`, WCAG 2.0 to 2.2 A and AA, clock 09:00 on 7 December; build 2)
+
+The home, the KLIA overview, KLIA shops and food, KLIA facilities, the concierge, the concierge with a place answer
+("Where is Caring Pharmacy?" / "Di mana Caring Pharmacy?"), `/kul/map` and the accessibility statement; English and
+Malay; 1440 and 390; light and dark: **64 loads, 0 violations**, all 200, one `h1` each, no sideways scroll, no
+console error.
+
+## R13-7. Lighthouse mobile (`scripts/qa/lighthouse.mjs --diagnostics`, 3 runs, median; build 2)
+
+14:15 to 14:19 UTC after warming the image optimizer. Results in **`docs/qa/lighthouse-round13/`**. CPU benchmark
+index 1,262 to 1,856 (median about 1,650; round twelve about 1,850), so TBT and performance do not compare; LCP does.
+
+| Page | Performance (runs) | LCP (runs); element | TBT | CLS | KiB / requests | Round twelve |
+|---|---|---|---|---|---|---|
+| `/en` | **76** (76/74/79) | **3.68 s** (3.21/3.71/3.68); the clip's poster | 584 | 0 | 1,164 / 57 | 78; 3.69 s; 459; 940 / 56 |
+| `/en/kul` | **83** (83/89/74) | **3.14 s**; the hero's poster | 427 | 0.003 | 956 / 50 | |
+| `/en/kul/shop-dine` | **81** (81/82/68) | **3.25 s**; the page photograph | 460 | 0 | 608 / 42 | |
+| `/en/kul/map` | **83** (69/94/83) | **1.53 s**; the `h1` | 679 (one run 7,378) | 0.003 | 627 / 40 | 90; 1.51 s; 400 |
+
+Accessibility **100** in all 12 runs. The home transfers 224 KiB more than in round twelve: the longer rimba clip.
+
+## R13-8. Hero media and motion (build 2)
+
+- **Bytes a phone downloads** (390 x 844, load plus 9 s, both languages): the home **516,359** (`klia-rimba-phone.webm`,
+  480 px; the file is 514,523 B), `/kul` 341,147, `/lgk` 301,505, `/flights` 301,085 (640 px band); `/pen` and `/kch`
+  none (a drifting photograph). One file per page, each a single 206 response.
+- **Home motion** (en, ms x 390, 1440): under reduced motion (system setting and the site's Display setting) **no
+  video request, no running animation, no Pause button**; under Save-Data **no video request**, the poster drifts
+  (`hero-drift`) with its Pause button; by default the clip plays (desktop `klia-rimba.webm`, phone `-phone.webm`).
+
+## R13-9. Places across surfaces, and review five's questions (build 2; build 1 in brackets)
+
+**20 published places** chosen across kinds and both terminals (dine, shop, money changer, SIM, clinic, prayer room,
+baby care, lounge, ATM, car rental in Terminal 1; dine, shop, pharmacy, money changer, SIM, shower, lounge, transit
+hotel, charging, calm room in Terminal 2; 4 not drawn): the plan's card or list, the page for its kind, search and the
+concierge ("Where is X in KLIA Terminal N?"), compared on the published location or lot.
+
+- **Plan = page: 18 of 20.** Hertz Car Rental (counter B10) is on no page: transport places are plan-only (places
+  open issue). The Terminal 2 Calm Room's facility card reads "Mezzanine Floor (Level 3A) of the Departure Hall" with
+  "Not published: Level" beside it; the plan reads "Level 3A (Mezzanine Floor), Departure Hall".
+- **Search: 19 of 20** (the Calm Room returns the facility record's wording, same place).
+- **Concierge: 19 of 20** (build 1: 18). Travelex Terminal 2 has four published counters; the answer names two
+  (S2-2-A34a, S6-2-A17), not the S2-3-L20b chosen here: correct, not complete. The shower was R13-2 item 2.
+- **24 of review five's failing questions** (12 English, 12 Malay: pharmacy, money changers, SIM, Kapten Batik, McCafé,
+  Burger King's hours, Starbucks after security, food near P16, the lift, the pet, the managing director, gate C12,
+  "Di mana surau di KLIA?" on the English page) against the production API: **24 of 24 lead with the plan's answer**
+  on both builds; none says "not published". "Di mana surau di KLIA?" is answered in Malay.
+
+## R13-10. The round-thirteen claims
+
+| Claim (fix log) | Verdict | Measured |
+|---|---|---|
+| Place model: 327 places, T1 173, T2 154, 293 drawn, 208 shops and restaurants | **Accept** | same, from `getPlaces('kul')` |
+| Shops and food lists 214; PAUL Le Cafe and Kapten Batik once | **Accept** | "214 places"; e2e `commerce` passes |
+| "Showing 6 of 114", phone page 7,929 px | **Accept** | 7,929 px at 390 on build 2 |
+| Near gate P16: 9 places, Estimated; flight page link to `?gate=T2-P16&near=1&t=T2` | **Accept** | "Showing 6 of 9"; link and its Malay label on D7 372 |
+| "Open now" on the Kuala Lumpur clock | **Accept** | 206 of 214 at 09:30 |
+| Overview: Shops and food 214, At a glance tile | **Accept** | "214 shops and restaurants · From Malaysia Airports' listing, 5 Dec 2026" |
+| Facilities: 78 services in closed groups; baby care "4 places" | **Accept with note** | 78 rows in 16 groups; the quick find did not open its group (fixed, R13-2 item 5) |
+| Lounges page lists 7; no lounge prices | **Accept** | 7 rows; no RM figure |
+| Ops line 481–556 at 1440, 571–679 at 390, "no live feed" | **Accept with note** | exact on build 1; 481–545 and 571–656 after R13-2 item 3. The basis "…; no live feed" is **hidden by the line clamp at 1024, 390 and 360** (both languages); visible at 1440 |
+| CLS 0.0004 to 0.0024 except `/ms/kul` at 390, whose line shift was fixed after build 2 (dev only) | **Reject in part** | at 390 confirmed: 0.0043 to 0.0064, the header's. Not "everywhere else": `/en/kul` at 1440 was **0.021** on build 1, from the same line's link (fixed here), and `/ms/kul` at 1440 is **0.028** (time chip, R13-5) |
+| Parking links "Official parking information (host)", en and ms | **Accept with note** | as claimed; they caused the 320 px reflow failure (fixed, R13-2 item 4) |
+| First-load JS: shops +2,565 B, overview +589 B, others ≤ +323 B | **Accept** | +2,579, +663, ≤ +428 B against round twelve's own build |
+| HTML: shops 468,885 B, facilities 619,883 B in production; no production "before" | **Accept with note** | 469,124 and 614,795 on build 2; round twelve's: 310,598 and 427,773 |
+| Concierge: 20 reported questions pass; agreement test over 300+ places | **Accept with note** | 24 of 24 live; two errors the set missed (R13-2 items 1, 2) |
+| Concierge and search unit tests 141 → 190; total 837 | **Accept** | 837, then 839 |
+| Concierge JS +221 B, search +387 B; knowledge 882 KB (135.6 KB gzip) | **Accept** | +213 B, +428 B; 878,210 B (135,683 gzip) |
+| Search: stop words, exact names first, "nasi lemak" leads with food; header follows `?t=` | **Accept** | `ask-round13` passes on both builds |
+| Axe: 16 runs (concierge), 44 (places), 68 (screens), 0 violations | **Accept** | 64 loads here, 0 |
+| Home hero four blocks, `h1` "Check your flight, plan your journey.", Pause first | **Accept** | `h1` measured; `smoke`, `motion-round11` pass |
+| KLIA and rimba clip; phone file 514,523 B; `public/video` 22 files 13,382,520 B | **Accept** | same; 516,359 B on the wire |
+| `public/images` 47 photographs, 14,668,129 B (11,935 under 14 MiB) | **Accept** | same |
+| Phone board, labelled facts, 200 % text, bar labels, klia2 Level 3, notices 4/1/1, statement re-dated | **Accept** | `screens-round13` (30 tests) and the changed specs pass on both builds |
+| Home CLS 0 at 4x CPU | **Accept with note** | 0 to 0.0004 at 09:00; intermittent 0.0126 to 0.0165 in Malay (R13-5) |
+| Home Lighthouse en 81, 3.33 s, 441 ms | **Accept with note** | 76, **3.68 s**, 584 ms on a slower host; LCP not reproduced (runs 3.21 to 3.71 s) |
+| CSS 39.8 → 40.1 KB | **Accept** | 40,774 → 41,110 B |
+
+## R13-11. Open issues, ranked (owner in brackets)
+
+1. **The operational line hides "no live feed" below 1440 px** (places; team). Two clamped lines from 640 px, three on
+   phones: the basis is cut at 1024, 390 and 360 in both languages, and at 360 (English) and 390 (Malay) the notice
+   link too. Let the line wrap (reserve its height for the longest language) or move the basis to its own line.
+2. **`/ms/kul` at 1440: CLS 0.028** (overview header; team). Reserve the airport time's width before the clock (for
+   example a fixed-width "--:-- MYT (UTC+8)") so "Semua lapangan terbang" does not drop a row. Older than this round.
+3. **Home CLS in Malay, intermittent: 0.0126 to 0.0165** (screens; team). The quick-action row at the hero's foot grows
+   68 → 181 px at 0.6 to 1 s; `shell.spec.ts:572` failed 2 of 40 runs on build 2. Reserve the row's final height.
+4. **Photo-led LCP over 2.5 s** (owner, then team): home 3.68 s, KLIA overview 3.14 s, shops and food 3.25 s. TBT is
+   not comparable on this host (benchmark about 1,650).
+5. **Weight**: the home's phone clip 300 → 516 KB (screens: owner's choice of the longer loop); shops and food HTML
+   +158 KB raw (+12 KB gzip) and facilities +187 KB (+12 KB gzip), card data in the HTML and the RSC payload (places).
+6. **Parking buttons at 320 px and 125 % text** (places; team): no sideways scroll now, but the primary button wraps
+   the host over three lines into a tall pill. Put the host on its own caption line.
+7. **Data consistency** (places; content): transport places (Hertz and 21 more) appear only on the plan; the Terminal 2
+   Calm Room card says "Level not published" beside "Level 3A"; Sama-Sama Express (Terminal 2, "Satellite Building
+   International Departure – Level 3") and Plaza Premium Lounge ("CIP 21") are marked before security, as the listing
+   records them, which the plans and pages repeat (check against the source); the concierge names 2 of the 4 Terminal 2
+   Travelex counters.
+8. **Intermittent tests under 4 workers** (team): `access-round6:54` "Try again" (both languages on build 1; the button
+   was detached on every attempt), `speed-round5:128`, `concierge:67`, `commerce:150`; each passed alone.
+9. **Carried from round twelve**: the map route's weight (209.5 KB), KLIA's winglet at 1280 px and tablets,
+   photographs (owner), `npm audit` with development packages, the Malay copy awaiting a native editor.
+
+## R13-12. How to reproduce, and the files changed
+
+```bash
+npx tsc --noEmit && npx eslint && npx vitest run
+NEXT_PUBLIC_SITE_URL=http://localhost:3616 npx next build
+TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3616 &   # own process group
+PLAYWRIGHT_BASE_URL=http://localhost:3616 npx playwright test --workers=4 --trace off --reporter=line --output=<outside the repository>
+node scripts/qa/first-load-js.mjs .next out/fljs.json
+B=http://localhost:3616; LIGHTHOUSE_CLI=<separate install>/node_modules/lighthouse/cli/index.js node scripts/qa/lighthouse.mjs \
+  docs/qa/lighthouse-round13 3 --diagnostics en=$B/en en-kul=$B/en/kul en-kul-shop-dine=$B/en/kul/shop-dine en-kul-map=$B/en/kul/map
+# session scratch (r13-verify/scripts): round twelve's cls5, axe-sweep (plus a concierge answer state), r12-probe, warm;
+# new: consistency.mjs (20 places), questions.mjs (24 questions), claims.mjs, motion-home.mjs, reflow.mjs, opsclip.mjs
+DATE=2026-12-07 CPU=4 PAGES='/,/kul,/kul/shop-dine,/kul/map' node cls5.mjs $B out.json 3 1440,390 morning en,ms
+SCROLL=top node axe-sweep.mjs $B out.json 1440,390 light,dark en,ms '/{L}' '/{L}/kul' '/{L}/kul/shop-dine' \
+  '/{L}/kul/facilities' '/{L}/concierge' '/{L}/concierge?ask' '/{L}/kul/map' '/{L}/accessibility'
+```
+
+Files changed in this round's verification: `src/lib/concierge/understand.ts`, `src/lib/concierge/engine.ts`,
+`src/lib/concierge/questions.test.ts`, `src/components/airport/ops-line.tsx`,
+`src/components/parking/{parking-calculator,parking-price-matrix,car-park-card}.tsx`,
+`src/components/facilities/facility-quick-finds.tsx`, `e2e/map.spec.ts` (C-07), `docs/qa/fixes/round13.md`
+("Verification fixes"), `docs/qa/lighthouse-round13/` (new) and this section. `.next` holds build 2
+(`kpW5LjzI8aQaHreJcviyk`). No git command was run.

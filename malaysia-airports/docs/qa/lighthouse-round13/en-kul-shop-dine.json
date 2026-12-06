@@ -1,0 +1,281 @@
+{
+ "key": "en-kul-shop-dine",
+ "url": "http://localhost:3616/en/kul/shop-dine",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-06T14:18:10.327Z",
+ "median": {
+  "performance": 81,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1374,
+  "lcp_ms": 3252,
+  "tbt_ms": 460,
+  "cls": 0,
+  "si_ms": 1627,
+  "totalBytes": 622289,
+  "requests": 42
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/kul/shop-dine",
+   "runtimeError": null,
+   "performance": 81,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1365,
+   "lcp_ms": 3252,
+   "tbt_ms": 443,
+   "cls": 0,
+   "si_ms": 1906,
+   "totalBytes": 622291,
+   "requests": 42,
+   "benchmarkIndex": 1327,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/shop-dine",
+   "runtimeError": null,
+   "performance": 82,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1374,
+   "lcp_ms": 3073,
+   "tbt_ms": 460,
+   "cls": 0.003,
+   "si_ms": 1463,
+   "totalBytes": 622289,
+   "requests": 42,
+   "benchmarkIndex": 1262,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/shop-dine",
+   "runtimeError": null,
+   "performance": 68,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1381,
+   "lcp_ms": 3354,
+   "tbt_ms": 1152,
+   "cls": 0,
+   "si_ms": 1627,
+   "totalBytes": 622289,
+   "requests": 42,
+   "benchmarkIndex": 1818,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 0,
+ "diagnostics": {
+  "observed": {
+   "fcp": 542,
+   "lcp": 542,
+   "dcl": 764,
+   "load": 766
+  },
+  "lcpElement": {
+   "selector": "div.mx-auto > div.flex > div.relative > img.hero-settle",
+   "label": "div.mx-auto > div.flex > div.relative > img.hero-settle"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 39,
+   "resourceLoadDelay": 74,
+   "resourceLoadDuration": 176,
+   "elementRenderDelay": 253
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/3qxlt672aimg3.css",
+    "bytes": 42785,
+    "ms": 458
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 158
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "Unattributable",
+    "start": 908,
+    "dur": 304
+   },
+   {
+    "url": "/en/kul/shop-dine",
+    "start": 1316,
+    "dur": 235
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4333,
+    "dur": 231
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 3773,
+    "dur": 209
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4158,
+    "dur": 78
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4046,
+    "dur": 63
+   },
+   {
+    "url": "/en/kul/shop-dine",
+    "start": 1765,
+    "dur": 61
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4278,
+    "dur": 55
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/kul/shop-dine",
+    "total": 1646,
+    "scripting": 84
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 1079,
+    "scripting": 887
+   },
+   {
+    "url": "Unattributable",
+    "total": 892,
+    "scripting": 13
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 339,
+    "scripting": 285
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 1390,
+   "other": 1356,
+   "styleLayout": 784,
+   "paintCompositeRender": 242,
+   "parseHTML": 207,
+   "scriptParseCompile": 184,
+   "garbageCollection": 64
+  },
+  "resources": {
+   "total": {
+    "n": 41,
+    "bytes": 622291
+   },
+   "script": {
+    "n": 26,
+    "bytes": 392626
+   },
+   "document": {
+    "n": 1,
+    "bytes": 69531
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 45262
+   },
+   "other": {
+    "n": 8,
+    "bytes": 43768
+   },
+   "image": {
+    "n": 2,
+    "bytes": 18382
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/kul/shop-dine",
+    "type": "Document",
+    "transfer": 69531
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/3qxlt672aimg3.css",
+    "type": "Stylesheet",
+    "transfer": 42785
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/3ejvj2wnpkmfm.js",
+    "type": "Script",
+    "transfer": 33336
+   },
+   {
+    "url": "/_next/static/chunks/0yzcu7zvywttj.js",
+    "type": "Script",
+    "transfer": 23542
+   },
+   {
+    "url": "/_next/static/chunks/07dtyk4r7cq_m.js",
+    "type": "Script",
+    "transfer": 19274
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   },
+   {
+    "url": "/_next/static/chunks/2halytcn2nzmi.js",
+    "type": "Script",
+    "transfer": 15829
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

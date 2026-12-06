@@ -321,7 +321,8 @@ test ran alone), fixed in product code and checked on build 2 (`kpW5LjzI8aQaHreJ
    ("airports.malaysiaairports.com.my", one 32-character word), which widened the calculator column to 412 px
    (`shell.spec.ts:395`, KLIA, Penang and Kota Kinabalu, both languages). Fix (`parking-calculator.tsx`,
    `parking-price-matrix.tsx`, `car-park-card.tsx`): the four links that carry the host may break inside it
-   (`[overflow-wrap:anywhere]`). After: 0 sideways scroll on all 19 pages of the reflow list, both projects.
+   (`[overflow-wrap:anywhere]`). After: the A-16 test's 15 pages pass in both projects (on build 1 it stopped at the
+   first parking page; a probe of 19 pages found only the parking pages over).
 5. **"Nursing and baby care room · 4 places" did not open its group** (facilities quick finds). The client router
    scrolled to `#places-nursing-room` inside a closed `<details>`, which stayed closed: the first room stayed hidden,
    10,782 px down. Fix (`src/components/facilities/facility-quick-finds.tsx`): rows that open a group of Malaysia

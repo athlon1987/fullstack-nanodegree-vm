@@ -1,0 +1,286 @@
+{
+ "key": "en",
+ "url": "http://localhost:3616/en",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-06T14:16:21.236Z",
+ "median": {
+  "performance": 76,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1519,
+  "lcp_ms": 3678,
+  "tbt_ms": 584,
+  "cls": 0,
+  "si_ms": 1799,
+  "totalBytes": 1191711,
+  "requests": 57
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 76,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1522,
+   "lcp_ms": 3205,
+   "tbt_ms": 655,
+   "cls": 0,
+   "si_ms": 1672,
+   "totalBytes": 1191704,
+   "requests": 57,
+   "benchmarkIndex": 1722,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 74,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1516,
+   "lcp_ms": 3707,
+   "tbt_ms": 584,
+   "cls": 0,
+   "si_ms": 1799,
+   "totalBytes": 1191711,
+   "requests": 57,
+   "benchmarkIndex": 1520.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 79,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1519,
+   "lcp_ms": 3678,
+   "tbt_ms": 413,
+   "cls": 0,
+   "si_ms": 1884,
+   "totalBytes": 1191713,
+   "requests": 57,
+   "benchmarkIndex": 1534.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 0,
+ "diagnostics": {
+  "observed": {
+   "fcp": 264,
+   "lcp": 264,
+   "dcl": 781,
+   "load": 785
+  },
+  "lcpElement": {
+   "selector": "section.relative > div.absolute > div.hero-drift > img.hero-settle",
+   "label": "Oil palm plantations, a solar farm and a river pass below an aircraft wing on t…"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 16,
+   "resourceLoadDelay": 55,
+   "resourceLoadDuration": 34,
+   "elementRenderDelay": 159
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/3qxlt672aimg3.css",
+    "bytes": 42785,
+    "ms": 461
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 161
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/en",
+    "start": 1412,
+    "dur": 409
+   },
+   {
+    "url": "/en",
+    "start": 2070,
+    "dur": 234
+   },
+   {
+    "url": "Unattributable",
+    "start": 1061,
+    "dur": 171
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4676,
+    "dur": 120
+   },
+   {
+    "url": "_lighthouse-eval.js",
+    "start": 2766,
+    "dur": 107
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4521,
+    "dur": 99
+   },
+   {
+    "url": "/en",
+    "start": 2485,
+    "dur": 93
+   },
+   {
+    "url": "/en",
+    "start": 1285,
+    "dur": 86
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en",
+    "total": 3000,
+    "scripting": 366
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 1649,
+    "scripting": 1243
+   },
+   {
+    "url": "Unattributable",
+    "total": 774,
+    "scripting": 15
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 135,
+    "scripting": 99
+   },
+   {
+    "url": "/_next/static/chunks/3qxlt672aimg3.css",
+    "total": 52,
+    "scripting": 0
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 1950,
+   "other": 1870,
+   "styleLayout": 1189,
+   "paintCompositeRender": 351,
+   "parseHTML": 314,
+   "scriptParseCompile": 230,
+   "garbageCollection": 74
+  },
+  "resources": {
+   "total": {
+    "n": 49,
+    "bytes": 1191704
+   },
+   "media": {
+    "n": 1,
+    "bytes": 516359
+   },
+   "script": {
+    "n": 29,
+    "bytes": 373738
+   },
+   "other": {
+    "n": 11,
+    "bytes": 99111
+   },
+   "document": {
+    "n": 1,
+    "bytes": 77115
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 45262
+   },
+   "image": {
+    "n": 3,
+    "bytes": 27397
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/video/klia-rimba-phone.webm",
+    "type": "Media",
+    "transfer": 516359
+   },
+   {
+    "url": "/en",
+    "type": "Document",
+    "transfer": 77115
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/3qxlt672aimg3.css",
+    "type": "Stylesheet",
+    "transfer": 42785
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/3ejvj2wnpkmfm.js",
+    "type": "Script",
+    "transfer": 33336
+   },
+   {
+    "url": "/_next/static/chunks/07dtyk4r7cq_m.js",
+    "type": "Script",
+    "transfer": 19274
+   },
+   {
+    "url": "/en/flights/feed?date=2026-12-06&dir=d&at=1796566500000&airports=kul,pen,bki,kch,lgk,szb",
+    "type": "Fetch",
+    "transfer": 18394
+   },
+   {
+    "url": "/_next/static/chunks/3caoi_y35v3y3.js",
+    "type": "Script",
+    "transfer": 17896
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}
