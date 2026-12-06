@@ -295,3 +295,48 @@ brief (below).
   phones; `/en/notices` shifts 0.027 at 390 only when the browser clock is earlier than the build.
 - One help-card heading word ("menyelesaikan") still splits at 200 %; the KLIA overview's card headings (8 words) are
   the places agent's.
+
+## Verification fixes
+
+Found by the independent verification on production build 1 (`1yoWXjEyM2QjXYKqPdO8X`; each failure repeated when its
+test ran alone), fixed in product code and checked on build 2 (`kpW5LjzI8aQaHreJcviyk`). Details in
+`docs/qa/verification.md`, "Round thirteen".
+
+1. **"Is my flight on time?" answered with the watch shop "Time"** (concierge). The place intent (a published name,
+   weight 7) outranked the flight-status phrase "on time" (weight 1, plus 3 for a flight number), so "Is AK6336 on
+   time?" and "Is my flight on time?" led with "Time is in KLIA Terminal 1: … SAT-P-A43". `speed-round5.spec.ts:46`
+   failed in both projects. Fix (`src/lib/concierge/understand.ts`): a one-word place name inside another topic's
+   multi-word phrase ("on time", "what time") does not name the place. After: both are flight-status answers;
+   "Where is Time in KLIA Terminal 1?" still finds the shop.
+2. **A name only another airport publishes answered for that airport** (concierge). "Is there a shower facility at
+   klia2?" answered "Shower facility is listed for Penang: Level 2, CIC toilet" (Penang's record is named "Shower
+   facility"; KLIA's carry their area in the name). Fix (`src/lib/concierge/engine.ts`, the `place` handler): when
+   the question or page is about an airport that has none of the named records, the topic's own answer is given.
+   After: "Published for KLIA Terminal 2: Shower facility (Satellite Building), …".
+3. **Layout shift on the KLIA overview at 1440 (English): 0.020 to 0.024.** The operational line's notice link used
+   `link-action` (inline-flex, 2 rem tall), so when the clock filled the line in, it grew from 64 to 75 px and moved the
+   flight search 11 px (`motion-round11.spec.ts:273`, 0.0238). Fix (`src/components/airport/ops-line.tsx`): the inline
+   `link` style. After: 0.0023 on three throttled loads (4x CPU), the header's own small shifts only.
+4. **Parking pages scrolled sideways at 320 px and 125 % text (473 px).** The new labels name the host
+   ("airports.malaysiaairports.com.my", one 32-character word), which widened the calculator column to 412 px
+   (`shell.spec.ts:395`, KLIA, Penang and Kota Kinabalu, both languages). Fix (`parking-calculator.tsx`,
+   `parking-price-matrix.tsx`, `car-park-card.tsx`): the four links that carry the host may break inside it
+   (`[overflow-wrap:anywhere]`). After: 0 sideways scroll on all 19 pages of the reflow list, both projects.
+5. **"Nursing and baby care room · 4 places" did not open its group** (facilities quick finds). The client router
+   scrolled to `#places-nursing-room` inside a closed `<details>`, which stayed closed: the first room stayed hidden,
+   10,782 px down. Fix (`src/components/facilities/facility-quick-finds.tsx`): rows that open a group of Malaysia
+   Airports' list are plain same-document links, whose fragment navigation opens the `<details>` and scrolls to it
+   (same `href` as before).
+
+Tests changed:
+
+- `e2e/map.spec.ts` "a parent reaches the nursing-room answer in two interactions (C-07)": it asserted the behaviour
+  "Places" changed on purpose (the nursing room under "Not published yet" and its filter button). It now asserts that
+  the accessible toilet is still unpublished, the nursing room is not, and the quick find opens the group with its 4
+  rooms in view, with no axe violation. Failed on build 1 in both projects; passes on build 2.
+- New: `src/lib/concierge/questions.test.ts`, "verification, round 13" (2 tests: "on time" is not the shop "Time"; a
+  name only another airport publishes does not answer for the airport asked about).
+
+Numbers: unit tests 837 → 839. First-load JS, build 1 → build 2: `/[lang]/[airport]/parking` +16 B, every other route
+−2 to 0 B. End-to-end, full suite: build 1 915 passed, 11 failed, 76 skipped; build 2 925 passed, 1 failed (passed 6
+of 6 alone), 76 skipped.
