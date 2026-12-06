@@ -227,3 +227,34 @@ describe('filters the data cannot serve (C-05)', () => {
     expect(withoutUnavailable(asked, { ...available, airside: false, price: false }).dropped).toEqual(['airside', 'price']);
   });
 });
+
+// Round 12, part 2 (README observation 16): the shops page and the floor plan agree. Every KLIA
+// outlet whose name is a published place on the terminal's plan carries that place's location (so
+// its card never says "Location not published"), labelled with the listing, and links to it there.
+describe('KLIA outlets the floor plan places', () => {
+  const kul = getAirportContent('kul')!;
+  const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  for (const lang of ['en', 'ms'] as const) {
+    it(`show the published location and link to the plan (${lang})`, () => {
+      const views = outletViews(kul, lang, getT(lang));
+      const placed = views.filter((view) => {
+        const map = kul.maps.find((model) => model.terminal === view.terminal);
+        return map?.pois.some((poi) => poi.asPublished && key(poi.name.en) === key(view.name));
+      });
+      // PAUL Le Cafe and Kapten Batik at least: the test is not empty.
+      expect(placed.map((view) => view.name)).toEqual(expect.arrayContaining(['PAUL Le Cafe', 'Kapten Batik']));
+      for (const view of placed) {
+        expect(view.locationNote, view.name).toBeDefined();
+        expect(view.locationNote, view.name).not.toBe(getT(lang)('commercePages.card.locationNotPublished'));
+        expect(view.published?.asPublished, view.name).toMatch(/\S/);
+        expect(view.sourceIds, view.name).toContain('mahb-klia1-shop-dine-listing');
+        expect(view.mapHref, view.name).toMatch(/^\/kul\/map\?t=T1&level=[A-Z0-9]+&poi=/);
+      }
+      const paul = views.find((view) => view.name === 'PAUL Le Cafe')!;
+      expect(paul.published?.asPublished).toBe('SATELLITE BUILDING MEZZANINE, SAT-M-A17');
+      expect(paul.mapHref).toBe('/kul/map?t=T1&level=SATM&poi=paul-le-cafe-sat-m-a17');
+      expect(paul.zone).toBe('airside');
+      expect(views.find((view) => view.name === 'Kapten Batik')?.published?.asPublished).toBe('SATELLITE BUILDING PASSENGER, SAT-P-A10');
+    });
+  }
+});

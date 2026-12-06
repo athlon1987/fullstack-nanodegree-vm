@@ -255,7 +255,7 @@ export const guidePagesEn = {
     },
     facilities: {
       title: 'Accessible facilities',
-      lead: 'Links into the KLIA map and facilities directory. The map is a schematic demonstration, not a floor plan.',
+      lead: 'Links into the KLIA map and facilities directory. The map is a schematic plan: published places at approximate positions.',
       stepFreeTitle: 'Step-free routes',
       stepFreeBody: 'Plan a route in KLIA Terminal 1 that uses lifts instead of escalators where our schematic map allows.',
       stepFreeAction: 'Open the map',
@@ -646,7 +646,7 @@ export const guidePagesMs: typeof guidePagesEn = {
     },
     facilities: {
       title: 'Kemudahan mesra OKU',
-      lead: 'Pautan ke peta dan direktori kemudahan KLIA. Peta ialah demonstrasi skematik, bukan pelan lantai.',
+      lead: 'Pautan ke peta dan direktori kemudahan KLIA. Peta ialah pelan skematik: tempat yang diterbitkan pada kedudukan anggaran.',
       stepFreeTitle: 'Laluan tanpa tangga',
       stepFreeBody: 'Rancang laluan dalam KLIA Terminal 1 yang menggunakan lif dan bukan eskalator jika peta skematik kami membenarkan.',
       stepFreeAction: 'Buka peta',

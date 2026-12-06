@@ -53,6 +53,17 @@ export interface OutletView {
   asOf?: string;
   sourceIds: string[];
   mapHref?: string;
+  /**
+   * Round 12, part 2 (README observation 16): where Malaysia Airports' shop and dine listing places
+   * the outlet, the same record the floor plan draws (`mapHref` opens it there). `locationNote` then
+   * holds the same location in words.
+   */
+  published?: {
+    /** The listing's location, verbatim ("SATELLITE BUILDING MEZZANINE, SAT-M-A17"). */
+    asPublished: string;
+    /** What another of the outlet's sources says, when it differs from the listing: shown, not dropped. */
+    other?: string;
+  };
   place: OutletPlace;
   /** Normalised text the search matches against. */
   searchText: string;

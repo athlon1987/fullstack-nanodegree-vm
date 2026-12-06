@@ -24,7 +24,8 @@ Deep links (all shareable; the URL is the state, written with `history.replaceSt
   dashed), walk corridors, markers with category icons (dashed ring = illustrative `demo` position), labels
   placed greedily without collisions, the route with a halo and dotted ride legs, and "To Level 3" buttons
   where the route changes level. The permanent pill "Schematic demonstration map, not a floor plan" sits on
-  the canvas; the map's own note and sources are under "About this map".
+  the canvas (round 11 onwards: a map with a `basis`, a floor plan of published places at approximate
+  positions, says "Schematic floor plan, not to scale" instead); the map's own note and sources are under "About this map".
 - Zoom and pan: buttons (left, up, down, right, zoom out, zoom in, reset) under the canvas; keyboard on the
   focused map (arrows, Shift+arrows, `+`, `-`, `0`, `Escape`); mouse drag, double-click and Ctrl/Cmd+wheel are
   extras. Animations use rAF and are skipped for reduced motion (in-app setting or system).

@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import type { PathResult, WalkProfile } from '@/lib/map';
 import { formatDistance, formatDuration, formatList } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import { MAP_ROUTE_NAMES_SCRIPT } from '@/lib/inline-scripts-map';
 import { useLang, useT } from '@/lib/i18n/client';
 import type { Translator } from '@/lib/i18n/translate';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
@@ -28,6 +27,8 @@ export interface RoutePlannerProps {
    */
   part?: 'all' | 'controls' | 'result';
   map: MapView;
+  /** `MAP_ROUTE_NAMES_SCRIPT`, from the server page (round 12, part 2: not in the map's JavaScript). */
+  namesScript: string;
   levelsById: ReadonlyMap<string, LevelView>;
   fromId?: string;
   toId?: string;
@@ -106,6 +107,7 @@ const wholeMinutes = (value: number) => Math.max(1, Math.ceil(value - 1e-9));
 export function RoutePlanner({
   part = 'all',
   map,
+  namesScript,
   levelsById,
   fromId,
   toId,
@@ -307,7 +309,7 @@ export function RoutePlanner({
           </PlaceSelect>
         </div>
       </div>
-      <RouteNamesScript />
+      <RouteNamesScript script={namesScript} />
 
       <div className="mt-4">
         <Switch label={t('mapPages.route.stepFree')} hint={t('mapPages.route.stepFreeHint')} checked={stepFree} onCheckedChange={onStepFreeChange} />
@@ -389,12 +391,12 @@ function PlaceSelect({
  * plain text on the client, so React never creates a script element after hydration (the Next.js
  * notes, section 4; the same pattern as the home's saved-flight flag).
  */
-function RouteNamesScript() {
+function RouteNamesScript({ script }: { script: string }) {
   return (
     <script
       suppressHydrationWarning
       type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
-      dangerouslySetInnerHTML={{ __html: MAP_ROUTE_NAMES_SCRIPT }}
+      dangerouslySetInnerHTML={{ __html: script }}
     />
   );
 }

@@ -8,6 +8,7 @@ import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { CardLink } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
+import { LocaleLink } from '@/components/common/locale-link';
 import type { OutletView, ProximityKind } from './commerce-view';
 import { OpenStatus } from './open-status';
 
@@ -89,6 +90,38 @@ export function OutletCard({ outlet, sources, showTerminal, proximity, headingLe
             {outlet.locationNote ?? t('commercePages.card.locationNotPublished')}
           </span>
         </p>
+        {/* Round 12, part 2 (README observation 16): the location as Malaysia Airports' listing gives
+            it, the same record the floor plan draws, labelled Official, and a link to it on the plan
+            (above the card's own link). */}
+        {outlet.published ? (
+          <div className="type-caption mt-1.5 flex flex-col gap-1.5 pl-6 text-ink-2">
+            {outlet.published.other ? <p>{t('commercePages.card.published.other', { note: outlet.published.other })}</p> : null}
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <ProvenanceTag provenance="official" length="short" />
+              <span className="min-w-0">
+                {t('commercePages.card.published.source')}
+                {' · '}
+                {t('commercePages.card.published.listedAs')} “
+                <span lang="en" data-published-location="">
+                  {outlet.published.asPublished}
+                </span>
+                ”
+              </span>
+            </p>
+            {outlet.mapHref ? (
+              <LocaleLink
+                href={outlet.mapHref}
+                // Named "Show on the floor plan" and described by the outlet's name (the card's heading):
+                // the outlet's own link stays the only one named after it.
+                aria-describedby={`${outlet.id}-name`}
+                className="link-action type-body-sm relative z-[2] inline-flex min-h-6 items-center gap-1.5 self-start"
+              >
+                <Icon name="map" size="sm" />
+                {t('commercePages.card.published.showOnPlan')}
+              </LocaleLink>
+            ) : null}
+          </div>
+        ) : null}
 
         {proximity && proximity !== 'unknown' ? (
           <p className="type-body-sm mt-2 flex gap-2 text-ink">

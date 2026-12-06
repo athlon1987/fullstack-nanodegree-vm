@@ -23,7 +23,8 @@ import {
   type Source,
 } from '@/content';
 import type { FacilityView, HoursView } from '@/components/facilities/facility-view';
-import { CHECKPOINT_KINDS, edgeKey, filterForKind, shortName, sideFor, splitLevelName, zoneTone, type MapView } from './map-logic';
+import { getT } from '@/lib/i18n';
+import { CHECKPOINT_KINDS, doorways, edgeKey, filterForKind, gateFrontages, levelBounds, shortName, sideFor, splitLevelName, zoneTone, type LevelDrawing, type MapView } from './map-logic';
 
 const PASSENGER_SITE = 'https://airports.malaysiaairports.com.my/';
 
@@ -98,7 +99,7 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
   const levelNames = new Map(levels.map((level) => [level.id, level.name]));
   const checkpointZones = new Set(model.pois.filter((poi) => poi.zone && CHECKPOINT_KINDS.includes(poi.kind)).map((poi) => poi.zone as string));
 
-  return {
+  const view: MapView = {
     id: model.id,
     airport: model.airport,
     terminal: model.terminal,
@@ -178,6 +179,59 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
     edgeNotes: Object.fromEntries(model.edges.filter((edge) => edge.note).map((edge) => [edgeKey(edge.from, edge.to), pick(edge.note as LocalizedText, lang)])),
     sourceIds: model.sources,
     asOf: model.asOf,
+  };
+  const gatesLabel = getT(lang);
+  view.levels = view.levels.map((level) => ({ ...level, drawing: levelDrawing(view, level.id, (letters) => gatesLabel('mapPages.canvas.gates', { gates: letters.join(' · ') })) }));
+  return view;
+}
+
+/** The letters of a check-in row from its name ("Check-in Row B", "Rows F and G", "Barisan F dan G"). */
+function rowLetters(name: string): string[] {
+  const match = /\b([A-Z])\b(?:\s+(?:and|dan)\s+([A-Z])\b)?/.exec(name);
+  return match ? [match[1], match[2]].filter((letter): letter is string => Boolean(letter)) : [];
+}
+
+/**
+ * Round 12, part 2 (map bytes): a level's drawn landmarks, moved from the canvas to the server
+ * unchanged. The walkways (drawn only under a route): the walk graph's edges on the level, less the
+ * spokes to published places and dead ends to unpublished lift cores. The doorways where a walkway
+ * crosses from one area to another (`doorways`), the gate frontages (`gateFrontages`) and the
+ * check-in islands with their row letters.
+ */
+function levelDrawing(view: MapView, levelId: string, gatesLabel: (letters: readonly string[]) => string): LevelDrawing {
+  const nodes = new Map(view.nodes.map((node) => [node.id, node]));
+  const places = new Set(view.pois.map((poi) => poi.node));
+  const published = new Set(view.pois.filter((poi) => poi.precision).map((poi) => poi.node));
+  const walks = view.edges.filter((edge) => {
+    const a = nodes.get(edge.from);
+    const b = nodes.get(edge.to);
+    return edge.kind === 'walk' && a?.level === levelId && b?.level === levelId;
+  });
+  const degree = new Map<string, number>();
+  for (const edge of walks) for (const id of [edge.from, edge.to]) degree.set(id, (degree.get(id) ?? 0) + 1);
+  let corridors = '';
+  for (const edge of walks) {
+    if (published.has(edge.from) || published.has(edge.to)) continue;
+    if (![edge.from, edge.to].every((id) => places.has(id) || (degree.get(id) ?? 0) >= 2)) continue;
+    const a = nodes.get(edge.from)!;
+    const b = nodes.get(edge.to)!;
+    corridors += `M${a.x} ${a.y}L${b.x} ${b.y}`;
+  }
+  const zones = view.zones.filter((zone) => zone.level === levelId);
+  const pois = view.pois.filter((poi) => poi.level === levelId);
+  return {
+    corridors,
+    doors: doorways(
+      walks.map((edge) => [nodes.get(edge.from)!, nodes.get(edge.to)!] as const),
+      zones,
+    ),
+    frontages: gateFrontages(
+      zones,
+      pois.filter((poi) => poi.kind === 'gate'),
+      levelBounds(view, levelId),
+      gatesLabel,
+    ),
+    islands: pois.filter((poi) => poi.kind === 'check-in').map((poi) => ({ id: poi.id, x: poi.x, y: poi.y, letters: rowLetters(poi.name) })),
   };
 }
 

@@ -4939,3 +4939,328 @@ progress, R11-12 item 2), `src/components/facilities/service-frame.tsx` (the pla
 above a rising answer, R11-12 item 3), `docs/qa/lighthouse-round11/` (new: twelve page summaries and one
 `_summary-*.json`) and this section. `.next` holds build 3 (`RiwQtkK-XruwaBN91DyS0`). No git command was run apart
 from the one read-only `git status` of R11-2.
+
+# Round twelve: the floor plan as the page, faces on the leadership page, shops and food, hero clips
+
+Owner: release and verification. Date: 6 December 2026 (checks 06:37 to 07:58 UTC, 14:37 to 15:58 Kuala Lumpur
+time). Scope: everything `docs/qa/fixes/round12.md` logs: part 1, **the floor plan becomes the page** (commit `9317d5b`,
+"Floor plan"), and part 2's two logs, **leadership, shops and food, About, map bytes** and **hero clips and motion
+control**. Compared with Round eleven (R11-1 to R11-15). Checked on production builds of the current tree
+(`NEXT_PUBLIC_SITE_URL=http://localhost:3556 npx next build` into `.next`, served by
+`TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3556`): **build 1 `VdI50wzagFssfolghkPAC`** (the tree as the
+fix agents left it) and, after the one fix of R12-6, **build 2 `FHgasgMH7VP-BeyuixLIB`**, which stays in `.next`. A lean
+round: one baseline was not rebuilt (round eleven's figures are R11's own), and six screenshots were looked at. Methods
+and scripts as R11-15; this round numbers its items **R12-1** onwards. All flight, queue and status data is
+demonstration data.
+
+**Result.** The round's work is delivered as logged and **accepted**, after one defect found here was fixed in product
+code (R12-6): on phones the leadership page's Board heading ("Board of Directors", "Lembaga Pengarah") was half hidden
+under the header once its entrance animation ended, from part 2's last spacing change, which had been checked only on
+the dev server. The full suite passed on both builds: **882 of 958 tests on build 2, 76 skipped by design, 0
+failed** (build 1: 882 passed, 76 skipped, 0 failed); round eleven's intermittent "Try again" test passed in both runs.
+**axe 0** on 64 loads of the round's 8 page types (English and Malay, 1440 and 390, light and dark) and on the 8
+leadership loads of build 2; **CLS at most 0.0043** on 48 throttled loads (largest the Malay plan at 390). Every figure
+the fix logs give for the first screen was reproduced to the pixel: the plan 1142 x 647 at y 413 (1440) and 390 x 590 at
+y 275 (390), the Chairman's portrait at 636 to 855, the Malay home's Pause button at 853 to 893. A phone now downloads
+one clip of at most 640 px on every page with a moving hero (the Flights page **299,249** bytes, was 808,627), and the
+home clip's largest frame step within 1 s of a turn is **1.16x to 1.48x** its median (was 2.90x). Not met or not
+proven: the map's first-load JS is **209.4 KB**, 0.7 KB over part 2's target (+2.7 on round eleven); Lighthouse ran on a
+host about 40 % slower than round eleven's (CPU benchmark median 1,850 against 3,063), so its TBT figures do not
+compare, and on it the map's TBT is **400 ms**; photo-led LCP stays over 2.5 s (home 3.69 s). Open, ranked in R12-12.
+
+## R12-1. Results against Round eleven
+
+| Check | Round eleven (R11-1) | Round twelve |
+|---|---|---|
+| tsc, eslint | 0, 0 | **0, 0** (at the start and after the fix) |
+| vitest | 54 files, 748 passed | **54 files, 767 passed**, 0 skipped |
+| `next build` | 928 static pages, 0 warnings | **928 static pages**, 0 warnings; build 1 79 s (over round eleven's `.next`), build 2 40 s |
+| Static HTML in `.next` | 910 files, 228.9 MB | **910 files, 229.2 MB** |
+| Playwright (4 workers, `--trace off`) | 946 tests: 872 passed, 73 skipped, 1 failed (intermittent) | **958 tests: 882 passed, 76 skipped, 0 failed** on build 2 (21.7 min); build 1 **882 passed, 76 skipped, 0 failed** (20.2 min) |
+| axe (WCAG 2.0 to 2.2 A and AA) | 536 loads, 0 violations | **64 loads** (8 page types x en, ms x 1440, 390 x light, dark) **+ 8** (leadership, build 2): **0 violations**, every load 200, one `h1`, no sideways scroll, no console error |
+| CLS, 4x CPU | 168 loads, largest 0.032 (KLIA overview, Malay, 1440) | **48 loads** on the round's pages (R12-7), **largest 0.0043**, 0 over 0.01 |
+| First-load JS, home / map | 199.5 / 206.7 KB gzip | **199.5 / 209.4** (+0.0 / +2.7); every other route within +0.2 |
+| First-load CSS | 39.4 KB gzip | **39.8** |
+| Routes at 170 KB or less | 21 of 48 | **21 of 48** |
+| Lighthouse (median of 3) | 12 pages; home perf 90, LCP 3.62 s, TBT 68; map 100, 1.52 s, 47 | 4 pages on a slower host (R12-8): home **78, 3.69 s, 459**; map **90, 1.51 s, 400**; Flights 89, 3.03 s, 176; leadership 91, 3.18 s, 190; accessibility 100 in all 12 runs |
+| Video a phone downloads (390 x 844) | home 343,109; `/flights` 808,627 (desktop file) | home **300,087**; KLIA 339,311; Langkawi 299,669; `/flights` **299,249**; one file each, at most 640 px wide |
+| Home clip, largest step within 1 s of a turn / median | 2.90x (fix log; not re-measured in R11) | **1.16x to 1.48x** across the four files; loop seam 0.32x to 1.03x |
+| `public/` | 23,849,993 bytes | **23,734,551** (`public/video` 17 files, 8,927,763) |
+
+## R12-2. Clean-up before the checks
+
+- No process listened on ports 3550 to 3556 (`/proc/net/tcp`: only 2024 and two high loopback ports, as in R11-2), and
+  no `next`, Playwright or Lighthouse process was running. No `.next-*` folder, no `.data/` and no `__pycache__` existed.
+- **One leftover: `test-results/`** (a `.last-run.json` of 05:29 UTC, "passed", from a Playwright run of the part-1
+  check); deleted.
+- `tsconfig.json` is byte-identical to the committed one (`9317d5b`, read from the object store, no git command), and
+  `next-env.d.ts` (ignored by git) names only `.next`; copies were kept in the session scratch folder and compared after
+  each build: identical.
+- `.next` held round eleven's build 3 (`RiwQtkK-XruwaBN91DyS0`), which build 1 replaced. No git command was run.
+
+## R12-3. Static checks, unit tests and build
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | **0 errors**, at the start and after the fix |
+| `npx eslint` | **0 problems** (whole tree at the start; the two changed files after the fix) |
+| `npx vitest run` | **54 files, 767 passed, 0 skipped** (R11: 748; this round added the plan's first-view, published-location, outlet and clip tests) |
+| `next build` | **928 static pages, 0 warnings**, both builds. Build 1 `VdI50wzagFssfolghkPAC`: 79 s (compile 12.4 s, TypeScript 22.5 s, pages 33.2 s). Build 2 `FHgasgMH7VP-BeyuixLIB`: 40 s (pages 28.6 s). Leadership, About this prototype and corporate About are still `○` in both languages |
+| `npm audit` | not re-run this round (R11-3: 0 with `--omit=dev`; 1 critical, 1 low in development packages) |
+
+## R12-4. End-to-end and accessibility (production builds, desktop 1440 x 900 and phone Pixel 7 390 x 844, `--trace off`, 4 workers)
+
+| Run | Build | Tests | Passed | Failed | Skipped | Notes |
+|---|---|---|---|---|---|---|
+| Full suite | 1 | 958 | **882** | **0** | 76 | 06:41 to 07:02 UTC, 20.2 min (R11: 14.6 min for 946); no retries configured, none needed |
+| `corporate.spec` "leadership shows the faces…", with R12-6's new assertion | 1 | 2 | 0 | **2** | 0 | the defect of R12-6, both projects, at 390 |
+| `corporate.spec`, whole | 2 | 30 | **30** | 0 | 0 | after the fix |
+| Full suite | 2 | 958 | **882** | **0** | 76 | 07:31 to 07:53 UTC, 21.7 min; the new assertion passes in both projects |
+
+- The 76 skips are the specs' own phone-only and desktop-only conditions and `map.spec`'s C-06 status sweep (needs
+  `E2E_STATUS_CODES`), as in round eleven (73) plus this round's new single-project tests.
+- **axe sweep** (`axe-sweep.mjs` of R11-15, `SCROLL=top`, the clock fixed at 09:00 Kuala Lumpur time, a fresh client
+  address per load): the home, `/flights`, `/corporate/leadership`, `/kul/shop-dine`, PAUL Le Cafe's page,
+  `/about-this-prototype` (the About page this round changed), `/corporate/about` (the leader cards' other layout) and
+  `/kul/map`, in English and Malay, 1440 and 390, light and dark: **64 loads, 0 violations**, all 200, one `h1` each, 0
+  sideways scroll, 0 console errors. Build 2, leadership again (en, ms x 1440, 390 x light, dark): **8 loads, 0
+  violations**, and the Board heading clear of the header at every point measured, English and Malay.
+
+## R12-5. First-load JavaScript and CSS (`scripts/qa/first-load-js.mjs`, gzip KB; 48 page routes; framework 128.7)
+
+Against round eleven's build 2 (R11-8) and part 1's final build (the coordinator's check, `r12-check/fljs.json`). Build 2
+measures the same as build 1 on every route, to the byte.
+
+| Route | Round eleven | Part 1 | Round twelve | Change on R11 | Why (fix log) |
+|---|---|---|---|---|---|
+| `/[lang]/[airport]/map` | 206.7 | 210.7 | **209.4** | **+2.7** | the plan's layout and first view (part 1, +4.0); doorways, gate frontages, check-in islands and the two inline scripts moved to the server (part 2, −1.2) |
+| `/[lang]/[airport]/shop-dine` | 199.1 | 199.1 | **199.3** | +0.2 | outlet locations from the listing, the plans' counts |
+| `/[lang]/[airport]/shop-dine/[outlet]` | 182.4 | 182.4 | **182.6** | +0.2 (+216 B on part 1) | the same |
+| `/[lang]` (home) | 199.5 | 199.5 | **199.5** | +3 B on part 1 | the clip's `turnEase` |
+| Every other route | | | | **−0.1 to +0.1** | |
+
+- **Over 250: 0.** The largest is still My journey (224.4). **21 of 48 routes at 170 KB or less**, as round eleven.
+- **The map's target is not met**: part 2 aimed at 208.7 (part 1's open item 1: back within +2 KB of round eleven) and
+  reached 209.4 (214,465 bytes). Still 46 KB under the 256 KB Lighthouse script budget.
+- **CSS 39.4 → 39.8 KB** gzip (+0.4: the plan's layout, the leadership tiles, the hero safeguards; +153 B on part 1).
+
+## R12-6. Defect found and fixed
+
+1. **The leadership page's Board heading was half hidden on phones** (part 2, "Leadership", the spacing change after
+   build 2 that was checked only on the dev server). Below 640 px the content column is pulled 16 px into the header's
+   bottom padding (`-mt-4`); the header (`PageHero`: `relative isolate overflow-hidden bg-page`) is positioned and the
+   column was not, so the header painted over it. While the heading's entrance (`reveal-rise`, 760 ms, a transform) ran,
+   the transform lifted it above the header; at 0.5 s it had settled at y 469.7 under the header's foot at 485.7, and
+   `elementFromPoint` at 10, 20, 35 and 50 % of its height hit the header, in English and Malay, at 390 and 360 px (at
+   1024 and 1440 the column has no negative margin). The screenshot showed only the lower half of "Lembaga Pengarah".
+   The e2e test measured the portraits, not the heading, and a check taken during the entrance passes, which is why
+   nothing failed.
+   - **Fix** (`src/app/[lang]/corporate/leadership/page.tsx`): the column is `relative`, so it paints above the header.
+     No layout change: the portraits stay at 648 to 861 (English) and 669 to 882 (Malay) at 390 x 844, first-load JS and
+     CSS are unchanged to the byte, CLS 0 to 0.0001 on build 2 (12 throttled loads).
+   - **Test**: `e2e/corporate.spec.ts` "leadership shows the faces in the first screen at 1440 and on a phone" now also
+     waits for the heading's entrance to finish and asserts that no point of the Board heading lies under another
+     element. It **failed on build 1** (both projects, at 390) and **passes on build 2**. Logged in the fix log under
+     "Verification fixes".
+
+## R12-7. Layout shift with a 4x slower CPU (`cls5.mjs` of R10-9 with a 09:00 clock; build 1)
+
+R10-9's method: every shift without recent input from the start of the load until 4 s after `load`, CDP CPU throttling
+4x, a fresh client address per load, Desktop Chrome 1440 x 900 and Pixel 7 390 x 844, the browser clock fixed at 09:00
+Kuala Lumpur time on 6 December, three loads each: **4 pages x 2 widths x 2 languages x 3 = 48 loads**, 07:02 to
+07:07 UTC, nothing else running. All 200; FCP 260 to 544 ms.
+
+| Page | 1440 x 900: English / Malay | 390 x 844: English / Malay |
+|---|---|---|
+| Home | **0 / 0** | **0 / 0** |
+| `/flights` | 0 / 0 to 0.0001 | 0 / 0 |
+| `/corporate/leadership` | 0 to 0.0001 / 0 to 0.0005 | 0 / 0 |
+| `/kul/map` | 0.0004 to 0.0010 / 0.0006 to 0.0016 | **0.0023 / 0.0043** (all three loads) |
+
+- **All 48 at 0.0043 or less**, 0 over 0.01. The largest, the Malay plan at 390, is one shift of the time chip's row
+  (`div.ml-auto.flex`) at 1.24 s; part 1 measured 0.0023 for the English plan at 390, which this run repeats exactly.
+- The home is 0 in every load (the media log measured at most 0.0011 with its own method); round eleven's night-board
+  shift (R11-9) was not re-measured (this run is by day).
+
+## R12-8. Lighthouse mobile (`scripts/qa/lighthouse.mjs --diagnostics`, Lighthouse 13.6, Moto G Power, simulated slow 4G, 4x CPU; 3 runs, median)
+
+Build 1, 07:07 to 07:11 UTC, nothing else running, the optimizer warmed first (`warm.mjs`). Results in
+**`docs/qa/lighthouse-round12/`** (four page summaries and one `_summary-*.json`; every page 3 valid runs). **This host
+is slower than round eleven's**: Lighthouse's CPU benchmark index **1,444 to 2,020, median about 1,850** (an idle
+re-run: 1,627), against round eleven's 2,847 to 3,381, median 3,063. Simulated TBT multiplies each observed task by 4,
+so it grows faster than the host slows: **the TBT and performance figures here do not compare with R11-7's**. LCP is
+simulated from the network and compares.
+
+| Page | Performance (runs) | LCP (runs); element | TBT (runs) | CLS | KiB / requests | Round eleven (R11-7) |
+|---|---|---|---|---|---|---|
+| `/en` | **78** (78/73/85) | **3.69 s** (3.71/3.69/3.25); the clip's poster | 459 (459/648/327) | 0 | 940 / 56 | 90; 3.62 s; 68; 982 / 56 |
+| `/en/flights` (new here) | **89** (89/92/89) | **3.03 s** (3.03/3.03/3.35); the hero photograph | 176 (261/167/176) | 0 | 863 / 44 (the 299 KB band clip) | |
+| `/en/corporate/leadership` (new here) | **91** (87/91/92) | **3.18 s** (3.49/3.04/3.18); the Chairman's portrait | 190 (203/190/93) | 0 | 620 / 48 | |
+| `/en/kul/map` | **90** (90/85/91) | **1.51 s** (1.54/1.51/1.51); the `h1` | **400** (400/584/360) | 0.003 | 626 / 40 | 100; 1.52 s; 47; 619 / 40 |
+
+- **Accessibility 100 in all 12 runs**; best practices 96 and SEO 69 (`noindex`, by design), as round eleven.
+- **Main-thread work, scaled by the benchmark** (total main-thread time x benchmark index, median runs): the home
+  10.4 million against round eleven's 10.9 (**−5 %**, the same work on a slower host); the map **8.3 million against 7.4
+  (+12 %)**: the plan's layout (`planLayout`, `firstView`) and the larger drawing add real work, but most of its TBT
+  rise from 47 to 400 ms is the host. Its two longest tasks are React's (the framework chunk, 267 and 149 ms).
+- **LCP**: the home 3.62 → 3.69 s and the map 1.52 → 1.51 s, within their spread; Flights (3.03 s) and leadership
+  (3.18 s: the portraits are now in the first screen and the Chairman's is the LCP element) are photo-led and over the
+  client's 2.5 s target, like every photo-led page since round ten (R12-12 item 1).
+
+## R12-9. Hero clips (build 1)
+
+- **Bytes a phone downloads** (`r12-probe.mjs video`, Pixel 7 at 390 x 844, the load plus 9 s, CDP byte counts, English
+  and Malay): the home **300,087** (`langkawi-coast-phone.webm`, 480 x 360), `/kul` **339,311** (`klia-approach-phone`),
+  `/lgk` **299,669** (`langkawi-cenang-phone`), `/flights` **299,249** (`klia-approach-band.webm`, **640 x 360**); one
+  file per page, all playing, each a single 206 response of the whole file; `/pen` and `/kch` request none (a drifting
+  photograph). The widest file any phone page requests is 640 px.
+- **The home clip's turns** (`turnsteps.py`: mean absolute luma difference between consecutive frames at 320 px wide,
+  grey, over the whole loop including the seam from the last frame to the first; the turns found as the two slowest
+  points half a loop apart): 218 frames, 7.27 s.
+
+  | File | Median step | Largest within 1 s of turn 1 / turn 2 | Loop seam | Largest anywhere |
+  |---|---|---|---|---|
+  | `langkawi-coast.webm` (1280 x 720) | 2.04 | **1.44x / 1.19x** | 0.32x | 1.97x |
+  | `langkawi-coast.mp4` | 2.05 | **1.48x / 1.47x** | 0.48x | 1.94x |
+  | `langkawi-coast-phone.webm` (480 x 360) | 2.36 | **1.16x / 1.41x** | 0.47x | 1.91x |
+  | `langkawi-coast-phone.mp4` | 2.34 | **1.32x / 1.21x** | 1.03x | 2.01x |
+
+  Every within-turn maximum sits about 1 s from the turn, in the drift, not at the turn; the steps shrink into each turn
+  and the seam is no larger than a median step. The media log's own figures (1.09x to 1.49x) use a different turn
+  finder; both stay under 1.5x.
+- **KLIA's winglet tip** (`redtip.py`: pixels with R > 100 and R > 1.6 G and B, at least 6 in a frame; `r12-probe.mjs
+  klia`: the source rows `object-fit: cover` puts on screen): the tip lies in source rows 13 to 67 of the 720 and shows in
+  all 240 frames of the file. On `/en/kul` the first visible source row is **84 at 1440 x 900** and **162 at 1920 x
+  1080** (0 frames show red), **45 at 1280 x 720** (94 frames; 112 if the crop starts 5 rows higher) and **10 at 1024 x
+  768 and 820 x 1180** (all 240). `/en/flights` frames the clip lower (`object-position: 30% 50%`): first row 83 at 1280,
+  so no red there.
+
+## R12-10. The round-twelve claims, checked against the builds
+
+### Floor plan (part 1, commit `9317d5b`)
+
+| Claim | Measured here | Verdict |
+|---|---|---|
+| The drawing at 1440 x 900 is 1142 x 647 at x 149, y 413, the content's full width; 487 px on the first screen | **1142 x 647 at 149, 413** on `/en/kul/map`, with a route and in Malay (`r12-probe.mjs map`); `map.spec` asserts it | **Accepted** |
+| At 390 x 844 the drawing is 390 x 590 at y 275, 510 px above the phone bar | **390 x 590 at y 275** (498 tall with a route), the bar at 785: 510 px | **Accepted** |
+| Terminal switch with levels and places, honesty chip and zoom in the card's top edge, list and directions under the plan | seen at 1440 and 390 (dark): "7 levels · 198 places", "Schematic floor plan, not to scale" on the drawing | **Accepted** |
+| Names at the first view: 39 of 50 on T1 Level 5 at 1440 … ; every level at least 40 % at 1440, 25 % at 390 | not re-counted; the unit test "the plan names its places at the first view" (12 levels, both widths) passes; the 1440 screenshot of Level 5 names most places, none overlapping | **Accepted** on the unit test |
+| Doorways, check-in rows B, D, F and G, H, Aerotrain, gate frontages; nothing invented | the rows and doorways drawn on Level 5 (screenshot); unit tests pass | **Accepted** |
+| 318 places carry `asPublished` | 172 in `kul-t1.ts`, 145 in `kul-t2.ts`, the Calm Room in `kul.ts`: **318**; the floor-plans unit test passes | **Accepted** |
+| The phone sheet closes on Escape from anywhere and returns focus; the filter pill never wraps alone | `floor-plan-round11` passes in both full runs | **Accepted** |
+| The place card never covers its place (0 of 4) | not re-measured; the suite passes | **Accepted** on the coordinator's check |
+| CLS 0.0004 to 0.0023 | 1440 **0.0004 to 0.0016**; 390 **0.0023** (English), **0.0043** (Malay, not measured by part 1) | **Accepted**, with the Malay figure |
+| First-load JS 210.5 (210.7 on the final tree), over its +2 KB budget | 210.7 on part 1's tree; **209.4** now after part 2 | **Accepted**; still over (R12-12 item 2) |
+
+### Leadership, shops and food, About, map bytes (part 2)
+
+| Claim | Measured here | Verdict |
+|---|---|---|
+| 1440 x 900: the Chairman's and Managing Director's portraits at 636 to 855, English and Malay | **636 to 855**, both, both languages | **Accepted** |
+| 390 x 844: first portrait 648 to 861 (half at 755) in English, 669 to 882 (half at 776) in Malay, the bar at 785 | **648 to 861** and **669 to 882**, the bar at **785** | **Accepted** |
+| The final spacing change was checked on the dev server only | it hid the top of the Board heading on phones (R12-6) | **Rejected as delivered; fixed here** |
+| Leadership still `○` in both languages; MAHB's credit unchanged | `○` for `/en` and `/ms` on both builds | **Accepted** |
+| PAUL Le Cafe and Kapten Batik show the listing's location verbatim, Official, after security, and a link to the plan with terminal and level | "SATELLITE BUILDING MEZZANINE, SAT-M-A17" on the list and the outlet page (Official, After security); links `?t=T1&level=SATM&poi=paul-le-cafe-sat-m-a17` and `?t=T1&level=GATES&poi=kapten-batik-sat-p-a10`, in both languages | **Accepted** |
+| 7-Eleven CAFe names the two published 7-Eleven stores instead of "Location not published" | the text names MTB-5-L20 and CPBB-2-L01 and L02 and says the listing does not say which, in both languages | **Accepted** |
+| Links to the plans' lists: Terminal 1 110 shops and restaurants, Terminal 2 98 | "Terminal 1: 110 shops and restaurants", "Terminal 2: 98" (Malay "kedai dan restoran"), linking `?t=T1&category=shops,food` and `T2` | **Accepted** |
+| About this prototype: the maps row "Published places, approximate positions" | the strings in `corporate.ts` (en, ms); `corporate.spec` asserts the row; axe 0 on the page | **Accepted** |
+| Map first-load JS 209.4 KB (−1.2), target 208.7 not reached | **209.4** (214,465 bytes) | **Accepted**; target not met |
+| CLS: leadership 0, shops 0.0004, About 0, map 0.0023 | leadership 0 to 0.0005; map as above | **Accepted** |
+| axe 0 on 40 runs | 0 on this round's 72 loads | **Accepted** |
+
+### Hero clips and motion control (part 2)
+
+| Claim | Measured here | Verdict |
+|---|---|---|
+| Home clip: loop 7.3 s; largest step within 1 s of a turn 1.09x to 1.49x (was 2.90x) | 7.27 s, 218 frames; **1.16x to 1.48x** with this check's turn finder; seam 0.32x to 1.03x | **Accepted**, figures by method |
+| Largest step anywhere 1.9x, in the drift | **1.91x to 2.01x** (the phone MP4 2.01x) | **Accepted with a note**: 2.0x on one file |
+| A phone on `/flights` downloads 299,249 bytes, not 808,627; no phone page requests a file wider than 640 px | **299,249** (body; 301,085 with headers), 640 x 360; every phone page one file, at most 640 px | **Accepted** |
+| KLIA's winglet tip: 0 of 240 frames at 1440 x 900 and 1920 x 1080; 108 at 1280 x 720 (top edge); tablets show it | 0 and 0; **94 to 112** at 1280 x 720 depending on the exact top crop; 240 of 240 at 1024 x 768 and 820 x 1180 | **Accepted** |
+| `/ms` 1440 x 900: Pause 853 to 893, credit 862 to 884, strip foot 851; 1280 x 720 673 to 713 / 682 to 704 / 659; 1920 x 1080 Pause 977 to 1017; light and dark the same | **exactly these**, light and dark; `/en` the same Pause positions | **Accepted** |
+| Every clip and poster the same size or smaller; `public/` 23,734,551 bytes | the file sizes match the table; `public/` **23,734,551**, `public/video` **8,927,763** (17 files) | **Accepted** |
+| Band renditions have no sound track | `klia-approach-band.webm` 640 x 360, no audio stream | **Accepted** |
+| First-load JS: home +3 B, the shop-dine routes +216 and +237 B (not theirs), CSS +139 B | home **+3 B**; the outlet page **+216 B** on part 1; CSS **+153 B** on part 1 (with part 2's pages work) | **Accepted** |
+| Home CLS at most 0.0011; axe 0 on 16 variants | home **0** in all 12 loads; axe 0 | **Accepted** |
+| `tsconfig.json` and `next-env.d.ts` left without temporary lines | identical to the committed file; `next-env.d.ts` names `.next` only | **Accepted** |
+
+## R12-11. Tests changed in round twelve, checked against the fix log
+
+All changes below are listed in `docs/qa/fixes/round12.md` and assert the new behaviour; none was skipped, deleted or
+loosened. 958 e2e tests (R11: 946).
+
+- **Part 1**: `layout-round4` "map on a phone" (the chip inside the drawing; drawing top at or above y 300 and 60 % of
+  the screen); `map.spec` "with a route set…" (the drawing at least 1100 px wide and 480 px on the first screen, was the
+  whole 419 px) and "no map control is cut…" (`[data-plan-card]`); `floor-plan-round11` two tests wait for the Gates
+  plan; added: Escape from the list and a filter chip, the handle's filter pill.
+- **Part 2, pages**: `commerce.spec` "search, type and halal filters" ("satellite" now finds Kapten Batik, whose
+  published location is the Satellite Building); `corporate.spec` About this prototype asserts the maps row; added: the
+  leadership first-screen test, PAUL Le Cafe's location and plan link, the KLIA outlets unit test.
+- **Part 2, media**: `motion-round11` "the clip is attached only after the load…" (`/en/flights` on a phone requests
+  `-band.webm`); added: no phone clip wider than 720 px, Pause and credit on the first screen; `videos.test.ts` length
+  rule uses `turnEase`; added band and key-page checks.
+- **Verification**: `corporate.spec` leadership first-screen test extended (R12-6).
+
+## R12-12. Open issues, ranked
+
+"Team" = fixable by the delivery team. "Owner" = needs the owner's decision.
+
+1. **LCP on photo-led first screens is over 2.5 s** (R11-14 item 1). Owner, then team. The home 3.69 s, Flights 3.03 s,
+   leadership 3.18 s (its first screen now leads with portraits, so a portrait is the LCP element); the map 1.51 s. Not
+   proven on devices: record real-device filmstrips (critique 11-1 issue 11).
+2. **The map route's weight and main-thread work** (part 1 open 1, part 2 open 1). Team. First-load JS **209.4 KB**
+   (+2.7 on round eleven, 0.7 over part 2's target); main-thread work about +12 % scaled by host speed; TBT 400 ms on
+   this slower host (47 on round eleven's). Next steps as logged: compute more of the layout on the server, share one
+   name scorer between `firstView` and the drawing; re-measure Lighthouse on a host like round eleven's.
+3. **KLIA's winglet tip at 1280 x 720 and tablet widths** (media open 1 and 2). Owner (footage), then team. 94 to 112 of
+   240 frames at 1280 x 720, all frames at 1024 and 820 px; the desktop clip is a 1.63x upscale of 854 px footage. The fix
+   is MAHB's own footage or the 720p Commons original.
+4. **The floor plan's thin margins** (part 1 open 3 to 6). Team. Gates names 41 % at 1440 and klia2 Level 2 25 % at 390,
+   against 40 % and 25 % in the test; some places are left out of the first view until zoomed; at 1440 x 900 the drawing
+   runs 160 px past the first screen; a click in the same frame as the pointer's arrival can be lost.
+5. **The home's first screen in Malay holds only for what was measured** (media open 3). Team. Another journey mode or
+   a longer notice can run the hero past `--hero-min`; the Pause button and credit stay on screen, but at 1280 to 1439 px
+   the credit can then overlap the notice strip's right end. The Malay quick-action cards are a line taller.
+6. **The intermittent "Try again" test** (R11-14 item 4). Team. Passed in both full runs here (2 of 2); not repeated 40
+   times, so not closed.
+7. **Photographs** (R11-14 item 7). Owner. Pangkor, Labuan and Sibu open on the wing photograph; no photograph of KLIA's
+   shops; `public/images` is 31 KB under its 14 MiB test.
+8. **Thin margins** (R11-14 item 8). Team. CSS 39.8 KB (+0.4); static HTML 229.2 MB; the Malay leadership portrait clears
+   the phone bar by 9 px (part 2 open 3); the home clip's largest step anywhere is 2.0x its median on the phone MP4.
+9. **Published hours not shown** for PAUL Le Cafe (24 hours) and Kapten Batik (06:00 to 00:00) (part 2 open 4). Team.
+10. **CLS on KLIA's overview outside Malaysia's time zone** (R11-14 item 9). Team. Not re-measured this round.
+11. **`npm audit` with development packages: 1 critical, 1 low** (R11-14 item 10). Team. Not re-run this round.
+12. **Carried**: the Malay copy waits for the native-speaking editor (the corporate titles and summaries are ours);
+    phone heights other than 844; the brief's task-success targets cannot be measured in a prototype; `next dev` reports
+    `instant-shell-url-data` for the map route (part 1 open 7).
+
+**Closed in this round** (each checked above): round eleven's item 2 (the floor plan is now the page: full width at
+1440, 60 % of a phone's screen, names at the first view, a building rather than a network), item 3 (MAHB's published
+location strings verbatim; the phone sheet's Escape), item 6 (faces in the leadership page's first screen, in both
+languages), and from item 5 the home clip's turn, the Flights page's phone clip (808,627 → 299,249 bytes) and KLIA's
+winglet at 1440 and 1920 (it remains at 1280 and on tablets, item 3 above). Not closed from item 5: the drifting
+photographs on the pages without footage.
+
+## R12-13. How to reproduce, and the files changed
+
+```bash
+npx tsc --noEmit && npx eslint && npx vitest run
+NEXT_PUBLIC_SITE_URL=http://localhost:3556 npx next build
+TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3556 &   # in its own process group; stop it by the group
+PLAYWRIGHT_BASE_URL=http://localhost:3556 npx playwright test --workers=4 --trace off --reporter=line --output=<folder outside the repository>
+node scripts/qa/first-load-js.mjs .next out/fljs.json
+B=http://localhost:3556; LIGHTHOUSE_CLI=<separate install>/node_modules/lighthouse/cli/index.js node scripts/qa/lighthouse.mjs \
+  docs/qa/lighthouse-round12 3 --diagnostics en=$B/en en-flights=$B/en/flights \
+  en-corporate-leadership=$B/en/corporate/leadership en-kul-map=$B/en/kul/map
+# session scratch (r12-verify/scripts): round eleven's scripts and four new ones
+DATE=2026-12-06 CPU=4 PAGES='/,/flights,/corporate/leadership,/kul/map' node cls5.mjs $B out.json 3 <1440|390> morning en,ms
+SCROLL=top node axe-sweep.mjs $B out.json <1440|390> light,dark en,ms '/{L}' '/{L}/flights' '/{L}/corporate/leadership' \
+  '/{L}/kul/shop-dine' '/{L}/kul/shop-dine/paul-le-cafe' '/{L}/about-this-prototype' '/{L}/corporate/about' '/{L}/kul/map'
+node r12-probe.mjs $B out.json <video|home|lead|map|shops|klia>
+python3 -I turnsteps.py public/video/langkawi-coast*.{webm,mp4} && python3 -I redtip.py public/video/klia-approach.webm 0,40,45,84
+python3 -I fljs-compare.py <r11 fljs.json> <part-1 fljs.json> out/fljs.json
+```
+
+Files changed in this round's verification: `src/app/[lang]/corporate/leadership/page.tsx` (the column `relative`,
+R12-6), `e2e/corporate.spec.ts` (the Board heading not covered, R12-6), `docs/qa/fixes/round12.md` ("Verification
+fixes"), `docs/qa/lighthouse-round12/` (new: four page summaries and one `_summary-*.json`) and this section. `.next`
+holds build 2 (`FHgasgMH7VP-BeyuixLIB`). No git command was run.

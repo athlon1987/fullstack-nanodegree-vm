@@ -1,6 +1,7 @@
 import type { Lang } from '@/content/types';
 import { getT } from '@/lib/i18n';
 import { ExternalLink } from '@/components/common/external-link';
+import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceLegend } from '@/components/common/provenance-legend';
 import { Icon } from '@/components/ui/icon';
 import type { OfficialLink } from './commerce-view.server';
@@ -11,13 +12,15 @@ export interface PartialNoteProps {
   count: number;
   links: readonly OfficialLink[];
   terminalLabels: Readonly<Record<string, string>>;
+  /** Round 12, part 2: the airport's floor plans with published shops and restaurants (`floorPlanListings`). */
+  floorPlans?: readonly { terminal: string; href: string; count: number }[];
 }
 
 /**
  * The honest note at the top of the results: the directory is partial in this prototype, and
  * the official directory is one tap away.
  */
-export function PartialNote({ lang, airportName, count, links, terminalLabels }: PartialNoteProps) {
+export function PartialNote({ lang, airportName, count, links, terminalLabels, floorPlans = [] }: PartialNoteProps) {
   const t = getT(lang);
   const directory = links.filter((link) => link.key !== 'airportPage');
   const airportPage = links.find((link) => link.key === 'airportPage');
@@ -32,6 +35,23 @@ export function PartialNote({ lang, airportName, count, links, terminalLabels }:
           {t('commercePages.partial.title')}
         </h2>
         <p className="type-body-sm mt-1.5 max-w-reading text-ink-2">{t('commercePages.partial.body', { count, airport: airportName })}</p>
+        {/* Round 12, part 2 (README observation 16): the floor plans list every shop and restaurant in
+            Malaysia Airports' own listing; the counts are the plans' own. */}
+        {floorPlans.length > 0 ? (
+          <div className="mt-3 flex flex-col gap-1">
+            <p className="type-caption font-semibold text-ink-2">{t('commercePages.partial.floorPlanTitle')}</p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-0">
+              {floorPlans.map((plan) => (
+                <li key={plan.href}>
+                  <LocaleLink href={plan.href} className="link-action type-body-sm inline-flex min-h-6 items-center gap-1.5">
+                    <Icon name="map" size="sm" />
+                    {t.count('commercePages.partial.floorPlanLink', plan.count, { terminal: plan.terminal })}
+                  </LocaleLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <div className="mt-3 flex flex-col gap-1">
           <p className="type-caption font-semibold text-ink-2">
             {t('commercePages.partial.officialTitle')}

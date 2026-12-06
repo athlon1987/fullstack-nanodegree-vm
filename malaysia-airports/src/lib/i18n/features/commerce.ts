@@ -87,6 +87,9 @@ export const commercePagesEn = {
     shop: 'Shops',
     services: 'Services',
     airportPage: 'Official airport page',
+    // Round 12, part 2: the floor plans list every shop and restaurant in Malaysia Airports' listing.
+    floorPlanTitle: 'Every shop and restaurant Malaysia Airports lists, on the floor plan',
+    floorPlanLink: { one: '{terminal}: {count} shop or restaurant', other: '{terminal}: {count} shops and restaurants' },
   },
   coverage: {
     title: 'What the sources tell us',
@@ -119,6 +122,13 @@ export const commercePagesEn = {
     viaMore: 'From {publisher} and {count} more',
     halal: { certified: 'Halal certified', 'pork-free': 'Pork-free', 'non-halal': 'Not halal' },
     zone: { landside: 'Before security', airside: 'After security', both: 'Both sides of security', unknown: 'Side of security not published' },
+    // Round 12, part 2: a location from Malaysia Airports' shop and dine listing, as the floor plan has it.
+    published: {
+      source: 'Malaysia Airports’ shop and dine listing',
+      listedAs: 'Listed as',
+      showOnPlan: 'Show on the floor plan',
+      other: 'Another source says: {note}',
+    },
   },
   gate: {
     title: 'Near your gate',
@@ -320,6 +330,8 @@ export const commercePagesMs: typeof commercePagesEn = {
     shop: 'Kedai',
     services: 'Perkhidmatan',
     airportPage: 'Halaman rasmi lapangan terbang',
+    floorPlanTitle: 'Setiap kedai dan restoran yang disenaraikan oleh Malaysia Airports, pada pelan lantai',
+    floorPlanLink: { one: '{terminal}: {count} kedai atau restoran', other: '{terminal}: {count} kedai dan restoran' },
   },
   coverage: {
     title: 'Apa yang dinyatakan oleh sumber',
@@ -351,6 +363,12 @@ export const commercePagesMs: typeof commercePagesEn = {
     via: 'Daripada {publisher}',
     viaMore: 'Daripada {publisher} dan {count} lagi',
     halal: { certified: 'Disahkan halal', 'pork-free': 'Tanpa babi', 'non-halal': 'Tidak halal' },
+    published: {
+      source: 'Senarai kedai dan makanan Malaysia Airports',
+      listedAs: 'Disenaraikan sebagai',
+      showOnPlan: 'Tunjuk pada pelan lantai',
+      other: 'Sumber lain menyatakan: {note}',
+    },
     zone: {
       landside: 'Sebelum pemeriksaan keselamatan',
       airside: 'Selepas pemeriksaan keselamatan',

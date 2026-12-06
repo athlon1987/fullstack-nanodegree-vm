@@ -71,7 +71,7 @@ export const creditsPagesEn = {
       cropped: 'Trimmed, cropped, colour-graded and re-encoded',
     },
     source: 'Original on Wikimedia Commons',
-    changesBody: 'Each clip is a few seconds of the original, looped without a jump: the Langkawi clips play forward and then back, easing to a stop at each turn, and the KLIA clip has its end blended into its start. Each is given the photographs’ colour grade and re-encoded at two sizes without sound. Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
+    changesBody: 'Each clip is a few seconds of the original, looped without a jump: the Langkawi clips play forward and then back, easing to a stop at each turn, and the KLIA clip has its end blended into its start. Each is given the photographs’ colour grade and re-encoded without sound at two sizes (three for the KLIA clip, whose whole frame also fills the Flights page’s phone band). Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
   },
 };
 
@@ -136,6 +136,6 @@ export const creditsPagesMs: typeof creditsPagesEn = {
       cropped: 'Dipendekkan, dipangkas, warna dilaraskan dan dikodkan semula',
     },
     source: 'Video asal di Wikimedia Commons',
-    changesBody: 'Setiap klip ialah beberapa saat daripada video asal yang berulang tanpa lompatan: klip Langkawi dimainkan ke hadapan kemudian ke belakang, perlahan hingga berhenti pada setiap pusingan, dan penghujung klip KLIA dicampurkan ke permulaannya. Setiap klip diberi pelarasan warna yang sama seperti gambar dan dikodkan semula dalam dua saiz tanpa bunyi. Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
+    changesBody: 'Setiap klip ialah beberapa saat daripada video asal yang berulang tanpa lompatan: klip Langkawi dimainkan ke hadapan kemudian ke belakang, perlahan hingga berhenti pada setiap pusingan, dan penghujung klip KLIA dicampurkan ke permulaannya. Setiap klip diberi pelarasan warna yang sama seperti gambar dan dikodkan semula tanpa bunyi dalam dua saiz (tiga bagi klip KLIA, yang bingkai penuhnya turut mengisi jalur gambar halaman Penerbangan pada telefon). Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
   },
 };

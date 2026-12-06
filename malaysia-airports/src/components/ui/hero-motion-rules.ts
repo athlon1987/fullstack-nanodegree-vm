@@ -51,14 +51,16 @@ export function shouldPlay({ loaded, inView, hidden, paused, blocked }: PlayStat
 
 /**
  * A clip's four files, in this order: the desktop rendition (about 1280 px wide) as VP9 WebM and as
- * H.264 MP4, then the phone band's crop as WebM and MP4. Written on the `<video>` as `data-files`.
+ * H.264 MP4, then the phone rendition as WebM and MP4 (the phone band's 4:3 crop, or, under the
+ * network pages' wider band, the 640 px whole-frame `band` rendition). Written on the `<video>` as
+ * `data-files`.
  */
 export type VideoFiles = readonly [webm: string, mp4: string, phoneWebm: string, phoneMp4: string];
 
 /** Below `md` (768 px), where every hero shows its picture as a band (the phone crop). */
 export const PHONE_QUERY = '(max-width: 47.99rem)';
 
-/** The file to attach: the phone crop on a phone, VP9 WebM where the browser plays it, else H.264 MP4. */
+/** The file to attach: the phone rendition on a phone, VP9 WebM where the browser plays it, else H.264 MP4. */
 export function pickVideoSource(files: VideoFiles, { phone, webm }: { phone: boolean; webm: boolean }): string {
   return files[(phone ? 2 : 0) + (webm ? 0 : 1)];
 }

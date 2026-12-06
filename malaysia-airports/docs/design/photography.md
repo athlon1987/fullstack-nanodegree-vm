@@ -423,9 +423,9 @@ key pages drift their photograph.
 
 | Clip | Original, author and licence | Part of the original | Used on |
 |---|---|---|---|
-| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | "DJI Phantom 3 Pro - Langkawi ,Malaysia.webm", Tommy Creation, CC BY 3.0 | 1:38.5 to 1:42 (polish 0: played forward and back, 8.1 s loop; was 1:34 to 1:43, cross-faded) | Home |
+| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | "DJI Phantom 3 Pro - Langkawi ,Malaysia.webm", Tommy Creation, CC BY 3.0 | 1:39.85 to 1:41.88 (round 12: re-cut from the original, re-timed to an even drift and played forward and back with 1.6 s eased turns, 7.3 s loop; polish 0: 1:38.5 to 1:42, 8.1 s; round 11: 1:34 to 1:43, cross-faded) | Home |
 | `langkawi-cenang`: Pantai Cenang, the beach beside the airport's runway, and its resorts | The same film, Tommy Creation, CC BY 3.0 | 2:06.7 to 2:09.7 (polish 0: forward and back, 7.1 s loop; was 2:04 to 2:11, cross-faded) | Langkawi overview |
-| `klia-approach`: plantations, a solar farm and a river below the wing and engine on the approach to KLIA | "Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv", Meandkancil2020, CC BY-SA 4.0 (own work, 2020) | 0:32 to 0:41 (8 s loop) | KLIA overview, Flights network page (as "Illustrative video") |
+| `klia-approach`: plantations, a solar farm and a river below the wing and engine on the approach to KLIA | "Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv", Meandkancil2020, CC BY-SA 4.0 (own work, 2020) | 0:32 to 0:41 (8 s loop; round 12: the top 8 % cut away, so the airline's winglet tip stays out of the 1440 and 1920 px heroes) | KLIA overview, Flights network page (as "Illustrative video"; phones get the 640 px whole-frame `band` rendition) |
 
 Both licences are in the accepted set ("Licence rules"); `videos.test.ts` fails a clip whose credit is incomplete or whose licence is not. Under CC BY-SA 4.0 an edited `klia-approach` must be shared under the same licence; the credits page's reuse note ("Under a ShareAlike licence, share your version under the same licence") sits with the photographs, and the Video section names each clip's licence and links its deed. Each hero carries "Video: author, licence"; the "Video" section of `/credits` gives the author ("Filmed by"), the licence and its deed, the Commons page, the part used ("… of the original, looped", or "played forward and back" for the two drone loops) and the changes ("Trimmed, colour-graded and re-encoded", or "Trimmed, cropped, …"), with the poster.
 
@@ -459,6 +459,31 @@ the figures that stand are under "Files at the end of round 11".
   720p original when Commons serves it, and ask Malaysia Airports for its own KLIA, Penang, Kuching and Kota Kinabalu
   footage (airline-neutral, and sharper).
 
+**Round 12 (critique 11-1, issues 2, 5 and 10; log: `docs/qa/fixes/round12.md`, "Hero clips and motion control").**
+- *`langkawi-coast` re-cut from the original* (the 1080p Commons transcode, 1920 x 1080, 200.8 s; crop 1451 x 816 at
+  258, 132, found by matching the round-11 master). Measured in the original (global travel by phase correlation at
+  640 px): the drone pans at 4 to 5 px a frame until 1:39.0, slows to about 1 px a frame from 1:39.8, jolts at 1:42.0 and
+  yaws (4 to 6 px a frame) from 1:42.6 to 1:43.4; the old loop's turn at 1:38.5 sat in the fast pan. The new loop takes
+  the steady drift, 1:39.85 to 1:41.88 (2.03 s), graded, re-timed so the travel is even (a cubic fit of the measured
+  travel, 58 px at 640 px), and played back then forward with raised-cosine eases of 1.6 s at each turn; each output
+  frame is a Gaussian blend in time (sigma 0.6 source frames) around its position, so every frame carries the same slight
+  motion blur (two-frame blending alternated sharp and soft frames, which showed as uneven steps). 218 frames, 7.27 s.
+  Encoded with the polish-0 recipe (desktop VP9 CRF 37 two-pass and x264 CRF 25; phone 960 x 720 at 192 px to 480 x 360,
+  VP9 340 kbps and x264 380 kbps); poster its first frame (1:41.88), mozjpeg 80.
+- *Frame steps* (mean absolute luma difference of consecutive frames at 320 x 180, as the critique measured; largest
+  step within 1 s of each turn against the clip's median): desktop WebM 1.15x and 1.13x, MP4 1.15x and 1.49x, phone WebM
+  1.09x and 1.16x, phone MP4 1.12x and 1.22x (was 2.90x at the old 4.0 s turn). The fastest frames of the whole loop are
+  1.9x the median: the steady middle of the drift, against a median lowered by the long eases; no spike.
+- *`klia-approach`* re-cut from the 854 x 480 Commons transcode (the 720p original still not downloaded): crop 786 x 442
+  at 0, 38 (the top 8 %, 16:9), one lanczos upscale to 1280 x 720 with a light luma unsharp (0.3), the grade, the same
+  cross-faded 0:32 to 0:41 loop. The winglet's red tip (saturated red pixels in the part of the frame the KLIA hero shows,
+  every frame): 0 at 1440 x 900 (was in 185 of 240 frames) and 0 at 1920 x 1080; at 1280 x 720 it still shows in 108 of
+  240 frames (was 240), at the very top. Detail (mean absolute Laplacian, lower half): 3.67, was 3.75. Desktop VP9 at CRF
+  38 (was 36) to stay within the old file's bytes; poster at mozjpeg 78 (was 80) for the same reason.
+- *Band rendition* for the network pages' phone band (`HeroClip phoneCrop={false}`): the whole frame, 640 x 360, VP9
+  300 kbps two-pass and x264 320 kbps: 299,249 and 283,109 bytes. A phone on `/en/flights` now downloads 299 KB, was
+  809 KB (the desktop file).
+
 **Files at the end of round 11** (verification R11-11, ffprobe): 12 video files, one video stream each (VP9 or H.264),
 no audio stream, the MP4s `faststart`; with the three posters `public/video` holds 15 files, **9,043,205 bytes**, under the
 15 MB budget.
@@ -468,6 +493,14 @@ no audio stream, the MP4s `faststart`; with the three posters `public/video` hol
 | `langkawi-coast` | 1,446,307 / 1,416,351 bytes | 343,109 / 350,054 | 126,660 |
 | `langkawi-cenang` | 881,971 / 1,039,040 | 299,669 / 291,987 | 95,633 |
 | `klia-approach` | 808,627 / 1,196,431 | 339,836 / 336,605 | 70,925 |
+
+**Files after round 12** (`public/video`, 17 files, **8,927,763 bytes**, was 9,043,205; no file larger than before):
+
+| Clip | Desktop WebM / MP4 (1280 × 720) | Phone WebM / MP4 (480 × 360) | Band WebM / MP4 (640 × 360) | Poster (JPEG) |
+|---|---|---|---|---|
+| `langkawi-coast` | 1,101,682 / 1,222,727 | 300,087 / 301,301 | none | 112,052 |
+| `langkawi-cenang` | 881,971 / 1,039,040 (unchanged) | 299,669 / 291,987 | none | 95,633 |
+| `klia-approach` | 785,140 / 1,173,827 | 339,311 / 330,321 | 299,249 / 283,109 | 70,657 |
 
 The page loads one of the four files, after `load` (design system 7.8): Lighthouse's phone run of the home moves 982 KiB,
 343 KB of it the phone clip. The posters are served through the image optimizer like the photographs (750 px AVIF, 9 to

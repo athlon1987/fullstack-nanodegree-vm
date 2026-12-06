@@ -157,6 +157,56 @@ test.describe('corporate', () => {
     await expectNoAxeViolations(page);
   });
 
+  // Round 12, part 2 (critique 11-1, issue 6): faces in the first screen. The cards are the portrait
+  // the card's full width; the source stays as a note under the heading. At 1440 x 900 the
+  // Chairman's and the Managing Director's portraits are whole on the first screen; on a 390 x 844
+  // phone at least the top half of the first portrait is, above the bottom bar.
+  test('leadership shows the faces in the first screen at 1440 and on a phone', async ({ page }) => {
+    for (const [width, height] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/en/corporate/leadership');
+      const board = page.getByRole('main').getByRole('region', { name: 'Board of Directors' });
+      await expect(board.getByText(/Source: Malaysia Airports corporate website, Board of Directors page/)).toBeVisible();
+      const chairman = board.getByRole('img', { name: 'Portrait of Tan Sri (Dr) Azmil Khalid, Chairman' });
+      const director = board.getByRole('img', { name: /^Portrait of Dato’ Mohd Izani Ghani, Managing Director/ });
+      await expect(chairman).toBeVisible();
+      // The first screen ends at the window's foot, or at a bar fixed over it (the phone's bottom bar).
+      const screenEnd = await page.evaluate(() => {
+        const bars = [...document.querySelectorAll('body *')].filter((element) => {
+          const box = element.getBoundingClientRect();
+          return getComputedStyle(element).position === 'fixed' && box.bottom >= innerHeight - 1 && box.top > innerHeight / 2 && box.width > innerWidth / 2;
+        });
+        return Math.min(innerHeight, ...bars.map((element) => element.getBoundingClientRect().top));
+      });
+      const card = (await board.getByRole('article', { name: 'Tan Sri (Dr) Azmil Khalid' }).boundingBox())!;
+      const first = (await chairman.boundingBox())!;
+      const second = (await director.boundingBox())!;
+      expect(first.width, `${width}: the portrait is the card's width`).toBeGreaterThanOrEqual(card.width - 4);
+      // Round 12 verification: on a phone the content is tucked 16 px into the header's padding; the
+      // Board heading must paint above the header, not have its top half hidden under it. Checked once its
+      // entrance (`reveal-rise`, a transform, which lifts it above the header while it runs) has finished.
+      const covered = await board.getByRole('heading', { name: 'Board of Directors' }).evaluate(async (heading) => {
+        const entrances = document.getAnimations().filter((animation) => {
+          const effect = animation.effect;
+          return animation.timeline instanceof DocumentTimeline && effect instanceof KeyframeEffect && !!effect.target?.contains(heading) && effect.getTiming().iterations !== Infinity;
+        });
+        await Promise.all(entrances.map((animation) => animation.finished.catch(() => undefined)));
+        const box = heading.getBoundingClientRect();
+        return [0.2, 0.5, 0.8].filter((f) => !heading.contains(document.elementFromPoint(box.left + 8, box.top + box.height * f)));
+      });
+      expect(covered, `${width}: points of the Board heading under another element`).toEqual([]);
+      if (width === 1440) {
+        expect(first.y + first.height, '1440: the Chairman').toBeLessThanOrEqual(screenEnd);
+        expect(second.y + second.height, '1440: the Managing Director').toBeLessThanOrEqual(screenEnd);
+      } else {
+        expect(first.y + first.height / 2, '390: the top half of the first portrait').toBeLessThanOrEqual(screenEnd);
+      }
+    }
+  });
+
   test('governance links the published integrity pages and the report library', async ({ page }) => {
     await page.goto('/en/corporate/governance');
     const main = page.getByRole('main');
@@ -213,6 +263,11 @@ test.describe('transparency pages', () => {
     await expect(main.getByRole('heading', { level: 1, name: 'About this prototype' })).toBeVisible();
     const table = main.getByRole('table', { name: 'What is verified and what is simulated' });
     await expect(table.getByRole('row', { name: /Flights, gates, times and statuses/ })).toContainText('Demonstration');
+    // Round 12, part 2 (README observation 17): the floor plans carry Malaysia Airports' published
+    // places at approximate positions, so the maps row no longer says "Demonstration data".
+    const maps = table.getByRole('row', { name: /^Terminal maps/ });
+    await expect(maps).toContainText('Published places, approximate positions');
+    await expect(maps).not.toContainText('Demonstration');
     await expect(main.getByRole('table', { name: 'Integrations needed for a production service' }).getByRole('rowheader', { name: 'Flight information' })).toBeVisible();
     await expectNoAxeViolations(page);
   });

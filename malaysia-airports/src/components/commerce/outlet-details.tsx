@@ -42,6 +42,20 @@ export function OutletDetails({ outlet, terminalName, sources, officialUrl, mapP
               { label: t('commercePages.outlet.location'), value: outlet.locationNote },
             ]}
           />
+          {/* Round 12, part 2: the location's source, Malaysia Airports' listing, as on the card. */}
+          {outlet.published ? (
+            <div className="type-body-sm mt-3 flex flex-col gap-1 text-ink-2">
+              {outlet.published.other ? <p>{t('commercePages.card.published.other', { note: outlet.published.other })}</p> : null}
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <ProvenanceTag provenance="official" length="short" />
+                <span className="min-w-0">
+                  {t('commercePages.card.published.source')}
+                  {' · '}
+                  {t('commercePages.card.published.listedAs')} “<span lang="en">{outlet.published.asPublished}</span>”
+                </span>
+              </p>
+            </div>
+          ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
             {outlet.mapHref ? (
               <LocaleLink href={outlet.mapHref} className="link-action type-body-sm inline-flex items-center gap-1.5">

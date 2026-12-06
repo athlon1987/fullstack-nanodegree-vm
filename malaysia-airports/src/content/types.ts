@@ -836,7 +836,8 @@ export const MapModelSchema = z.strictObject({
   terminal: TerminalIdSchema,
   name: LocalizedTextSchema,
   /**
-   * Always true in this prototype: the map is a demonstration diagram, not a floor plan.
+   * Always true in this prototype: the map is a schematic drawing, not to scale. Round 12: the
+   * KLIA plans carry Malaysia Airports' published places at approximate positions (`precision`).
    * Every map screen must say so.
    */
   schematic: z.literal(true),

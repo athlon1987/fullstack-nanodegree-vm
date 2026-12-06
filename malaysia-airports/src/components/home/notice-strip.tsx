@@ -67,13 +67,15 @@ export function NoticeStrip({ notices, status, className }: { notices: readonly 
   // parsed; with plain `auto` columns the notice then took the whole width on one line and wrapped
   // when the links arrived, moving the strip (CLS 0.01 to 0.03 at 1024 to 1440 px; the closing
   // fix's open item 1). A longer link label (a chosen airport or journey mode) still widens its
-  // column, as before.
+  // column, as before. Round 12: the Malay link reads "Ke lapangan terbang" (was "Pergi ke …", 256.8
+  // px), so its floor is 13.95rem (the column is 223.5 px) and the notice keeps one line at 1280 and
+  // 1440 px; the strip is a line shorter and the hero's credit and Pause button stay on screen.
   return (
     <section
       aria-label={t('home.strip.label')}
       className={cn(
         'glass-dark on-media grid overflow-hidden rounded-2xl text-ink',
-        'lg:grid-cols-[minmax(0,1fr)_minmax(14.2rem,auto)_minmax(13rem,auto)] lg:[&:lang(ms)]:grid-cols-[minmax(0,1fr)_minmax(16rem,auto)_minmax(12.7rem,auto)]',
+        'lg:grid-cols-[minmax(0,1fr)_minmax(14.2rem,auto)_minmax(13rem,auto)] lg:[&:lang(ms)]:grid-cols-[minmax(0,1fr)_minmax(13.95rem,auto)_minmax(12.7rem,auto)]',
         className,
       )}
     >

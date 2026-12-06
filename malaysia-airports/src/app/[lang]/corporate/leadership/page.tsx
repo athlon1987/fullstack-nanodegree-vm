@@ -31,27 +31,30 @@ export async function generateMetadata(): Promise<Metadata> {
   return { alternates: languageAlternates(await routeLang(), '/corporate/leadership'), title: t('corporatePages.leadership.title'), description: t('corporatePages.leadership.metaDescription') };
 }
 
-/** Where a list comes from, when it was read, and that it may have changed. Shown above each list. */
-function SourceLine({ group, lang, t }: { group: LeaderGroup; lang: Lang; t: Translator }) {
+/**
+ * Where a list comes from, when it was read, and that it may have changed. Round 12, part 2
+ * (critique 11-1, issue 6): a small note right under the section's heading, as wide as two lines
+ * allow (was a box above the list), so the portraits reach the first screen.
+ */
+function SourceNote({ group, lang, t }: { group: LeaderGroup; lang: Lang; t: Translator }) {
   const page = LEADERSHIP_PAGES[group];
   return (
-    <div className="mb-6 flex max-w-reading gap-3 rounded-xl bg-page-subtle p-4 sm:p-5">
-      <Icon name="info" size="sm" strokeWidth={1.75} className="mt-0.5 shrink-0 text-ink-2" />
-      <div className="type-body-sm text-ink-2">
-        <p>
-          {t('corporatePages.leadership.sourceLine', {
-            page: t(group === 'board' ? 'corporatePages.leadership.boardPage' : 'corporatePages.leadership.managementPage'),
-            date: formatPartialDate(LEADERSHIP_RETRIEVED, lang),
-          })}{' '}
-          {t('corporatePages.leadership.changedNote')}
-        </p>
-        <ExternalLink variant="action" href={page.url} className="mt-1 text-ink">
-          {t(group === 'board' ? 'corporatePages.leadership.officialBoard' : 'corporatePages.leadership.officialManagement')}
-        </ExternalLink>
-      </div>
-    </div>
+    <p className="type-body-sm mb-4 max-w-[60rem] text-ink-2 sm:mb-5">
+      <Icon name="info" size="sm" strokeWidth={1.75} className="mr-1.5 inline-block align-[-0.2em] text-ink-2" />
+      {t('corporatePages.leadership.sourceLine', {
+        page: t(group === 'board' ? 'corporatePages.leadership.boardPage' : 'corporatePages.leadership.managementPage'),
+        date: formatPartialDate(LEADERSHIP_RETRIEVED, lang),
+      })}{' '}
+      {t('corporatePages.leadership.changedNote')}{' '}
+      <ExternalLink variant="action" href={page.url} className="text-ink">
+        {t(group === 'board' ? 'corporatePages.leadership.officialBoard' : 'corporatePages.leadership.officialManagement')}
+      </ExternalLink>
+    </p>
   );
 }
+
+/** Round 12, part 2: the cards' grid, portraits the cards' full width (six across at 1440 px, two on a phone). */
+const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6';
 
 /**
  * Round 11 (client request 1): the Board of Directors, its committees and the management team,
@@ -67,36 +70,42 @@ export default async function CorporateLeadershipPage() {
 
   return (
     <>
-      <CorporateHeader
-        t={t}
-        current="leadership"
-        title={t('corporatePages.leadership.title')}
-        lead={t('corporatePages.leadership.lead')}
-        meta={
-          <JumpNav
-            label={t('corporatePages.common.onThisPage')}
-            items={[
-              { id: 'board', label: t('corporatePages.leadership.jump.board') },
-              { id: 'committees', label: t('corporatePages.leadership.jump.committees') },
-              { id: 'management', label: t('corporatePages.leadership.jump.management') },
-            ]}
-          />
-        }
-      />
-      <Container className="flex flex-col gap-20 pt-12 pb-section sm:gap-24 sm:pt-16">
-        <PageSection id="board" first number={1} title={t('corporatePages.leadership.boardTitle')} lead={t('corporatePages.leadership.boardLead')}>
-          <SourceLine group="board" lang={lang} t={t} />
-          <ul className="grid items-start gap-5 lg:grid-cols-2">
-            {leads.map((leader) => (
+      {/* Round 12, part 2 (critique 11-1, issue 6): a shorter header, the lead and the jump links on
+          one row (on a phone the lead is read by screen readers and the jump links lead), so the
+          Chairman's and the Managing Director's portraits are in the first screen. */}
+      <CorporateHeader t={t} current="leadership" title={t('corporatePages.leadership.title')}>
+        <div className="-mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+          <p className="type-body-lg max-w-reading min-w-0 flex-1 text-ink-2 [text-wrap:pretty] max-sm:sr-only lg:type-body">{t('corporatePages.leadership.lead')}</p>
+          <div className="shrink-0">
+            <JumpNav
+              label={t('corporatePages.common.onThisPage')}
+              items={[
+                { id: 'board', label: t('corporatePages.leadership.jump.board') },
+                { id: 'committees', label: t('corporatePages.leadership.jump.committees') },
+                { id: 'management', label: t('corporatePages.leadership.jump.management') },
+              ]}
+            />
+          </div>
+        </div>
+      </CorporateHeader>
+      {/* Round 12 verification: `relative` so that on a phone, where `-mt-4` tucks the content 16 px into
+          the header's bottom padding, the Board heading paints above the (positioned) header instead of
+          its top half being hidden under the header's background. No change to the layout. */}
+      <Container className="relative -mt-4 flex flex-col gap-20 pt-0 pb-section sm:mt-0 sm:gap-24 sm:pt-4">
+        <PageSection
+          id="board"
+          first
+          number={1}
+          title={t('corporatePages.leadership.boardTitle')}
+          headingClassName="mb-2.5 sm:mb-3"
+          lead={<span className="max-sm:sr-only">{t('corporatePages.leadership.boardLead')}</span>}
+        >
+          <SourceNote group="board" lang={lang} t={t} />
+          {/* The Chairman and the Managing Director first, then the directors, in one grid. */}
+          <ul className={GRID}>
+            {[...leads, ...directors].map((leader, index) => (
               <li key={leader.id}>
-                <LeaderCard leader={leader} lang={lang} t={t} variant="lead" />
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-5 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {directors.map((leader) => (
-              <li key={leader.id}>
-                <LeaderCard leader={leader} lang={lang} t={t} />
+                <LeaderCard leader={leader} lang={lang} t={t} variant={index < leads.length ? 'lead' : 'compact'} layout="tile" eager={index < 6} />
               </li>
             ))}
           </ul>
@@ -141,9 +150,15 @@ export default async function CorporateLeadershipPage() {
           </ul>
         </PageSection>
 
-        <PageSection id="management" number={3} title={t('corporatePages.leadership.managementTitle')} lead={t('corporatePages.leadership.managementLead')}>
-          <SourceLine group="management" lang={lang} t={t} />
-          <ul className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <PageSection
+          id="management"
+          number={3}
+          title={t('corporatePages.leadership.managementTitle')}
+          headingClassName="mb-2.5 sm:mb-3"
+          lead={t('corporatePages.leadership.managementLead')}
+        >
+          <SourceNote group="management" lang={lang} t={t} />
+          <ul className={GRID}>
             {MANAGEMENT.map((leader) => {
               const boardId = onBoard.get(leader.name);
               return (
@@ -152,6 +167,7 @@ export default async function CorporateLeadershipPage() {
                     leader={leader}
                     lang={lang}
                     t={t}
+                    layout="tile"
                     crossLink={boardId ? { href: `#${boardId}`, label: t('corporatePages.leadership.alsoOnBoard') } : undefined}
                   />
                 </li>

@@ -168,7 +168,9 @@ docs/                       research, strategy, design, engineering, QA
   sources }`, `Faq`, `Notice { id, airport?, severity, title, body, validFrom?, validTo?,
   provenance, sources }`.
 - `MapModel` per terminal: schematic levels, zones, points of interest and a walk graph. Maps are
-  schematic demonstration maps: every map screen says so.
+  schematic demonstration maps: every map screen says so. (Round 12: the KLIA and Penang maps are now
+  schematic floor plans carrying Malaysia Airports' published places, labelled Official, at approximate
+  positions; "About this prototype" lists them as "Published places, approximate positions".)
 
 ## 7. Flight data
 

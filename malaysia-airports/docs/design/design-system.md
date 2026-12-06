@@ -614,8 +614,10 @@ the service frame's `PlaceBand` (`placeMotion`).
 cut at the poster's own object position so clip and poster coincide), each as VP9 WebM and H.264
 MP4; the browser gets one file, WebM where it plays it. On KLIA's phone band poster and clip are
 zoomed 1.25 from their bottom-left corner together (`phoneZoom`), which keeps an airline's winglet
-logo out of the band. Under `HeroMedia phoneBand` (the network pages' 1.6:1 band) a phone gets the
-desktop rendition, because the 4:3 crop would zoom in as it fades over the poster.
+logo out of the band. Under `HeroMedia phoneBand` (the network pages' 1.6:1 band) the 4:3 crop would
+zoom in as it fades over the poster, so a phone gets the clip's `band` rendition: the whole frame at
+640 x 360, the poster's own shape (round 12; it used to get the 1280 px desktop file). No phone page
+requests a clip wider than 720 px (`e2e/motion-round11.spec.ts`).
 
 **Rules.**
 

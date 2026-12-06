@@ -28,13 +28,15 @@ export interface CorporateHeaderProps {
   /** The emblem beside a title without a photograph (decorative). */
   emblem?: IconKey;
   size?: 'md' | 'lg';
+  /** Round 12, part 2: content inside the header under the title, at the page's full width (the leadership page's lead and jump links on one row). */
+  children?: ReactNode;
 }
 
 /**
  * Top of every corporate page: the corporate band, then the page hero with the page's only `h1`.
  * Transparency pages (`current: null`) get the light header without the band.
  */
-export function CorporateHeader({ t, current, title, lead, trail = [], meta, actions, image, emblem, size }: CorporateHeaderProps) {
+export function CorporateHeader({ t, current, title, lead, trail = [], meta, actions, image, emblem, size, children }: CorporateHeaderProps) {
   const crumbs =
     current === null
       ? [{ label: title }]
@@ -56,7 +58,9 @@ export function CorporateHeader({ t, current, title, lead, trail = [], meta, act
         lead={lead}
         actions={actions}
         breadcrumbs={<Breadcrumbs items={crumbs} />}
-      />
+      >
+        {children}
+      </PageHero>
       {meta ? <Container className="pt-8 sm:pt-10">{meta}</Container> : null}
     </>
   );

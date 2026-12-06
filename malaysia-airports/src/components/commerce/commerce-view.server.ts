@@ -63,13 +63,43 @@ export function outletProvenance(outlet: Pick<Outlet, 'sources'>): 'official' | 
   return resolveSources(outlet.sources).some((source) => AUTHORITATIVE.has(source.kind)) ? 'official' : 'estimated';
 }
 
-/** Locale-free link to a point on the airport's schematic map, with the terminal filter at KLIA. */
+/**
+ * Locale-free link to a point on the airport's schematic map, with the terminal filter at KLIA.
+ * Round 12, part 2: and the point's level, so the plan opens on it.
+ */
 export function mapPointHref(content: AirportContent, poiId: string | undefined): string | undefined {
   if (!poiId) return undefined;
   const map = content.maps.find((model) => model.pois.some((poi) => poi.id === poiId));
-  if (!map) return undefined;
+  const poi = map?.pois.find((item) => item.id === poiId);
+  if (!map || !poi) return undefined;
   const terminal = isMultiTerminal(content.airport) ? `t=${map.terminal}&` : '';
-  return `/${content.airport.slug}/map?${terminal}poi=${encodeURIComponent(poiId)}`;
+  return `/${content.airport.slug}/map?${terminal}level=${encodeURIComponent(poi.level)}&poi=${encodeURIComponent(poiId)}`;
+}
+
+/**
+ * Round 12, part 2: the published place an outlet's `mapPoint` names, when it is one of Malaysia
+ * Airports' own listing records (Official, with its location as published).
+ */
+export function publishedPlace(content: AirportContent, poiId: string | undefined) {
+  if (!poiId) return undefined;
+  for (const map of content.maps) {
+    const poi = map.pois.find((item) => item.id === poiId);
+    if (poi) return poi.asPublished && poi.location && poi.provenance === 'official' ? poi : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Round 12, part 2: published listing places on each of an airport's plans (shops and restaurants),
+ * with the link that opens the plan's list on them.
+ */
+export function floorPlanListings(content: AirportContent, lang: Lang): { terminal: string; href: string; count: number }[] {
+  return content.maps.flatMap((map) => {
+    const count = map.pois.filter((poi) => (poi.kind === 'shop' || poi.kind === 'dine') && poi.asPublished && poi.provenance === 'official').length;
+    if (count === 0) return [];
+    const terminal = isMultiTerminal(content.airport) ? `t=${map.terminal}&` : '';
+    return [{ terminal: terminalLabel(content.airport, map.terminal, lang), href: `/${content.airport.slug}/map?${terminal}category=shops,food`, count }];
+  });
 }
 
 export function categoryLabel(category: string, t: Translator): string {
@@ -82,7 +112,12 @@ export function outletView(outlet: Outlet, content: AirportContent, lang: Lang, 
   const terminal = airport.terminals.find((item) => item.id === outlet.terminal);
   const level = outlet.level ? terminal?.levels.find((item) => item.id === outlet.level) : undefined;
   const label = categoryLabel(outlet.category, t);
-  const locationNote = optional(outlet.locationNote, lang);
+  // Round 12, part 2: a place in Malaysia Airports' listing gives the location, as the floor plan has
+  // it; another source's different wording stays beside it.
+  const listed = publishedPlace(content, outlet.mapPoint);
+  const ownNote = optional(outlet.locationNote, lang);
+  const locationNote = listed?.location ? pick(listed.location, lang) : ownNote;
+  const zone = outlet.zone === 'unknown' && (listed?.side === 'airside' || listed?.side === 'landside') ? listed.side : outlet.zone;
   const description = optional(outlet.description, lang);
   const termLabel = terminalLabel(airport, outlet.terminal, lang, { short: true });
   const view: OutletView = {
@@ -95,10 +130,10 @@ export function outletView(outlet: Outlet, content: AirportContent, lang: Lang, 
     categoryLabel: label,
     terminal: outlet.terminal,
     terminalLabel: termLabel,
-    zone: outlet.zone,
+    zone,
     provenance: outletProvenance(outlet),
     sourceIds: outlet.sources,
-    place: placeFromNote(outlet.locationNote?.en, airport.slug, outlet.terminal),
+    place: placeFromNote(listed?.location ? listed.location.en : outlet.locationNote?.en, airport.slug, outlet.terminal),
     searchText: normalise(
       [
         outlet.name,
@@ -108,9 +143,10 @@ export function outletView(outlet: Outlet, content: AirportContent, lang: Lang, 
         t(`commercePages.kindLabel.${outlet.kind}`),
         t(`commercePages.kinds.${outlet.kind}`),
         termLabel,
-        outlet.zone !== 'unknown' ? t(`commercePages.card.zone.${outlet.zone}`) : '',
+        zone !== 'unknown' ? t(`commercePages.card.zone.${zone}`) : '',
         locationNote ?? '',
-        outlet.locationNote?.en ?? '',
+        listed?.location?.en ?? outlet.locationNote?.en ?? '',
+        listed?.asPublished?.location ?? '',
         description ?? '',
       ].join(' '),
     ),
@@ -118,6 +154,7 @@ export function outletView(outlet: Outlet, content: AirportContent, lang: Lang, 
   if (outlet.cuisine) view.cuisine = outlet.cuisine;
   if (level) view.levelName = pick(level.name, lang);
   if (locationNote) view.locationNote = locationNote;
+  if (listed?.asPublished) view.published = ownNote && ownNote !== locationNote ? { asPublished: listed.asPublished.location, other: ownNote } : { asPublished: listed.asPublished.location };
   const hours = hoursView(outlet.hours, lang);
   if (hours) view.hours = hours;
   if (outlet.priceBand) view.priceBand = outlet.priceBand;

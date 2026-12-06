@@ -11,6 +11,7 @@ import { airportsWithSection, allAirportParams } from '@/components/shell/sectio
 import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
+import { MAP_ROUTE_NAMES_SCRIPT, MAP_ROUTE_STRIP_SCRIPT } from '@/lib/inline-scripts-map';
 
 /**
  * Airports with a schematic map, plus those with a facilities directory: the latter get the
@@ -125,6 +126,7 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
             facilitiesHref={facilitiesHref}
             officialMapUrl={official.map?.url}
             officialAirportUrl={official.airport}
+            inlineScripts={{ routeNames: MAP_ROUTE_NAMES_SCRIPT, routeStrip: MAP_ROUTE_STRIP_SCRIPT }}
           />
         ) : (
           <MapUnavailable t={t} airportName={airport.name} facilitiesHref={facilitiesHref} officialAirportUrl={official.airport} />

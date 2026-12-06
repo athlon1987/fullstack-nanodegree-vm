@@ -1,0 +1,277 @@
+{
+ "key": "en-corporate-leadership",
+ "url": "http://localhost:3556/en/corporate/leadership",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-06T07:10:25.144Z",
+ "median": {
+  "performance": 91,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1370,
+  "lcp_ms": 3184,
+  "tbt_ms": 190,
+  "cls": 0,
+  "si_ms": 1370,
+  "totalBytes": 634501,
+  "requests": 48
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/corporate/leadership",
+   "runtimeError": null,
+   "performance": 87,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1370,
+   "lcp_ms": 3491,
+   "tbt_ms": 203,
+   "cls": 0,
+   "si_ms": 1370,
+   "totalBytes": 634499,
+   "requests": 48,
+   "benchmarkIndex": 1742.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/corporate/leadership",
+   "runtimeError": null,
+   "performance": 91,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1370,
+   "lcp_ms": 3040,
+   "tbt_ms": 190,
+   "cls": 0,
+   "si_ms": 1370,
+   "totalBytes": 634501,
+   "requests": 48,
+   "benchmarkIndex": 1568.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/corporate/leadership",
+   "runtimeError": null,
+   "performance": 92,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1367,
+   "lcp_ms": 3184,
+   "tbt_ms": 93,
+   "cls": 0,
+   "si_ms": 1367,
+   "totalBytes": 634501,
+   "requests": 48,
+   "benchmarkIndex": 1444,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 231,
+   "lcp": 231,
+   "dcl": 554,
+   "load": 555
+  },
+  "lcpElement": {
+   "selector": "li > article#board-azmil-khalid > span.w-full > img.size-full",
+   "label": "Portrait of Tan Sri (Dr) Azmil Khalid, Chairman"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 14,
+   "resourceLoadDelay": 42,
+   "resourceLoadDuration": 32,
+   "elementRenderDelay": 142
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/29n6s-dg488gi.css",
+    "bytes": 42449,
+    "ms": 460
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 160
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4400,
+    "dur": 357
+   },
+   {
+    "url": "/en/corporate/leadership",
+    "start": 1082,
+    "dur": 143
+   },
+   {
+    "url": "Unattributable",
+    "start": 910,
+    "dur": 112
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4822,
+    "dur": 79
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 3526,
+    "dur": 74
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4757,
+    "dur": 65
+   },
+   {
+    "url": "/en/corporate/leadership",
+    "start": 1582,
+    "dur": 52
+   },
+   {
+    "url": "/en/corporate/leadership",
+    "start": 1634,
+    "dur": 50
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/corporate/leadership",
+    "total": 1365,
+    "scripting": 125
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 1105,
+    "scripting": 933
+   },
+   {
+    "url": "Unattributable",
+    "total": 629,
+    "scripting": 17
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 188,
+    "scripting": 142
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 1338,
+   "other": 1017,
+   "styleLayout": 360,
+   "parseHTML": 302,
+   "paintCompositeRender": 246,
+   "scriptParseCompile": 222,
+   "garbageCollection": 36
+  },
+  "resources": {
+   "total": {
+    "n": 48,
+    "bytes": 634501
+   },
+   "script": {
+    "n": 23,
+    "bytes": 330455
+   },
+   "image": {
+    "n": 13,
+    "bytes": 100834
+   },
+   "document": {
+    "n": 1,
+    "bytes": 65829
+   },
+   "other": {
+    "n": 8,
+    "bytes": 55952
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 44926
+   },
+   "font": {
+    "n": 1,
+    "bytes": 36505
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/corporate/leadership",
+    "type": "Document",
+    "transfer": 65829
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/29n6s-dg488gi.css",
+    "type": "Stylesheet",
+    "transfer": 42449
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/3p5gw8s0pn7df.js",
+    "type": "Script",
+    "transfer": 33336
+   },
+   {
+    "url": "/_next/static/chunks/07dtyk4r7cq_m.js",
+    "type": "Script",
+    "transfer": 19274
+   },
+   {
+    "url": "/en/flights?_rsc=fdUQXvIlDrlCJYiw",
+    "type": "Fetch",
+    "transfer": 16626
+   },
+   {
+    "url": "/_next/static/chunks/3hpcf0we5dr9o.js",
+    "type": "Script",
+    "transfer": 13330
+   },
+   {
+    "url": "/_next/static/chunks/2ro6ue68hz2m2.js",
+    "type": "Script",
+    "transfer": 12639
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

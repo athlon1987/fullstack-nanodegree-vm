@@ -1013,8 +1013,8 @@ export const GUIDES: Guide[] = [
             id: 'step-free-map',
             title: lt('Plan a step-free route', 'Rancang laluan tanpa tangga'),
             body: lt(
-              'Our schematic map of KLIA Terminal 1 can plan a step-free route that uses lifts instead of escalators where the drawing allows. It is a demonstration map, not a floor plan: follow the signs and ask staff.',
-              'Peta skematik KLIA Terminal 1 kami boleh merancang laluan tanpa tangga yang menggunakan lif dan bukan eskalator jika lukisan membenarkan. Ia peta demonstrasi, bukan pelan lantai: ikut papan tanda dan tanya petugas.',
+              'Our schematic map of KLIA Terminal 1 can plan a step-free route that uses lifts instead of escalators where the drawing allows. It is a schematic plan: its places are the ones Malaysia Airports publishes, at approximate positions, so follow the signs and ask staff.',
+              'Peta skematik KLIA Terminal 1 kami boleh merancang laluan tanpa tangga yang menggunakan lif dan bukan eskalator jika lukisan membenarkan. Ia pelan skematik: tempatnya ialah yang diterbitkan oleh Malaysia Airports, pada kedudukan anggaran, jadi ikut papan tanda dan tanya petugas.',
             ),
             provenance: 'estimated',
             sources: ['prototype-method'],

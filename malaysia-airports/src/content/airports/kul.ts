@@ -576,7 +576,9 @@ const outlets: Outlet[] = [
       'Jenama fesyen batik Malaysia. Pada November 2026 laman utama rasmi KLIA Terminal 1 memaparkan kedai ini dan koleksi Kapten Batik x Tetris.',
     ),
     asOf: HOMEPAGE_SEEN,
-    sources: ['mahb-klia-t1-home-features'],
+    // Round 12, part 2: its place in Malaysia Airports' shop and dine listing, as the floor plan draws it.
+    mapPoint: 'kapten-batik-sat-p-a10',
+    sources: ['mahb-klia-t1-home-features', 'mahb-klia1-shop-dine-listing'],
   },
   {
     id: 'kul-t1-paul-le-cafe',
@@ -593,7 +595,9 @@ const outlets: Outlet[] = [
       'Laman utama rasmi KLIA Terminal 1 mengumumkan pada November 2026 bahawa PAUL Le Cafe di Terminal 1 kini mendapat pensijilan halal.',
     ),
     asOf: HOMEPAGE_SEEN,
-    sources: ['mahb-klia-t1-home-features'],
+    // Round 12, part 2: its place in Malaysia Airports' shop and dine listing, as the floor plan draws it.
+    mapPoint: 'paul-le-cafe-sat-m-a17',
+    sources: ['mahb-klia-t1-home-features', 'mahb-klia1-shop-dine-listing'],
   },
   {
     id: 'kul-t1-7-eleven-cafe',
@@ -604,12 +608,18 @@ const outlets: Outlet[] = [
     kind: 'shop',
     category: 'Convenience',
     zone: 'unknown',
+    // Round 12, part 2: the listing has two 7-Eleven stores at Terminal 1 and does not say which is the
+    // CAFe, so neither is picked: the card says so, and both are on the floor plan.
+    locationNote: lt(
+      'Not confirmed. Malaysia Airports lists two 7-Eleven stores at Terminal 1, both before security: Level 5 departure hall (lot MTB-5-L20) and Level 2 arrivals (lots CPBB-2-L01 and L02). Its listing does not say which one is the CAFe.',
+      'Belum disahkan. Malaysia Airports menyenaraikan dua kedai 7-Eleven di Terminal 1, kedua-duanya sebelum pemeriksaan keselamatan: balai berlepas Aras 5 (lot MTB-5-L20) dan ketibaan Aras 2 (lot CPBB-2-L01 dan L02). Senarainya tidak menyatakan yang mana satu kedai CAFe.',
+    ),
     description: lt(
       '7-Eleven opened its 1,000th CAFe store at KLIA Terminal 1 in July 2026, according to its press release.',
       '7-Eleven membuka kedai CAFe yang ke-1,000 di KLIA Terminal 1 pada Julai 2026, menurut kenyataan medianya.',
     ),
     asOf: '2026-07',
-    sources: ['seven-eleven-cafe-klia-2026'],
+    sources: ['seven-eleven-cafe-klia-2026', 'mahb-klia1-shop-dine-listing'],
   },
   {
     id: 'kul-t2-eraman-duty-free-mall',
@@ -1967,8 +1977,8 @@ const KUL_T1_MAP: MapModel = {
   name: lt('KLIA Terminal 1 schematic map', 'Peta skematik KLIA Terminal 1'),
   schematic: true,
   note: lt(
-    'This is a schematic demonstration map, not a floor plan. Positions, distances and walking times are illustrative. For navigation use the official KLIA Terminal 1 map and the signs in the terminal.',
-    'Ini peta demonstrasi skematik, bukan pelan lantai. Kedudukan, jarak dan masa berjalan adalah ilustrasi. Untuk navigasi, gunakan peta rasmi KLIA Terminal 1 dan papan tanda di terminal.',
+    'This is a schematic plan, not to scale. The places Malaysia Airports publishes are drawn at approximate positions within their published areas; distances and walking times are estimates. For navigation use the official KLIA Terminal 1 map and the signs in the terminal.',
+    'Ini pelan skematik, tidak mengikut skala. Tempat yang diterbitkan oleh Malaysia Airports dilukis pada kedudukan anggaran dalam kawasan yang diterbitkan; jarak dan masa berjalan adalah anggaran. Untuk navigasi, gunakan peta rasmi KLIA Terminal 1 dan papan tanda di terminal.',
   ),
   basis: FLOOR_PLAN_BASIS,
   // Round 11: orders in tens so the published Levels 4 and 2 and the satellite mezzanine fit between.

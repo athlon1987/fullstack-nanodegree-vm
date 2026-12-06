@@ -38,13 +38,15 @@ export function HeroDrift({ children, className, video }: { children: ReactNode;
  * allow it (`hero-motion-rules.ts`). Muted, looped, inline and decorative (hidden from assistive
  * technology); the files have no audio track. Frame it like its poster (`className`, `style`).
  *
- * `phoneCrop={false}` gives phones the desktop rendition too: the phone crop (about 4:3) matches a
- * poster framed in a band of about that shape (the home's and the airports' phone bands); a wider
- * band (`HeroMedia phoneBand`, about 1.6:1) shows more of the poster than the crop holds, so the clip
- * would zoom in as it fades over the poster.
+ * `phoneCrop={false}` gives phones the clip's `band` rendition instead: the phone crop (about 4:3)
+ * matches a poster framed in a band of about that shape (the home's and the airports' phone bands);
+ * a wider band (`HeroMedia phoneBand`, about 1.6:1) shows more of the poster than the crop holds, so
+ * the clip would zoom in as it fades over the poster. The band rendition is the whole frame at 640 px
+ * (round 12, critique 11-1 issue 5: phones used to get the 1280 px desktop file, 808 KB for a 390 x
+ * 240 band); a clip without one falls back to the desktop file (`videos.test.ts` requires it).
  */
 export function HeroClip({ video, className, style, phoneCrop = true }: { video: SiteVideo; className?: string; style?: CSSProperties; phoneCrop?: boolean }) {
-  const phone = phoneCrop ? video.phone : video.desktop;
+  const phone = phoneCrop ? video.phone : (video.band ?? video.desktop);
   return (
     <video
       muted

@@ -15,6 +15,14 @@ export interface LeaderCardProps {
   headingLevel?: 3 | 4;
   /** A link to the same person's entry in the other group ("Also on the Board"). */
   crossLink?: { href: string; label: string };
+  /**
+   * Round 12, part 2 (critique 11-1, issue 6): `tile`, the leadership page's card: the portrait the
+   * card's full width (4:5), the name and title under it, the appointment date and "Read biography"
+   * at its foot. `row` (default): the portrait beside the words (the About page's two lead cards).
+   */
+  layout?: 'row' | 'tile';
+  /** Load the portrait at once (the first screen's portraits); others load as they near the screen. */
+  eager?: boolean;
 }
 
 /**
@@ -24,8 +32,9 @@ export interface LeaderCardProps {
  * same light frame in both themes, a little greyer in the dark one, so no white square glares on a
  * midnight card.
  */
-function Portrait({ leader, lang, t, lead }: { leader: Leader; lang: Lang; t: Translator; lead: boolean }) {
-  const size = lead ? 'w-28 h-[9.333rem] sm:w-[11.25rem] sm:h-60' : 'w-24 h-32 sm:w-[11.25rem] sm:h-60';
+function Portrait({ leader, lang, t, lead, tile = false, eager = false }: { leader: Leader; lang: Lang; t: Translator; lead: boolean; tile?: boolean; eager?: boolean }) {
+  const size = tile ? 'w-full aspect-[4/5]' : lead ? 'w-28 h-[9.333rem] sm:w-[11.25rem] sm:h-60' : 'w-24 h-32 sm:w-[11.25rem] sm:h-60';
+  const corners = tile ? '' : 'rounded-xl';
   const alt = t('corporatePages.leadership.portraitAlt', { name: leader.name, title: pick(leader.title, lang) });
   if (!leader.portrait) {
     const initials = leader.name
@@ -35,20 +44,20 @@ function Portrait({ leader, lang, t, lead }: { leader: Leader; lang: Lang; t: Tr
       .map((part) => part[0])
       .join('');
     return (
-      <span role="img" aria-label={alt} className={cn(size, 'type-title-lg flex shrink-0 items-center justify-center rounded-xl bg-page-subtle text-ink')}>
+      <span role="img" aria-label={alt} className={cn(size, corners, 'type-title-lg flex shrink-0 items-center justify-center bg-page-subtle text-ink')}>
         {initials}
       </span>
     );
   }
   return (
-    <span className={cn(size, 'isolate block shrink-0 overflow-hidden rounded-xl bg-[#eceef3] dark:bg-[#c9cfdc]')}>
+    <span className={cn(size, corners, 'isolate block shrink-0 overflow-hidden bg-[#eceef3] dark:bg-[#c9cfdc]')}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a 6 KB AVIF already at its display size; next/image would re-encode it and add client code */}
       <img
         src={leader.portrait.src}
         width={leader.portrait.width}
         height={leader.portrait.height}
         alt={alt}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         className="size-full object-cover object-[50%_30%] mix-blend-multiply"
       />
@@ -61,7 +70,7 @@ function Portrait({ leader, lang, t, lead }: { leader: Leader; lang: Lang; t: Tr
  * appointment date the biography gives, and the summarised biography behind a button (the lead
  * variant shows its first paragraph). Each card is an anchor (`#board-…`, `#management-…`).
  */
-export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel = 3, crossLink }: LeaderCardProps) {
+export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel = 3, crossLink, layout = 'row', eager = false }: LeaderCardProps) {
   const lead = variant === 'lead';
   const Heading = `h${headingLevel}` as 'h3' | 'h4';
   const title = pick(leader.title, lang);
@@ -70,38 +79,9 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
   const shown = lead ? paragraphs.slice(0, 1) : [];
   const committees = leader.committees ?? [];
 
-  return (
-    <article
-      id={leader.id}
-      aria-labelledby={`${leader.id}-name`}
-      className={cn('flex scroll-mt-32 flex-col rounded-2xl border border-line bg-surface shadow-sm', lead ? 'p-5 sm:p-7' : 'p-4 sm:p-5')}
-    >
-      <div className={cn('flex items-start', lead ? 'gap-5 sm:gap-7' : 'gap-4 sm:flex-col sm:gap-4')}>
-        <Portrait leader={leader} lang={lang} t={t} lead={lead} />
-        <div className="min-w-0 pt-1">
-          <Heading id={`${leader.id}-name`} className={cn('text-ink', lead ? 'type-title-lg sm:type-display-sm' : 'type-title-md')}>
-            {leader.name}
-          </Heading>
-          <p className={cn('text-ink-2', lead ? 'type-body-lg mt-1.5' : 'type-body-sm mt-1')}>{title}</p>
-          {leader.appointed ? (
-            <p className="type-caption mt-1.5 font-semibold text-ink-3">{t('corporatePages.leadership.appointed', { date: formatPartialDate(leader.appointed, lang) })}</p>
-          ) : null}
-          {crossLink ? (
-            <a href={crossLink.href} className="link type-body-sm mt-1.5 inline-block text-ink">
-              {crossLink.label}
-            </a>
-          ) : null}
-        </div>
-      </div>
-
-      {shown.map((paragraph) => (
-        <p key={paragraph} className="type-body mt-5 max-w-reading text-ink-2">
-          {paragraph}
-        </p>
-      ))}
-
+  const bio = (className: string) => (
       <BioToggle
-        className={lead ? 'pt-3' : 'pt-2'}
+        className={className}
         showLabel={t('corporatePages.leadership.readBio')}
         closeLabel={t('corporatePages.leadership.closeBio')}
         name={leader.name}
@@ -136,6 +116,65 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
           <FactMeta provenance="official" dateLabel={t('corporatePages.leadership.creditsRetrieved', { date: formatPartialDate(LEADERSHIP_RETRIEVED, lang) })} sources={sources} />
         </div>
       </BioToggle>
+  );
+
+  if (layout === 'tile') {
+    // Round 12, part 2 (critique 11-1, issue 6): the portrait the card's full width, the words under it.
+    return (
+      <article id={leader.id} aria-labelledby={`${leader.id}-name`} className="flex h-full scroll-mt-32 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+        <Portrait leader={leader} lang={lang} t={t} lead={lead} tile eager={eager} />
+        <div className="flex flex-1 flex-col px-3.5 pt-3 pb-1.5 sm:px-4 sm:pt-3.5">
+          <Heading id={`${leader.id}-name`} className="type-title-sm text-ink">
+            {leader.name}
+          </Heading>
+          <p className="type-body-sm mt-1 text-ink-2">{title}</p>
+          <div className="mt-auto pt-2">
+            {leader.appointed ? (
+              <p className="type-caption font-semibold text-ink-3">{t('corporatePages.leadership.appointed', { date: formatPartialDate(leader.appointed, lang) })}</p>
+            ) : null}
+            {crossLink ? (
+              <a href={crossLink.href} className="link type-body-sm mt-1 inline-block text-ink">
+                {crossLink.label}
+              </a>
+            ) : null}
+            {bio('pt-0.5')}
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article
+      id={leader.id}
+      aria-labelledby={`${leader.id}-name`}
+      className={cn('flex scroll-mt-32 flex-col rounded-2xl border border-line bg-surface shadow-sm', lead ? 'p-5 sm:p-7' : 'p-4 sm:p-5')}
+    >
+      <div className={cn('flex items-start', lead ? 'gap-5 sm:gap-7' : 'gap-4 sm:flex-col sm:gap-4')}>
+        <Portrait leader={leader} lang={lang} t={t} lead={lead} />
+        <div className="min-w-0 pt-1">
+          <Heading id={`${leader.id}-name`} className={cn('text-ink', lead ? 'type-title-lg sm:type-display-sm' : 'type-title-md')}>
+            {leader.name}
+          </Heading>
+          <p className={cn('text-ink-2', lead ? 'type-body-lg mt-1.5' : 'type-body-sm mt-1')}>{title}</p>
+          {leader.appointed ? (
+            <p className="type-caption mt-1.5 font-semibold text-ink-3">{t('corporatePages.leadership.appointed', { date: formatPartialDate(leader.appointed, lang) })}</p>
+          ) : null}
+          {crossLink ? (
+            <a href={crossLink.href} className="link type-body-sm mt-1.5 inline-block text-ink">
+              {crossLink.label}
+            </a>
+          ) : null}
+        </div>
+      </div>
+
+      {shown.map((paragraph) => (
+        <p key={paragraph} className="type-body mt-5 max-w-reading text-ink-2">
+          {paragraph}
+        </p>
+      ))}
+
+      {bio(lead ? 'pt-3' : 'pt-2')}
     </article>
   );
 }

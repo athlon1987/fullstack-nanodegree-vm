@@ -1,0 +1,281 @@
+{
+ "key": "en",
+ "url": "http://localhost:3556/en",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-06T07:08:43.884Z",
+ "median": {
+  "performance": 78,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1518,
+  "lcp_ms": 3691,
+  "tbt_ms": 459,
+  "cls": 0,
+  "si_ms": 1728,
+  "totalBytes": 962679,
+  "requests": 56
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 78,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1518,
+   "lcp_ms": 3712,
+   "tbt_ms": 459,
+   "cls": 0,
+   "si_ms": 1728,
+   "totalBytes": 962679,
+   "requests": 56,
+   "benchmarkIndex": 2020,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 73,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1574,
+   "lcp_ms": 3691,
+   "tbt_ms": 648,
+   "cls": 0,
+   "si_ms": 1665,
+   "totalBytes": 962678,
+   "requests": 56,
+   "benchmarkIndex": 1863.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en",
+   "runtimeError": null,
+   "performance": 85,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1516,
+   "lcp_ms": 3253,
+   "tbt_ms": 327,
+   "cls": 0,
+   "si_ms": 1854,
+   "totalBytes": 962684,
+   "requests": 56,
+   "benchmarkIndex": 1713.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 0,
+ "diagnostics": {
+  "observed": {
+   "fcp": 284,
+   "lcp": 284,
+   "dcl": 658,
+   "load": 696
+  },
+  "lcpElement": {
+   "selector": "section.relative > div.absolute > div.hero-drift > img.hero-settle",
+   "label": "A drone flies over the bay at Kuah, Langkawi: turquoise sea, a curved beach, th…"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 22,
+   "resourceLoadDelay": 43,
+   "resourceLoadDuration": 38,
+   "elementRenderDelay": 181
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/29n6s-dg488gi.css",
+    "bytes": 42449,
+    "ms": 459
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 159
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/en",
+    "start": 1675,
+    "dur": 320
+   },
+   {
+    "url": "Unattributable",
+    "start": 1229,
+    "dur": 229
+   },
+   {
+    "url": "/en",
+    "start": 2069,
+    "dur": 160
+   },
+   {
+    "url": "Unattributable",
+    "start": 1059,
+    "dur": 153
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4478,
+    "dur": 110
+   },
+   {
+    "url": "/en",
+    "start": 1499,
+    "dur": 90
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4291,
+    "dur": 81
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4721,
+    "dur": 63
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en",
+    "total": 2680,
+    "scripting": 290
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 1418,
+    "scripting": 1096
+   },
+   {
+    "url": "Unattributable",
+    "total": 973,
+    "scripting": 19
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 133,
+    "scripting": 101
+   }
+  ],
+  "mainThread": {
+   "other": 1925,
+   "scriptEvaluation": 1701,
+   "styleLayout": 1046,
+   "paintCompositeRender": 315,
+   "parseHTML": 276,
+   "scriptParseCompile": 208,
+   "garbageCollection": 86
+  },
+  "resources": {
+   "total": {
+    "n": 48,
+    "bytes": 962679
+   },
+   "script": {
+    "n": 29,
+    "bytes": 373577
+   },
+   "media": {
+    "n": 1,
+    "bytes": 301923
+   },
+   "other": {
+    "n": 10,
+    "bytes": 82675
+   },
+   "document": {
+    "n": 1,
+    "bytes": 76605
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 44926
+   },
+   "image": {
+    "n": 3,
+    "bytes": 30251
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/video/langkawi-coast-phone.webm",
+    "type": "Media",
+    "transfer": 301923
+   },
+   {
+    "url": "/en",
+    "type": "Document",
+    "transfer": 76605
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/29n6s-dg488gi.css",
+    "type": "Stylesheet",
+    "transfer": 42449
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/3p5gw8s0pn7df.js",
+    "type": "Script",
+    "transfer": 33336
+   },
+   {
+    "url": "/_next/static/chunks/07dtyk4r7cq_m.js",
+    "type": "Script",
+    "transfer": 19274
+   },
+   {
+    "url": "/en/flights/feed?date=2026-12-06&dir=d&at=1796540850000&airports=kul,pen,bki,kch,lgk,szb",
+    "type": "Fetch",
+    "transfer": 18526
+   },
+   {
+    "url": "/_next/static/chunks/2kf0m9e2ankpa.js",
+    "type": "Script",
+    "transfer": 17894
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

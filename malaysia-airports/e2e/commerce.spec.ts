@@ -63,7 +63,10 @@ test.describe('shop and dine', () => {
       await expect(page).toHaveURL(/q=satellite/, { timeout: 1_000 });
     }).toPass();
     await expect(main.getByRole('link', { name: 'Eraman Chocolate and Liquor Duty Free' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Kapten Batik' })).toHaveCount(0);
+    // Round 12, part 2: Kapten Batik now carries its published location (Satellite Building, passenger
+    // level), so "satellite" finds it (was: not found); gateway@klia2, at Terminal 2, still is not.
+    await expect(main.getByRole('link', { name: 'Kapten Batik' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'gateway@klia2' })).toHaveCount(0);
     await expect(main.getByText(/of \d+ places for “satellite”/)).toBeVisible();
 
     await search.fill('');
@@ -118,6 +121,29 @@ test.describe('shop and dine', () => {
     await page.goto('/ms/kul/shop-dine', { timeout: 90_000 });
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Kedai dan makanan' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
+  });
+
+  // Round 12, part 2 (README observation 16): the page agrees with the floor plan. PAUL Le Cafe shows
+  // the location Malaysia Airports' listing gives (as the plan has it), labelled Official, and its
+  // card opens the plan on it; the page links to the plans' list of every published shop and restaurant.
+  test('PAUL Le Cafe shows its published location and opens the floor plan on it', async ({ page }) => {
+    await page.goto('/en/kul/shop-dine', { timeout: 90_000 });
+    const main = page.getByRole('main');
+    const card = main.getByRole('article', { name: 'PAUL Le Cafe' });
+    await expect(card).toContainText('Satellite Building, mezzanine, lot SAT-M-A17');
+    await expect(card.locator('[data-published-location]')).toHaveText('SATELLITE BUILDING MEZZANINE, SAT-M-A17');
+    await expect(card).toContainText('Malaysia Airports’ shop and dine listing');
+    await expect(card).not.toContainText('Location not published');
+    await expect(main.getByRole('article', { name: 'Kapten Batik' })).toContainText('Satellite Building, passenger level, lot SAT-P-A10');
+    await expect(main.getByRole('link', { name: /Terminal 1: 110 shops and restaurants$/ })).toHaveAttribute('href', '/en/kul/map?t=T1&category=shops,food');
+    const link = card.getByRole('link', { name: 'Show on the floor plan' });
+    await expect(link).toHaveAttribute('href', '/en/kul/map?t=T1&level=SATM&poi=paul-le-cafe-sat-m-a17');
+    await link.click();
+    await expect(page).toHaveURL(/\/en\/kul\/map\?t=T1&level=SATM&poi=paul-le-cafe-sat-m-a17$/, { timeout: 30_000 });
+    const place = page.getByRole('main').getByRole('region', { name: 'Paul Le Cafe' });
+    await expect(place).toBeVisible();
+    await expect(place).toContainText('SAT-M-A17');
+    await expect(page.locator('[data-list-poi="paul-le-cafe-sat-m-a17"]')).toHaveAttribute('aria-current', 'true');
   });
 });
 

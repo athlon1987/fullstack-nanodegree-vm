@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { alternates: languageAlternates(await routeLang(), '/about-this-prototype'), title: t('corporatePages.prototype.title'), description: t('corporatePages.prototype.metaDescription') };
 }
 
-type Status = 'verified' | 'mixed' | 'demo' | 'grounded';
+type Status = 'verified' | 'mixed' | 'demo' | 'grounded' | 'placed';
 type DataRow = 'airports' | 'content' | 'corporate' | 'flights' | 'waits' | 'maps' | 'alerts' | 'concierge';
 
 const DATA_ROWS: readonly { id: DataRow; status: Status }[] = [
@@ -31,7 +31,9 @@ const DATA_ROWS: readonly { id: DataRow; status: Status }[] = [
   { id: 'corporate', status: 'verified' },
   { id: 'flights', status: 'demo' },
   { id: 'waits', status: 'demo' },
-  { id: 'maps', status: 'demo' },
+  // Round 12, part 2 (README observation 17): the floor plans carry Malaysia Airports' published
+  // places, labelled Official, at approximate positions: no longer "Demonstration data".
+  { id: 'maps', status: 'placed' },
   { id: 'alerts', status: 'demo' },
   { id: 'concierge', status: 'grounded' },
 ];
@@ -40,6 +42,7 @@ const STATUS_CHIP: Record<Exclude<Status, 'demo'>, { icon: IconName; tone: 'posi
   verified: { icon: 'badge-check', tone: 'positive' },
   mixed: { icon: 'circle-dashed', tone: 'neutral' },
   grounded: { icon: 'messages-square', tone: 'info' },
+  placed: { icon: 'map-pin', tone: 'info' },
 };
 
 const INTEGRATIONS = ['flights', 'parking', 'retail', 'transport', 'cms', 'notifications'] as const;

@@ -29,6 +29,20 @@ export interface LevelView {
   hint?: string;
   order: number;
   note?: string;
+  /** Round 12, part 2: the building's drawn landmarks, computed on the server (`buildMapView`). */
+  drawing?: LevelDrawing;
+}
+
+/**
+ * Round 12, part 2 (map bytes): what a level draws of its building besides areas and places, as
+ * plain data from the server: the walkways' path (drawn under a route), the doorways, the gate
+ * frontages and the check-in islands with their row letters.
+ */
+export interface LevelDrawing {
+  corridors: string;
+  doors: Doorway[];
+  frontages: GateFrontage[];
+  islands: { id: string; x: number; y: number; letters: string[] }[];
 }
 
 export interface ZoneView {

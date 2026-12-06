@@ -7,7 +7,7 @@ import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { LocaleLink } from '@/components/common/locale-link';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { coverage } from '@/components/commerce/commerce-view';
-import { needsTranslationNotice, officialDirectory, outletViews, sourceLookup } from '@/components/commerce/commerce-view.server';
+import { floorPlanListings, needsTranslationNotice, officialDirectory, outletViews, sourceLookup } from '@/components/commerce/commerce-view.server';
 import { Coverage, PartialNote } from '@/components/commerce/directory-notes';
 import { OutletDirectory } from '@/components/commerce/outlet-directory';
 import { sectionPath } from '@/components/shell/sections';
@@ -107,7 +107,14 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
           terminals={terminals}
           loungesHref={loungesHref}
           notice={
-            <PartialNote lang={lang} airportName={airport.shortName} count={items.length} links={officialDirectory(content)} terminalLabels={terminalLabels} />
+            <PartialNote
+              lang={lang}
+              airportName={airport.shortName}
+              count={items.length}
+              links={officialDirectory(content)}
+              terminalLabels={terminalLabels}
+              floorPlans={floorPlanListings(content, lang)}
+            />
           }
         />
         <Coverage lang={lang} stats={coverage(items)} />

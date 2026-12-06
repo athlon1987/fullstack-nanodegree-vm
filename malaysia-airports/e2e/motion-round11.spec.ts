@@ -81,11 +81,12 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
       expect(times.load, 'load fired').toBeDefined();
       expect(times.video, 'clip requested').toBeDefined();
       expect(times.video!).toBeGreaterThanOrEqual(times.load!);
-      // One rendition only: the phone crop below 768 px (except under the network pages' wider phone
-      // band, which takes the desktop rendition), the desktop one above; VP9 in Chromium.
-      const phone = (page.viewportSize()?.width ?? 1440) < 768 && path !== '/en/flights';
+      // One rendition only: the phone crop below 768 px (round 12: under the network pages' wider
+      // phone band, the whole-frame band rendition; it was the desktop file), the desktop one above;
+      // VP9 in Chromium.
+      const phone = (page.viewportSize()?.width ?? 1440) < 768;
       expect(new Set(times.urls.map((url) => new URL(url).pathname)).size).toBe(1);
-      expect(times.urls[0]).toMatch(phone ? /-phone\.webm/ : /\/video\/[^/]+(?<!-phone)\.webm/);
+      expect(times.urls[0]).toMatch(!phone ? /\/video\/[^/]+(?<!-phone|-band)\.webm/ : path === '/en/flights' ? /-band\.webm/ : /-phone\.webm/);
       const state = await video.evaluate((element: HTMLVideoElement) => ({
         paused: element.paused,
         muted: element.muted,
@@ -193,6 +194,62 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
       await button.click();
       await expect(button).toHaveAccessibleName('Play the background motion');
       expect(await driftState(page)).toEqual(['paused']);
+    });
+  }
+
+  test('no phone page with a moving hero requests a video file wider than 720 px', async ({ page }) => {
+    // Round 12 (critique 11-1, issue 5): /en/flights used to send a 390 x 844 phone the 1280 x 720
+    // desktop file (808 KB) for its 390 x 240 band. VIDEO_PAGES are every page with a clip
+    // (`HeroClip`; videos.test.ts pins the list). Runs at 390 x 844 on both projects.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const urls: string[] = [];
+    page.on('request', (request) => {
+      if (VIDEO_FILE.test(request.url())) urls.push(new URL(request.url()).pathname);
+    });
+    for (const path of VIDEO_PAGES) {
+      urls.length = 0;
+      await page.goto(path);
+      const video = heroVideo(page);
+      await expect(video).toHaveAttribute('data-ready', '', { timeout: 20_000 });
+      const { width, src } = await video.evaluate((element: HTMLVideoElement) => ({ width: element.videoWidth, src: new URL(element.currentSrc).pathname }));
+      expect(width, path).toBeGreaterThan(0);
+      expect(width, path).toBeLessThanOrEqual(720);
+      expect(urls.length, path).toBeGreaterThan(0);
+      for (const url of urls) expect(url, path).toBe(src);
+    }
+  });
+
+  for (const path of ['/en', '/ms']) {
+    test(`${path}: the home's Pause button and video credit are fully on the first screen`, async ({ page }) => {
+      // Round 12 (prototype README observation 8): the two-line Malay notice strip pushed the
+      // credit and the Pause button onto the bottom edge at 1440 x 900, partly cut. Checked at the
+      // project's size (1440 x 900 or 390 x 844) and, on the desktop project, at 1280 x 720.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const first = page.viewportSize()!;
+      for (const size of first.width < 768 ? [first] : [first, { width: 1280, height: 720 }]) {
+        await page.setViewportSize(size);
+        await page.goto(path);
+        const button = toggle(page);
+        await expect(button).toBeVisible();
+        const boxes: [string, { x: number; y: number; width: number; height: number }][] = [['Pause button', (await button.boundingBox())!]];
+        if (size.width >= 768) {
+          const credit = page.locator('[data-hero-under-header] p:visible').filter({ hasText: /^Video: / });
+          await expect(credit).toBeVisible();
+          const creditBox = (await credit.boundingBox())!;
+          boxes.push(['credit', creditBox]);
+          // Beside or below the notice strip, never over it.
+          const strip = (await page.locator('[data-hero-under-header] section.glass-dark').boundingBox())!;
+          expect(creditBox.y >= strip.y + strip.height || creditBox.x >= strip.x + strip.width, `${path} ${size.width}: credit clear of the strip`).toBe(true);
+        }
+        for (const [name, box] of boxes) {
+          const where = `${path} ${size.width} x ${size.height}: ${name}`;
+          expect(box.x, where).toBeGreaterThanOrEqual(0);
+          expect(box.y, where).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width, where).toBeLessThanOrEqual(size.width);
+          expect(box.y + box.height, where).toBeLessThanOrEqual(size.height);
+        }
+      }
     });
   }
 

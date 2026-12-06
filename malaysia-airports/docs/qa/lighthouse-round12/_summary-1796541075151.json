@@ -1,0 +1,54 @@
+{
+ "en": {
+  "performance": 78,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1518,
+  "lcp_ms": 3691,
+  "tbt_ms": 459,
+  "cls": 0,
+  "si_ms": 1728,
+  "totalBytes": 962679,
+  "requests": 56
+ },
+ "en-flights": {
+  "performance": 89,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1369,
+  "lcp_ms": 3033,
+  "tbt_ms": 176,
+  "cls": 0,
+  "si_ms": 1589,
+  "totalBytes": 884210,
+  "requests": 44
+ },
+ "en-corporate-leadership": {
+  "performance": 91,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1370,
+  "lcp_ms": 3184,
+  "tbt_ms": 190,
+  "cls": 0,
+  "si_ms": 1370,
+  "totalBytes": 634501,
+  "requests": 48
+ },
+ "en-kul-map": {
+  "performance": 90,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1514,
+  "lcp_ms": 1514,
+  "tbt_ms": 400,
+  "cls": 0.003,
+  "si_ms": 1547,
+  "totalBytes": 640583,
+  "requests": 40
+ }
+}

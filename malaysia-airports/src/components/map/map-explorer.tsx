@@ -80,6 +80,11 @@ export interface MapExplorerProps {
   facilitiesHref?: string;
   officialMapUrl?: string;
   officialAirportUrl: string;
+  /**
+   * Round 12, part 2 (map bytes): the two inline scripts (`src/lib/inline-scripts-map.ts`), passed
+   * by the server page so their text travels in the page, not in the map's JavaScript.
+   */
+  inlineScripts: { routeNames: string; routeStrip: string };
 }
 
 /** Zoom used when a place is chosen from search, the list or a deep link. */
@@ -237,6 +242,7 @@ function MapWorkspace({
   facilitiesHref,
   officialMapUrl,
   officialAirportUrl,
+  inlineScripts,
 }: MapExplorerProps & {
   map: MapView;
   query: MapQuery;
@@ -702,6 +708,7 @@ function MapWorkspace({
 
   const routeProps = {
     map,
+    namesScript: inlineScripts.routeNames,
     levelsById,
     fromId: from?.id,
     toId: to?.id,
@@ -823,6 +830,7 @@ function MapWorkspace({
           <div ref={drawing} className="scroll-mt-[var(--spacing-sticky)]">
             <MapCanvas
               label={planLabel}
+              stripScript={inlineScripts.routeStrip}
               toolbar={
                 <div className="flex flex-col gap-2">
                   <div ref={levelTabs} className="min-w-0">

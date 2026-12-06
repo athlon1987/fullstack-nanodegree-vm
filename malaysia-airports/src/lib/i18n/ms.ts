@@ -772,7 +772,10 @@ export const ms: Dictionary = {
     // Round 4 (6.1.10, package ask): "Penerbangan, bandar" was cut to "Penerbangan, ba…" at 360 px and 125% text.
     searchPlaceholderShort: 'Penerbangan',
     modes: {
-      sub: { departing: 'Dari rumah ke pintu berlepas', arriving: 'Pintu ketibaan ke rumah', transiting: 'Pintu ke pintu', meeting: 'Balai ketibaan' },
+      // Round 12: "Rumah ke pintu" ("Door to gate"; was "Dari rumah ke pintu berlepas", two lines), as
+      // "Pintu ke pintu" for transit, so the Malay first screen keeps the hero's credit and Pause button
+      // on screen at 1440 x 900.
+      sub: { departing: 'Rumah ke pintu', arriving: 'Pintu ketibaan ke rumah', transiting: 'Pintu ke pintu', meeting: 'Balai ketibaan' },
       guidance: {
         departing: 'Semak penerbangan anda dahulu, kemudian rancang perjalanan ke terminal.',
         arriving: 'Ikuti penerbangan anda hingga mendarat, kemudian pilih cara meneruskan perjalanan.',
@@ -815,7 +818,8 @@ export const ms: Dictionary = {
     strip: {
       label: 'Cara ke sana dan panduan terminal',
       anyAirport: 'lapangan terbang',
-      departing: { title: 'Pergi ke {airport}', body: 'Bandingkan pilihan rel, jalan raya dan parkir.' },
+      // Round 12: "Ke {airport}" (was "Pergi ke {airport}"): a narrower link column leaves the notice its one line.
+      departing: { title: 'Ke {airport}', body: 'Bandingkan pilihan rel, jalan raya dan parkir.' },
       arriving: { title: 'Meninggalkan {airport}', body: 'Pengangkutan seterusnya selepas mendarat.' },
       transiting: { title: 'Sambungan di {airport}', body: 'Menukar penerbangan atau terminal.' },
       meeting: { title: 'Menjemput seseorang di {airport}', body: 'Parkir dan laluan ke balai ketibaan.' },

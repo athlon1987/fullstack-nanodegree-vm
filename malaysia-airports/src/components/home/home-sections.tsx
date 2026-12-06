@@ -186,10 +186,19 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
         {arrival ? <ArrivalChecklist item={arrival} /> : null}
       </Container>
       {/* Round 11: the Pause/Play button. Phones: the photograph's band, under the header's right
-          end; from 768 px: the bottom right corner, with the credit beside it. */}
-      {motion ? <HeroMotionControl video={Boolean(video)} className="top-[calc(var(--spacing-header)+0.75rem)] right-3 md:top-auto md:bottom-2" /> : null}
+          end; from 768 px: the bottom right corner, with the credit beside it.
+          Round 12 (prototype README observation 8): from 768 px both are placed from the foot of the
+          first screen, not of the hero: when the hero's content runs taller than `--hero-min` (a
+          long notice, a long Malay label), the corner would fall below the fold, so the offset
+          grows by the overflow (`100% - --hero-min`) and the motion control stays on screen. */}
+      {motion ? <HeroMotionControl video={Boolean(video)} className="top-[calc(var(--spacing-header)+0.75rem)] right-3 md:top-auto md:bottom-[max(0.5rem,calc(100%-var(--hero-min)+0.5rem))]" /> : null}
       {photo ? (
-        <p className={cn('type-caption absolute right-3 bottom-2 z-10 rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden', motion && 'right-15 bottom-[1.0625rem]')}>
+        <p
+          className={cn(
+            'type-caption absolute right-3 bottom-[max(0.5rem,calc(100%-var(--hero-min)+0.5rem))] z-10 rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden',
+            motion && 'right-15 bottom-[max(1.0625rem,calc(100%-var(--hero-min)+1.0625rem))]',
+          )}
+        >
           {video ? `Video: ${video.credit.author}, ${video.credit.licence}` : `${lang === 'ms' ? 'Foto' : 'Photo'}: ${photo.credit.author}, ${photo.credit.licence}`}
         </p>
       ) : null}

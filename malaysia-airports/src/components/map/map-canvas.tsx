@@ -4,7 +4,6 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 import { cn } from '@/lib/cn';
 import { useHydrated } from '@/lib/hooks/use-store';
 import { useT } from '@/lib/i18n/client';
-import { MAP_ROUTE_STRIP_SCRIPT } from '@/lib/inline-scripts-map';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import {
@@ -12,8 +11,6 @@ import {
   MAX_ZOOM,
   MIN_ZOOM,
   clampView,
-  doorways,
-  gateFrontages,
   kindPriority,
   NAME_PAD,
   markerSizes,
@@ -29,6 +26,7 @@ import {
   zoomAround,
   type Bounds,
   type FrameSize,
+  type LevelDrawing,
   type LevelView,
   type MapFilterId,
   type MapView,
@@ -58,6 +56,8 @@ export interface RouteConnector {
 
 export interface MapCanvasProps {
   map: MapView;
+  /** `MAP_ROUTE_STRIP_SCRIPT`, from the server page (round 12, part 2: not in the map's JavaScript). */
+  stripScript: string;
   level: LevelView;
   /** Points drawn on this level (filters already applied). */
   pois: readonly PoiView[];
@@ -121,6 +121,7 @@ type Gesture =
  */
 export function MapCanvas({
   map,
+  stripScript,
   level,
   pois,
   selectedId,
@@ -235,7 +236,8 @@ export function MapCanvas({
   const sparse = levelCount < SPARSE_LEVEL;
   const emphasis = (id: string) => (id === selectedId ? 100 : id === toId || id === fromId ? 90 : id === hot ? 80 : sparse ? SPARSE_PRIORITY : 0);
   const zones = map.zones.filter((zone) => zone.level === level.id);
-  const islands = map.pois.filter((poi) => poi.level === level.id && poi.kind === 'check-in');
+  // Round 12, part 2: the building's landmarks come from the server as plain data (`buildMapView`).
+  const { corridors, doors, frontages, islands } = level.drawing ?? NO_DRAWING;
   // A check-in row's letters, written in its island's top end: names keep off them.
   const islandWords = islands.map((poi) => {
     const x = (poi.x - layoutBox.x) * layoutBox.scale;
@@ -327,48 +329,10 @@ export function MapCanvas({
     );
   };
 
-  // The walkways between areas. Round 11: the walk graph's spokes to each published shop and
-  // service, and dead ends to unpublished lift cores, are routing only, not drawn. Round 12
-  // (critique 11-1, issue 4): the walk graph is drawn only under a route; otherwise the building
-  // shows its doorways, where a walkway crosses from one area to another.
+  // The walkways between areas (`corridors`): drawn only under a route; otherwise the building shows
+  // its doorways. Round 12, part 2: both, the gate frontages and the check-in islands are computed on
+  // the server (`levelDrawing` in `map-view.server.ts`).
   const showWalks = routeLines.length > 0;
-  const { corridors, doors } = useMemo(() => {
-    const nodes = new Map(map.nodes.map((node) => [node.id, node]));
-    const places = new Set(map.pois.map((poi) => poi.node));
-    const published = new Set(map.pois.filter((poi) => poi.precision).map((poi) => poi.node));
-    const walks = map.edges.filter((edge) => {
-      const a = nodes.get(edge.from);
-      const b = nodes.get(edge.to);
-      return edge.kind === 'walk' && a?.level === level.id && b?.level === level.id;
-    });
-    const degree = new Map<string, number>();
-    for (const edge of walks) for (const id of [edge.from, edge.to]) degree.set(id, (degree.get(id) ?? 0) + 1);
-    let d = '';
-    for (const edge of walks) {
-      if (published.has(edge.from) || published.has(edge.to)) continue;
-      if (![edge.from, edge.to].every((id) => places.has(id) || (degree.get(id) ?? 0) >= 2)) continue;
-      const a = nodes.get(edge.from)!;
-      const b = nodes.get(edge.to)!;
-      d += `M${a.x} ${a.y}L${b.x} ${b.y}`;
-    }
-    const levelZones = map.zones.filter((zone) => zone.level === level.id);
-    return {
-      corridors: d,
-      doors: doorways(
-        walks.map((edge) => [nodes.get(edge.from)!, nodes.get(edge.to)!] as const),
-        levelZones,
-      ),
-    };
-  }, [map.nodes, map.edges, map.pois, map.zones, level.id]);
-
-  // Round 12: the published landmarks the zone data has, drawn as named shapes: check-in rows as
-  // islands (`islands`, above), gate frontages along the piers, the Aerotrain's track. Positions stay schematic.
-  const frontages = gateFrontages(
-    zones,
-    map.pois.filter((poi) => poi.level === level.id && poi.kind === 'gate'),
-    bounds,
-    (letters) => t('mapPages.canvas.gates', { gates: letters.join(' · ') }),
-  );
 
   // Round 11 verification: a pan or zoom step (keys and buttons) starts from where the previous step
   // is heading while its 280 ms animation runs, not from the frame being shown, so pressing + three
@@ -676,7 +640,7 @@ export function MapCanvas({
             ))}
             {/* Round 12: published landmarks. Check-in rows (as Malaysia Airlines publishes them) as islands. */}
             {islands.map((poi) => {
-              const letters = rowLetters(poi.name).split(' ').filter(Boolean);
+              const letters = poi.letters;
               return (
                 <g key={poi.id} data-landmark="check-in">
                   <rect x={poi.x - 8} y={poi.y - ISLAND_HALF} width={16} height={ISLAND_HALF * 2} rx={4} className="fill-ink-2 stroke-surface" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
@@ -913,7 +877,7 @@ export function MapCanvas({
               })}
             </span>
           </div>
-          <script suppressHydrationWarning type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} dangerouslySetInnerHTML={{ __html: MAP_ROUTE_STRIP_SCRIPT }} />
+          <script suppressHydrationWarning type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} dangerouslySetInnerHTML={{ __html: stripScript }} />
         </>
       ) : null}
       {footer ? <div className="lg:hidden">{footer}</div> : null}
@@ -1031,11 +995,8 @@ function Marker({ poi, radius, iconSize, variant }: { poi: PoiView; radius: numb
 /** Half a check-in island's length, in map units. */
 const ISLAND_HALF = 56;
 
-/** The letters of a check-in row from its name ("Check-in Row B", "Rows F and G", "Barisan F dan G"). */
-function rowLetters(name: string): string {
-  const match = /\b([A-Z])\b(?:\s+(?:and|dan)\s+([A-Z])\b)?/.exec(name);
-  return match ? [match[1], match[2]].filter(Boolean).join(' ') : '';
-}
+/** A level without server-side drawing data (a map built before round 12, part 2). */
+const NO_DRAWING: LevelDrawing = { corridors: '', doors: [], frontages: [], islands: [] };
 
 /** The Aerotrain's track: rails along its published link, with its name beside it. */
 function Track({ zone, u, named }: { zone: ZoneView; u: number; named: boolean }) {
