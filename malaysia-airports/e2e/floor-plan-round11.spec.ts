@@ -139,6 +139,8 @@ test.describe('floor plans (round 11)', () => {
     const main = page.getByRole('main');
     const surface = main.getByRole('group', { name: /Schematic map: Gates/ });
     const zoomOut = main.getByRole('button', { name: 'Zoom out' });
+    // Round 12: the Gates plan itself (the server's HTML draws the first level until the address is read).
+    await expect(surface).toBeVisible();
     await expect(zoomOut).toBeDisabled();
     // The dot nearest the middle of the drawing (crowded places are dots at the first view).
     await expect.poll(async () => page.locator('svg [data-dot]').count()).toBeGreaterThan(0);
@@ -178,6 +180,8 @@ test.describe('floor plans (round 11)', () => {
     test.skip(isMobile, 'hover');
     await page.goto('/en/kul/map?level=GATES');
     const list = page.locator('#map-places');
+    // Round 12: the Gates plan itself (the server's HTML draws the first level until the address is read).
+    await expect(page.getByRole('main').getByRole('group', { name: /Schematic map: Gates/ })).toBeVisible();
     // A shop drawn as a dot at the first view becomes a full marker with its label while its list row is hovered.
     const dot = await page.locator('svg [data-dot]').first().getAttribute('data-dot');
     expect(dot).toBeTruthy();
@@ -209,11 +213,42 @@ test.describe('floor plans (round 11)', () => {
     await main.getByRole('button', { name: 'Back to the plan' }).click();
     await expect(list).toBeHidden();
     await expect(handle).toBeFocused();
+    // Round 12 (critique 11-1, issue 9): Escape closes the sheet from anywhere in it, the list that
+    // takes focus when it opens included, and focus goes back to the handle.
+    await openList(page, true);
+    await expect(list).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(handle).toBeFocused();
+    await openList(page, true);
+    await list.getByRole('button', { name: /^Shops \d+$/ }).focus();
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(handle).toBeFocused();
     // Showing a place from the list closes the sheet and shows its card on the plan.
     await openList(page, true);
     await list.locator('[data-list-poi]').first().getByRole('button', { name: /^Show on map:/ }).click();
     await expect(list).toBeHidden();
     await expect(page.locator('[data-place-card]')).toBeVisible();
+  });
+
+  test('on a phone the handle names the filters on in a pill that never wraps alone (round 12)', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'phone sheet');
+    for (const path of ['/en/kul/map?level=GATES&category=money', '/ms/kul/map?level=GATES&category=money,shops']) {
+      await page.goto(path);
+      const handle = page.locator('[data-sheet-handle]');
+      const pill = handle.locator('[data-sheet-filters]');
+      await expect(pill).toHaveText(path.startsWith('/en') ? '1 filter on' : '2 penapis aktif');
+      // One line box for the pill (its words never break), and it shares its line with the handle's title.
+      const lines = await pill.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+      });
+      expect(lines, path).toBe(1);
+      const [title, count] = [(await handle.locator('.type-body').first().boundingBox())!, (await pill.boundingBox())!];
+      expect(Math.abs(title.y + title.height / 2 - (count.y + count.height / 2)), path).toBeLessThan(8);
+    }
   });
 
   test('published places without a position are listed with their published location', async ({ page }) => {

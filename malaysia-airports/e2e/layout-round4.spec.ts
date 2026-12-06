@@ -58,6 +58,13 @@ test.describe('answer first and placement (6.1.6)', () => {
   // which left a deep link's route two screens down (y 1,173 at 390 x 844).
   test('map on a phone: the drawing is on the first screen, From and To follow it, and no chip covers the disclaimer', async ({ page }) => {
     await page.setViewportSize(phone);
+    // Round 12 (critique 11-1, issue 1): on the plan's own page the drawing starts at or above y 300
+    // and fills 60 % of the first screen above the phone bar (it started at y 555).
+    await page.goto('/en/kul/map');
+    const plan = (await page.getByRole('main').locator('[data-map-surface]').boundingBox())!;
+    const phoneBar = await page.evaluate(() => [...document.querySelectorAll('nav')].find((nav) => getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().top > innerHeight / 2)?.getBoundingClientRect().top ?? innerHeight);
+    expect(plan.y).toBeLessThanOrEqual(300);
+    expect(Math.min(plan.y + plan.height, phoneBar) - plan.y).toBeGreaterThanOrEqual(0.6 * phone.height);
     await page.goto('/en/kul/map?from=l5-kerb&to=g-gates-c');
     const main = page.getByRole('main');
     const from = main.getByRole('combobox', { name: 'From' });
@@ -67,11 +74,15 @@ test.describe('answer first and placement (6.1.6)', () => {
     const fromBox = await from.boundingBox();
     const discBox = await disclaimer.boundingBox();
     const drawingBox = await main.locator('[data-map-surface]').boundingBox();
-    expect(discBox!.y).toBeLessThan(drawingBox!.y);
-    expect(drawingBox!.y).toBeLessThan(phone.height);
+    // Round 12 (critique 11-1, issue 1): the chip sits inside the drawing's top left corner (it was a
+    // strip above it), and the drawing still starts at or above y 300 with a route's strip under it.
+    expect(discBox!.y).toBeGreaterThanOrEqual(drawingBox!.y);
+    expect(discBox!.x).toBeGreaterThanOrEqual(drawingBox!.x);
+    expect(discBox!.y + discBox!.height).toBeLessThanOrEqual(drawingBox!.y + 80);
+    expect(drawingBox!.y).toBeLessThanOrEqual(300);
     expect(drawingBox!.y).toBeLessThan(fromBox!.y);
     await expect(main.getByRole('region', { name: 'Your route' })).toBeVisible();
-    // The disclaimer is a strip above the drawing: nothing inside the drawing can overlap it.
+    // Nothing on the drawing (no place, no button) lies under the chip.
     const overlaps = await page.evaluate(() => {
       const strip = document.querySelector('[data-map-disclaimer]')!.getBoundingClientRect();
       return [...document.querySelectorAll('main button, main [data-poi]')].filter((element) => {

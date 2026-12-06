@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/icon';
+import { IconButton } from '@/components/ui/icon-button';
 import { SearchField } from '@/components/ui/search-field';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { MapCanvas, type RouteConnector, type RouteLine } from './map-canvas';
@@ -22,14 +23,15 @@ import {
   MAP_FILTERS,
   TONE_TEXT,
   applyQueryPatch,
-  baseScale,
   buildRouteSteps,
   CHECKPOINT_KINDS,
   clampView,
   filterCounts,
   DEFAULT_FRAME,
   fitView,
+  freeArea,
   levelBounds,
+  levelHome,
   gatePlaceId,
   parseMapQuery,
   passesFilters,
@@ -37,6 +39,9 @@ import {
   routingModel,
   scoreMatch,
   searchText,
+  viewBoxFor,
+  viewShowing,
+  type Box,
   type FrameSize,
   type MapFilterId,
   type MapQuery,
@@ -45,7 +50,7 @@ import {
   type RouteStep,
   type ViewState,
 } from './map-logic';
-import { DETAILS_HEADING_ID, PlaceDetails } from './place-details';
+import { DETAILS_HEADING_ID, PlaceDetails, PublishedText } from './place-details';
 import { PlaceList, type ListScope } from './place-list';
 import { ROUTE_FROM_ID, ROUTE_TO_ID, RoutePlanner } from './route-planner';
 import { prefersReducedMotion } from './use-reduced-motion';
@@ -168,6 +173,37 @@ function TerminalWithoutMap({ terminal, terminals, airportSlug, terminalLabels, 
   );
 }
 
+/**
+ * Round 12 (critique 11-1, issue 1): the terminal switch, in the page's title row where the two
+ * terminal chips were; each option carries its plan's levels and places (shown from 1024 px, read
+ * on every screen). Choosing a terminal writes `t` (and clears the level, place and route).
+ */
+export function MapTerminalSwitch({ terminals }: { terminals: (TerminalPlan & { hint?: string })[] }) {
+  const t = useT();
+  const params = useUrlSearchParams();
+  const current = parseMapQuery(params).terminal ?? terminals[0]?.terminal;
+  return (
+    <SegmentedControl
+      label={t('mapPages.plan.terminal')}
+      value={current}
+      onValueChange={(next) => {
+        if (next !== current) writeQuery({ t: next, level: null, poi: null, from: null, to: null, gate: null });
+      }}
+      className="[&_label]:px-2 sm:[&_label]:px-4 max-lg:[&_label_.type-caption]:sr-only"
+      options={terminals.map((item) => ({
+        value: item.terminal,
+        label: (
+          <span className="whitespace-nowrap">
+            <span aria-hidden="true">{item.short}</span>
+            <span className="sr-only">{item.label}</span>
+          </span>
+        ),
+        hint: item.hint,
+      }))}
+    />
+  );
+}
+
 type PendingFocus = { type: 'marker'; id: string } | { type: 'details' } | { type: 'from' } | { type: 'to' } | { type: 'sheet' } | { type: 'handle' };
 
 function writeQuery(patch: QueryPatch) {
@@ -178,6 +214,18 @@ function writeQuery(patch: QueryPatch) {
 
 const isDesktop = () => window.matchMedia('(min-width: 64rem)').matches;
 
+/**
+ * Round 12 (critique 11-1, issue 1): the part of the drawing a chosen place's card leaves free, in
+ * pixels: left of the 22rem card from 768 px (it is docked at the right), else the band above the
+ * card at the foot of the plan (at most 62 % of its height).
+ */
+function cardFree(size: FrameSize): Box {
+  const area = freeArea(size);
+  // The card is docked at the right from 768 px (`md:` in the overlay's classes).
+  const docked = typeof window !== 'undefined' && window.matchMedia('(min-width: 48rem)').matches;
+  return docked ? { ...area, x2: Math.max(area.x1 + 120, size.width - 376) } : { ...area, y2: area.y1 + Math.max(60, (area.y2 - area.y1) * 0.36) };
+}
+
 /** The list sheet on phones: closed (the plan fills the card) or open over the plan. */
 type Sheet = 'closed' | 'open';
 
@@ -185,8 +233,6 @@ function MapWorkspace({
   map,
   query,
   sources,
-  terminals,
-  terminal,
   pending,
   facilitiesHref,
   officialMapUrl,
@@ -262,28 +308,33 @@ function MapWorkspace({
   const bounds = useMemo(() => levelBounds(map, level.id), [map, level.id]);
   // Redesign three: the drawing's size, reported by the canvas, frames each level's first view.
   const [frame, setFrame] = useState<FrameSize>(DEFAULT_FRAME);
-  const view = views[level.id] ?? fitView(bounds, frame);
+  // Round 12 (critique 11-1, issue 3): the first view names as many places as it can (on a phone it
+  // may open on the busiest part of a crowded level, zoomed in); "Reset view" returns to it.
+  const levelZones = useMemo(() => map.zones.filter((zone) => zone.level === level.id), [map, level.id]);
+  const levelAll = useMemo(() => map.pois.filter((poi) => poi.level === level.id), [map, level.id]);
+  const levelShown = useMemo(() => levelAll.filter((poi) => passesFilters(poi, filters)), [levelAll, filters]);
+  // With a route shown, the first view frames the whole level (the route's context), as choosing a route does.
+  const routed = Boolean(route);
+  const home = useMemo(
+    () => (routed ? fitView(bounds, frame) : levelHome({ zones: levelZones, pois: levelShown, levelCount: levelAll.length, bounds, frame })),
+    [routed, levelZones, levelShown, levelAll.length, bounds, frame],
+  );
+  const view = views[level.id] ?? home;
   const frameRef = useRef(frame);
+  const homeRef = useRef({ level: level.id, view: home });
   useEffect(() => {
     frameRef.current = frame;
-  }, [frame]);
+    homeRef.current = { level: level.id, view: home };
+  }, [frame, home, level.id]);
 
   /**
-   * Round 11: the view that shows a place. On a desktop the place's details card covers the right
-   * of the plan, so the place sits left of centre; on a phone the card covers the foot of the plan,
-   * so the place sits above centre.
+   * Round 11, round 12 (critique 11-1, issue 1): the view that shows a place clear of its card. On
+   * a desktop the card covers the right of the plan (22rem from a 600 px drawing), so the place sits
+   * in the middle of what is left; on a phone the card covers up to 62 % of the plan's foot, so the
+   * place sits in the free band above it.
    */
   const focusView = useCallback(
-    (levelId: string, x: number, y: number, k: number, size: FrameSize = frameRef.current): ViewState => {
-      const target = levelBounds(map, levelId);
-      const zoomK = Math.max(k, FOCUS_ZOOM);
-      const scale = baseScale(target, size) * zoomK;
-      // The card is 22rem wide from 768 px (the drawing is then 600 px or more), else at the foot.
-      const wide = size.width >= 600;
-      const dx = wide ? Math.min(184, size.width / 4) / scale : 0;
-      const dy = wide ? 0 : (size.height * 0.22) / scale;
-      return clampView({ k: zoomK, cx: x + dx, cy: y + dy }, target);
-    },
+    (levelId: string, x: number, y: number, k: number, size: FrameSize = frameRef.current): ViewState => viewShowing({ x, y }, Math.max(k, FOCUS_ZOOM), levelBounds(map, levelId), size, cardFree(size)),
     [map],
   );
 
@@ -310,7 +361,7 @@ function MapWorkspace({
   const changeView = useCallback(
     (levelId: string, next: ViewState, animate: boolean) => {
       cancelAnimationFrame(animation.current);
-      const start = viewsRef.current[levelId] ?? fitView(levelBounds(map, levelId), frameRef.current);
+      const start = viewsRef.current[levelId] ?? (homeRef.current.level === levelId ? homeRef.current.view : fitView(levelBounds(map, levelId), frameRef.current));
       if (!animate || prefersReducedMotion()) {
         setViews((current) => ({ ...current, [levelId]: next }));
         return;
@@ -464,6 +515,20 @@ function MapWorkspace({
       const current = viewsRef.current[poi.level];
       changeView(poi.level, focusView(poi.level, poi.x, poi.y, current?.k ?? 1), poi.level === level.id);
       pendingFocus.current = origin === 'list' ? { type: 'marker', id } : { type: 'details' };
+      // Round 12: the search is under the plan; the plan comes back into view with the place.
+      if (origin === 'search') revealDrawing();
+    } else {
+      // Round 12 (critique 11-1, issue 1): the card never covers the place it is about: a place
+      // chosen on the plan where its card will lie is moved into the part the card leaves free.
+      const current = viewsRef.current[poi.level] ?? homeRef.current.view;
+      const target = cardFree(frameRef.current);
+      const levelBox = levelBounds(map, poi.level);
+      const shown = viewBoxFor(current, levelBox, frameRef.current);
+      const sx = (poi.x - shown.x) * shown.scale;
+      const sy = (poi.y - shown.y) * shown.scale;
+      if (sx < target.x1 + 24 || sx > target.x2 - 24 || sy < target.y1 + 24 || sy > target.y2 - 24) changeView(poi.level, viewShowing(poi, current.k, levelBox, frameRef.current, target), true);
+      // The view stays where it is while the card is open (the first view is not worked out again).
+      else if (!viewsRef.current[poi.level]) setViews((views) => ({ ...views, [poi.level]: current }));
     }
     // On a phone the list sheet gives way to the plan and the place's card.
     if (origin === 'list') setSheet('closed');
@@ -476,24 +541,15 @@ function MapWorkspace({
 
   const changeLevel = (id: string) => {
     writeQuery({ level: id });
-  };
-
-  const changeTerminal = (next: string) => {
-    if (next === terminal) return;
-    writeQuery({
-      t: next,
-      level: null,
-      poi: null,
-      from: null,
-      to: null,
-      gate: null,
-    });
+    // Round 12 (critique 11-1, issue 1): on a phone the chosen level's drawing comes into view.
+    if (!isDesktop()) revealDrawing();
   };
 
   const setFilters = (next: MapFilterId[]) => {
     writeQuery({ cat: next.length > 0 ? next.join(',') : null });
     const shown = map.pois.filter((poi) => passesFilters(poi, next)).length;
     setStatus(t.count('mapPages.list.count', shown));
+    if (!isDesktop()) revealDrawing();
   };
 
   const openSheet = () => {
@@ -545,12 +601,15 @@ function MapWorkspace({
    * in view (WCAG 2.4.7, 2.4.11).
    */
   const drawing = useRef<HTMLDivElement>(null);
-  const revealDrawing = () => {
+  function revealDrawing() {
     requestAnimationFrame(() => {
       const element = drawing.current;
-      if (!element || isDesktop()) return;
+      if (!element) return;
       const box = element.getBoundingClientRect();
-      if (box.top >= 0 && box.bottom <= window.innerHeight) return;
+      // Round 12: the plan is in view when its top is under the sticky bars and in the upper part
+      // of the screen (on a desktop the search and directions are under it, on a phone too).
+      const sticky = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (box.top >= sticky - 2 && box.top <= window.innerHeight * 0.4) return;
       const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
       const active = document.activeElement;
       const keyboard = active instanceof HTMLElement && active !== document.body && !element.contains(active) && active.matches(':focus-visible');
@@ -562,7 +621,15 @@ function MapWorkspace({
       const delta = Math.min(box.top - top, box.bottom - window.innerHeight + 8, active.getBoundingClientRect().top - top);
       if (delta > 0) window.scrollBy({ top: delta, behavior });
     });
-  };
+  }
+
+  // Round 12 (critique 11-1, issue 1): a deep link to a place or a level brings the plan into view on a phone.
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (deepLinked.current || pending || !(query.poi || query.level)) return;
+    deepLinked.current = true;
+    if (!isDesktop()) revealDrawing();
+  });
 
   const defaultOrigin = (destination: string): string | undefined => {
     const top = map.levels[0]?.id;
@@ -619,11 +686,18 @@ function MapWorkspace({
     row.scrollLeft += box.left - row.getBoundingClientRect().left - (row.clientWidth - box.width) / 2;
   }, [level.id]);
 
+  // Round 12: the "Find a place" button in the plan's controls goes to the search under the plan.
+  const findPlace = () => {
+    const input = document.querySelector<HTMLInputElement>('#map-search input');
+    if (!input) return;
+    input.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    input.focus({ preventScroll: true });
+  };
+
   const routeLevels = new Set(route?.levels ?? []);
   const unmapped = MAP_FILTERS.filter((filter) => filter.id !== 'other' && counts[filter.id] === 0);
   const searching = search.trim().length > 0;
   const onThisLevel = filtered.filter((poi) => poi.level === level.id).length;
-  const plural = terminals.length > 1;
   const planLabel = map.basis ? t('mapPages.plan.label') : t('mapPages.schematicLabel');
 
   const routeProps = {
@@ -647,24 +721,6 @@ function MapWorkspace({
     },
     onStepSelect: selectStep,
   };
-
-  const terminalSwitch = (
-    <SegmentedControl
-      label={t('mapPages.plan.terminal')}
-      value={terminal}
-      onValueChange={changeTerminal}
-      className="self-start [&_label]:px-4"
-      options={terminals.map((item) => ({
-        value: item.terminal,
-        label: (
-          <span className="whitespace-nowrap">
-            <span aria-hidden="true">{item.short}</span>
-            <span className="sr-only">{item.label}</span>
-          </span>
-        ),
-      }))}
-    />
-  );
 
   const overlay = (
     <>
@@ -756,16 +812,113 @@ function MapWorkspace({
 
   return (
     <div className="flex flex-col gap-14">
-      {/* Round 11 (floor plans). Desktop: search, directions and the synchronised list in the left
-          column, the plan sticky on the right. Phone: search, then the plan at the height of the
-          screen with the list and filters in a sheet over it, then directions. DOM order is the
-          visual order; the phone sheet takes focus when it opens and gives it back when it closes. */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-8">
-        <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-1 lg:col-start-1 lg:row-start-1">
-          {/* Round 11: on a desktop the terminal switcher heads the side column (the plan's own bar
-              keeps the level tabs, so the drawing starts on the first screen); on a phone it is in
-              the plan's bar. One of the two is shown. */}
-          {plural ? <div className="mb-4 max-lg:hidden">{terminalSwitch}</div> : null}
+      {/* Round 12 (critique 11-1, issue 1): the plan is the page. The drawing takes the content's
+          full width (min(72vh, 46rem) tall from 1024 px; on a phone edge to edge and the height of
+          the screen between the sticky bars), with the level tabs, the honesty chip and the map
+          controls inside its top edge. Under it: the search, the filters and the list of places
+          (on a phone, the filters and the list are a sheet over the plan, opened from its handle),
+          and the directions. DOM order is the visual order. */}
+      <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr]">
+        <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-1 lg:col-span-2 lg:row-start-1">
+          <div ref={drawing} className="scroll-mt-[var(--spacing-sticky)]">
+            <MapCanvas
+              label={planLabel}
+              toolbar={
+                <div className="flex flex-col gap-2">
+                  <div ref={levelTabs} className="min-w-0">
+                    <SegmentedControl
+                      label={t('mapPages.levels.label')}
+                      value={level.id}
+                      onValueChange={changeLevel}
+                      // The hints ("departures", "arrivals") are read with each tab but not shown. On a
+                      // phone the tabs keep one row and scroll sideways (the chosen one is scrolled
+                      // into view); from 640 px they wrap.
+                      className="min-w-0 [&>div]:flex-nowrap [&>div]:overflow-x-auto [&>div]:[scrollbar-width:none] [&_label]:flex-none [&_label]:px-3 sm:[&_label]:text-sm [&_label_.type-caption]:sr-only"
+                      // A level the route passes through carries a small dot (its room is kept on every tab).
+                      options={map.levels.map((item) => ({
+                        value: item.id,
+                        label: (
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            {item.label}
+                            <span aria-hidden="true" className={cn('size-1.5 rounded-full', routeLevels.has(item.id) ? 'bg-current' : 'bg-transparent')} />
+                          </span>
+                        ),
+                        hint: item.hint,
+                      }))}
+                    />
+                  </div>
+                </div>
+              }
+              map={map}
+              level={level}
+              pois={onLevel}
+              selectedId={selected?.id}
+              fromId={route ? from?.id : undefined}
+              toId={route ? to?.id : undefined}
+              highlightId={highlight ?? undefined}
+              routeLines={routeLines}
+              connectors={connectors}
+              stepActive={activeStepKey !== null}
+              view={view}
+              home={home}
+              bounds={bounds}
+              onViewChange={(next, animate) => changeView(level.id, next, animate)}
+              onSelect={(id) => select(id, 'map')}
+              onLevelChange={changeLevel}
+              onEscape={clearSelection}
+              onFrameChange={setFrame}
+              overlay={overlay}
+              // From 1024 px the search is under the 46rem plan: a button in the plan's controls goes to it.
+              controlsExtra={<IconButton size="sm" icon="search" label={t('mapPages.canvas.find')} onClick={findPlace} className="max-lg:hidden" />}
+              footer={
+                <button
+                  type="button"
+                  data-sheet-handle=""
+                  aria-expanded={sheet === 'open'}
+                  aria-controls="map-places"
+                  onClick={openSheet}
+                  className="flex min-h-14 w-full items-center gap-3 border-t border-line bg-surface px-4 py-2 text-left hover:bg-page-subtle focus-visible:focus-ring-inset"
+                >
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-page-subtle text-ink">
+                    <Icon name="list-filter" size="sm" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {/* Round 12 (gallery note 20): the filter count is a pill on the title's line and never wraps alone. */}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="type-body font-semibold text-ink">{t('mapPages.plan.sheetOpen')}</span>
+                      {filters.length > 0 ? (
+                        <span data-sheet-filters="" className="type-caption shrink-0 rounded-pill bg-primary-soft px-2 py-0.5 font-semibold whitespace-nowrap text-primary-ink">
+                          {t.count('mapPages.plan.filtersOn', filters.length)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="type-body-sm block text-ink-2">
+                      {t.count('mapPages.plan.sheetSummary', onThisLevel, {
+                        level: level.label,
+                      })}
+                    </span>
+                  </span>
+                  <Icon name="chevron-up" size="sm" className="text-ink-2" />
+                </button>
+              }
+            />
+          </div>
+          {/* Round 11: the level's note under the plan (above it, a deep link's level moved the plan down). */}
+          {level.note ? (
+            <p className="type-body-sm mt-3 flex gap-2 text-ink-2">
+              <Icon name="info" size="sm" className="mt-0.5 shrink-0" />
+              {level.note}
+            </p>
+          ) : null}
+          <MapLegend
+            showRoute={Boolean(route)}
+            floorPlan={Boolean(map.basis)}
+            checkpoint={map.zones.some((zone) => zone.level === level.id && zone.checkpoint)}
+            kerb={map.zones.some((zone) => zone.level === level.id && zone.kind === 'kerb')}
+          />
+        </div>
+
+        <div id="map-search" className="min-w-0 max-lg:col-start-1 max-lg:row-start-2 lg:col-start-1 lg:row-start-2">
           <div role="search">
             <SearchField
               label={t('mapPages.search.label')}
@@ -812,102 +965,15 @@ function MapWorkspace({
           </div>
         </div>
 
-        <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-2 lg:sticky lg:top-[calc(var(--spacing-sticky)+4rem)] lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-start">
-          <div ref={drawing}>
-            <MapCanvas
-              label={planLabel}
-              toolbar={
-                <div className="flex flex-col gap-2">
-                  {plural ? <div className="lg:hidden">{terminalSwitch}</div> : null}
-                  <div ref={levelTabs} className="min-w-0">
-                    <SegmentedControl
-                      label={t('mapPages.levels.label')}
-                      value={level.id}
-                      onValueChange={changeLevel}
-                      // The hints ("departures", "arrivals") are read with each tab but not shown. On a
-                      // phone the tabs keep one row and scroll sideways (the chosen one is scrolled
-                      // into view); from 640 px they wrap.
-                      className="min-w-0 max-sm:[&>div]:flex-nowrap max-sm:[&>div]:overflow-x-auto max-sm:[&>div]:[scrollbar-width:none] [&_label]:flex-none [&_label]:px-3 sm:[&_label]:text-sm [&_label_.type-caption]:sr-only"
-                      // A level the route passes through carries a small dot (its room is kept on every tab).
-                      options={map.levels.map((item) => ({
-                        value: item.id,
-                        label: (
-                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                            {item.label}
-                            <span aria-hidden="true" className={cn('size-1.5 rounded-full', routeLevels.has(item.id) ? 'bg-current' : 'bg-transparent')} />
-                          </span>
-                        ),
-                        hint: item.hint,
-                      }))}
-                    />
-                  </div>
-                </div>
-              }
-              map={map}
-              level={level}
-              pois={onLevel}
-              selectedId={selected?.id}
-              fromId={route ? from?.id : undefined}
-              toId={route ? to?.id : undefined}
-              highlightId={highlight ?? undefined}
-              routeLines={routeLines}
-              connectors={connectors}
-              stepActive={activeStepKey !== null}
-              view={view}
-              bounds={bounds}
-              onViewChange={(next, animate) => changeView(level.id, next, animate)}
-              onSelect={(id) => select(id, 'map')}
-              onLevelChange={changeLevel}
-              onEscape={clearSelection}
-              onFrameChange={setFrame}
-              overlay={overlay}
-              footer={
-                <button
-                  type="button"
-                  data-sheet-handle=""
-                  aria-expanded={sheet === 'open'}
-                  aria-controls="map-places"
-                  onClick={openSheet}
-                  className="flex min-h-14 w-full items-center gap-3 border-t border-line bg-surface px-4 py-2 text-left hover:bg-page-subtle focus-visible:focus-ring-inset"
-                >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-page-subtle text-ink">
-                    <Icon name="list-filter" size="sm" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="type-body block font-semibold text-ink">{t('mapPages.plan.sheetOpen')}</span>
-                    <span className="type-body-sm block text-ink-2">
-                      {t.count('mapPages.plan.sheetSummary', onThisLevel, {
-                        level: level.label,
-                      })}
-                      {filters.length > 0 ? ` · ${t('mapPages.filters.label')}: ${filters.length}` : null}
-                    </span>
-                  </span>
-                  <Icon name="chevron-up" size="sm" className="text-ink-2" />
-                </button>
-              }
-            />
+        {/* On a desktop the directions are one column beside the search and the list; on a phone
+            their parts are rows under the search. */}
+        <div className="flex min-w-0 flex-col gap-4 max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-2">
+          <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-3">
+            <RoutePlanner part="controls" {...routeProps} />
           </div>
-          {/* Round 11: the level's note under the plan (above it, a deep link's level moved the plan down). */}
-          {level.note ? (
-            <p className="type-body-sm mt-3 flex gap-2 text-ink-2">
-              <Icon name="info" size="sm" className="mt-0.5 shrink-0" />
-              {level.note}
-            </p>
-          ) : null}
-          <MapLegend
-            showRoute={Boolean(route)}
-            floorPlan={Boolean(map.basis)}
-            checkpoint={map.zones.some((zone) => zone.level === level.id && zone.checkpoint)}
-            kerb={map.zones.some((zone) => zone.level === level.id && zone.kind === 'kerb')}
-          />
-        </div>
-
-        <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-3 lg:col-start-1 lg:row-start-2">
-          <RoutePlanner part="controls" {...routeProps} />
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4 empty:hidden max-lg:col-start-1 max-lg:row-start-4 lg:col-start-1 lg:row-start-3">
-          <RoutePlanner part="result" {...routeProps} />
+          <div className="flex min-w-0 flex-col gap-4 empty:hidden max-lg:col-start-1 max-lg:row-start-4">
+            <RoutePlanner part="result" {...routeProps} />
+          </div>
         </div>
 
         <PlaceList
@@ -925,14 +991,20 @@ function MapWorkspace({
           onClearFilters={() => setFilters([])}
           onHighlight={setHighlight}
           open={sheet === 'open'}
+          onKeyDown={(event) => {
+            // Round 12 (critique 11-1, issue 9): Escape closes the phone sheet from anywhere in it.
+            if (event.key !== 'Escape' || sheet !== 'open' || isDesktop()) return;
+            event.stopPropagation();
+            closeSheet();
+          }}
           className={cn(
-            'min-w-0 lg:col-start-1 lg:row-start-4',
-            // Phones: a sheet over the foot of the plan, opened from the handle under the drawing.
-            'max-lg:z-30 max-lg:col-start-1 max-lg:row-start-2 max-lg:flex max-lg:max-h-[calc(max(100svh-8rem,30rem)*0.86)] max-lg:flex-col max-lg:self-end max-lg:overflow-hidden max-lg:rounded-t-3xl max-lg:border max-lg:border-line max-lg:bg-surface max-lg:shadow-xl',
+            'min-w-0 lg:col-start-1 lg:row-start-3',
+            // Phones: a sheet over the foot of the plan (edge to edge, like it), opened from the handle under the drawing.
+            'max-lg:z-30 max-lg:-mx-gutter max-lg:col-start-1 max-lg:row-start-1 max-lg:flex max-lg:max-h-[calc(max(100svh-8rem,30rem)*0.86)] max-lg:flex-col max-lg:self-end max-lg:overflow-hidden max-lg:rounded-t-3xl max-lg:border max-lg:border-line max-lg:bg-surface max-lg:shadow-xl',
             sheet === 'open' ? 'max-lg:animate-rise-in' : 'max-lg:hidden',
           )}
           header={
-            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 lg:hidden" onKeyDown={(event) => event.key === 'Escape' && closeSheet()}>
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 lg:hidden">
               <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-line-strong" />
               <Button variant="quiet" size="sm" iconStart="map" onClick={closeSheet}>
                 {t('mapPages.plan.sheetClose')}
@@ -972,9 +1044,10 @@ function MapWorkspace({
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
-                  <p className="type-body-sm text-ink-2">
-                    <span className="font-semibold">{t('mapPages.plan.published')}:</span> {item.location}
-                  </p>
+                  <div className="type-body-sm text-ink-2">
+                    <span className="font-semibold">{t(item.asPublished ? 'mapPages.plan.published' : 'mapPages.details.location')}:</span>{' '}
+                    {item.asPublished ? <PublishedText value={item.asPublished} /> : item.location}
+                  </div>
                   {item.hours ? (
                     <p className="type-body-sm text-ink-2">
                       <HoursValue hours={item.hours} />

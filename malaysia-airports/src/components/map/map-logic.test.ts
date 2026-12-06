@@ -41,6 +41,15 @@ import {
   pinchView,
   sortForList,
   toneFor,
+  distanceToBox,
+  doorways,
+  freeArea,
+  gateFrontages,
+  levelHome,
+  markerSizes,
+  planLayout,
+  SPARSE_LEVEL,
+  type FrameSize,
   type MapFilterId,
 } from './map-logic';
 import { buildMapView, facilityViews, officialPages } from './map-view.server';
@@ -584,4 +593,109 @@ describe('polish 0: sparse levels open on their places (critique 11-0, blocker 2
       }
     });
   }
+});
+
+describe('round 12: the plan names its places at the first view (critique 11-1, issue 3)', () => {
+  const t2 = buildMapView(kul.maps.find((map) => map.terminal === 'T2')!, kul, 'en');
+  // The drawing as the page lays it out (measured on the production build): at 1440 x 900 the
+  // content's full width and min(72vh, 46rem) tall, the pan buttons over its bottom right corner;
+  // on a 390 x 844 phone edge to edge under the level tabs, the chip and the controls over its top.
+  const frames: [string, FrameSize, number][] = [
+    ['1440 x 900', { width: 1142, height: 648, occluded: [{ x1: 978, y1: 592, x2: 1138, y2: 644 }] }, 0.4],
+    ['390 x 844', { width: 390, height: 590, inset: { top: 60 } }, 0.25],
+  ];
+  for (const [terminal, mapView] of [
+    ['Terminal 1', view],
+    ['Terminal 2', t2],
+  ] as const) {
+    for (const level of mapView.levels) {
+      it(`${terminal} ${level.name}: at least 40 % named at 1440 and 25 % at 390, each name on its own icon`, () => {
+        const pois = mapView.pois.filter((poi) => poi.level === level.id);
+        const zones = mapView.zones.filter((zone) => zone.level === level.id);
+        const bounds = levelBounds(mapView, level.id);
+        for (const [width, frame, share] of frames) {
+          const home = levelHome({ zones, pois, levelCount: pois.length, bounds, frame });
+          const { radius, font } = markerSizes(frame);
+          const layout = planLayout({ zones, pois, sparse: pois.length < SPARSE_LEVEL, view: home, bounds, frame, radius, font, badgeTexts: (_counts, total) => [`+${total} places`] });
+          expect(layout.names.size / pois.length, `${width}: ${layout.names.size} of ${pois.length} named`).toBeGreaterThanOrEqual(share);
+          const screen = (poi: { x: number; y: number }) => ({ x: (poi.x - layout.box.x) * layout.box.scale, y: (poi.y - layout.box.y) * layout.box.scale });
+          const icons = [...layout.markers.map((poi) => ({ id: poi.id, ...screen(poi), r: radius })), ...layout.dots.map((poi) => ({ id: poi.id, ...screen(poi), r: 5 }))];
+          for (const [id, name] of layout.names) {
+            const own = icons.find((icon) => icon.id === id)!;
+            const gap = Math.max(0, distanceToBox(name.box, own.x, own.y) - own.r);
+            // No name more than 8 px from its own icon ...
+            expect(gap, `${width}: ${id}`).toBeLessThanOrEqual(8);
+            // ... and never in the gap between two icons: every other icon is clearly further off.
+            // (A dot has no icon of its own and keeps 3 px off every name.)
+            for (const icon of icons) if (icon.id !== id) expect(distanceToBox(name.box, icon.x, icon.y) - icon.r, `${width}: ${id} and ${icon.id}`).toBeGreaterThanOrEqual(icon.r === radius ? gap + 8 : 3);
+            // Inside the drawing's free part, clear of the chip and the controls.
+            const area = freeArea(frame);
+            expect(name.box.x1 >= area.x1 && name.box.y1 >= area.y1 && name.box.x2 <= area.x2 && name.box.y2 <= area.y2, `${width}: ${id} inside`).toBe(true);
+            for (const box of frame.occluded ?? []) expect(name.box.x2 <= box.x1 || name.box.x1 >= box.x2 || name.box.y2 <= box.y1 || name.box.y1 >= box.y2, `${width}: ${id} under the chip`).toBe(true);
+          }
+          // Names never overlap each other.
+          const boxes = [...layout.names.values()].map((name) => name.box);
+          for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2).toBe(false);
+          // A count of unnamed places sits inside its own area, at its top left.
+          for (const badge of layout.badges) {
+            const shape = badge.zone.shape;
+            if (shape.type !== 'rect') continue;
+            const left = (shape.x - layout.box.x) * layout.box.scale;
+            const top = (shape.y - layout.box.y) * layout.box.scale;
+            expect(badge.x).toBeGreaterThanOrEqual(left);
+            expect(badge.x - left).toBeLessThanOrEqual(16);
+            expect(badge.y - 12).toBeGreaterThanOrEqual(top);
+            expect(badge.y + 12).toBeLessThanOrEqual(top + shape.height * layout.box.scale);
+          }
+        }
+      });
+    }
+  }
+
+  it('groups the unnamed places of the piers and the satellite by kind', () => {
+    const frame: FrameSize = { width: 1142, height: 648 };
+    const pois = view.pois.filter((poi) => poi.level === 'GATES');
+    const zones = view.zones.filter((zone) => zone.level === 'GATES');
+    const bounds = levelBounds(view, 'GATES');
+    const seen: boolean[] = [];
+    planLayout({ zones, pois, sparse: false, view: { k: 1.2, cx: 500, cy: 300 }, bounds, frame, radius: 14, font: 12.5, badgeTexts: (counts, total, byKind) => (seen.push(byKind), [byKind ? counts.map((c) => `${c.count} ${c.filter}`).join(' · ') : `+${total}`]) });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(Boolean)).toBe(true);
+  });
+});
+
+describe('round 12: a building, not a network (critique 11-1, issue 4)', () => {
+  it('marks doorways only where a walkway crosses from one area into another', () => {
+    const nodes = new Map(view.nodes.map((node) => [node.id, node]));
+    const zones = view.zones.filter((zone) => zone.level === 'L5');
+    const walks = view.edges.filter((edge) => edge.kind === 'walk' && nodes.get(edge.from)?.level === 'L5' && nodes.get(edge.to)?.level === 'L5').map((edge) => [nodes.get(edge.from)!, nodes.get(edge.to)!] as const);
+    const doors = doorways(walks, zones);
+    expect(doors.length).toBeGreaterThan(0);
+    // Every doorway lies on an area's wall (Level 5: the hall, the kerb and the screening area).
+    for (const door of doors) {
+      const onWall = zones.some((zone) => zone.shape.type === 'rect' && ((Math.abs(door.y - zone.shape.y) < 0.5 || Math.abs(door.y - zone.shape.y - zone.shape.height) < 0.5) || (Math.abs(door.x - zone.shape.x) < 0.5 || Math.abs(door.x - zone.shape.x - zone.shape.width) < 0.5)));
+      expect(onWall).toBe(true);
+    }
+    // The kerb's doors: the kerb's top wall (y 520) has at least one.
+    expect(doors.some((door) => Math.abs(door.y - 520) < 0.5)).toBe(true);
+  });
+
+  it('draws gate frontages only from published gates', () => {
+    const t2 = buildMapView(kul.maps.find((map) => map.terminal === 'T2')!, kul, 'en');
+    const gates = (mapView: typeof view, level: string) =>
+      gateFrontages(
+        mapView.zones.filter((zone) => zone.level === level),
+        mapView.pois.filter((poi) => poi.level === level && poi.kind === 'gate'),
+        levelBounds(mapView, level),
+        (letters) => `Gates ${letters.join(' · ')}`,
+      );
+    // Terminal 1: one band per published gate group on the piers (A, B, G, H), named by its marker.
+    expect(gates(view, 'GATES').map((band) => band.key).sort()).toEqual(['g-gates-a', 'g-gates-b', 'g-gates-g', 'g-gates-h']);
+    // klia2: the gates the areas' published names give ("LEVEL 1A - GATE J").
+    expect(gates(t2, 'L1A').map((band) => band.text).sort()).toEqual(['Gates J', 'Gates K', 'Gates P', 'Gates Q']);
+    // No gate on a level that publishes none.
+    expect(gates(view, 'L5')).toEqual([]);
+    // The Aerotrain's track is the published link between the contact pier and the satellite.
+    expect(view.zones.filter((zone) => zone.track).map((zone) => zone.id)).toEqual(['g-aerotrain-track']);
+  });
 });

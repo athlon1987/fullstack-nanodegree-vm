@@ -87,6 +87,36 @@ describe('KLIA floor plans', () => {
     expect(t2.pois.find((poi) => poi.id === 'soxworld-s3-1a-a16')).toMatchObject({ zone: 't2-l1a-gate-k', note: { en: expect.stringMatching(/Terminal 1/) } });
   });
 
+  it('stores the published zone and location verbatim, each containing its lot as the source gives it (round 12)', () => {
+    const listed = [...t1.pois, ...(t1.unplaced ?? []), ...t2.pois, ...(t2.unplaced ?? [])].filter((place) => place.sources?.some((id) => id.endsWith('shop-dine-listing')));
+    expect(listed.length).toBeGreaterThanOrEqual(274);
+    for (const place of listed) {
+      expect(place.asPublished, place.id).toBeDefined();
+      const published = place.asPublished!;
+      // Verbatim: never our paraphrase, no outer spaces, no HTML entities left.
+      expect(published.location, place.id).toBe(published.location.trim());
+      expect(published.location, place.id).not.toMatch(/&amp;|&#/);
+      if (place.location) expect(published.location, place.id).not.toBe(place.location.en);
+      const lots = place.lots ?? [];
+      if (lots.length === 0) continue;
+      // The first lot exactly as published ("MTB-5-L22"); a further lot either whole or in the
+      // listing's short form after it ("SAT-P-A47, A48 & A49", "S1-1a-A07a & A07b").
+      expect(published.location, place.id).toContain(lots[0]);
+      for (const lot of lots.slice(1)) {
+        const short = lot.slice(lot.lastIndexOf('-') + 1);
+        expect(published.location.includes(lot) || new RegExp(`(^|[ ,&])${short}($|[ ,&(])`).test(published.location), `${place.id}: ${lot}`).toBe(true);
+      }
+    }
+    // As Malaysia Airports publishes them (critique 11-1, issue 8; checked against the listing on 2026-12-05).
+    const find = (id: string) => [...t1.pois, ...t2.pois].find((poi) => poi.id === id)?.asPublished;
+    expect(find('s-and-co-mtb-5-l22')).toEqual({ zone: 'MTB LEVEL 5 - DEPARTURE LANDSIDE', location: 'MAIN TERMINAL BUILDING, MTB-5-L22' });
+    expect(find('starbucks-cpi-4-a03')?.location).toContain('CPI-4-A03');
+    expect(find('starbucks-cpi-4-a03')?.zone).toBe('CONTACT PIER INTERNATIONAL');
+    // Facilities and transport keep the words of their own pages.
+    expect(find('l5-calm-room')).toEqual({ location: 'Level 5, Main Terminal Building (behind Din by Din Tai Fung)' });
+    expect(find('kul-t2-bus-services')).toEqual({ location: 'Transport Hub, Level 1, Gateway shopping mall at Terminal 2' });
+  });
+
   it('places landmark points near what MAHB names, and says what the landmark is', () => {
     const calm = t1.pois.find((poi) => poi.id === 'l5-calm-room')!;
     const dinTaiFung = t1.pois.find((poi) => poi.id === 'din-tai-fung-mtb-5-l12')!;

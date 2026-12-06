@@ -12,27 +12,27 @@ import {
   MAX_ZOOM,
   MIN_ZOOM,
   clampView,
-  declutterMarkers,
-  fitView,
+  doorways,
+  gateFrontages,
   kindPriority,
-  labelAllowed,
+  NAME_PAD,
+  markerSizes,
   panByPixels,
+  planLayout,
   SPARSE_LEVEL,
   SPARSE_PRIORITY,
   pinchFrame,
   pinchView,
-  placeLabels,
-  segmentHitsBox,
   toneFor,
   TONE_FILL,
   viewBoxFor,
   zoomAround,
   type Bounds,
   type FrameSize,
-  type LabelCandidate,
-  type LabelSide,
   type LevelView,
+  type MapFilterId,
   type MapView,
+  type NamePlacement,
   type PinchFrame,
   type PoiView,
   type Segment,
@@ -71,13 +71,17 @@ export interface MapCanvasProps {
   /** Whether a route step is highlighted (dims the rest of the line). */
   stepActive: boolean;
   view: ViewState;
+  /** Round 12: the level's first view, where "Reset view" and zero return to. */
+  home: ViewState;
   bounds: Bounds;
   onViewChange: (next: ViewState, animate: boolean) => void;
   onSelect: (id: string) => void;
   onLevelChange: (id: string) => void;
   onEscape: () => void;
-  /** The terminal and level switchers, in the card's top bar. */
+  /** The level switcher, in the card's top bar. */
   toolbar?: ReactNode;
+  /** Round 12: an extra button in the map controls (on a phone, "Find a place"). */
+  controlsExtra?: ReactNode;
   /** The words of the honesty chip ("Schematic floor plan, not to scale"). */
   label: string;
   /** The drawing's size in pixels, whenever it changes (the explorer frames each level's first view for it). */
@@ -88,15 +92,21 @@ export interface MapCanvasProps {
   footer?: ReactNode;
 }
 
-/** Rounded estimate of label width in pixels for the 12.5 px semibold label face. */
-const CHAR_WIDTH = 6.9;
-const ZONE_CHAR_WIDTH = 7.2;
-/** Markers further than this outside the frame are not drawn (pixels). */
-const CULL = 48;
-
 type Gesture =
-  | { kind: 'pan'; pointer: number; x: number; y: number; view: ViewState; moved: boolean }
-  | { kind: 'pinch'; from: PinchFrame; view: ViewState; box: { x: number; y: number; scale: number } };
+  | {
+      kind: 'pan';
+      pointer: number;
+      x: number;
+      y: number;
+      view: ViewState;
+      moved: boolean;
+    }
+  | {
+      kind: 'pinch';
+      from: PinchFrame;
+      view: ViewState;
+      box: { x: number; y: number; scale: number };
+    };
 
 /**
  * The drawn floor plan of one level: areas (public, passenger-only, checkpoints, kerbs), corridors,
@@ -121,12 +131,14 @@ export function MapCanvas({
   connectors,
   stepActive,
   view,
+  home,
   bounds,
   onViewChange,
   onSelect,
   onLevelChange,
   onEscape,
   toolbar,
+  controlsExtra,
   label,
   onFrameChange,
   overlay,
@@ -138,6 +150,10 @@ export function MapCanvas({
   const instructionsId = useId();
   const patternId = `map${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const frameRef = useRef<HTMLDivElement>(null);
+  const chipRef = useRef<HTMLParagraphElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const panRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<(() => void) | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [frame, setFrame] = useState<FrameSize>(DEFAULT_FRAME);
   const [hover, setHover] = useState<string | null>(null);
@@ -151,25 +167,123 @@ export function MapCanvas({
     frameChange.current = onFrameChange;
   });
 
+  // Round 12: the frame's size and what lies over it: on a phone the honesty chip and the map
+  // controls take a band at the top (an inset: the first view frames the places below it); on a
+  // desktop the chip covers a corner (no place, name or count is drawn under it).
   useEffect(() => {
     const element = frameRef.current;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) {
-        setFrame({ width, height });
-        frameChange.current?.({ width, height });
+    const measure = () => {
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const chip = chipRef.current?.getBoundingClientRect();
+      const controls = controlsRef.current?.getBoundingClientRect();
+      const panPad = panRef.current?.getBoundingClientRect();
+      const next: FrameSize = {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      };
+      // Below 1024 px the chip and the controls lie over the drawing's top: a band the first view frames below.
+      if (!window.matchMedia('(min-width: 64rem)').matches) {
+        const bottom = Math.max(...[chip, controls].map((box) => (box && box.width > 0 ? box.bottom - rect.top : 0)));
+        if (bottom > 0) next.inset = { top: Math.round(bottom + 4) };
       }
-    });
+      // From 640 px the pan buttons cover the bottom right corner: nothing is drawn under them.
+      if (panPad && panPad.width > 0)
+        next.occluded = [
+          {
+            x1: Math.round(panPad.left - rect.left - 4),
+            y1: Math.round(panPad.top - rect.top - 4),
+            x2: Math.round(panPad.right - rect.left + 4),
+            y2: Math.round(panPad.bottom - rect.top + 4),
+          },
+        ];
+      setFrame(next);
+      frameChange.current?.(next);
+    };
+    measureRef.current = measure;
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
+    for (const part of [chipRef.current, controlsRef.current, panRef.current]) if (part) observer.observe(part);
     return () => observer.disconnect();
   }, []);
+  // The pan buttons move beside a chosen place's card: measure again when it opens or closes.
+  const cardOpen = Boolean(selectedId);
+  useEffect(() => {
+    measureRef.current?.();
+  }, [cardOpen]);
 
-  const box = viewBoxFor(view, bounds, frame);
-  const u = 1 / box.scale;
-  const radius = frame.width < 520 ? 12 : 14;
-  const iconSize = radius === 12 ? 14 : 16;
+  const { radius, icon: iconSize, font } = markerSizes(frame);
   const hot = hover ?? highlightId ?? null;
+
+  // The route in screen pixels: names keep off it (critique-redesign2 item 5, V6 item 4).
+  const layoutBox = viewBoxFor(view, bounds, frame);
+  const segments = useMemo(() => {
+    const out: Segment[] = [];
+    for (const line of routeLines) {
+      for (let index = 1; index < line.points.length; index++) {
+        const [ax, ay] = line.points[index - 1];
+        const [bx, by] = line.points[index];
+        out.push([(ax - layoutBox.x) * layoutBox.scale, (ay - layoutBox.y) * layoutBox.scale, (bx - layoutBox.x) * layoutBox.scale, (by - layoutBox.y) * layoutBox.scale]);
+      }
+    }
+    return out;
+  }, [routeLines, layoutBox.x, layoutBox.y, layoutBox.scale]);
+
+  // Polish 0 (critique 11-0, blocker 2): a level with fewer than six places is a labelled row.
+  const levelCount = useMemo(() => map.pois.filter((poi) => poi.level === level.id).length, [map.pois, level.id]);
+  const sparse = levelCount < SPARSE_LEVEL;
+  const emphasis = (id: string) => (id === selectedId ? 100 : id === toId || id === fromId ? 90 : id === hot ? 80 : sparse ? SPARSE_PRIORITY : 0);
+  const zones = map.zones.filter((zone) => zone.level === level.id);
+  const islands = map.pois.filter((poi) => poi.level === level.id && poi.kind === 'check-in');
+  // A check-in row's letters, written in its island's top end: names keep off them.
+  const islandWords = islands.map((poi) => {
+    const x = (poi.x - layoutBox.x) * layoutBox.scale;
+    const top = (poi.y - ISLAND_HALF - layoutBox.y) * layoutBox.scale;
+    return { x1: x - 12, y1: top - 2, x2: x + 12, y2: top + 34 };
+  });
+  // Round 12 (critique 11-1, issues 3 and 4): markers, dots, names, area names and the counts of
+  // unnamed places, laid out together (`planLayout`, shared with the unit tests).
+  const plan = planLayout({
+    zones,
+    pois,
+    sparse,
+    view,
+    bounds,
+    frame,
+    radius,
+    font,
+    emphasis: (id) => (id === selectedId ? 100 : id === toId || id === fromId ? 90 : id === hot ? 80 : 0),
+    segments,
+    reserved: islandWords,
+    badgeTexts: (counts, total, byKind) => {
+      const plain = t('mapPages.canvas.morePlaces', { count: total });
+      if (!byKind) return [plain];
+      const key: Partial<Record<MapFilterId, 'mapPages.canvas.groupShops' | 'mapPages.canvas.groupFood'>> = {
+        shops: 'mapPages.canvas.groupShops',
+        food: 'mapPages.canvas.groupFood',
+      };
+      const named = counts.filter((item) => key[item.filter]).slice(0, 2);
+      const rest = total - named.reduce((sum, item) => sum + item.count, 0);
+      const words = [...named.map((item) => t.count(key[item.filter]!, item.count)), ...(rest > 0 ? [t.count('mapPages.canvas.groupOther', rest)] : [])];
+      return named.length > 0 ? [words.join(' · '), plain] : [plain];
+    },
+  });
+  const box = plan.box;
+  const u = 1 / box.scale;
+  const toScreen = (x: number, y: number) => ({
+    x: (x - box.x) * box.scale,
+    y: (y - box.y) * box.scale,
+  });
+  const { markers, dots, zoneLabels, names, badges } = plan;
+  // A landmark's words (map units, centred) are drawn only where no place's name lies.
+  const clearOfNames = (x: number, y: number, width: number) => {
+    const sx = (x - box.x) * box.scale;
+    const sy = (y - box.y) * box.scale;
+    return ![...names.values()].some(({ box: b }) => b.x1 < sx + width / 2 && sx - width / 2 < b.x2 && b.y1 < sy + 9 && sy - 9 < b.y2);
+  };
+  const trackNamed = (zone: ZoneView) =>
+    zone.shape.type === 'rect' && clearOfNames(zone.shape.x + zone.shape.width + 6 * u + (zone.name.length * 8) / 2 / box.scale, zone.shape.y + zone.shape.height / 2, zone.name.length * 8 + 4);
 
   // Ctrl or Cmd + wheel (and trackpad pinch) zooms around the pointer; a plain wheel scrolls the page.
   const latest = useRef({ view, bounds, box, frame, onViewChange });
@@ -184,190 +298,77 @@ export function MapCanvas({
       event.preventDefault();
       const { view: current, bounds: currentBounds, box: currentBox, onViewChange: change } = latest.current;
       const rect = svg.getBoundingClientRect();
-      const anchor = { x: currentBox.x + (event.clientX - rect.left) / currentBox.scale, y: currentBox.y + (event.clientY - rect.top) / currentBox.scale };
+      const anchor = {
+        x: currentBox.x + (event.clientX - rect.left) / currentBox.scale,
+        y: currentBox.y + (event.clientY - rect.top) / currentBox.scale,
+      };
       change(zoomAround(current, Math.exp(-event.deltaY * 0.01), anchor, currentBounds), false);
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => svg.removeEventListener('wheel', onWheel);
   }, []);
 
-  const toScreen = (x: number, y: number) => ({ x: (x - box.x) * box.scale, y: (y - box.y) * box.scale });
-
-  // The route in screen pixels: labels keep off it (critique-redesign2 item 5, V6 item 4).
-  const segments = useMemo(() => {
-    const out: Segment[] = [];
-    for (const line of routeLines) {
-      for (let index = 1; index < line.points.length; index++) {
-        const [ax, ay] = line.points[index - 1];
-        const [bx, by] = line.points[index];
-        out.push([(ax - box.x) * box.scale, (ay - box.y) * box.scale, (bx - box.x) * box.scale, (by - box.y) * box.scale]);
-      }
-    }
-    return out;
-  }, [routeLines, box.x, box.y, box.scale]);
-
-  // Which places are full markers at this zoom, and which are dots (round 11).
-  // Polish 0 (critique 11-0, blocker 2): a level with fewer than six places is a labelled row:
-  // every place a full marker with its name.
-  const sparse = useMemo(() => map.pois.filter((poi) => poi.level === level.id).length < SPARSE_LEVEL, [map.pois, level.id]);
-  const emphasis = (id: string) => (id === selectedId ? 100 : id === toId || id === fromId ? 90 : id === hot ? 80 : sparse ? SPARSE_PRIORITY : 0);
-  const visible = pois.filter((poi) => {
-    if (emphasis(poi.id) > 0) return true;
-    const screen = toScreen(poi.x, poi.y);
-    return screen.x > -CULL && screen.y > -CULL && screen.x < frame.width + CULL && screen.y < frame.height + CULL;
-  });
-  const full = sparse
-    ? new Set(visible.map((poi) => poi.id))
-    : declutterMarkers(
-        visible.map((poi) => ({ id: poi.id, ...toScreen(poi.x, poi.y), priority: emphasis(poi.id) || kindPriority(poi.kind) })),
-        radius * 2 + 6,
-      );
-  const markers = visible.filter((poi) => full.has(poi.id));
-  const dots = visible.filter((poi) => !full.has(poi.id));
-
-  const zoneLabels = (() => {
-    const out: { id: string; x: number; y: number; anchor: 'start' | 'middle'; text: string; screen: { x1: number; y1: number; x2: number; y2: number } }[] = [];
-    for (const zone of map.zones) {
-      if (zone.level !== level.id) continue;
-      const width = zone.name.length * ZONE_CHAR_WIDTH + 8;
-      if (zone.shape.type === 'rect') {
-        const sw = zone.shape.width * box.scale;
-        const sh = zone.shape.height * box.scale;
-        if (sw < width + 24 || sh < 30) continue;
-        const sx = (zone.shape.x - box.x) * box.scale + 12;
-        const sy = (zone.shape.y - box.y) * box.scale + 20;
-        out.push({ id: zone.id, x: zone.shape.x + 12 / box.scale, y: zone.shape.y + 20 / box.scale, anchor: 'start', text: zone.name, screen: { x1: sx, y1: sy - 12, x2: sx + width, y2: sy + 4 } });
-      } else {
-        const xs = zone.shape.points.map(([x]) => x);
-        const ys = zone.shape.points.map(([, y]) => y);
-        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-        const top = Math.min(...ys);
-        const sx = (cx - box.x) * box.scale;
-        const sy = (top - box.y) * box.scale - 10;
-        if (sy < 40) continue;
-        out.push({ id: zone.id, x: cx, y: top - 10 / box.scale, anchor: 'middle', text: zone.name, screen: { x1: sx - width / 2, y1: sy - 12, x2: sx + width / 2, y2: sy + 4 } });
-      }
-    }
-    return out.filter(
-      (item) =>
-        item.screen.x1 >= 4 &&
-        item.screen.y1 >= 4 &&
-        item.screen.x2 < frame.width - 4 &&
-        !markers.some((poi) => {
-          const m = toScreen(poi.x, poi.y);
-          return item.screen.x1 < m.x + radius + 4 && m.x - radius - 4 < item.screen.x2 && item.screen.y1 < m.y + radius + 4 && m.y - radius - 4 < item.screen.y2;
-        }) &&
-        !segments.some((segment) => segmentHitsBox(segment, { x1: item.screen.x1 - 6, y1: item.screen.y1 - 6, x2: item.screen.x2 + 6, y2: item.screen.y2 + 6 })),
-    );
-  })();
-
-  const labelSides = (() => {
-    const candidates: LabelCandidate[] = [];
-    for (const poi of markers) {
-      const boost = emphasis(poi.id);
-      const priority = boost || kindPriority(poi.kind);
-      if (!boost && !labelAllowed(priority, view.k)) continue;
-      candidates.push({ id: poi.id, ...toScreen(poi.x, poi.y), text: poi.short, priority });
-    }
-    const reserved = [...zoneLabels.map((item) => item.screen), ...markers.filter((poi) => !candidates.some((c) => c.id === poi.id)).map((poi) => {
-      const m = toScreen(poi.x, poi.y);
-      return { x1: m.x - radius, y1: m.y - radius, x2: m.x + radius, y2: m.y + radius };
-    })];
-    return placeLabels(candidates, frame, { radius: radius + 2, charWidth: CHAR_WIDTH, reserved, segments, segmentPad: 9 });
-  })();
-
-  // Polish 0 (critique 11-0, issue 1): in each area, the places with no name at this zoom (dots,
-  // and markers whose name has no room) are counted in one badge at the foot of the area; a tap
-  // zooms in on the area. Like the dots it is a pointer convenience: the list names every place.
-  const badges = (() => {
-    if (sparse) return [];
-    const taken: { x1: number; y1: number; x2: number; y2: number }[] = [
-      ...zoneLabels.map((item) => item.screen),
-      ...markers.map((poi) => {
-        const m = toScreen(poi.x, poi.y);
-        return { x1: m.x - radius, y1: m.y - radius, x2: m.x + radius, y2: m.y + radius };
-      }),
-      ...markers.flatMap((poi) => {
-        const side = labelSides.get(poi.id);
-        if (!side) return [];
-        const m = toScreen(poi.x, poi.y);
-        const width = poi.short.length * CHAR_WIDTH + 4;
-        const gap = radius + 6;
-        if (side === 'right') return [{ x1: m.x + gap, y1: m.y - 9, x2: m.x + gap + width, y2: m.y + 9 }];
-        if (side === 'left') return [{ x1: m.x - gap - width, y1: m.y - 9, x2: m.x - gap, y2: m.y + 9 }];
-        if (side === 'below') return [{ x1: m.x - width / 2, y1: m.y + radius + 2, x2: m.x + width / 2, y2: m.y + radius + 20 }];
-        return [{ x1: m.x - width / 2, y1: m.y - radius - 20, x2: m.x + width / 2, y2: m.y - radius - 2 }];
-      }),
-    ];
-    const out: { id: string; x: number; y: number; width: number; text: string; zone: ZoneView }[] = [];
-    for (const zone of map.zones) {
-      if (zone.level !== level.id) continue;
-      const unnamed = visible.filter((poi) => poi.zoneName === zone.name && !labelSides.has(poi.id)).length;
-      if (unnamed < 3) continue;
-      const text = t('mapPages.canvas.morePlaces', { count: unnamed });
-      const width = text.length * 6.6 + 18;
-      const ys = zone.shape.type === 'rect' ? [zone.shape.y, zone.shape.y + zone.shape.height] : zone.shape.points.map(([, y]) => y);
-      const xs = zone.shape.type === 'rect' ? [zone.shape.x, zone.shape.x + zone.shape.width] : zone.shape.points.map(([x]) => x);
-      const mid = toScreen((Math.min(...xs) + Math.max(...xs)) / 2, 0).x;
-      const bottom = toScreen(0, Math.max(...ys)).y;
-      const top = toScreen(0, Math.min(...ys)).y;
-      // The foot of the area (a polygon's lowest corner is narrow: a little higher), else its head,
-      // else just outside it, above or below.
-      // A rectangle's top-right corner (its name is top-left) is tried first.
-      const inset = zone.shape.type === 'rect' ? 16 : 34;
-      const right = toScreen(Math.max(...xs), 0).x - width / 2 - 12;
-      const spots: [number, number][] = [
-        ...(zone.shape.type === 'rect' ? ([[right, top + 20], [right, bottom - inset]] as [number, number][]) : []),
-        [mid, bottom - inset],
-        [mid, top + inset],
-        [mid, top - 16],
-        [mid, bottom + 16],
-      ];
-      for (const [x, y] of spots) {
-        const pill = { x1: x - width / 2 - 2, y1: y - 13, x2: x + width / 2 + 2, y2: y + 13 };
-        const inside = pill.x1 >= 4 && pill.y1 >= 4 && pill.x2 <= frame.width - 4 && pill.y2 <= frame.height - 4;
-        if (!inside || taken.some((box) => pill.x1 < box.x2 && box.x1 < pill.x2 && pill.y1 < box.y2 && box.y1 < pill.y2)) continue;
-        out.push({ id: zone.id, x, y, width, text, zone });
-        taken.push(pill);
-        break;
-      }
-    }
-    return out;
-  })();
   const zoomToZone = (zone: ZoneView) => {
     const xs = zone.shape.type === 'rect' ? [zone.shape.x, zone.shape.x + zone.shape.width] : zone.shape.points.map(([x]) => x);
     const ys = zone.shape.type === 'rect' ? [zone.shape.y, zone.shape.y + zone.shape.height] : zone.shape.points.map(([, y]) => y);
     const base = box.scale / view.k;
     const fit = Math.min(frame.width / ((Math.max(...xs) - Math.min(...xs)) * 0.75), frame.height / ((Math.max(...ys) - Math.min(...ys)) * 0.75));
     const k = Math.min(MAX_ZOOM, Math.max(view.k * 1.6, fit / base));
-    onViewChange(clampView({ k, cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 }, bounds), true);
+    onViewChange(
+      clampView(
+        {
+          k,
+          cx: (Math.min(...xs) + Math.max(...xs)) / 2,
+          cy: (Math.min(...ys) + Math.max(...ys)) / 2,
+        },
+        bounds,
+      ),
+      true,
+    );
   };
 
   // The walkways between areas. Round 11: the walk graph's spokes to each published shop and
-  // service, and dead ends to unpublished lift cores, are routing only, not drawn: they are not
-  // corridors anyone has published, and a fan of 60 dotted lines buried the plan.
-  const corridors = useMemo(() => {
+  // service, and dead ends to unpublished lift cores, are routing only, not drawn. Round 12
+  // (critique 11-1, issue 4): the walk graph is drawn only under a route; otherwise the building
+  // shows its doorways, where a walkway crosses from one area to another.
+  const showWalks = routeLines.length > 0;
+  const { corridors, doors } = useMemo(() => {
     const nodes = new Map(map.nodes.map((node) => [node.id, node]));
     const places = new Set(map.pois.map((poi) => poi.node));
     const published = new Set(map.pois.filter((poi) => poi.precision).map((poi) => poi.node));
     const walks = map.edges.filter((edge) => {
       const a = nodes.get(edge.from);
       const b = nodes.get(edge.to);
-      return edge.kind === 'walk' && a?.level === level.id && b?.level === level.id && !published.has(edge.from) && !published.has(edge.to);
+      return edge.kind === 'walk' && a?.level === level.id && b?.level === level.id;
     });
     const degree = new Map<string, number>();
     for (const edge of walks) for (const id of [edge.from, edge.to]) degree.set(id, (degree.get(id) ?? 0) + 1);
     let d = '';
     for (const edge of walks) {
+      if (published.has(edge.from) || published.has(edge.to)) continue;
       if (![edge.from, edge.to].every((id) => places.has(id) || (degree.get(id) ?? 0) >= 2)) continue;
       const a = nodes.get(edge.from)!;
       const b = nodes.get(edge.to)!;
       d += `M${a.x} ${a.y}L${b.x} ${b.y}`;
     }
-    return d;
-  }, [map.nodes, map.edges, map.pois, level.id]);
+    const levelZones = map.zones.filter((zone) => zone.level === level.id);
+    return {
+      corridors: d,
+      doors: doorways(
+        walks.map((edge) => [nodes.get(edge.from)!, nodes.get(edge.to)!] as const),
+        levelZones,
+      ),
+    };
+  }, [map.nodes, map.edges, map.pois, map.zones, level.id]);
 
-  const zones = map.zones.filter((zone) => zone.level === level.id);
+  // Round 12: the published landmarks the zone data has, drawn as named shapes: check-in rows as
+  // islands (`islands`, above), gate frontages along the piers, the Aerotrain's track. Positions stay schematic.
+  const frontages = gateFrontages(
+    zones,
+    map.pois.filter((poi) => poi.level === level.id && poi.kind === 'gate'),
+    bounds,
+    (letters) => t('mapPages.canvas.gates', { gates: letters.join(' · ') }),
+  );
 
   // Round 11 verification: a pan or zoom step (keys and buttons) starts from where the previous step
   // is heading while its 280 ms animation runs, not from the frame being shown, so pressing + three
@@ -387,7 +388,7 @@ export function MapCanvas({
     const from = stepFrom();
     step(zoomAround(from, factor, { x: from.cx, y: from.cy }, bounds));
   };
-  const reset = () => step(fitView(bounds, frame));
+  const reset = () => step(home);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -418,7 +419,12 @@ export function MapCanvas({
   };
   const startPinch = () => {
     const [a, b] = [...pointers.current.values()];
-    gesture.current = { kind: 'pinch', from: pinchFrame(a, b), view, box: { x: box.x, y: box.y, scale: box.scale } };
+    gesture.current = {
+      kind: 'pinch',
+      from: pinchFrame(a, b),
+      view,
+      box: { x: box.x, y: box.y, scale: box.scale },
+    };
     suppressClick.current = true;
   };
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
@@ -426,7 +432,15 @@ export function MapCanvas({
     if (pointers.current.size === 0) suppressClick.current = false;
     const point = local(event);
     pointers.current.set(event.pointerId, point);
-    if (pointers.current.size === 1) gesture.current = { kind: 'pan', pointer: event.pointerId, x: point.x, y: point.y, view, moved: false };
+    if (pointers.current.size === 1)
+      gesture.current = {
+        kind: 'pan',
+        pointer: event.pointerId,
+        x: point.x,
+        y: point.y,
+        view,
+        moved: false,
+      };
     else if (pointers.current.size === 2) startPinch();
   };
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -458,7 +472,14 @@ export function MapCanvas({
     if (pointers.current.size === 1 && gesture.current?.kind === 'pinch') {
       // One finger left after a pinch: it pans on from where the view is now.
       const [[id, point]] = [...pointers.current.entries()];
-      gesture.current = { kind: 'pan', pointer: id, x: point.x, y: point.y, view: latest.current.view, moved: true };
+      gesture.current = {
+        kind: 'pan',
+        pointer: id,
+        x: point.x,
+        y: point.y,
+        view: latest.current.view,
+        moved: true,
+      };
       return;
     }
     if (pointers.current.size === 0) {
@@ -469,11 +490,19 @@ export function MapCanvas({
 
   /* ----- markers: one tab stop, arrow keys move between them ----- */
 
-  const tabStop = markers.some((poi) => poi.id === roving) ? roving : (markers.find((poi) => poi.id === selectedId) ?? [...markers].sort((a, b) => kindPriority(b.kind) - kindPriority(a.kind) || a.id.localeCompare(b.id))[0])?.id;
+  // The places' one tab stop: the chosen place, else the most important one, the highest first.
+  const tabStop = markers.some((poi) => poi.id === roving)
+    ? roving
+    : (markers.find((poi) => poi.id === selectedId) ?? [...markers].sort((a, b) => kindPriority(b.kind) - kindPriority(a.kind) || a.y - b.y || a.id.localeCompare(b.id))[0])?.id;
 
   const moveFocus = (fromPoi: PoiView, key: string) => {
     const origin = toScreen(fromPoi.x, fromPoi.y);
-    const direction = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[key];
+    const direction = {
+      ArrowRight: [1, 0],
+      ArrowLeft: [-1, 0],
+      ArrowDown: [0, 1],
+      ArrowUp: [0, -1],
+    }[key];
     if (!direction) return false;
     let best: { id: string; score: number } | null = null;
     for (const poi of markers) {
@@ -496,7 +525,11 @@ export function MapCanvas({
   };
 
   const markerLabel = (poi: PoiView) => {
-    const base = t('mapPages.canvas.marker', { name: poi.name, kind: poi.kindLabel, level: level.name });
+    const base = t('mapPages.canvas.marker', {
+      name: poi.name,
+      kind: poi.kindLabel,
+      level: level.name,
+    });
     if (poi.id === fromId) return `${t('mapPages.canvas.markerStart')}: ${base}`;
     if (poi.id === toId) return `${t('mapPages.canvas.markerEnd')}: ${base}`;
     return base;
@@ -506,45 +539,49 @@ export function MapCanvas({
 
   return (
     <div
+      data-plan-card=""
       className={cn(
-        'grid grid-cols-[minmax(0,1fr)_auto] overflow-hidden rounded-3xl border border-line bg-surface shadow-md',
-        // Round 11 (phones first): the card is the height of the screen between the sticky bars,
-        // the drawing taking what the bars above it leave.
-        'max-lg:h-[calc(100svh-8rem)] max-lg:min-h-[30rem] max-lg:grid-rows-[auto_auto_minmax(0,1fr)]',
+        'grid grid-cols-1 overflow-hidden border-line bg-surface lg:rounded-3xl lg:border lg:shadow-md',
+        // Round 12 (critique 11-1, issue 1): on a phone the card runs edge to edge and is the height
+        // of the screen between the sticky bars; the drawing takes all of it under the level tabs.
+        'max-lg:-mx-gutter max-lg:h-[calc(100svh-8rem)] max-lg:min-h-[30rem] max-lg:grid-rows-[auto_minmax(0,1fr)] max-lg:border-y',
       )}
     >
-      {toolbar ? <div className="col-span-full min-w-0 px-3 pt-2.5 pb-0.5">{toolbar}</div> : null}
-      {/* Round 4 (6.1.6): the honesty chip is a strip above the drawing, never an overlay on it.
-          Round 11: it names the floor plan ("Schematic floor plan, not to scale") and shares its
-          row with the zoom and pan buttons from 640 px. */}
-      <p
-        data-map-disclaimer=""
-        className="type-caption mx-3 my-2 inline-flex min-w-0 items-center gap-1.5 self-center justify-self-start rounded-2xl bg-fill px-3 py-1 font-medium text-ink-2"
-      >
-        <Icon name="flask-conical" size="xs" strokeWidth={2} className="shrink-0" />
-        {label}
-      </p>
-      <div
-        role="group"
-        aria-label={t('mapPages.canvas.controls')}
-        className="my-1.5 mr-2 flex items-center justify-center gap-0.5 self-center rounded-2xl bg-page-subtle p-1"
-      >
-        {/* Round 11: on a phone the plan pans by dragging, by a tap on a dot (which zooms in on it)
-            or from the list; the four pan buttons stay from 640 px and on the keyboard everywhere. */}
-        <IconButton size="sm" icon="arrow-left" label={t('mapPages.canvas.panLeft')} onClick={() => pan(-frame.width * 0.25, 0)} className="max-sm:hidden" />
-        <IconButton size="sm" icon="arrow-up" label={t('mapPages.canvas.panUp')} onClick={() => pan(0, -frame.height * 0.25)} className="max-sm:hidden" />
-        <IconButton size="sm" icon="arrow-down" label={t('mapPages.canvas.panDown')} onClick={() => pan(0, frame.height * 0.25)} className="max-sm:hidden" />
-        <IconButton size="sm" icon="arrow-right" label={t('mapPages.canvas.panRight')} onClick={() => pan(frame.width * 0.25, 0)} className="max-sm:hidden" />
-        <span aria-hidden="true" className="mx-1 h-6 w-px bg-line max-sm:hidden" />
-        <IconButton size="sm" icon="zoom-out" label={t('map.zoomOut')} onClick={() => zoom(1 / 1.6)} disabled={view.k <= MIN_ZOOM + 0.001} />
-        <IconButton size="sm" icon="zoom-in" label={t('map.zoomIn')} onClick={() => zoom(1.6)} disabled={view.k >= MAX_ZOOM - 0.001} />
-        <IconButton size="sm" icon="locate-fixed" label={t('map.resetView')} onClick={reset} />
+      {/* The card's top edge: the level tabs, the honesty chip and the zoom controls. From 1024 px
+          they share the bar; on a phone the chip and the controls sit over the drawing's top
+          corners (positioned from this bar), so the drawing starts right under the tabs. */}
+      <div className="relative flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-2 py-1 lg:px-3 lg:py-2">
+        <div className="min-w-0 flex-1">{toolbar}</div>
+        {/* Round 4 (6.1.6): the honesty chip is never over a place. Round 11: it names the floor
+            plan. Round 12 (critique 11-1, issue 1): it is inside the drawing's top edge, the
+            drawing framing its places below it on a phone (`FrameSize.inset`). */}
+        <p
+          ref={chipRef}
+          data-map-disclaimer=""
+          className="type-caption z-10 inline-flex min-w-0 items-center gap-1.5 rounded-2xl bg-fill px-3 py-1.5 font-medium text-ink-2 max-lg:pointer-events-none max-lg:absolute max-lg:top-[calc(100%+0.5rem)] max-lg:left-2 max-lg:max-w-[calc(100%-11.5rem)] max-lg:bg-surface/95 max-lg:shadow-sm max-lg:ring-1 max-lg:ring-line"
+        >
+          <Icon name="flask-conical" size="xs" strokeWidth={2} className="shrink-0" />
+          {label}
+        </p>
+        <div
+          ref={controlsRef}
+          role="group"
+          aria-label={t('mapPages.canvas.controls')}
+          className="z-10 flex shrink-0 items-center justify-center gap-0.5 rounded-2xl bg-page-subtle p-1 max-lg:absolute max-lg:top-[calc(100%+0.5rem)] max-lg:right-2 max-lg:bg-surface/95 max-lg:shadow-md"
+        >
+          {controlsExtra}
+          <IconButton size="sm" icon="zoom-out" label={t('map.zoomOut')} onClick={() => zoom(1 / 1.6)} disabled={view.k <= MIN_ZOOM + 0.001} />
+          <IconButton size="sm" icon="zoom-in" label={t('map.zoomIn')} onClick={() => zoom(1.6)} disabled={view.k >= MAX_ZOOM - 0.001} />
+          <IconButton size="sm" icon="locate-fixed" label={t('map.resetView')} onClick={reset} />
+        </div>
       </div>
       <div
         ref={frameRef}
+        data-plan-frame=""
         onKeyDown={onKeyDown}
         className={cn(
-          'relative col-span-full min-h-0 w-full overflow-hidden border-t border-line bg-surface-sunken lg:h-[min(calc(100dvh-30rem),42rem)] lg:min-h-[24rem]',
+          // Round 12: from 1024 px the drawing is the card's full width and min(72vh, 46rem) tall.
+          'relative min-h-0 w-full overflow-hidden border-t border-line bg-surface-sunken lg:h-[min(72vh,46rem)] lg:min-h-[26rem]',
           'has-[[data-map-surface]:focus-visible]:focus-ring-inset',
         )}
       >
@@ -575,7 +612,18 @@ export function MapCanvas({
           onDoubleClick={(event) => {
             if ((event.target as Element).closest('[data-poi]')) return;
             const rect = event.currentTarget.getBoundingClientRect();
-            onViewChange(zoomAround(view, 1.6, { x: box.x + (event.clientX - rect.left) / box.scale, y: box.y + (event.clientY - rect.top) / box.scale }, bounds), true);
+            onViewChange(
+              zoomAround(
+                view,
+                1.6,
+                {
+                  x: box.x + (event.clientX - rect.left) / box.scale,
+                  y: box.y + (event.clientY - rect.top) / box.scale,
+                },
+                bounds,
+              ),
+              true,
+            );
           }}
           className={cn('absolute inset-0 size-full touch-none outline-none select-none', dragging ? 'cursor-grabbing' : 'cursor-grab')}
         >
@@ -599,10 +647,81 @@ export function MapCanvas({
               .map((zone) => (
                 <ZoneShape key={`${zone.id}-shadow`} zone={zone} className="fill-line" transform={`translate(${3 * u} ${4 * u})`} />
               ))}
-            {zones.map((zone) => (
-              <Zone key={zone.id} zone={zone} patternId={patternId} />
+            {zones.map((zone) => (zone.track ? <Track key={zone.id} zone={zone} u={u} named={trackNamed(zone)} /> : <Zone key={zone.id} zone={zone} patternId={patternId} />))}
+            {/* Round 12: doorways where a walkway crosses from one area to another (kerb doors among them). */}
+            {doors.map((door) => (
+              <g key={door.key} data-doorway="">
+                <line
+                  x1={door.x - door.dx * 8 * u}
+                  y1={door.y - door.dy * 8 * u}
+                  x2={door.x + door.dx * 8 * u}
+                  y2={door.y + door.dy * 8 * u}
+                  className="stroke-surface"
+                  strokeWidth={4}
+                  vectorEffect="non-scaling-stroke"
+                />
+                {[-1, 1].map((end) => (
+                  <line
+                    key={end}
+                    x1={door.x + door.dx * 8 * u * end - door.dy * 4 * u}
+                    y1={door.y + door.dy * 8 * u * end + door.dx * 4 * u}
+                    x2={door.x + door.dx * 8 * u * end + door.dy * 4 * u}
+                    y2={door.y + door.dy * 8 * u * end - door.dx * 4 * u}
+                    className="stroke-ink-2"
+                    strokeWidth={1.5}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </g>
             ))}
-            <path d={corridors} className="fill-none stroke-line-control" strokeOpacity={0.55} strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {/* Round 12: published landmarks. Check-in rows (as Malaysia Airlines publishes them) as islands. */}
+            {islands.map((poi) => {
+              const letters = rowLetters(poi.name).split(' ').filter(Boolean);
+              return (
+                <g key={poi.id} data-landmark="check-in">
+                  <rect x={poi.x - 8} y={poi.y - ISLAND_HALF} width={16} height={ISLAND_HALF * 2} rx={4} className="fill-ink-2 stroke-surface" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                  {letters.map((letter, index) => (
+                    <text key={letter} x={poi.x} y={poi.y - ISLAND_HALF + (14 + index * 14) * u} textAnchor="middle" fontSize={12 * u} className="fill-surface font-sans font-bold">
+                      {letter}
+                    </text>
+                  ))}
+                </g>
+              );
+            })}
+            {/* Round 12: the gates along each pier, as the zone or the gate's own record publishes them. */}
+            {frontages.map((band) => (
+              <g key={band.key} data-landmark="gates">
+                <rect
+                  x={band.x1}
+                  y={band.y - 5 * u}
+                  width={band.x2 - band.x1}
+                  height={10 * u}
+                  rx={5 * u}
+                  className="fill-primary-soft stroke-primary"
+                  strokeWidth={1.5}
+                  vectorEffect="non-scaling-stroke"
+                />
+                {band.text &&
+                (band.x2 - band.x1) * box.scale > band.text.length * 7.4 + 16 &&
+                clearOfNames((band.x1 + band.x2) / 2, band.y + (band.outward > 0 ? 18 : -16) * u, band.text.length * 7.4 + 8) ? (
+                  <text
+                    x={(band.x1 + band.x2) / 2}
+                    y={band.y + (band.outward > 0 ? 22 : -12) * u}
+                    textAnchor="middle"
+                    fontSize={11 * u}
+                    letterSpacing={0.6 * u}
+                    strokeWidth={3.5 * u}
+                    strokeLinejoin="round"
+                    className="fill-primary-ink stroke-surface font-sans font-bold uppercase [paint-order:stroke]"
+                  >
+                    {band.text}
+                  </text>
+                ) : null}
+              </g>
+            ))}
+            {showWalks ? (
+              <path d={corridors} className="fill-none stroke-line-control" strokeOpacity={0.55} strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            ) : null}
             {zoneLabels.map((item) => (
               <text
                 key={item.id}
@@ -670,20 +789,21 @@ export function MapCanvas({
             ))}
           </g>
 
-          {/* Polish 0: an area's places without a name at this zoom, counted; a tap zooms in on the area. */}
+          {/* Polish 0, round 12: an area's places without a name at this zoom, counted under the
+              area's name (by kind on the piers and the satellite); a tap zooms in on the area. */}
           <g aria-hidden="true">
             {badges.map((badge) => (
               <g
-                key={badge.id}
-                data-zone-badge={badge.id}
+                key={badge.zone.id}
+                data-zone-badge={badge.zone.id}
                 transform={`translate(${box.x + badge.x / box.scale} ${box.y + badge.y / box.scale}) scale(${u})`}
                 className="cursor-zoom-in"
                 onClick={() => {
                   if (!suppressClick.current) zoomToZone(badge.zone);
                 }}
               >
-                <rect x={-badge.width / 2} y={-12} width={badge.width} height={24} rx={12} className="fill-surface stroke-line-strong" strokeWidth={1} />
-                <text y={4.5} textAnchor="middle" fontSize={12} className="fill-ink-2 font-sans font-semibold">
+                <rect x={0} y={-12} width={badge.width} height={24} rx={12} className="fill-surface stroke-line-strong" strokeWidth={1} />
+                <text x={10} y={4.5} fontSize={12} className="fill-ink-2 font-sans font-semibold">
                   {badge.text}
                 </text>
               </g>
@@ -696,7 +816,7 @@ export function MapCanvas({
               const isEnd = poi.id === toId;
               const isStart = poi.id === fromId;
               const emphasised = selected || isEnd || isStart;
-              const side = labelSides.get(poi.id);
+              const name = names.get(poi.id);
               return (
                 <g
                   key={poi.id}
@@ -731,13 +851,32 @@ export function MapCanvas({
                   }}
                   onBlur={() => setHover((current) => (current === poi.id ? null : current))}
                 >
+                  {/* The name's pill is drawn first, so the disc sits on its end. */}
+                  {name ? <NamePill text={poi.short} placement={name} x={toScreen(poi.x, poi.y).x} y={toScreen(poi.x, poi.y).y} radius={radius} font={font} strong={emphasised} /> : null}
                   <Marker poi={poi} radius={radius} iconSize={iconSize} variant={isEnd ? 'end' : isStart ? 'start' : selected ? 'selected' : poi.id === hot ? 'hot' : 'default'} />
-                  {side ? <MarkerLabel text={poi.short} side={side} radius={radius} strong={emphasised} /> : null}
                 </g>
               );
             })}
           </g>
         </svg>
+        {/* Round 11: on a phone the plan pans by dragging, by a tap on a dot (which zooms in on it) or
+            from the list; from 640 px these four buttons pan it too (and the arrow keys everywhere).
+            Round 12: in the drawing's bottom right corner, where no place is drawn under them. */}
+        <div
+          ref={panRef}
+          role="group"
+          aria-label={t('mapPages.canvas.panControls')}
+          className={cn(
+            'absolute right-2 bottom-2 z-10 flex items-center gap-0.5 rounded-2xl bg-surface/95 p-1 shadow-md ring-1 ring-line max-sm:hidden',
+            // A chosen place's card is docked at the right from 768 px (under it, at the foot): the buttons keep clear of it.
+            selectedId && 'max-md:hidden md:right-[23.75rem]',
+          )}
+        >
+          <IconButton size="sm" icon="arrow-left" label={t('mapPages.canvas.panLeft')} onClick={() => pan(-frame.width * 0.25, 0)} />
+          <IconButton size="sm" icon="arrow-up" label={t('mapPages.canvas.panUp')} onClick={() => pan(0, -frame.height * 0.25)} />
+          <IconButton size="sm" icon="arrow-down" label={t('mapPages.canvas.panDown')} onClick={() => pan(0, frame.height * 0.25)} />
+          <IconButton size="sm" icon="arrow-right" label={t('mapPages.canvas.panRight')} onClick={() => pan(frame.width * 0.25, 0)} />
+        </div>
         {overlay}
       </div>
 
@@ -769,17 +908,15 @@ export function MapCanvas({
             <span className={STRIP_LABEL_CLASSES}>{t('mapPages.canvas.continues')}</span>
             <span className={STRIP_BUTTON_CLASSES}>
               <Icon name="arrow-down" size="xs" strokeWidth={2.25} />
-              {t('mapPages.canvas.toLevel', { level: map.levels[0]?.label ?? '' })}
+              {t('mapPages.canvas.toLevel', {
+                level: map.levels[0]?.label ?? '',
+              })}
             </span>
           </div>
-          <script
-            suppressHydrationWarning
-            type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
-            dangerouslySetInnerHTML={{ __html: MAP_ROUTE_STRIP_SCRIPT }}
-          />
+          <script suppressHydrationWarning type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} dangerouslySetInnerHTML={{ __html: MAP_ROUTE_STRIP_SCRIPT }} />
         </>
       ) : null}
-      {footer ? <div className="col-span-full lg:hidden">{footer}</div> : null}
+      {footer ? <div className="lg:hidden">{footer}</div> : null}
     </div>
   );
 }
@@ -791,7 +928,13 @@ const STRIP_BUTTON_CLASSES =
   'type-caption inline-flex min-h-8 items-center gap-1 rounded-pill bg-primary px-3 font-semibold whitespace-nowrap text-on-primary shadow-sm hover:bg-primary-hover focus-visible:focus-ring touch:min-h-11';
 
 function ZoneShape({ zone, className, transform, fill, ...rest }: { zone: ZoneView; className?: string; transform?: string; fill?: string; strokeWidth?: number; strokeDasharray?: string }) {
-  const shared = { className, transform, fill, vectorEffect: 'non-scaling-stroke' as const, ...rest };
+  const shared = {
+    className,
+    transform,
+    fill,
+    vectorEffect: 'non-scaling-stroke' as const,
+    ...rest,
+  };
   if (zone.shape.type === 'rect') return <rect x={zone.shape.x} y={zone.shape.y} width={zone.shape.width} height={zone.shape.height} rx={8} {...shared} />;
   return <polygon points={zone.shape.points.map(([x, y]) => `${x},${y}`).join(' ')} strokeLinejoin="round" {...shared} />;
 }
@@ -885,27 +1028,64 @@ function Marker({ poi, radius, iconSize, variant }: { poi: PoiView; radius: numb
   );
 }
 
-function MarkerLabel({ text, side, radius, strong }: { text: string; side: LabelSide; radius: number; strong: boolean }) {
-  const gap = radius + 6;
-  const position: Record<LabelSide, { x: number; y: number; anchor: 'start' | 'end' | 'middle' }> = {
-    right: { x: gap, y: 4.5, anchor: 'start' },
-    left: { x: -gap, y: 4.5, anchor: 'end' },
-    below: { x: 0, y: radius + 15, anchor: 'middle' },
-    above: { x: 0, y: -radius - 7, anchor: 'middle' },
-  };
-  const { x, y, anchor } = position[side];
+/** Half a check-in island's length, in map units. */
+const ISLAND_HALF = 56;
+
+/** The letters of a check-in row from its name ("Check-in Row B", "Rows F and G", "Barisan F dan G"). */
+function rowLetters(name: string): string {
+  const match = /\b([A-Z])\b(?:\s+(?:and|dan)\s+([A-Z])\b)?/.exec(name);
+  return match ? [match[1], match[2]].filter(Boolean).join(' ') : '';
+}
+
+/** The Aerotrain's track: rails along its published link, with its name beside it. */
+function Track({ zone, u, named }: { zone: ZoneView; u: number; named: boolean }) {
+  if (zone.shape.type !== 'rect') return null;
+  const { x, y, width, height } = zone.shape;
+  const tall = height >= width;
+  const rails = tall ? [x + width * 0.3, x + width * 0.7] : [y + height * 0.3, y + height * 0.7];
   return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={anchor}
-      fontSize={12.5}
-      strokeWidth={4}
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={cn('fill-ink stroke-surface font-sans [paint-order:stroke]', strong ? 'font-bold' : 'font-semibold')}
-    >
-      {text}
-    </text>
+    <g data-landmark="track">
+      <rect x={x} y={y} width={width} height={height} rx={4} className="fill-page-subtle stroke-line-control" strokeWidth={1.25} vectorEffect="non-scaling-stroke" />
+      {rails.map((at) => (
+        <line key={at} x1={tall ? at : x} y1={tall ? y : at} x2={tall ? at : x + width} y2={tall ? y + height : at} className="stroke-ink-2" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      ))}
+      {named ? (
+        <text
+          x={tall ? x + width + 6 * u : x + width / 2}
+          y={tall ? y + height / 2 + 4 * u : y - 6 * u}
+          textAnchor={tall ? 'start' : 'middle'}
+          fontSize={10.5 * u}
+          letterSpacing={0.9 * u}
+          strokeWidth={3.5 * u}
+          strokeLinejoin="round"
+          className="fill-ink-2 stroke-surface font-sans font-semibold uppercase [paint-order:stroke]"
+        >
+          {zone.name}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
+/**
+ * Round 12 (critique 11-1, issue 3): a place's name as a pill joined to its icon. Beside the icon
+ * the pill runs under the disc, so icon and name read as one capsule; above, below or at a corner
+ * it sits 3 px off the disc. Drawn in the marker's own pixels (the marker group is scaled by 1/scale).
+ */
+function NamePill({ text, placement, x, y, radius, font, strong }: { text: string; placement: NamePlacement; x: number; y: number; radius: number; font: number; strong: boolean }) {
+  const { side, box } = placement;
+  const x1 = side === 'right' ? 0 : box.x1 - x;
+  const x2 = side === 'left' ? 0 : box.x2 - x;
+  const top = box.y1 - y;
+  // The name hugs its icon: written from the disc outwards on either side, centred above and below.
+  const anchor = side === 'above' || side === 'below' ? 'middle' : side.endsWith('left') ? 'end' : 'start';
+  const textX = anchor === 'middle' ? (box.x1 + box.x2) / 2 - x : anchor === 'end' ? (side === 'left' ? -radius : box.x2 - x) - NAME_PAD : (side === 'right' ? radius : box.x1 - x) + NAME_PAD;
+  return (
+    <g aria-hidden="true">
+      <rect x={x1} y={top} width={x2 - x1} height={box.y2 - box.y1} rx={(box.y2 - box.y1) / 2} className={cn('fill-surface', strong ? 'stroke-ink' : 'stroke-line-strong')} strokeWidth={strong ? 1.5 : 1} />
+      <text x={textX} y={top + (box.y2 - box.y1) / 2 + font * 0.36} textAnchor={anchor} fontSize={font} className={cn('fill-ink font-sans', strong ? 'font-bold' : 'font-semibold')}>
+        {text}
+      </text>
+    </g>
   );
 }

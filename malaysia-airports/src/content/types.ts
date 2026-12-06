@@ -702,6 +702,12 @@ const FloorPlanDetailSchema = {
   side: z.enum(['landside', 'airside']).optional(),
   /** The most precise location the source publishes, in words ("Main Terminal Building, Level 5"). */
   location: LocalizedTextSchema.optional(),
+  /**
+   * Round 12: the zone and location strings exactly as Malaysia Airports publishes them (in English,
+   * HTML entities decoded, outer spaces trimmed): "MTB LEVEL 5 - DEPARTURE LANDSIDE" and "MAIN
+   * TERMINAL BUILDING, MTB-5-L22". `location` above is this prototype's reading of them.
+   */
+  asPublished: z.strictObject({ zone: z.string().min(1).optional(), location: z.string().min(1) }).optional(),
   /** Published lot or unit codes, unchanged ("MTB-5-L22"). */
   lots: z.array(z.string().min(1)).optional(),
   /** Opening hours, only when the source publishes them. */

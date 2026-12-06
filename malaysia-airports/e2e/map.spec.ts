@@ -73,8 +73,14 @@ test.describe('terminal map', () => {
     const screen = page.viewportSize()!;
     // Was y 686 of 900 at 1440 (214 px of drawing) and y 1,173 at 390 x 844.
     expect(box.y, testInfo.project.name).toBeLessThan(screen.height);
-    if (testInfo.project.name === 'desktop') expect(box.y + box.height, 'the whole drawing at 1440 x 900').toBeLessThanOrEqual(screen.height);
-    else expect(box.y + 200, 'at least 200 px of drawing on a phone').toBeLessThan(screen.height);
+    // Round 12 (critique 11-1, issue 1): from 1024 px the drawing is the content's full width and
+    // min(72vh, 46rem) tall (it was 726 x 419 beside a side column, all of it on the first screen):
+    // it now starts on the first screen with at least 480 px of it there, and the page scrolls to the rest.
+    if (testInfo.project.name === 'desktop') {
+      expect(box.width, 'the full content width at 1440').toBeGreaterThanOrEqual(1100);
+      expect(box.height, 'min(72vh, 46rem) at 1440 x 900').toBeGreaterThanOrEqual(0.72 * screen.height - 2);
+      expect(screen.height - box.y, 'at least 480 px of drawing on the first screen').toBeGreaterThanOrEqual(480);
+    } else expect(box.y + 200, 'at least 200 px of drawing on a phone').toBeLessThan(screen.height);
   });
 
   test('deep link to a route across levels, with step-free routing and keyboard zoom', async ({ page }) => {
@@ -296,7 +302,8 @@ test.describe('terminal map: closing fix', () => {
       for (const button of await group.getByRole('button').all()) await expect(button).toBeInViewport({ ratio: 1 });
       // Round 11: the plan's card fits the screen between the sticky header and the phone bar, so
       // scrolled to, the whole plan, its controls and its list handle are on one screen.
-      const card = (await page.locator('[data-map-disclaimer]').locator('..').boundingBox())!;
+      // Round 12: the chip is inside the drawing now; the card is marked as such.
+      const card = (await page.locator('[data-plan-card]').boundingBox())!;
       const room = await page.evaluate(() => innerHeight - 56 - 72);
       expect(card.height, path).toBeLessThanOrEqual(room);
       expect(card.height, path).toBeGreaterThan(room * 0.8);

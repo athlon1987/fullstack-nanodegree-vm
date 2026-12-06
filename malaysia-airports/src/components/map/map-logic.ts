@@ -40,6 +40,10 @@ export interface ZoneView {
   kind?: MapZone['kind'];
   /** Round 11: the zone holds a security, immigration or customs point: drawn as a control area. */
   checkpoint?: boolean;
+  /** Round 12: gate letters the zone's published name gives ("LEVEL 1A - GATE J"): drawn as its gate frontage. */
+  gates?: string[];
+  /** Round 12: a published track (the Aerotrain), drawn as rails. */
+  track?: boolean;
   shape: MapShape;
 }
 
@@ -69,8 +73,10 @@ export interface PoiView {
    */
   precision?: MapPrecision;
   positionNote?: string;
-  /** The published location in words ("Satellite Building, passenger level, lot SAT-P-A02"). */
+  /** The published location in words ("Satellite Building, passenger level, lot SAT-P-A02"): our reading. */
   location?: string;
+  /** Round 12: the zone and location exactly as Malaysia Airports publishes them, in English. */
+  asPublished?: PublishedLocation;
   /** The published category ("Cafes"). */
   category?: string;
   lots?: string[];
@@ -79,6 +85,12 @@ export interface PoiView {
   brand?: boolean;
   note?: string;
   asOf?: string;
+}
+
+/** Round 12: Malaysia Airports' own strings for a place, verbatim ("MTB LEVEL 5 - DEPARTURE LANDSIDE"). */
+export interface PublishedLocation {
+  zone?: string;
+  location: string;
 }
 
 /** A published place the plan lists but cannot draw (its location is too vague to place). */
@@ -91,6 +103,7 @@ export interface ListingView {
   /** Level id, when the source names one. */
   level?: string;
   location: string;
+  asPublished?: PublishedLocation;
   category?: string;
   hours?: HoursView;
   sourceIds: string[];
@@ -419,6 +432,29 @@ export interface ViewState {
 export interface FrameSize {
   width: number;
   height: number;
+  /**
+   * Round 12: room over the edges of the drawing taken by panels and controls, in pixels (the side
+   * panel on a desktop, the honesty chip and zoom buttons on a phone). The first view frames the
+   * places in what is left, and no place is drawn under them.
+   */
+  inset?: FrameInset;
+  /** Round 12: smaller controls over the drawing (the honesty chip on a desktop), in pixels. */
+  occluded?: Box[];
+}
+
+export interface FrameInset {
+  left?: number;
+  top?: number;
+  right?: number;
+  bottom?: number;
+}
+
+/** The part of the frame not under a panel or a control, in pixels. */
+export function freeArea(frame: FrameSize): Box {
+  const inset = frame.inset ?? {};
+  const x1 = Math.min(inset.left ?? 0, frame.width - 1);
+  const y1 = Math.min(inset.top ?? 0, frame.height - 1);
+  return { x1, y1, x2: Math.max(x1 + 1, frame.width - (inset.right ?? 0)), y2: Math.max(y1 + 1, frame.height - (inset.bottom ?? 0)) };
 }
 
 export const MIN_ZOOM = 1;
@@ -476,6 +512,7 @@ export function fitView(bounds: Bounds, frame: FrameSize = DEFAULT_FRAME): ViewS
   const focus = bounds.focus;
   if (!focus) return { k: 1, cx: centre.x, cy: centre.y };
   const scale = baseScale(bounds, frame);
+  const area = freeArea(frame);
   const margin = FOCUS_MARGIN / scale;
   const axis = (mid: number, low: number, high: number, half: number) => {
     // The visible half-width or half-height in map units; keep [low, high] (plus margin) inside it.
@@ -483,7 +520,7 @@ export function fitView(bounds: Bounds, frame: FrameSize = DEFAULT_FRAME): ViewS
     const to = low - margin + half;
     return from <= to ? Math.min(to, Math.max(from, mid)) : (low + high) / 2;
   };
-  return { k: 1, cx: axis(centre.x, focus.minX, focus.maxX, frame.width / scale / 2), cy: axis(centre.y, focus.minY, focus.maxY, frame.height / scale / 2) };
+  return { k: 1, cx: axis(centre.x, focus.minX, focus.maxX, (area.x2 - area.x1) / scale / 2), cy: axis(centre.y, focus.minY, focus.maxY, (area.y2 - area.y1) / scale / 2) };
 }
 
 /**
@@ -491,7 +528,10 @@ export function fitView(bounds: Bounds, frame: FrameSize = DEFAULT_FRAME): ViewS
  * where the level's places fill less of the frame than that (a phone, or a level with a few
  * places), up to the scale at which the places fill the frame (polish 0: their box plus 15 %).
  */
-export function baseScale(bounds: Bounds, frame: FrameSize): number {
+export function baseScale(bounds: Bounds, size: FrameSize): number {
+  // Round 12: the part of the frame not under a panel or a control.
+  const area = freeArea(size);
+  const frame = { width: area.x2 - area.x1, height: area.y2 - area.y1 };
   const width = bounds.maxX - bounds.minX;
   const height = bounds.maxY - bounds.minY;
   const contain = Math.min(frame.width / width, frame.height / height);
@@ -512,6 +552,50 @@ export function baseScale(bounds: Bounds, frame: FrameSize): number {
   const tall = frame.height > frame.width * 1.05 && (focus.count ?? 0) >= CROWDED_LEVEL;
   const places = tall ? Math.min(down, across * PORTRAIT_BOOST) : Math.min(across, down);
   return Math.max(contain, Math.min(contain * FOCUS_ZOOM_CAP, places));
+}
+
+/**
+ * Round 12 (critique 11-1, issue 3): the first view of a level. Where the frame shows only part of
+ * the level's places at zoom 1 (a crowded level on a phone), it is moved along the places to where
+ * `named` (the number of places the drawing names in that view) is largest, so the first screen
+ * names as many places as it can; otherwise it is `fitView`.
+ */
+export function firstView(bounds: Bounds, frame: FrameSize, named?: (view: ViewState) => number, zooms: readonly number[] = [1]): ViewState {
+  const base = fitView(bounds, frame);
+  const focus = bounds.focus;
+  if (!named || !focus) return base;
+  const area = freeArea(frame);
+  let best = base;
+  let most = named(base);
+  for (const k of zooms) {
+    const scale = baseScale(bounds, frame) * k;
+    let start: ViewState = { ...base, k };
+    for (const axis of ['x', 'y'] as const) {
+      const half = (axis === 'x' ? area.x2 - area.x1 : area.y2 - area.y1) / scale / 2;
+      const margin = FOCUS_MARGIN / scale;
+      const low = (axis === 'x' ? focus.minX : focus.minY) - margin + half;
+      const high = (axis === 'x' ? focus.maxX : focus.maxY) + margin - half;
+      if (high - low < 1) continue;
+      let pick = start;
+      let pickCount = -1;
+      for (let step = 0; step <= 6; step++) {
+        const value = low + ((high - low) * step) / 6;
+        const view = axis === 'x' ? { ...start, cx: value } : { ...start, cy: value };
+        const count = named(view);
+        if (count > pickCount) {
+          pick = view;
+          pickCount = count;
+        }
+      }
+      start = pick;
+    }
+    const count = named(start);
+    if (count > most) {
+      best = start;
+      most = count;
+    }
+  }
+  return best;
 }
 
 /** The places' box is framed with this much room: 15 %. */
@@ -536,9 +620,22 @@ export function clampView(view: ViewState, bounds: Bounds): ViewState {
 /** The SVG viewBox for a view, plus the pixels-per-unit scale. */
 export function viewBoxFor(view: ViewState, bounds: Bounds, frame: FrameSize): { x: number; y: number; width: number; height: number; scale: number } {
   const scale = baseScale(bounds, frame) * view.k;
-  const width = frame.width / scale;
-  const height = frame.height / scale;
-  return { x: view.cx - width / 2, y: view.cy - height / 2, width, height, scale };
+  // Round 12: the view's centre is the middle of the free area, not of the frame.
+  const area = freeArea(frame);
+  return { x: view.cx - (area.x1 + area.x2) / 2 / scale, y: view.cy - (area.y1 + area.y2) / 2 / scale, width: frame.width / scale, height: frame.height / scale, scale };
+}
+
+/**
+ * Round 12: the view at zoom `k` that puts a map point at the middle of `target` (screen pixels;
+ * the free area when left out), so a chosen place is never under the place card or a panel.
+ */
+export function viewShowing(point: { x: number; y: number }, k: number, bounds: Bounds, frame: FrameSize, target: Box = freeArea(frame)): ViewState {
+  const scale = baseScale(bounds, frame) * Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
+  const area = freeArea(frame);
+  return clampView(
+    { k, cx: point.x - ((target.x1 + target.x2) / 2 - (area.x1 + area.x2) / 2) / scale, cy: point.y - ((target.y1 + target.y2) / 2 - (area.y1 + area.y2) / 2) / scale },
+    bounds,
+  );
 }
 
 /** Zoom by `factor`, keeping the map point under `anchor` (map units) where it is. */
@@ -569,7 +666,7 @@ export interface LabelCandidate {
 
 export type LabelSide = 'right' | 'left' | 'below' | 'above';
 
-interface Box {
+export interface Box {
   x1: number;
   y1: number;
   x2: number;
@@ -747,6 +844,492 @@ export const SPARSE_LEVEL = 6;
 /** The label priority of a place on a sparse level: above every kind, below the route's own ends. */
 export const SPARSE_PRIORITY = 85;
 
+/* -------------------------------------------------------------------------------------------
+ * Round 12: the drawn layout of one level at one view (markers, dots, names, area names and the
+ * counts of unnamed places), shared by the plan and its tests
+ * ---------------------------------------------------------------------------------------- */
+
+/** Where a place's name sits: beside, above or below its icon, or at one of its corners. */
+export type NameSide = LabelSide | 'above-right' | 'below-right' | 'above-left' | 'below-left';
+
+export interface NamePlacement {
+  side: NameSide;
+  /** The name's pill on screen, in pixels. */
+  box: Box;
+}
+
+/** A drawn icon (a marker or a dot) on screen, for the rule that a name's nearest icon is its own. */
+export interface IconSpot {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+}
+
+/** Distance from a point to a box, in pixels (0 inside). */
+export const distanceToBox = (box: Box, x: number, y: number): number => Math.hypot(Math.max(box.x1 - x, 0, x - box.x2), Math.max(box.y1 - y, 0, y - box.y2));
+
+/** A name pill is 20 px tall: the 12 to 12.5 px name with 7 px of room each side. */
+export const NAME_HEIGHT = 20;
+export const NAME_PAD = 6;
+/** Room between a disc and a name above, below or at a corner of it (a name beside it touches it). */
+export const NAME_GAP = 3;
+/**
+ * A dot (a place with no room for its icon at this zoom) is 5 px and keeps 3 px off every name: it
+ * has no icon of its own, so a name joined to its icon's disc never reads as the dot's. Full icons
+ * keep `clearance` beyond that (so no name sits between two icons).
+ */
+export const DOT_R = 5;
+export const DOT_GAP = 3;
+
+/**
+ * Round 12: the width of a name in the plan's semibold face, in pixels at `font` px, from the
+ * widths of its letters (measured in the browser: narrow letters 0.27 em, m and w 0.85, capitals
+ * 0.64, the rest 0.55, a space 0.26), 3 % over. Was a flat 0.55 em a letter, too wide for most names
+ * and too narrow for capitals ("GLOBAL EXCHANGE" ran under its icon).
+ */
+export function textWidth(text: string, font: number): number {
+  let em = 0;
+  for (const char of text) em += char === ' ' ? 0.26 : /[fijlrtI.,:;'!|()]/.test(char) ? 0.27 : /[mwMW@%]/.test(char) ? 0.85 : /[A-Z]/.test(char) ? 0.64 : 0.55;
+  return em * font * 1.03;
+}
+
+/**
+ * Round 12 (critique 11-1, issue 3): every name is a pill joined to its own icon: beside it (the
+ * pill starts at the disc, so icon and name read as one capsule), above or below it, or at one of
+ * its corners, never more than `NAME_GAP` pixels from the disc. A name never overlaps another name,
+ * icon, reserved box or the route, stays inside `area`, and every other icon is at least
+ * `clearance` pixels further from it than its own, so no name sits in the gap between two icons.
+ * Greedy by priority, so the places people look for first win the room.
+ */
+export interface NameOptions {
+  radius: number;
+  /** The names' font size in pixels. */
+  font: number;
+  area: Box;
+  reserved?: readonly Box[];
+  segments?: readonly Segment[];
+  segmentPad?: number;
+  clearance?: number;
+}
+
+/** The pill boxes a name may take around an icon at (x, y), in order of preference, with their gap to the disc. */
+function nameSides(c: { x: number; y: number; text: string }, r: number, font: number): [NameSide, Box, number][] {
+  const w = textWidth(c.text, font) + 2 * NAME_PAD;
+  const h = NAME_HEIGHT;
+  const corner = (r + NAME_GAP) / Math.SQRT2;
+  return [
+    ['right', { x1: c.x + r, y1: c.y - h / 2, x2: c.x + r + w, y2: c.y + h / 2 }, 0],
+    ['left', { x1: c.x - r - w, y1: c.y - h / 2, x2: c.x - r, y2: c.y + h / 2 }, 0],
+    ['below', { x1: c.x - w / 2, y1: c.y + r + NAME_GAP, x2: c.x + w / 2, y2: c.y + r + NAME_GAP + h }, NAME_GAP],
+    ['above', { x1: c.x - w / 2, y1: c.y - r - NAME_GAP - h, x2: c.x + w / 2, y2: c.y - r - NAME_GAP }, NAME_GAP],
+    ['below-right', { x1: c.x + corner, y1: c.y + corner, x2: c.x + corner + w, y2: c.y + corner + h }, NAME_GAP],
+    ['above-right', { x1: c.x + corner, y1: c.y - corner - h, x2: c.x + corner + w, y2: c.y - corner }, NAME_GAP],
+    ['below-left', { x1: c.x - corner - w, y1: c.y + corner, x2: c.x - corner, y2: c.y + corner + h }, NAME_GAP],
+    ['above-left', { x1: c.x - corner - w, y1: c.y - corner - h, x2: c.x - corner, y2: c.y - corner }, NAME_GAP],
+  ];
+}
+
+/** What `arrangePlaces` decides for each place: a named marker, a marker, a dot, or (no room) not drawn. */
+export interface Arrangement {
+  markers: Set<string>;
+  dots: Set<string>;
+  names: Map<string, NamePlacement>;
+}
+
+/**
+ * Round 12 (critique 11-1, issue 3): which places are drawn as full markers, which are named, which
+ * are dots, at the current zoom. Greedy by priority (the route's ends, the chosen place, then gates,
+ * transport, checkpoints and the places people look for first): a place gets a full marker where its
+ * disc has room, and a name where a pill fits beside, above, below or at a corner of its disc (never
+ * more than `NAME_GAP` pixels from it), overlapping no other name, icon, reserved box or the route,
+ * inside `area`. No full icon is ever drawn within `clearance` pixels of another place's name (beyond
+ * its own icon's distance), so no name sits in the gap between two icons: a place that would is a
+ * dot (`DOT_GAP` off every name), or, with no room even for that, is left out at this zoom and counted
+ * in its area's badge. Zooming in brings it back.
+ */
+export function arrangePlaces(places: readonly (LabelCandidate & { named?: boolean; marker?: boolean })[], options: NameOptions): Arrangement {
+  const { radius: r, font, area, segments = [], segmentPad = 8, clearance = 8 } = options;
+  const markers = new Set<string>();
+  const dots = new Set<string>();
+  const names = new Map<string, NamePlacement>();
+  const icons: IconSpot[] = [];
+  const pills: { id: string; box: Box; gap: number }[] = [];
+  const reserved = options.reserved ?? [];
+  const spacing = (r * 2 + 6) ** 2;
+  // An icon at (x, y) of radius `rr` keeps clear of every other place's name (by its own name's gap plus `clearance`).
+  const clearOfNames = (id: string, x: number, y: number, rr: number) => pills.every((pill) => pill.id === id || distanceToBox(pill.box, x, y) - rr >= pill.gap + clearance);
+  const crosses = (box: Box) => segments.some((segment) => segmentHitsBox(segment, { x1: box.x1 - segmentPad, y1: box.y1 - segmentPad, x2: box.x2 + segmentPad, y2: box.y2 + segmentPad }));
+  const ordered = [...places].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
+  // Places drawn whatever the room (the chosen place, the route's ends, a place highlighted from
+  // the list, every place of a sparse level) are placed first, so every name keeps off them too.
+  for (const c of ordered) {
+    if (c.priority < 80 && c.marker !== true) continue;
+    markers.add(c.id);
+    icons.push({ id: c.id, x: c.x, y: c.y, r });
+  }
+  for (const c of ordered) {
+    const forced = markers.has(c.id);
+    const room = forced || (icons.every((icon) => (icon.x - c.x) ** 2 + (icon.y - c.y) ** 2 >= (icon.r === r ? spacing : (r + icon.r + 4) ** 2)) && clearOfNames(c.id, c.x, c.y, r));
+    if (room) {
+      if (c.named !== false) {
+        const fits = ([, box, gap]: [NameSide, Box, number], route: boolean) =>
+          box.x1 >= area.x1 + 4 &&
+          box.y1 >= area.y1 + 4 &&
+          box.x2 <= area.x2 - 4 &&
+          box.y2 <= area.y2 - 4 &&
+          !reserved.some((other) => overlaps(box, other)) &&
+          !pills.some((other) => overlaps(box, other.box)) &&
+          icons.every((icon) => icon.id === c.id || distanceToBox(box, icon.x, icon.y) - icon.r >= (icon.r === r ? gap + clearance : DOT_GAP)) &&
+          (!route || !crosses(box));
+        const sides = nameSides(c, r, font);
+        // Only the route's own ends (priority 90 and up) may cross the route when nothing else is free.
+        const choice = sides.find((side) => fits(side, true)) ?? (c.priority >= 90 ? sides.find((side) => fits(side, false)) : undefined);
+        if (choice) {
+          names.set(c.id, { side: choice[0], box: choice[1] });
+          pills.push({ id: c.id, box: choice[1], gap: choice[2] });
+        }
+      }
+      if (!forced) {
+        markers.add(c.id);
+        icons.push({ id: c.id, x: c.x, y: c.y, r });
+      }
+      continue;
+    }
+    // No room for a full marker: a dot where it crowds no name and no marker.
+    if (c.marker !== true && icons.every((icon) => (icon.x - c.x) ** 2 + (icon.y - c.y) ** 2 >= (icon.r + DOT_R + 2) ** 2) && pills.every((pill) => distanceToBox(pill.box, c.x, c.y) - DOT_R >= DOT_GAP)) {
+      dots.add(c.id);
+      icons.push({ id: c.id, x: c.x, y: c.y, r: DOT_R });
+    }
+  }
+  return { markers, dots, names };
+}
+
+/** Names only (round 12): `arrangePlaces` for a set of markers already chosen. */
+export function placeNames(candidates: readonly LabelCandidate[], options: NameOptions): Map<string, NamePlacement> {
+  return arrangePlaces(candidates.map((c) => ({ ...c, marker: true })), options).names;
+}
+
+/** An area's name on the drawing (map units for drawing, `screen` in pixels). */
+export interface ZoneLabel {
+  id: string;
+  x: number;
+  y: number;
+  anchor: 'start' | 'middle';
+  text: string;
+  screen: Box;
+}
+
+/** A count of an area's unnamed places, in a pill under the area's name. */
+export interface PlaceBadge {
+  zone: ZoneView;
+  /** The pill's left edge and middle, in pixels. */
+  x: number;
+  y: number;
+  width: number;
+  text: string;
+}
+
+export interface PlanLayout {
+  box: { x: number; y: number; width: number; height: number; scale: number };
+  markers: PoiView[];
+  dots: PoiView[];
+  zoneLabels: ZoneLabel[];
+  names: Map<string, NamePlacement>;
+  badges: PlaceBadge[];
+}
+
+/** The unnamed places of an area, by filter (shops, food...), for its badge. */
+export interface UnnamedCount {
+  filter: MapFilterId;
+  count: number;
+}
+
+/** Map-unit points of a zone's outline. */
+function zonePoints(shape: MapShape): [number, number][] {
+  return shape.type === 'rect'
+    ? [
+        [shape.x, shape.y],
+        [shape.x + shape.width, shape.y],
+        [shape.x + shape.width, shape.y + shape.height],
+        [shape.x, shape.y + shape.height],
+      ]
+    : shape.points.map(([x, y]) => [x, y]);
+}
+
+function insidePolygon(points: readonly [number, number][], x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** A doorway: where a walkway crosses an area's wall (map units), and the wall's direction. */
+export interface Doorway {
+  key: string;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+}
+
+/** The most specific (smallest) area holding a point, if any. */
+function zoneAt(zones: readonly ZoneView[], x: number, y: number): ZoneView | undefined {
+  let best: { zone: ZoneView; size: number } | undefined;
+  for (const zone of zones) {
+    const points = zonePoints(zone.shape);
+    if (!insidePolygon(points, x, y)) continue;
+    const xs = points.map(([px]) => px);
+    const ys = points.map(([, py]) => py);
+    const size = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+    if (!best || size < best.size) best = { zone, size };
+  }
+  return best?.zone;
+}
+
+/**
+ * Round 12 (critique 11-1, issue 4): the doorways of a level, where a walkway of the walk graph
+ * crosses from one area into another (the kerb's doors among them). The walkways themselves are
+ * drawn only under a route. One doorway per 30 map units of wall.
+ */
+export function doorways(walks: readonly (readonly [{ x: number; y: number }, { x: number; y: number }])[], zones: readonly ZoneView[]): Doorway[] {
+  const out: Doorway[] = [];
+  const walls: string[] = [];
+  for (const [a, b] of walks) {
+    const za = zoneAt(zones, a.x, a.y);
+    const zb = zoneAt(zones, b.x, b.y);
+    if (za?.id === zb?.id) continue;
+    for (const zone of [za, zb]) {
+      if (!zone || zone.kind === 'link' || zone.track) continue;
+      const points = zonePoints(zone.shape);
+      for (let i = 0; i < points.length; i++) {
+        const [x1, y1] = points[i];
+        const [x2, y2] = points[(i + 1) % points.length];
+        const denominator = (b.x - a.x) * (y2 - y1) - (b.y - a.y) * (x2 - x1);
+        if (Math.abs(denominator) < 1e-9) continue;
+        const t = ((x1 - a.x) * (y2 - y1) - (y1 - a.y) * (x2 - x1)) / denominator;
+        const v = ((x1 - a.x) * (b.y - a.y) - (y1 - a.y) * (b.x - a.x)) / denominator;
+        if (t < 0 || t > 1 || v < 0 || v > 1) continue;
+        const x = a.x + t * (b.x - a.x);
+        const y = a.y + t * (b.y - a.y);
+        if (out.some((door, index) => walls[index] === zone.id && Math.hypot(door.x - x, door.y - y) < 30)) continue;
+        const length = Math.hypot(x2 - x1, y2 - y1) || 1;
+        out.push({ key: `${zone.id}-${Math.round(x)}-${Math.round(y)}`, x, y, dx: (x2 - x1) / length, dy: (y2 - y1) / length });
+        walls.push(zone.id);
+      }
+    }
+  }
+  return out;
+}
+
+/** A pier's gate frontage: a band just outside its outer wall (map units). */
+export interface GateFrontage {
+  key: string;
+  x1: number;
+  x2: number;
+  y: number;
+  /** 1: the band is below the area; -1: above it. */
+  outward: 1 | -1;
+  /** "Gates J", when no gate place on the plan names it already. */
+  text?: string;
+}
+
+/**
+ * Round 12 (critique 11-1, issue 4): the gate frontages along the piers and the satellite, from
+ * what is published: a gate place's record ("Gates A", drawn as a band centred on it) or an area's
+ * published name ("LEVEL 1A - GATE J", a band along the area). The band runs along the area's wall
+ * that faces away from the middle of the level; where exactly the gates stand is not published, so
+ * it is schematic like the rest of the plan.
+ */
+export function gateFrontages(zones: readonly ZoneView[], gates: readonly Pick<PoiView, 'id' | 'x' | 'zoneName'>[], bounds: Bounds, label: (letters: readonly string[]) => string): GateFrontage[] {
+  const middle = (bounds.minY + bounds.maxY) / 2;
+  const out: GateFrontage[] = [];
+  for (const zone of zones) {
+    if (zone.shape.type !== 'rect') continue;
+    const { x, y, width, height } = zone.shape;
+    const outward = y + height / 2 >= middle ? 1 : -1;
+    const wall = outward > 0 ? y + height + 9 : y - 9;
+    const own = gates.filter((gate) => gate.zoneName === zone.name);
+    for (const gate of own) out.push({ key: gate.id, x1: Math.max(x + 12, gate.x - 50), x2: Math.min(x + width - 12, gate.x + 50), y: wall, outward });
+    if (own.length === 0 && zone.gates?.length) out.push({ key: zone.id, x1: x + 16, x2: x + width - 16, y: wall, outward, text: label(zone.gates) });
+  }
+  return out;
+}
+
+/** Markers further than this outside the frame are not drawn (pixels). */
+export const CULL = 48;
+
+/** Round 12: a frame narrower than this is a phone's: smaller markers and names, and a first view that may open zoomed in. */
+export const NARROW_FRAME = 520;
+/** Marker radius, icon size and name size (pixels) for a frame. */
+export function markerSizes(frame: Pick<FrameSize, 'width'>): { radius: number; icon: number; font: number } {
+  return frame.width < NARROW_FRAME ? { radius: 12, icon: 14, font: 12 } : { radius: 14, icon: 16, font: 12.5 };
+}
+/** The zooms a phone's first view may open at, so a crowded level names a quarter of its places or more. */
+export const NARROW_FIRST_ZOOMS: readonly number[] = [1, 1.25, 1.5, 1.8, 2.2];
+
+/**
+ * Round 12: the first view of a level as the plan draws it: `firstView`, scored by how many places
+ * `planLayout` names. A sparse level keeps `fitView` (its places in the middle), and so does a
+ * level with a filter on (every place the filter keeps in view).
+ */
+export function levelHome(input: { zones: readonly ZoneView[]; pois: readonly PoiView[]; levelCount: number; bounds: Bounds; frame: FrameSize }): ViewState {
+  const { zones, pois, levelCount, bounds, frame } = input;
+  const sparse = levelCount < SPARSE_LEVEL;
+  // A sparse level, or a level with a filter on: every place it shows in the first view.
+  if (sparse || pois.length < levelCount) return fitView(bounds, frame);
+  const { radius, font } = markerSizes(frame);
+  return firstView(bounds, frame, (view) => planLayout({ zones, pois, sparse, view, bounds, frame, radius, font }).names.size, frame.width < NARROW_FRAME ? NARROW_FIRST_ZOOMS : [1]);
+}
+const ZONE_CHAR_WIDTH = 7.2;
+const BADGE_CHAR_WIDTH = 6.6;
+
+/**
+ * Round 12: everything drawn on one level at one view. Places under a panel or a control (outside
+ * the frame's free area) are not drawn; the rest are full markers where they do not crowd each other
+ * (`declutterMarkers`) and dots otherwise; areas are named where their name fits; places are named
+ * by `placeNames`; and each area's places left without a name are counted in a pill under the
+ * area's name: by kind ("14 shops · 6 food and drink") on the piers and the satellite, where the
+ * critique asked for it, else "+N places".
+ */
+export function planLayout(input: {
+  zones: readonly ZoneView[];
+  pois: readonly PoiView[];
+  sparse: boolean;
+  view: ViewState;
+  bounds: Bounds;
+  frame: FrameSize;
+  radius: number;
+  /** The names' font size in pixels (`markerSizes`). */
+  font: number;
+  emphasis?: (id: string) => number;
+  segments?: readonly Segment[];
+  /** Controls over the drawing, in pixels: no place, name or badge is drawn under them. */
+  occluded?: readonly Box[];
+  /** Drawn landmarks' words (a check-in row's letter), in pixels: names and badges keep off them. */
+  reserved?: readonly Box[];
+  /** Badge words, longest first: by kind where `byKind`, else the plain count. */
+  badgeTexts?: (counts: readonly UnnamedCount[], total: number, byKind: boolean) => string[];
+}): PlanLayout {
+  const { zones, pois, sparse, view, bounds, frame, radius, font, segments = [] } = input;
+  const occluded = [...(frame.occluded ?? []), ...(input.occluded ?? [])];
+  const emphasis = input.emphasis ?? (() => 0);
+  const box = viewBoxFor(view, bounds, frame);
+  const toScreen = (x: number, y: number) => ({ x: (x - box.x) * box.scale, y: (y - box.y) * box.scale });
+  const area = freeArea(frame);
+  const inset = frame.inset ?? {};
+  const reach = {
+    x1: area.x1 - (inset.left ? 0 : CULL),
+    y1: area.y1 - (inset.top ? 0 : CULL),
+    x2: area.x2 + (inset.right ? 0 : CULL),
+    y2: area.y2 + (inset.bottom ? 0 : CULL),
+  };
+  const boost = (id: string) => emphasis(id) || (sparse ? SPARSE_PRIORITY : 0);
+  const visible = pois.filter((poi) => {
+    const point = toScreen(poi.x, poi.y);
+    const shown = point.x >= reach.x1 && point.y >= reach.y1 && point.x <= reach.x2 && point.y <= reach.y2 && !occluded.some((b) => distanceToBox(b, point.x, point.y) < radius);
+    return shown || (emphasis(poi.id) > 0 && point.x >= area.x1 && point.y >= area.y1);
+  });
+  const places = visible.map((poi) => {
+    const priority = boost(poi.id) || kindPriority(poi.kind);
+    return { id: poi.id, ...toScreen(poi.x, poi.y), text: poi.short, priority, named: Boolean(emphasis(poi.id)) || labelAllowed(priority, view.k) };
+  });
+  const crossesRoute = (b: Box, pad: number) => segments.some((segment) => segmentHitsBox(segment, { x1: b.x1 - pad, y1: b.y1 - pad, x2: b.x2 + pad, y2: b.y2 + pad }));
+  const options = { radius, font, area, segments, segmentPad: 9 };
+  // A sparse level is a labelled row: every place a marker, named wherever its name fits.
+  const kept = input.reserved ?? [];
+  const arrange = (reserved: Box[]) => arrangePlaces(sparse ? places.map((place) => ({ ...place, marker: true, priority: Math.max(place.priority, 80) })) : places, { ...options, reserved: [...occluded, ...kept, ...reserved] });
+  const first = arrange([]);
+  const markerBox = (id: string) => {
+    const place = places.find((item) => item.id === id)!;
+    return { x1: place.x - radius - 4, y1: place.y - radius - 4, x2: place.x + radius + 4, y2: place.y + radius + 4 };
+  };
+
+  // Area names: a rectangle's at its top-left inside corner, a polygon's above its top; never over a marker.
+  const zoneLabels: ZoneLabel[] = [];
+  for (const zone of zones) {
+    const width = zone.name.length * ZONE_CHAR_WIDTH + 8;
+    let label: ZoneLabel | undefined;
+    if (zone.shape.type === 'rect') {
+      const sw = zone.shape.width * box.scale;
+      const sh = zone.shape.height * box.scale;
+      if (sw < width + 24 || sh < 30) continue;
+      const sx = (zone.shape.x - box.x) * box.scale + 12;
+      const sy = (zone.shape.y - box.y) * box.scale + 20;
+      label = { id: zone.id, x: zone.shape.x + 12 / box.scale, y: zone.shape.y + 20 / box.scale, anchor: 'start', text: zone.name, screen: { x1: sx, y1: sy - 12, x2: sx + width, y2: sy + 4 } };
+    } else {
+      const xs = zone.shape.points.map(([x]) => x);
+      const ys = zone.shape.points.map(([, y]) => y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const top = Math.min(...ys);
+      const sx = (cx - box.x) * box.scale;
+      const sy = (top - box.y) * box.scale - 10;
+      if (sy < 40) continue;
+      label = { id: zone.id, x: cx, y: top - 10 / box.scale, anchor: 'middle', text: zone.name, screen: { x1: sx - width / 2, y1: sy - 12, x2: sx + width / 2, y2: sy + 4 } };
+    }
+    const s = label.screen;
+    if (s.x1 < area.x1 + 4 || s.y1 < area.y1 + 4 || s.x2 > area.x2 - 4 || s.y2 > area.y2 - 4 || occluded.some((b) => overlaps(s, b))) continue;
+    if ([...first.markers].some((id) => overlaps(s, markerBox(id))) || crossesRoute(s, 6)) continue;
+    zoneLabels.push(label);
+  }
+  // Names keep off the area names drawn.
+  const arrangement = zoneLabels.length > 0 ? arrange(zoneLabels.map((item) => item.screen)) : first;
+  const markers = visible.filter((poi) => arrangement.markers.has(poi.id));
+  const dots = visible.filter((poi) => arrangement.dots.has(poi.id));
+  const names = arrangement.names;
+
+  // Each area's unnamed places, counted in a pill under the area's name.
+  const badges: PlaceBadge[] = [];
+  if (!sparse && input.badgeTexts) {
+    const taken: Box[] = [...occluded, ...kept, ...zoneLabels.map((item) => item.screen), ...markers.map((poi) => markerBox(poi.id)), ...[...names.values()].map((item) => item.box)];
+    for (const zone of zones) {
+      const unnamed = visible.filter((poi) => poi.zoneName === zone.name && !names.has(poi.id));
+      if (unnamed.length < 3) continue;
+      const counts = new Map<MapFilterId, number>();
+      for (const poi of unnamed) counts.set(poi.filter, (counts.get(poi.filter) ?? 0) + 1);
+      const sorted = [...counts].map(([filter, count]) => ({ filter, count })).sort((a, b) => b.count - a.count);
+      const byKind = zone.kind === 'pier' || zone.kind === 'satellite';
+      const outline = zonePoints(zone.shape).map(([x, y]) => toScreen(x, y));
+      const polygon = outline.map(({ x, y }) => [x, y] as [number, number]);
+      const xs = outline.map((point) => point.x);
+      const ys = outline.map((point) => point.y);
+      const label = zoneLabels.find((item) => item.id === zone.id);
+      const spots: [number, number, 'start' | 'middle'][] = [];
+      if (zone.shape.type === 'rect') {
+        const left = Math.min(...xs) + 12;
+        const first = label ? label.screen.y2 + 18 : Math.min(...ys) + 22;
+        for (let step = 0; step < 4; step++) spots.push([left, first + step * 30, 'start']);
+      } else {
+        const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+        for (let y = Math.min(...ys) + 34; y < (Math.min(...ys) + Math.max(...ys)) / 2; y += 14) spots.push([mid, y, 'middle']);
+      }
+      placing: for (const text of input.badgeTexts(sorted, unnamed.length, byKind)) {
+        const width = text.length * BADGE_CHAR_WIDTH + 20;
+        for (const [sx, sy, anchor] of spots) {
+          const x1 = anchor === 'start' ? sx : sx - width / 2;
+          const pill = { x1, y1: sy - 12, x2: x1 + width, y2: sy + 12 };
+          if (pill.x1 < area.x1 + 4 || pill.y1 < area.y1 + 4 || pill.x2 > area.x2 - 4 || pill.y2 > area.y2 - 4) continue;
+          const corners: [number, number][] = [
+            [pill.x1, pill.y1],
+            [pill.x2, pill.y1],
+            [pill.x1, pill.y2],
+            [pill.x2, pill.y2],
+          ];
+          if (!corners.every(([x, y]) => insidePolygon(polygon, x, y))) continue;
+          if (taken.some((other) => overlaps(pill, other)) || crossesRoute(pill, 4)) continue;
+          badges.push({ zone, x: pill.x1, y: sy, width, text });
+          taken.push(pill);
+          break placing;
+        }
+      }
+    }
+  }
+  return { box, markers, dots, zoneLabels, names, badges };
+}
+
 /** Two touches on screen: their midpoint and the distance between them, in pixels. */
 export interface PinchFrame {
   mid: { x: number; y: number };
@@ -766,7 +1349,8 @@ export function pinchView(start: ViewState, startBox: { x: number; y: number; sc
   const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, start.k * (to.distance / from.distance)));
   const anchor = { x: startBox.x + from.mid.x / startBox.scale, y: startBox.y + from.mid.y / startBox.scale };
   const scale = startBox.scale * (k / start.k);
-  return clampView({ k, cx: anchor.x - to.mid.x / scale + frame.width / scale / 2, cy: anchor.y - to.mid.y / scale + frame.height / scale / 2 }, bounds);
+  const area = freeArea(frame);
+  return clampView({ k, cx: anchor.x - to.mid.x / scale + (area.x1 + area.x2) / 2 / scale, cy: anchor.y - to.mid.y / scale + (area.y1 + area.y2) / 2 / scale }, bounds);
 }
 
 /** Same-level points of a list, sorted for reading: by zone (in drawing order), then name. */

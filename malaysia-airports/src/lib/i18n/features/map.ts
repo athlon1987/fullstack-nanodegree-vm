@@ -61,8 +61,17 @@ export const mapPagesEn = {
     label: 'Schematic map: {level}',
     // Polish 0 (critique 11-0, issue 1): an area's places without a name at this zoom, counted.
     morePlaces: '+{count} places',
+    // Round 12 (critique 11-1, issue 3): on the piers and the satellite, an area's unnamed places by kind.
+    groupShops: { one: '{count} shop', other: '{count} shops' },
+    groupFood: { one: '{count} place to eat', other: '{count} places to eat' },
+    groupOther: { one: '{count} more', other: '{count} more' },
+    // Round 12: a gate frontage along a pier ("Gates J").
+    gates: 'Gates {gates}',
+    // Round 12: from 1024 px, a button in the plan's controls that goes to the search field below the plan.
+    find: 'Find a place',
     instructions: 'Arrow keys move the plan, plus and minus zoom, zero resets the view. Places drawn with an icon are buttons; small dots are places too close together to show at this zoom: zoom in, or use the list of places.',
     controls: 'Map controls',
+    panControls: 'Move the map',
     panUp: 'Move the map up',
     panDown: 'Move the map down',
     panLeft: 'Move the map left',
@@ -86,6 +95,8 @@ export const mapPagesEn = {
     ride: 'Train ride',
     checkpoint: 'Security, immigration and customs',
     kerb: 'Kerb and road',
+    // Round 12: where two areas meet (the walkways inside an area are drawn only with a route).
+    doorway: 'Doorway between two areas',
     dot: 'Place: zoom in for its icon and name',
     approximate: 'Published place, position approximate within its area',
   },
@@ -192,6 +203,10 @@ export const mapPagesEn = {
     sheetOpen: 'List of places',
     sheetClose: 'Back to the plan',
     sheetSummary: { one: '{count} place on {level}', other: '{count} places on {level}' },
+    // Round 12 (gallery note 20): the handle's filter count, in its own pill that never wraps.
+    filtersOn: { one: '{count} filter on', other: '{count} filters on' },
+    // Round 12: the search, filters and directions under the plan.
+    tools: 'Find a place and get directions',
     scope: 'Places to list',
     scopeLevel: 'This level',
     scopeAll: 'All levels',
@@ -304,8 +319,14 @@ export const mapPagesMs: typeof mapPagesEn = {
   canvas: {
     label: 'Peta skematik: {level}',
     morePlaces: '+{count} tempat',
+    groupShops: { one: '{count} kedai', other: '{count} kedai' },
+    groupFood: { one: '{count} tempat makan', other: '{count} tempat makan' },
+    groupOther: { one: '{count} lagi', other: '{count} lagi' },
+    gates: 'Pintu {gates}',
+    find: 'Cari tempat',
     instructions: 'Kekunci anak panah menggerakkan pelan, tambah dan tolak mengezum, sifar menetapkan semula paparan. Tempat yang dilukis dengan ikon ialah butang; titik kecil ialah tempat yang terlalu rapat untuk ditunjukkan pada zum ini: zum masuk, atau gunakan senarai tempat.',
     controls: 'Kawalan peta',
+    panControls: 'Gerakkan peta',
     panUp: 'Gerakkan peta ke atas',
     panDown: 'Gerakkan peta ke bawah',
     panLeft: 'Gerakkan peta ke kiri',
@@ -328,6 +349,7 @@ export const mapPagesMs: typeof mapPagesEn = {
     ride: 'Perjalanan tren',
     checkpoint: 'Keselamatan, imigresen dan kastam',
     kerb: 'Laluan kenderaan dan jalan',
+    doorway: 'Pintu antara dua kawasan',
     dot: 'Tempat: zum masuk untuk ikon dan namanya',
     approximate: 'Tempat yang diterbitkan, kedudukan anggaran dalam kawasannya',
   },
@@ -431,6 +453,8 @@ export const mapPagesMs: typeof mapPagesEn = {
     sheetOpen: 'Senarai tempat',
     sheetClose: 'Kembali ke pelan',
     sheetSummary: { one: '{count} tempat di {level}', other: '{count} tempat di {level}' },
+    filtersOn: { one: '{count} penapis aktif', other: '{count} penapis aktif' },
+    tools: 'Cari tempat dan dapatkan arah',
     scope: 'Tempat untuk disenaraikan',
     scopeLevel: 'Aras ini',
     scopeAll: 'Semua aras',

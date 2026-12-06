@@ -43,6 +43,12 @@ export function MapLegend({ showRoute, floorPlan = false, checkpoint = false, ke
             <path d="M4 10 H20" className="stroke-surface" strokeWidth="1.5" strokeDasharray="3 2.5" />
           </Item>
         ) : null}
+        {floorPlan ? (
+          <Item label={t('mapPages.legend.doorway')}>
+            <path d="M1 10 H8 M16 10 H23" className="stroke-line-control" strokeWidth="2" />
+            <path d="M8 6.5 V13.5 M16 6.5 V13.5" className="stroke-ink-2" strokeWidth="1.5" />
+          </Item>
+        ) : null}
         <Item label={t('mapPages.legend.link')}>
           <rect x="1" y="3" width="22" height="14" rx="4" className="fill-page-subtle stroke-line-control" strokeWidth="1.25" strokeDasharray="3 2" />
         </Item>

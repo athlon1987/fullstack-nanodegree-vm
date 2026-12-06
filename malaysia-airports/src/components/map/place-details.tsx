@@ -12,7 +12,7 @@ import { AccessibleValue, AreaValue, FactList, HoursValue, sourcesFor } from '@/
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
-import { placePosition, type LevelView, type PoiView } from './map-logic';
+import { placePosition, type LevelView, type PoiView, type PublishedLocation } from './map-logic';
 
 export interface PlaceDetailsProps {
   poi: PoiView;
@@ -80,7 +80,16 @@ export function PlaceDetails({ poi, level, sources, facilitiesHref, isDestinatio
             { label: t('mapPages.details.level'), value: position.level ? (level?.name ?? poi.level) : undefined },
             ...(poi.precision && poi.zoneName ? [{ label: t('mapPages.plan.zone'), value: poi.zoneName }] : []),
             { label: t('mapPages.details.area'), value: position.area && poi.side !== 'unknown' ? <AreaValue side={poi.side} /> : undefined },
-            ...(poi.location ? [{ label: t('mapPages.plan.published'), value: poi.location }] : facility?.locationNote ? [{ label: t('mapPages.details.location'), value: facility.locationNote }] : []),
+            // Round 12 (critique 11-1, issue 8): "Published location" is Malaysia Airports' own zone
+            // and location strings, verbatim and in English; a place without them keeps our reading
+            // under "Location".
+            ...(poi.asPublished
+              ? [{ label: t('mapPages.plan.published'), value: <PublishedText value={poi.asPublished} /> }]
+              : poi.location
+                ? [{ label: t('mapPages.details.location'), value: poi.location }]
+                : facility?.locationNote
+                  ? [{ label: t('mapPages.details.location'), value: facility.locationNote }]
+                  : []),
             ...(poi.lots?.length ? [{ label: t('mapPages.plan.lots'), value: poi.lots.join(', ') }] : []),
             { label: t('mapPages.details.hours'), value: (poi.hours ?? facility?.hours) ? <HoursValue hours={poi.hours ?? facility?.hours} /> : undefined },
             { label: t('mapPages.details.accessibility'), value: facility?.accessible !== undefined ? <AccessibleValue accessible={facility.accessible} /> : undefined },
@@ -152,5 +161,15 @@ export function PlaceDetails({ poi, level, sources, facilitiesHref, isDestinatio
         </div>
       </div>
     </section>
+  );
+}
+
+/** Malaysia Airports' zone and location strings as published (English on both language pages). */
+export function PublishedText({ value }: { value: PublishedLocation }) {
+  return (
+    <span lang="en" data-published-location="" className="block">
+      {value.zone ? <span className="block">{value.zone}</span> : null}
+      <span className="block">{value.location}</span>
+    </span>
   );
 }

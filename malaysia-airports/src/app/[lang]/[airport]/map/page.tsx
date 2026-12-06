@@ -4,7 +4,7 @@ import { getT, toLang } from '@/lib/i18n';
 import { localAirport, airportSectionMetadata, loadAirportPageFor, mapEmptyState, type AirportPageParams } from '@/components/airport/section-page';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { TranslationNotice } from '@/components/common/translation-notice';
-import { MapExplorer } from '@/components/map/map-explorer';
+import { MapExplorer, MapTerminalSwitch } from '@/components/map/map-explorer';
 import { MapUnavailable } from '@/components/map/map-unavailable';
 import { buildMapView, mapSourceIds, needsTranslationNotice, officialPages, sourceLookup } from '@/components/map/map-view.server';
 import { airportsWithSection, allAirportParams } from '@/components/shell/sections.server';
@@ -85,9 +85,20 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
         title={t('mapPages.title')}
         summary={maps.length > 0 ? t('mapPages.lead') : undefined}
         breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.map') }]} />}
-        className="[&>div]:pb-6 sm:[&>div]:pb-10"
+        className="[&>div]:pb-2 max-sm:[&>div]:pt-2 lg:[&>div]:pb-6"
         meta={
-          maps.length > 0 ? (
+          // Round 12 (critique 11-1, issue 1): with two terminals, their chips fold into the
+          // terminal switch (each option says its levels and places), so the plan starts higher.
+          maps.length > 1 ? (
+            <MapTerminalSwitch
+              terminals={maps.map((map) => ({
+                terminal: map.terminal,
+                label: map.terminalLabel,
+                short: terminalLabel(airport.slug, map.terminal, lang, { short: true }),
+                hint: `${t.count('mapPages.frame.mapLevels', map.levels.length)} · ${t.count('mapPages.frame.mapPlaces', map.pois.length)}`,
+              }))}
+            />
+          ) : maps.length > 0 ? (
             <ul className="flex flex-wrap gap-2">
               {maps.map((map) => (
                 <li key={map.id} className="type-caption inline-flex items-center gap-1.5 rounded-pill bg-fill px-3 py-1 font-medium text-ink-2">

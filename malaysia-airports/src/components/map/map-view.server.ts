@@ -114,6 +114,10 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
       kind: zone.kind,
       // Round 11: a zone with a security, immigration or customs point is drawn as a control area.
       ...(checkpointZones.has(zone.id) ? { checkpoint: true } : {}),
+      // Round 12 (critique 11-1, issue 4): the gates a zone's published name gives ("LEVEL 1A - GATE J",
+      // "Level 3 - GATE P and Q"), drawn as the pier's gate frontage; and the Aerotrain's track.
+      ...gateLetters(zone.published),
+      ...(zone.kind === 'link' && /aerotrain/i.test(zone.id) ? { track: true } : {}),
       shape: zone.shape,
     })),
     pois: model.pois.map((poi) => {
@@ -145,6 +149,8 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
             }
           : {}),
         ...(poi.location ? { location: pick(poi.location, lang) } : {}),
+        // Round 12: Malaysia Airports' own zone and location strings, verbatim (the same in both languages).
+        ...(poi.asPublished ? { asPublished: poi.asPublished } : {}),
         ...(poi.category ? { category: pick(poi.category, lang) } : {}),
         ...(poi.lots?.length ? { lots: poi.lots } : {}),
         ...(poi.hours ? { hours: hoursView(poi.hours, lang) } : {}),
@@ -161,6 +167,7 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
       filter: filterForKind(item.kind),
       ...(item.level ? { level: item.level } : {}),
       location: pick(item.location, lang),
+      ...(item.asPublished ? { asPublished: item.asPublished } : {}),
       ...(item.category ? { category: pick(item.category, lang) } : {}),
       ...(item.hours ? { hours: hoursView(item.hours, lang) } : {}),
       sourceIds: item.sources,
@@ -208,4 +215,14 @@ export function officialPages(content: AirportContent): { map?: Source; airport:
 /** True when some of the given texts fall back to English on a Malay page. */
 export function needsTranslationNotice(texts: readonly (LocalizedText | undefined)[], lang: Lang): boolean {
   return lang !== 'en' && texts.some((text) => text !== undefined && !hasTranslation(text, lang));
+}
+
+/** The gate letters in a zone's published names ("LEVEL 1A - GATE J" gives J; "GATE P and Q" gives P and Q). */
+function gateLetters(published: readonly string[] | undefined): { gates?: string[] } {
+  const letters = new Set<string>();
+  for (const name of published ?? []) {
+    const match = /\bGATES? ([A-Z])\b(?:\s+(?:and|&)\s+([A-Z])\b)?/i.exec(name);
+    if (match) for (const letter of match.slice(1)) if (letter) letters.add(letter.toUpperCase());
+  }
+  return letters.size > 0 ? { gates: [...letters] } : {};
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { type KeyboardEvent, useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/client';
 import { ProvenanceDefault, ProvenanceTag } from '@/components/common/provenance-tag';
@@ -37,6 +37,8 @@ export interface PlaceListProps {
   className?: string;
   /** Phones: whether the sheet is open (it is the side list from 1024 px, always shown). */
   open: boolean;
+  /** Round 12 (critique 11-1, issue 9): keys anywhere in the list (on a phone, Escape closes the sheet). */
+  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
 /**
@@ -65,6 +67,7 @@ export function PlaceList({
   header,
   className,
   open,
+  onKeyDown,
 }: PlaceListProps) {
   const t = useT();
   const active = MAP_FILTERS.filter((filter) => filters.includes(filter.id));
@@ -86,7 +89,7 @@ export function PlaceList({
   }, [selectedId, scope, levelId]);
 
   return (
-    <section id="map-places" aria-labelledby="map-places-title" tabIndex={-1} data-sheet={open ? 'open' : 'closed'} className={cn('scroll-mt-28 outline-none', className)}>
+    <section id="map-places" aria-labelledby="map-places-title" tabIndex={-1} data-sheet={open ? 'open' : 'closed'} onKeyDown={onKeyDown} className={cn('scroll-mt-28 outline-none', className)}>
       {header}
       <div data-list-scroll="" className="min-h-0 flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-4 max-lg:pb-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 max-lg:mt-3">
