@@ -112,7 +112,10 @@ export function AirportBanner({ airport, lang, sections, search }: AirportHeader
                 <span className="type-body-sm inline-flex min-h-9 items-center gap-2 text-ink-2 touch:min-h-11">
                   <AirportCode code={airport.code} name={airport.name} size="sm" className="font-semibold text-ink" />
                   <span aria-hidden="true">·</span>
-                  <LocalTime showLabel timeZone={airport.timezone} className="flex-wrap whitespace-normal" />
+                  {/* Review six: the time and its zone keep their width from the first paint (`reserve`);
+                      from 640 to 1279 px the row has no room for the zone beside the terminals and
+                      "All airports", so it is left out there rather than pushing the link down. */}
+                  <LocalTime showLabel reserve zoneClassName="sm:max-xl:hidden" timeZone={airport.timezone} className="flex-wrap whitespace-normal" />
                 </span>
                 {terminals.length > 0 ? <TerminalChips slug={airport.slug} terminals={terminals} /> : null}
                 {/* At the end of the line (ml-auto), so it does not move when the clock fills in after

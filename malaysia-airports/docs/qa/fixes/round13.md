@@ -341,3 +341,174 @@ Tests changed:
 Numbers: unit tests 837 → 839. First-load JS, build 1 → build 2: `/[lang]/[airport]/parking` +16 B, every other route
 −2 to 0 B. End-to-end, full suite: build 1 915 passed, 11 failed, 76 skipped; build 2 925 passed, 1 failed (passed 6
 of 6 alone), 76 skipped.
+
+## Polish after review six
+
+Eight visible defects that review six found on build 2 (`kpW5LjzI8aQaHreJcviyk`, the build the panel scored; sources:
+`docs/qa/panel/review-6-business.md`, `review-6-design.md`, `review-6-inclusion.md` and verification R13-5, R13-9,
+R13-10, R13-11). Each was reproduced first with a Playwright script (dev server, then the production builds), fixed,
+and measured again on production build `.next-r13p2` (served on 3630 with `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`,
+`METRICS_STORE=memory`). Clock 09:00 on 7 December, Kuala Lumpur; CLS with `Emulation.setCPUThrottlingRate` 4 and a
+`layout-shift` observer for 5 s after load. `.next` (build 2) was not touched.
+
+### P1. "Services 0" on KLIA's Shops and food
+
+- **Was:** the type chips read "All 214 · Dine 94 · Shop 120 · Services 0" ("Perkhidmatan 0" in Malay): services are
+  on Facilities, so the chip could only lead to an empty list.
+- **Fix** (`src/components/commerce/outlet-directory.tsx`): a type the directory has no place of gets no chip, unless the
+  link selects it (`?kind=service`), which keeps its chip and the existing empty state with the lounges link.
+- **After:** en and ms "All 214 · Dine 94 · Shop 120" (Malay "Semua 214 · Makan 94 · Beli-belah 120");
+  `?kind=service` shows the chip and "No services are in this directory yet" / "Belum ada perkhidmatan dalam direktori ini".
+
+### P2. Shops and food panned sideways on phones with any filter on
+
+- **Was:** the full-width "Filters (1)" toggle could not shrink (`shrink-0` from the button base) and "Clear all" sat
+  beside it: 117 of 168 phone loads overflowed (3 widths × 2 languages × 100 and 125 % × 14 URLs); at 390 px
+  `scrollWidth` 509 (English) and 578 (Malay), up to 624 at 125 % in Malay, including the flight page's near-gate link
+  `?gate=T2-P16&near=1&t=T2` (`scrollWidth` 439 to 624 px in all 12 cases). With that fixed, the open filter panel still overflowed on
+  the long level chips ("Level 2: arrivals and international departures": 383 px at 320, 478 at 125 %).
+- **Fix** (`outlet-directory.tsx`): the toggle row wraps; the toggle grows from `12rem` and may shrink, so "Clear all"
+  sits beside it when both fit (English at 390) and under it otherwise (Malay, 320 px, larger text). The wrapping
+  category, level and security chips are `max-w-full`, so a long label wraps inside its chip.
+- **After:** **0 of 204** phone loads scroll sideways (320, 360, 390; en, ms; 100 and 125 %; 13 URLs: no filter, each
+  filter on its own, the near-gate link, both gates, a query, a sort, every filter on at once; plus the filter panel
+  opened with every filter on and for each terminal's levels). Near-gate link: `scrollWidth` = viewport in all 12 cases.
+
+### P3. The KLIA overview's operational line was clamped and said "no notice in effect" twice
+
+- **Was:** two clamped lines from 640 px, three on phones. The end of the line was hidden in **21 of 24** cases (en, ms ×
+  100 %, 125 %, 200 % device text × 1440, 1024, 390, 360): hidden text 21 px (en 1024, 390), 42 (en 360), 63 (ms 390),
+  131 (ms 125 % 390), up to 714 (ms 200 % 360); only 1440 at 100 % (and English 125 % at 1440) showed "no live feed".
+  It read "Services: no notice in effect in our sources. · No notice in effect; coming up: …".
+- **Fix** (`src/components/airport/ops-line.tsx`, `src/lib/i18n/en.ts`, `ms.ts`; `PLANNED_HORIZON_MS` exported from
+  `src/lib/providers/demo-operations.ts`): no clamp; the line wraps. "Coming up:" / "Akan datang:" replaces "No notice
+  in effect; coming up:", and with nothing current or coming the notice part is left out, so "no notice in effect" is
+  said once (`servicesNone`). To keep the height still when the clock fills the line in, every state the line can show
+  from this build on (it changes only at a notice's start, end or 14-day "planned" horizon; three states for KLIA now) is
+  laid out invisibly (`aria-hidden`, `visibility: hidden`) in the same grid cell as the live text, on the server and in
+  the browser alike: the box is as tall as the longest of them at any width, language and text size.
+- **After:** the whole line (status, notice link, basis) is visible in **24 of 24** cases; "no notice in effect" once.
+  Heights at 100 %: 64 px at 1440 (unchanged), 64/85 at 1024 (en/ms), 106/148 at 390, 127/148 at 360. CLS on
+  `/en/kul` at 1440, 4x CPU: **0.0011 to 0.0018** (7 loads, UTC and Kuala Lumpur time zones; was 0.0023), `/ms/kul`
+  0.0014 to 0.0020; no layout-shift source in the line in 36 throttled loads on the final build (en, ms × 1440, 1024,
+  390; UTC and Kuala Lumpur time zones).
+- **Cost:** at some widths the box reserves a line for a later state (from 1 January 2027 "Newest notice in effect: …"
+  is longer than "Coming up: …"), so there can be one empty line inside the box.
+
+### P4. "Verified content" wording; the statement's nursing rooms
+
+- **Was:** "from our verified content" on the notices page and "Only sections with verified content are shown" on the
+  KLIA overview (Malay "kandungan kami yang disahkan", "kandungan yang disahkan"); the accessibility statement's
+  21 November paragraph listed nursing rooms as not in our sources while the facilities page publishes 4 baby care rooms.
+- **Fix:** `en.ts`, `ms.ts` ("our sourced content" / "kandungan bersumber kami", as the concierge says);
+  `src/content/airports/kul.ts` (`kul-accessibility-gaps`): nursing rooms leave the "not in our sources yet" list and the
+  `nursing-room` gap, and the paragraph says they are published now, in 4 places (selected toilets of the Main Terminal
+  Building and the Satellite Building in each terminal), pointing to the facilities page. Its "Checked on 21 November"
+  date and the statement's "Last reviewed 6 December 2026" are unchanged.
+- **After:** "verified content" 0 times on `/notices`, `/kul`, `/accessibility`, `/concierge` in both languages; "sourced
+  content" once on each of the first two; nursing rooms not in the statement's unpublished list (en, ms).
+
+### P5. Concierge misses (`src/lib/concierge/understand.ts`, `engine.ts`, `src/lib/i18n/features/concierge.ts`)
+
+| Question | Before (build 2) | After |
+|---|---|---|
+| (a) "Is there halal food at klia2?", "…after security at klia2?", "Ada makanan halal di klia2?" | "No food or drink outlets are published for KLIA Terminal 2" (en, ms) | "Halal status is published for only some outlets, none of them in KLIA Terminal 2: ask at the outlet. Food and drink published for KLIA Terminal 2: A&W, Ahh Yum, …" with two directory cards (after security when asked) |
+| (b) "Is there halal food near gate P16?" (KLIA), and in Malay | PAUL Le Cafe, Terminal 1 | Terminal 2, ranked by gate P's area: "Near gate P16 at KLIA Terminal 2 …: Ahh Yum, Asia Street Cooking, …", Estimated note |
+| (c) "Is there halal food in KLIA Terminal 1?" | PAUL Le Cafe card "Location: Not published" | "Halal certification is published for PAUL Le Cafe in KLIA Terminal 1. Other places to eat may be halal too …"; card location "Satellite Building, mezzanine, lot SAT-M-A17", after security, 24 hours, Halal certified |
+| (d) "Who runs Malaysia Airports?", "Siapa yang menguruskan Malaysia Airports?" (also "Who is the CEO …?") | the feedback website (en); "cannot answer" (ms) | leadership: the Managing Director, Dato’ Mohd Izani Ghani (from 1 August 2024), then the Chairman |
+| (e) "Ada kedai ubat di klia2?", "Ubat sakit kepala boleh beli di mana di klia2?" | "cannot answer" | Caring Pharmacy, S2-3-A42, after security, 07:00 to 23:00 |
+| (f) "Can I take my power bank on the plane?" | MAHB's group line | the airline's rule: "In your cabin bag, not your checked bag, on Malaysia Airlines." with the dated rule, "Other airlines set their own rules", and "Ask your airline" (no MAHB contact); the Malay question too |
+
+- (a)–(c): halal questions answer from the outlet records that publish halal status (certified only), in the asked
+  terminal, with the directory's places to eat when none there; the outlet card takes its merged listing record's
+  location, side and hours (`mapPoint`) where the curated record has none. (b): at an airport with several terminals a
+  gate letter names its terminal by the floor plans' gate areas (`gateTerminal`), before the flight's or the page's.
+- (d): "who runs / leads / heads / manages", "CEO", "chief executive" and their Malay forms, with the company named (or
+  a chief executive asked for), go to the leadership intent, which names the Managing Director and the Chairman.
+- (e): "kedai ubat" is a pharmacy phrase; "ubat" alone means a pharmacy unless the question is about carrying it
+  ("Boleh bawa ubat dalam beg kabin?" keeps its baggage answer).
+- (f): power-bank questions that ask about flying with one go to the airline-policy intent, which leads with the
+  published power-bank rule (FAQ and guide step) and the airline hand-off; "Where can I charge my power bank?" is the
+  charging facility ("charge my power bank" joins the charging phrases).
+- Production API, the 11 questions above: all answered as in the table (`POST /api/concierge`).
+
+### P6. Flights hub airport cards split names mid-word at larger text
+
+- **Was:** a fixed `grid-cols-2` (four from 1024 px): words split in **28 of 48** cases (en, ms × 100, 112, 125 %, 200 %
+  device text × 1440, 1024, 768, 390, 360, 320), 842 split words: at 125 % 4 at 390 and 7 at 360, at 200 % one letter
+  per line ("Terengganu", "Kinabalu", "antarabangsa").
+- **Fix** (`src/components/coming-soon/section-hub.tsx`): at most two columns (four from 1024 px), each at least
+  `9.75rem` (`14rem` from 640 px), so larger text gives fewer, wider columns; a card still too narrow for the name beside
+  its code puts the name on its own line (`flex-wrap`, name `basis-[5.75rem]`).
+- **After:** **0 split words in 48 of 48** cases. Columns at 100 % unchanged at 1440 (4), 1024 (4), 768 (2), 390 (2),
+  360 (2); 320 px goes to one column (it split "International" and "Terengganu" at 100 %). At 125 %: 4 at 1440, 3 at
+  1024, 1 at 390.
+
+### P7. "Not published: Level" beside a location that names the level
+
+- **Was:** the Terminal 2 Calm Room card read "Mezzanine Floor (Level 3A) of the Departure Hall" and "Not published:
+  Level"; the same pattern on **7** facility cards (Calm Room T2, Plaza Premium Lounge and First, three Golden Lounges,
+  Sama-Sama Express) and **6** lounge cards, in both languages.
+- **Fix:** `locationNamesLevel()` in `src/lib/format.ts`; the facility card (`facility-card.tsx`), the lounge card
+  (`lounge-card.tsx`) and the outlet page (`outlet-details.tsx`) list the level only when it is published or the
+  location does not already name the floor.
+- **After:** 0 such cards on `/kul/facilities` and `/kul/lounges`, en and ms.
+
+### P8. `/ms/kul` at 1440 shifted 0.028 when the clock arrived
+
+- **Was:** the airport-time chip grew from "Waktu lapangan terbang UTC+8" (192 px) to "… 09:00 MYT (UTC+8)" (292 px)
+  for a visitor outside Malaysia's time zone, and "Semua lapangan terbang" dropped a row (row 38 → 78 px, link
+  406 → 449 px): CLS 0.028 at 4x CPU (verification R13-5).
+- **Fix** (`src/components/common/local-time.tsx`, `src/components/airport/airport-header.tsx`): `reserve` lays the
+  widest clock ("00:00", tabular figures, and the zone) invisibly in the same grid cell as the live clock, so the chip
+  keeps its width from the first paint; the reserved chip shows the zone as the offset alone ("09:00 UTC+8", the same
+  "UTC+8" the placeholder shows), so the Malay row fits on one line at 1440; from 640 to 1279 px, where the row has no
+  room for a zone beside the terminals and "All airports", the zone is left out (`zoneClassName`).
+- **After:** chip 241 px (ms) and 168 px (en) before and after the clock, in the UTC and Kuala Lumpur time zones; row
+  38 px, link at 406 px throughout. CLS at 1440, 4x CPU: **`/ms/kul` 0.0014 to 0.0020**, `/en/kul` 0.0011 to 0.0018
+  (7 loads each); the remaining shifts are the header's airport switcher, the utility bar, the hero's Pause button and
+  the flight search's example chips (sub-0.001 each).
+
+### Tests changed deliberately
+
+- `src/lib/concierge/questions.test.ts`: new block "review six" (13 cases: (a) to (f), English and Malay, run through the
+  same checks as the 40-question set, and one test that carrying medicine stays a baggage question and charging a power
+  bank stays a facility). The 40-question set and the place agreement test are unchanged and pass.
+- No e2e spec needed a change.
+
+### Checks (production build `.next-r13p2`)
+
+- `npx tsc --noEmit`, `npx eslint` (ignoring the scratch build folders): clean. `npx vitest run`: **853 passed** (839 + 14).
+- E2E, desktop and phone projects, 4 workers: commerce, ask-round13, screens-round13, shell, motion-round11, smoke,
+  services-redesign2, trust, map-round11, concierge, ask-round4, map: **369 passed, 1 failed, 26 skipped** on the final
+  build (370 passed on build 1, which differed only in the header chip's zone between 640 and 1279 px). The failure was
+  `shell.spec.ts:572` (home CLS, phone, Malay, day): 0.0193 at 1.9 s from the home flight search's status line
+  ("Searching …" and its "Search … instead" link), a component these fixes do not touch (verification R13-5 also saw
+  this test fail intermittently on build 2, 2 of 40); it passed **24 of 24** when run again three times per case.
+- axe (`@axe-core/playwright`, WCAG 2.0 to 2.2 A and AA): the KLIA overview, shops and food (plain, near gate P16,
+  `?kind=service`), facilities, lounges, an outlet page, the Flights hub, notices, the accessibility statement and the
+  concierge with a halal answer; en and ms × 1440 and 390 × light and dark: **88 loads, 0 violations**, all 200, no
+  sideways scroll.
+- First-load JS (gzip) against `.next`: `/[lang]/[airport]` +505 B, facilities +247 B, shops and food +236 B, the outlet
+  page +230 B, other routes +1 to +227 B (dictionary strings and the clock component).
+- Files changed: `src/components/commerce/{outlet-directory,lounge-card,outlet-details}.tsx`,
+  `src/components/airport/{ops-line,airport-header}.tsx`, `src/components/common/local-time.tsx`,
+  `src/components/coming-soon/section-hub.tsx`, `src/components/facilities/facility-card.tsx`, `src/lib/format.ts`,
+  `src/lib/providers/demo-operations.ts`, `src/lib/concierge/{understand,engine,questions.test}.ts`,
+  `src/lib/i18n/{en,ms}.ts`, `src/lib/i18n/features/concierge.ts`, `src/content/airports/kul.ts`, this section.
+  Reproduction scripts (session scratch, `r13-polish/`): `repro.cjs` (P1 to P4, P6 to P8), `cls.cjs`, `axe-sweep.cjs`,
+  `api.cjs` (P5 on the production API). No git command was run.
+
+### Open
+
+- `/en/kul` at 1024 (4x CPU): 0.0155 on every load at about 4 s, when the flight search's example chips re-wrap after
+  the board loads ("Route KUL-HKG" drops a row, 38 px; the hero's credit and Pause button move with it). Not from these
+  files; not fixed.
+- `/en/kul` at 390: 2 of 7 throttled loads 0.0204 (0.018 at 0.7 s from the flight search's status line: "Searching
+  departures at KLIA" and "Search arrivals instead" swap places); `/ms/kul` at 390: one load of 13 measured 0.026 (build
+  1) when the header's terminal chips moved 52 px at 0.6 s (the title re-wrapping as the font arrived). The usual figure is the header's
+  0.0023 / 0.0043. Not from these files.
+- The Flights hub at 200 % device text still scrolls sideways at 320, 768 and 1024 px (333 to 1,078 px), as before;
+  the airport cards are not the cause.
+- "Verified" remains in the about page's provenance table ("Grounded in the verified content") and the privacy page's
+  concierge note; review six did not raise them.

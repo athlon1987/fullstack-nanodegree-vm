@@ -193,7 +193,7 @@ export interface OpsStatusLine {
   waits: WaitTime[];
 }
 
-const PLANNED_HORIZON_MS = 14 * 24 * 60 * 60 * 1000;
+export const PLANNED_HORIZON_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** The network notice that only says the prototype's data is simulated; it is about no service. */
 const PROTOTYPE_NOTICE_ID = 'prototype-demo-data';

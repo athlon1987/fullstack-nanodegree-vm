@@ -228,6 +228,55 @@ describe('round 13: the concierge, site search and the floor plans agree on ever
   });
 });
 
+/** Review six (business, design and inclusion lenses): questions the concierge got wrong on build 2. */
+const outletCards = (answer: ConciergeAnswer) => answer.cards.filter((card) => card.type === 'outlet');
+const inTerminal2 = (answer: ConciergeAnswer) => {
+  expect(placeCards(answer).length, answer.text).toBeGreaterThan(0);
+  expect(placeCards(answer).every((card) => card.place === 'KLIA Terminal 2'), placeCards(answer).map((card) => card.place).join(', ')).toBe(true);
+};
+const REVIEW_SIX: Case[] = [
+  // (a) Halal at klia2: the directory's places to eat, and halal status published for some outlets only.
+  { question: 'Is there halal food at klia2?', lang: 'en', intent: 'dining', leads: [/Halal status is published for only some outlets, none of them in KLIA Terminal 2/, /Food and drink published for KLIA Terminal 2/], check: inTerminal2 },
+  { question: 'Is there halal food after security at klia2?', lang: 'en', intent: 'dining', leads: [/only some outlets/], check: (a) => expect(placeCards(a).every((card) => card.zone === 'airside')).toBe(true) },
+  { question: 'Ada makanan halal di klia2?', lang: 'ms', intent: 'dining', leads: [/Status halal diterbitkan untuk sebahagian kedai sahaja, tiada satu pun di KLIA Terminal 2/, /Makanan dan minuman yang diterbitkan untuk KLIA Terminal 2/], check: inTerminal2 },
+  // (b) Halal near gate P16: the gate's terminal (Terminal 2), ranked by the gate's area.
+  { question: 'Is there halal food near gate P16?', lang: 'en', context: KUL, intent: 'dining', leads: [/none of them in KLIA Terminal 2/, /Near gate P16 at KLIA Terminal 2/], check: (a) => { inTerminal2(a); expect(placeCards(a)[0]?.nearGate).toBe('Gate P area (estimated)'); expect(outletCards(a)).toEqual([]); } },
+  { question: 'Ada makanan halal berhampiran pintu P16?', lang: 'ms', context: KUL, intent: 'dining', leads: [/Berhampiran pintu P16 di KLIA Terminal 2/], check: inTerminal2 },
+  // (c) PAUL Le Cafe's halal card reads its listing record's lot, not "Not published".
+  {
+    question: 'Is there halal food in KLIA Terminal 1?',
+    lang: 'en',
+    intent: 'dining',
+    leads: [/Halal certification is published for PAUL Le Cafe in KLIA Terminal 1/],
+    check: (a) => {
+      const card = outletCards(a)[0];
+      expect(card?.type === 'outlet' && card.halal).toBe('certified');
+      expect(card?.type === 'outlet' && card.location).toMatch(/SAT-M-A17/);
+    },
+  },
+  { question: 'Ada makanan halal di KLIA Terminal 1?', lang: 'ms', intent: 'dining', leads: [/Pensijilan halal diterbitkan untuk PAUL Le Cafe di KLIA Terminal 1/], check: (a) => expect(outletCards(a)[0]?.type === 'outlet' && outletCards(a)[0]).toMatchObject({ location: expect.stringMatching(/SAT-M-A17/) }) },
+  // (d) Who runs Malaysia Airports: its leadership, not the feedback website.
+  { question: 'Who runs Malaysia Airports?', lang: 'en', intent: 'leadership', leads: [/^Dato’ Mohd Izani Ghani is the Managing Director of Malaysia Airports/], check: (a) => expect(a.text).not.toMatch(/feedback/i) },
+  { question: 'Siapa yang menguruskan Malaysia Airports?', lang: 'ms', intent: 'leadership', leads: [/^Dato’ Mohd Izani Ghani ialah Pengarah Urusan Malaysia Airports/] },
+  // (e) "Kedai ubat" and "ubat" are a pharmacy in Malay.
+  { question: 'Ada kedai ubat di klia2?', lang: 'ms', intent: 'facility', leads: [/Caring Pharmacy terletak di KLIA Terminal 2/, /S2-3-A42/] },
+  { question: 'Ubat sakit kepala boleh beli di mana di klia2?', lang: 'ms', intent: 'facility', leads: [/Caring Pharmacy/, /S2-3-A42/] },
+  // (f) Power banks are the airline's rule, in English as in Malay.
+  { question: 'Can I take my power bank on the plane?', lang: 'en', intent: 'airline-policy', leads: [/Malaysia Airlines/], check: (a) => { expect(a.escalation?.airline).toBe(true); expect(a.escalation?.contacts).toEqual([]); expect(a.statements.some((item) => /Other airlines set their own rules/.test(item.text))).toBe(true); } },
+  { question: 'Boleh saya bawa power bank dalam pesawat?', lang: 'ms', intent: 'airline-policy', leads: [/Malaysia Airlines/], check: (a) => expect(a.escalation?.airline).toBe(true) },
+];
+
+describe('review six: halal, the gate’s terminal, leadership, "kedai ubat", power banks', () => {
+  for (const item of REVIEW_SIX) it(`${item.lang.toUpperCase()}: ${item.question}`, () => run(item));
+
+  it('still answers carrying medicine as a baggage question, and charging a power bank as a facility', () => {
+    expect(ask('Boleh bawa ubat dalam beg kabin?', 'ms').intent).not.toBe('facility');
+    const charging = ask('Where can I charge my power bank at KLIA?', 'en');
+    expect(charging.intent).toBe('facility');
+    expect(placeCards(charging)[0]?.kind).toBe('charging');
+  });
+});
+
 describe('verification, round 13: names that are words, and names of another airport', () => {
   it('"on time" asks about a flight, not the watch shop "Time"', () => {
     for (const question of ['Is my flight on time?', 'Is AK6336 on time?', 'What time is boarding?']) {

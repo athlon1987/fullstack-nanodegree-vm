@@ -245,7 +245,9 @@ function Directory({
         <FilterChip pressed={!filters.kind} onPressedChange={() => update({ kind: undefined, categories: [] })} count={count({ kind: undefined, categories: [] })}>
           {t('commercePages.kinds.all')}
         </FilterChip>
-        {OUTLET_KINDS.map((kind) => (
+        {/* Review six: a type the directory has no place of is not offered ("Services 0" on KLIA's
+            page); a link that asks for it (`?kind=service`) still selects it and gets its empty state. */}
+        {OUTLET_KINDS.filter((kind) => filters.kind === kind || items.some((item) => item.kind === kind)).map((kind) => (
           <FilterChip
             key={kind}
             icon={KIND_ICONS[kind]}
@@ -280,10 +282,13 @@ function Directory({
                 </Button>
               ) : null}
             </div>
-            <div className="flex gap-2 lg:hidden">
+            {/* Review six: with a filter on, "Clear all" sat beside a full-width, non-shrinking
+                toggle and the page panned sideways on phones (509 px at 390, 578 in Malay). The
+                toggle now grows from 12rem and "Clear all" wraps under it when both do not fit. */}
+            <div className="flex flex-wrap gap-2 lg:hidden">
               <Button
                 variant="secondary"
-                block
+                className="min-w-0 shrink grow basis-48"
                 iconStart="sliders-horizontal"
                 aria-expanded={open}
                 aria-controls="outlet-filters-panel"
@@ -311,7 +316,7 @@ function Directory({
                     pressed={filters.categories.includes(category.key)}
                     onPressedChange={(pressed) => update({ categories: toggleList(filters.categories, category.key, pressed) })}
                     count={count({ categories: [category.key] })}
-                    className="h-auto min-h-9 whitespace-normal py-1.5 text-left touch:min-h-11"
+                    className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
                   >
                     {category.label}
                   </FilterChip>
@@ -359,7 +364,7 @@ function Directory({
                         pressed={filters.level === level.value}
                         onPressedChange={(pressed) => update({ level: pressed ? level.value : undefined })}
                         count={count({ level: level.value })}
-                        className="h-auto min-h-9 whitespace-normal py-1.5 text-left touch:min-h-11"
+                        className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
                       >
                         {level.label}
                       </FilterChip>
@@ -379,7 +384,7 @@ function Directory({
                     pressed={filters.zone === zone}
                     onPressedChange={(pressed) => update({ zone: pressed ? zone : undefined })}
                     count={count({ zone })}
-                    className="h-auto min-h-9 whitespace-normal py-1.5 text-left touch:min-h-11"
+                    className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
                   >
                     {t(`commercePages.card.zone.${zone}`)}
                   </FilterChip>

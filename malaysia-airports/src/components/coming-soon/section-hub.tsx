@@ -243,20 +243,30 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
               <>
                 <h3 className={cn('type-title-md mt-10 text-ink', also.length === 0 && 'sm:hidden')}>{featured.length > 0 ? t('comingSoonPages.hub.readyAlso') : t('comingSoonPages.hub.readyTitle')}</h3>
                 {/* Polish 3 (critique round 10-3, issue 14): two columns on a phone, so the rest of the
-                    ready airports take half the height and the map band comes sooner. */}
-                <ul className={cn('reveal-group mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4', also.length === 0 && 'sm:hidden')}>
+                    ready airports take half the height and the map band comes sooner. Review six:
+                    at most two (four from 1024 px), each at least a width in rem, so larger text
+                    (the site's 125 %, a 200 % device setting) gives fewer, wider columns instead of
+                    names split mid-word ("Tereng/ganu", one letter per line at 200 %); in a card
+                    still too narrow for the name beside its code, the name takes its own line. */}
+                <ul
+                  className={cn(
+                    'reveal-group mt-4 grid gap-(--hub-gap) [--hub-gap:0.5rem] [--hub-max:2] [--hub-min:9.75rem] sm:[--hub-gap:0.75rem] sm:[--hub-min:14rem] lg:[--hub-max:4]',
+                    'grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--hub-min),(100%_-_(var(--hub-max)_-_1)_*_var(--hub-gap))_/_var(--hub-max))),1fr))]',
+                    also.length === 0 && 'sm:hidden',
+                  )}
+                >
                   {compactList.map(({ airport, sections, phoneOnly: onPhoneOnly }) => {
                     const intro = airportIntro(airport.slug, lang);
                     return (
                       <li
                         key={airport.slug}
                         className={cn(
-                          'group/card relative flex min-w-0 items-center gap-2 rounded-2xl border border-line bg-surface px-2.5 py-3 shadow-xs transition-[border-color,box-shadow] duration-base hover:border-line-strong hover:shadow-md has-[a:focus-visible]:focus-ring sm:gap-3 sm:p-4',
+                          'group/card relative flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface px-2.5 py-3 shadow-xs transition-[border-color,box-shadow] duration-base hover:border-line-strong hover:shadow-md has-[a:focus-visible]:focus-ring sm:gap-3 sm:p-4',
                           onPhoneOnly && 'sm:hidden',
                         )}
                       >
                         <span className="type-caption flex size-9 shrink-0 items-center justify-center rounded-xl bg-gold-soft font-semibold tracking-[0.06em] text-gold-ink sm:size-11">{airport.code}</span>
-                        <span className="min-w-0 flex-1">
+                        <span className="min-w-0 grow basis-[5.75rem]">
                           <LocaleLink href={sectionPath(airport.slug, sections[0])} className="type-title-sm block text-ink outline-none after:absolute after:inset-0 after:rounded-[inherit]">
                             {intro?.airport.shortName ?? airport.shortName}
                           </LocaleLink>

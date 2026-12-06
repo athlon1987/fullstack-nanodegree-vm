@@ -941,8 +941,8 @@ export const en = {
       servicesPlanned: 'work is planned soon for {list}.',
       servicesNone: 'no notice in effect in our sources.',
       notice: 'Newest notice in effect:',
-      comingUp: 'No notice in effect; coming up:',
-      noNotice: 'none.',
+      // Review six: "no notice in effect" is said once, by `servicesNone`.
+      comingUp: 'Coming up:',
       checking: 'checking the notices…',
       basisDated: 'From notices published up to {date}; no live feed',
       basis: 'From published notices; no live feed',
@@ -960,7 +960,7 @@ export const en = {
       icaoMissing: 'No ICAO code is published in our sources.',
     },
     exploreTitle: 'Explore {airport}',
-    exploreLead: 'Only sections with verified content are shown.',
+    exploreLead: 'Only sections with our sourced content are shown.',
     // Round 2 (D-02 hand-off): bookable services on the KLIA overview.
     servicesTitle: 'Services you can book',
     servicesLead: 'Optional services listed by Malaysia Airports. You can travel without them.',
@@ -987,7 +987,7 @@ export const en = {
     metaDescription: 'Flights, notices and key facts for {airport}, with sources. Flight information is demonstration data.',
   },
   noticesPage: {
-    lead: 'Advisories and operational notices from our verified content, each with its source.',
+    lead: 'Advisories and operational notices from our sourced content, each with its source.',
     metaDescription: 'Travel advisories and operational notices for the airports operated by Malaysia Airports, with sources.',
     filtersLabel: 'Filter notices',
     network: 'Whole network',

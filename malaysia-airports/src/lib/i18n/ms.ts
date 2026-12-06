@@ -937,8 +937,7 @@ export const ms: Dictionary = {
       servicesPlanned: 'kerja dirancang tidak lama lagi bagi {list}.',
       servicesNone: 'tiada notis berkuat kuasa dalam sumber kami.',
       notice: 'Notis terbaharu yang berkuat kuasa:',
-      comingUp: 'Tiada notis berkuat kuasa; akan datang:',
-      noNotice: 'tiada.',
+      comingUp: 'Akan datang:',
       checking: 'menyemak notis…',
       basisDated: 'Daripada notis yang diterbitkan sehingga {date}; tiada suapan langsung',
       basis: 'Daripada notis yang diterbitkan; tiada suapan langsung',
@@ -956,7 +955,7 @@ export const ms: Dictionary = {
       icaoMissing: 'Tiada kod ICAO diterbitkan dalam sumber kami.',
     },
     exploreTitle: 'Teroka {airport}',
-    exploreLead: 'Hanya bahagian dengan kandungan yang disahkan dipaparkan.',
+    exploreLead: 'Hanya bahagian dengan kandungan bersumber kami dipaparkan.',
     // Round 2 (D-02 hand-off): bookable services on the KLIA overview.
     servicesTitle: 'Perkhidmatan yang boleh ditempah',
     servicesLead: 'Perkhidmatan pilihan yang disenaraikan oleh Malaysia Airports. Anda boleh melakukan perjalanan tanpanya.',
@@ -983,7 +982,7 @@ export const ms: Dictionary = {
     metaDescription: 'Penerbangan, notis dan fakta utama untuk {airport}, bersama sumber. Maklumat penerbangan ialah data demonstrasi.',
   },
   noticesPage: {
-    lead: 'Nasihat dan notis operasi daripada kandungan kami yang disahkan, setiap satu dengan sumbernya.',
+    lead: 'Nasihat dan notis operasi daripada kandungan bersumber kami, setiap satu dengan sumbernya.',
     metaDescription: 'Nasihat perjalanan dan notis operasi bagi lapangan terbang kendalian Malaysia Airports, bersama sumber.',
     filtersLabel: 'Tapis notis',
     network: 'Seluruh rangkaian',

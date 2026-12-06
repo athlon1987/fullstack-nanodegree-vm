@@ -30,7 +30,7 @@ import { formatTime } from '@/lib/time';
 import { ANSWER_LIMITS, CONCIERGE_MAX_QUESTION } from './constants';
 import { hrefFor, retrievePassages, searchKnowledge, type PassageQuery } from './retrieve';
 import { fellBack, hasPhrase, list, minutesLabel, missingFacility, normalise, phrase, pickText, questionLang, tokens, type EnginePhrase } from './text';
-import { understand } from './understand';
+import { asksPowerBank, asksWhoLeads, understand } from './understand';
 import type {
   AnswerAction,
   AnswerCard,
@@ -394,16 +394,20 @@ function outletProvenance(s: Scope, outlet: Outlet): Provenance {
 function outletCard(s: Scope, outlet: Outlet): void {
   const airport = getAirport(s.k, outlet.airport);
   const terminal = airport?.terminals.find((item) => item.id === outlet.terminal);
+  // Review six: a curated outlet merged into its listing record (`mapPoint`) takes the record's
+  // published location, side of security and hours where it has none ("PAUL Le Cafe … Location:
+  // Not published" while the listing gives lot SAT-M-A17), as on the shops page.
+  const listed = outlet.mapPoint ? s.k.places.find((place) => place.airport === outlet.airport && place.id === outlet.mapPoint) : undefined;
   s.b.card({
     type: 'outlet',
     id: outlet.id,
     name: outlet.name,
     category: outlet.cuisine ?? outlet.category,
     place: airport && airport.terminals.length > 1 && terminal ? s.b.pick(terminal.name) : (airport?.shortName ?? ''),
-    zone: outlet.zone,
+    zone: outlet.zone === 'unknown' && listed?.side ? listed.side : outlet.zone,
     description: outlet.description ? s.b.pick(outlet.description) : undefined,
-    location: outlet.locationNote ? s.b.pick(outlet.locationNote) : undefined,
-    hours: formatHours(s.b, outlet.hours),
+    location: outlet.locationNote ? s.b.pick(outlet.locationNote) : listed ? s.b.pick(listed.location) : undefined,
+    hours: formatHours(s.b, outlet.hours) ?? (listed ? placeHoursText(s, listed) : undefined),
     halal: outlet.halal,
     provenance: outletProvenance(s, outlet),
     sourceIds: outlet.sources,
@@ -778,11 +782,53 @@ const transport: Handler = (s) => {
   s.b.link(s.b.say('actionCompareAllTransport'), sectionHref({ ...s, terminal: undefined }, 'transport'), 'train-front');
 };
 
+/**
+ * Review six: a halal question. Malaysia Airports' listing (the place model) publishes where to
+ * eat, not halal status; only some outlet records carry it (PAUL Le Cafe, certified). Lead with
+ * those in the asked terminal (or the gate's); where there are none, say that halal status is
+ * published only for some outlets and list the terminal's places to eat from the directory, never
+ * "no food outlets are published" (the review found that for klia2 in both languages).
+ */
+function halalDining(s: Scope, plan: readonly PlaceRecord[]): boolean {
+  const airport = s.airport as KnowledgeAirport;
+  const certified = s.k.outlets
+    .filter((outlet) => outlet.airport === airport.slug && outlet.kind === 'dine' && outlet.halal === 'certified')
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const inScope = s.terminal ? certified.filter((outlet) => outlet.terminal === s.terminal) : certified;
+  if (inScope.length > 0) {
+    // One terminal per answer: the first certified outlet's, with any other offered as a follow-up.
+    const terminal = inScope[0].terminal;
+    if (airport.terminals.length > 1) s.terminal = terminal;
+    const here = inScope.filter((outlet) => outlet.terminal === terminal);
+    s.b.text = s.b.say('halalCertified', { place: placeName(s), outlets: list(here.map((outlet) => outlet.name), s.lang) });
+    s.b.statement({ text: s.b.text, provenance: outletProvenance(s, here[0]), sourceIds: here[0].sources }, 'halal-certified');
+    for (const outlet of here) outletCard(s, outlet);
+    if (s.u.slots.terminals.length === 0) {
+      for (const other of airport.terminals.filter((item) => item.id !== terminal && plan.some((place) => place.terminal === item.id))) {
+        s.b.ask(s.b.say('placeAsk', { terminal: s.b.pick(other.name) }), s.question, { ...s.context, airport: airport.slug, terminal: other.id });
+      }
+    }
+    s.b.direct = true;
+    // The directory's "Halal certified" filter (published certification only).
+    const href = sectionHref(s, 'shop-dine');
+    s.b.link(s.b.say('actionShopAndDine'), href ? `${href}${href.includes('?') ? '&' : '?'}halal=1` : undefined, 'utensils');
+    return true;
+  }
+  if (plan.length === 0 || !answerFromPlaces(s, plan, 'dining')) return false;
+  const note = s.b.say(certified.length > 0 ? 'halalSomeOutlets' : 'halalNotPublished', { place: placeName(s) });
+  s.b.text = `${note} ${s.b.text}`;
+  s.b.statements.unshift({ text: note, provenance: 'suggestion', sourceIds: [] });
+  if (s.b.statements.length > ANSWER_LIMITS.statements) s.b.statements.pop();
+  s.b.link(s.b.say('actionShopAndDine'), sectionHref(s, 'shop-dine'), 'utensils');
+  return true;
+}
+
 const dining: Handler = (s) => {
   if (needAirport(s)) return;
   // Round 13 (fifth review): the floor plans publish where to eat (Malaysia Airports' listing),
   // ranked by the gate's area and open now. Halal status is only in the outlet records.
   const plan = s.k.places.filter((place) => place.airport === s.airport?.slug && place.kind === 'dine');
+  if (/\bhalal\b/.test(normalise(s.question)) && halalDining(s, plan)) return;
   if (plan.length > 0 && !/\bhalal\b/.test(normalise(s.question)) && answerFromPlaces(s, plan, 'dining')) {
     s.b.link(s.b.say('actionShopAndDine'), sectionHref(s, 'shop-dine'), 'utensils');
     return;
@@ -1600,6 +1646,12 @@ function gateHome(k: ConciergeKnowledge, letter: string): { airport: string; ter
   return { airport: [...entry.airports][0], terminal: entry.terminals.size === 1 ? [...entry.terminals][0] : undefined };
 }
 
+/** The terminal whose floor-plan areas serve a gate letter at an airport, when only one does. */
+function gateTerminal(k: ConciergeKnowledge, airport: string, letter: string): TerminalId | undefined {
+  const terminals = new Set(k.places.filter((place) => place.airport === airport && place.gates?.includes(letter.toUpperCase())).map((place) => place.terminal));
+  return terminals.size === 1 ? [...terminals][0] : undefined;
+}
+
 /**
  * A passage that quotes an unverified car park's price carries the same qualifier as the car
  * park's card and the parking page (round 6, 9.1 item 6: the long-stay card said "costs at most
@@ -1652,8 +1704,16 @@ const lift: Handler = (s) => {
 
 /** Round 13 (fifth review): pets and baggage allowances are the airline's rules: send the question there. */
 const airlinePolicy: Handler = (s) => {
-  s.b.text = s.b.say('airlinePolicy');
-  s.b.statement({ text: s.b.text, provenance: 'suggestion', sourceIds: [] }, 'airline-policy');
+  const text = normalise(s.question);
+  // Review six: a power bank is the airline's rule too ("Can I take my power bank on the plane?"
+  // went to MAHB's line in English, while the Malay question got Malaysia Airlines' rule): lead
+  // with the published rule and its date, which says other airlines set their own.
+  if (asksPowerBank(text, s.u.slots.category)) passages(s, { text: `${s.question} power bank`, require: ['power bank'], limit: 2, minScore: 2 });
+  if (s.b.statements[0]) s.b.text = leadSentence(s.b.statements[0].text);
+  else {
+    s.b.text = s.b.say('airlinePolicy');
+    s.b.statement({ text: s.b.text, provenance: 'suggestion', sourceIds: [] }, 'airline-policy');
+  }
   s.b.escalation = { reason: 'missing', text: s.b.say('escalateAirline'), contacts: [], airline: true };
   s.b.direct = true;
 };
@@ -1668,6 +1728,12 @@ const leadership: Handler = (s) => {
     const score = Math.max(0, ...lengths);
     if (score > best) [best, found] = [score, [leader]];
     else if (score > 0 && score === best) found.push(leader);
+  }
+  // Review six: "Who runs Malaysia Airports?", "Who is the CEO?": no role named, so the people
+  // who lead it: the Managing Director (management) and the Chairman (the board).
+  if (found.length === 0 && asksWhoLeads(text)) {
+    const lead = (title: string) => s.k.leaders.find((leader) => leader.title.en === title);
+    found = [lead('Managing Director'), lead('Chairman')].filter((leader): leader is ConciergeKnowledge['leaders'][number] => leader !== undefined);
   }
   if (found.length === 0) {
     s.b.text = s.b.say('leaderNone');
@@ -1782,6 +1848,9 @@ export function answerQuestion(input: ConciergeInput, deps: ConciergeDeps): Conc
     terminal =
       u.slots.terminals[0] ??
       (gateAt?.airport === airport.slug ? gateAt.terminal : undefined) ??
+      // Review six: at an airport with several terminals a gate letter names one ("gate P16" is
+      // KLIA Terminal 2), by the floor plans' gate areas, even where another airport has a gate P.
+      (u.slots.gate ? gateTerminal(k, airport.slug, u.slots.gate[0]) : undefined) ??
       (flight && flight.airport === airport.slug ? flight.terminal : undefined) ??
       (context.airport === airport.slug ? context.terminal : undefined);
     if (u.intent === 'terminal-transfer') terminal = undefined;

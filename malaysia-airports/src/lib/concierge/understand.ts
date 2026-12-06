@@ -22,14 +22,16 @@ const CATEGORY_PHRASES: readonly [FacilityCategory, readonly string[]][] = [
   ['lounge', ['lounge', 'lounges']],
   ['hotel', ['hotel', 'hotels', 'transit hotel']],
   ['clinic', ['clinic', 'doctor', 'medical', 'first aid', 'klinik', 'doktor', 'perubatan', 'unwell', 'sick']],
-  ['pharmacy', ['pharmacy', 'chemist', 'farmasi']],
+  // Review six: "kedai ubat" is everyday Malay for a pharmacy (bare "ubat" is in `categoryOf`).
+  ['pharmacy', ['pharmacy', 'chemist', 'farmasi', 'kedai ubat']],
   ['atm', ['atm', 'atms', 'cash machine', 'withdraw cash', 'mesin atm']],
   ['money-changer', ['money changer', 'currency exchange', 'exchange money', 'change money', 'pengurup wang', 'tukar wang']],
   ['sim', ['sim card', 'sim cards', 'kad sim', 'mobile data']],
   ['information', ['information counter', 'information desk', 'info desk', 'help desk', 'kaunter pertanyaan', 'kaunter maklumat']],
   ['smoking', ['smoking', 'smoke', 'smoking room', 'merokok', 'rokok']],
   ['shower', ['shower', 'showers', 'mandi']],
-  ['charging', ['charging', 'charge my phone', 'charger', 'mengecas']],
+  // Review six: charging a power bank at the airport is this facility; carrying one is the airline's rule.
+  ['charging', ['charging', 'charge my phone', 'charger', 'mengecas', 'charge my power bank', 'charge a power bank', 'charge power bank', 'cas power bank']],
   ['water', ['drinking water', 'water fountain', 'air minuman']],
   ['play-area', ['play area', 'playground', 'permainan kanak kanak']],
   ['viewing', ['viewing gallery', 'plane spotting', 'galeri tinjau']],
@@ -230,10 +232,18 @@ export function destinationKeys(knowledge: ConciergeKnowledge, airport?: string)
   return [...keys].map(([key, slug]) => ({ key, airport: slug }));
 }
 
+/**
+ * Review six: "Ubat sakit kepala boleh beli di mana?" asks where to buy medicine, a pharmacy;
+ * carrying it ("bawa ubat dalam beg kabin") is a baggage question and keeps its own answer.
+ */
+const MEDICINE_WORDS = ['ubat', 'ubatan', 'ubat ubatan'];
+const CARRY_WORDS = ['bawa', 'membawa', 'dibawa', 'bagasi', 'beg', 'kabin', 'cecair', 'bring', 'carry', 'pack', 'luggage', 'baggage'];
+
 function categoryOf(text: string): FacilityCategory | undefined {
   for (const [category, phrases] of CATEGORY_PHRASES) {
     if (phrases.some((item) => hasPhrase(text, item))) return category;
   }
+  if (MEDICINE_WORDS.some((item) => hasPhrase(text, item)) && !CARRY_WORDS.some((item) => hasPhrase(text, item))) return 'pharmacy';
   return undefined;
 }
 
@@ -275,6 +285,34 @@ const LANDSIDE_WORDS = ['before security', 'landside', 'public area', 'sebelum p
 
 /** Round 13: who leads Malaysia Airports ("Who is the managing director?", "Siapa pengerusi?"). */
 const WHO_WORDS = ['who', 'whos', 'name of', 'siapa', 'siapakah', 'nama'];
+
+/**
+ * Review six: "Who runs Malaysia Airports?" and "Who is the CEO?" ask who leads the company
+ * (the feedback website answered). With the company named, or a chief executive asked for.
+ */
+export const LEADS_WORDS = [
+  'who runs', 'who leads', 'who heads', 'who manages', 'who is in charge', 'whos in charge', 'who is the boss', 'who is the head', 'ceo', 'chief executive',
+  'siapa yang menguruskan', 'siapa menguruskan', 'siapa yang mengurus', 'siapa yang mengetuai', 'siapa mengetuai', 'siapa yang memimpin', 'siapa memimpin', 'siapa ketua', 'siapakah ketua', 'ketua pegawai eksekutif',
+];
+const COMPANY_WORDS = ['malaysia airports', 'mahb', 'the company', 'the group', 'syarikat', 'kumpulan'];
+const CHIEF_WORDS = ['ceo', 'chief executive', 'ketua pegawai eksekutif'];
+
+/** True when a question asks who leads Malaysia Airports without naming a published role. */
+export function asksWhoLeads(text: string): boolean {
+  return LEADS_WORDS.some((item) => hasPhrase(text, item)) && (COMPANY_WORDS.some((item) => hasPhrase(text, item)) || CHIEF_WORDS.some((item) => hasPhrase(text, item)));
+}
+
+/**
+ * Review six: power banks are the airline's rule, as for pets and allowances ("Can I take my
+ * power bank on the plane?" went to MAHB's line in English). Where to charge one is a facility.
+ */
+const POWER_BANK_WORDS = ['power bank', 'power banks', 'powerbank', 'powerbanks'];
+const ON_BOARD_WORDS = ['bring', 'take', 'carry', 'pack', 'allowed', 'plane', 'flight', 'on board', 'onboard', 'cabin', 'checked', 'luggage', 'baggage', 'bag', 'bawa', 'membawa', 'dibenarkan', 'pesawat', 'penerbangan', 'kabin', 'bagasi', 'beg'];
+
+/** True when a question asks whether a power bank may travel (not where to charge one). */
+export function asksPowerBank(text: string, category: FacilityCategory | undefined): boolean {
+  return POWER_BANK_WORDS.some((item) => hasPhrase(text, item)) && (category !== 'charging' || ON_BOARD_WORDS.some((item) => hasPhrase(text, item)));
+}
 
 /** The airline named in "which terminal does <airline> use/fly from" as typed, at most four words. */
 function airlineAsTyped(raw: string): string | undefined {
@@ -355,10 +393,10 @@ export function understand(question: string, knowledge: ConciergeKnowledge, cont
   const placeInPhrase = oneWordPlace && RULES.some(([, , phrases]) => phrases.some((item) => item.includes(' ') && item.split(' ').includes(placeName) && hasPhrase(text, item)));
   if (placeNamed && !placeInPhrase) bump('place', oneWordPlace ? 7 : 10);
   if (LIFT_WORDS.some((item) => hasPhrase(text, item))) bump('lift', 5);
-  if (AIRLINE_POLICY_WORDS.some((item) => hasPhrase(text, item))) bump('airline-policy', 9);
+  if (AIRLINE_POLICY_WORDS.some((item) => hasPhrase(text, item)) || asksPowerBank(text, category)) bump('airline-policy', 9);
   const leaderNamed = (knowledge.leaders ?? []).some((leader) => hasPhrase(text, normalise(leader.name)));
   const titleNamed = (knowledge.leaders ?? []).some((leader) => hasPhrase(text, normalise(leader.title.en)) || (leader.title.ms !== undefined && hasPhrase(text, normalise(leader.title.ms))));
-  if (leaderNamed || (titleNamed && WHO_WORDS.some((item) => hasPhrase(text, item)))) bump('leadership', 9);
+  if (leaderNamed || (titleNamed && WHO_WORDS.some((item) => hasPhrase(text, item))) || asksWhoLeads(text)) bump('leadership', 9);
 
   let intent: ConciergeIntent = 'unknown';
   let score = 0;

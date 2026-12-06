@@ -2,6 +2,7 @@
 
 import type { Source } from '@/content/types';
 import { useSavedJourney } from '@/lib/hooks';
+import { locationNamesLevel } from '@/lib/format';
 import { useT } from '@/lib/i18n/client';
 import { MoreOnPhones } from '@/components/common/more-on-phones';
 import { ExternalLink } from '@/components/common/external-link';
@@ -73,7 +74,8 @@ export function FacilityCard({ facility, sources, showTerminal, airport, default
         className="mt-3 sm:mt-4"
         facts={[
           { label: t('mapPages.details.location'), value: facility.locationNote },
-          { label: t('mapPages.details.level'), value: facility.levelName },
+          // Review six: a location that names the floor ("Mezzanine Floor (Level 3A)") is not followed by "Not published: Level".
+          ...(facility.levelName || !locationNamesLevel(facility.locationNote) ? [{ label: t('mapPages.details.level'), value: facility.levelName }] : []),
           { label: t('mapPages.details.hours'), value: facility.hours ? <HoursValue hours={facility.hours} /> : undefined },
           { label: t('mapPages.details.accessibility'), value: facility.accessible !== undefined ? <AccessibleValue accessible={facility.accessible} /> : undefined },
           ...(collapse ? [] : secondary),

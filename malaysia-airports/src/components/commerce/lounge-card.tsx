@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { locationNamesLevel } from '@/lib/format';
 import { CategoryMedallion } from './category-art';
 import type { Lang } from '@/content/types';
 import { getT } from '@/lib/i18n';
@@ -71,7 +72,8 @@ export function LoungeCard({ item, lang, showTerminal, headingLevel = 4, default
           className="mt-4"
           facts={[
             { label: t('commercePages.lounges.location'), value: item.locationNote },
-            { label: t('commercePages.lounges.level'), value: item.levelName },
+            // Review six: no "Not published: Level" beside a location that names the floor ("Gate A, Level 3").
+            ...(item.levelName || !locationNamesLevel(item.locationNote) ? [{ label: t('commercePages.lounges.level'), value: item.levelName }] : []),
             { label: t('commercePages.lounges.hours'), value: item.hours ? <HoursText hours={item.hours} /> : undefined },
             { label: t('commercePages.lounges.access'), value: item.access },
             // No operator publishes prices here yet (C-11, OOS-04): said once, in the grouped line.

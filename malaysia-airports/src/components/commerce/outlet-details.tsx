@@ -1,6 +1,7 @@
 'use client';
 
 import type { Source } from '@/content/types';
+import { locationNamesLevel } from '@/lib/format';
 import { useT } from '@/lib/i18n/client';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -38,7 +39,8 @@ export function OutletDetails({ outlet, terminalName, sources, officialUrl, mapP
             facts={[
               { label: t('commercePages.outlet.terminal'), value: terminalName },
               { label: t('commercePages.outlet.security'), value: outlet.zone !== 'unknown' ? t(`commercePages.card.zone.${outlet.zone}`) : undefined },
-              { label: t('commercePages.outlet.level'), value: outlet.levelName },
+              // Review six: no "Not published: Level" when the location names the floor.
+              ...(outlet.levelName || !locationNamesLevel(outlet.locationNote) ? [{ label: t('commercePages.outlet.level'), value: outlet.levelName }] : []),
               { label: t('commercePages.outlet.location'), value: outlet.locationNote },
             ]}
           />

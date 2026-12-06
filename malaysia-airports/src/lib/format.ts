@@ -79,3 +79,11 @@ export function formatQualifiedNumber(value: number, qualifier: 'exact' | 'over'
   if (qualifier === 'about') return lang === 'ms' ? `kira-kira ${number}` : `about ${number}`;
   return number;
 }
+
+/**
+ * Review six: true when a published location already names the floor ("Mezzanine Floor (Level 3A)",
+ * "Gate A, Level 3", "Aras 2"). A card then does not list the level as not published beside it.
+ */
+export function locationNamesLevel(location: string | undefined): boolean {
+  return location !== undefined && /\b(?:level|floor|mezzanine|aras|tingkat|mezanin)\b/i.test(location);
+}
