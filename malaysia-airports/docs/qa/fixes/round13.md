@@ -512,3 +512,189 @@ and measured again on production build `.next-r13p2` (served on 3630 with `TRUST
   the airport cards are not the cause.
 - "Verified" remains in the about page's provenance table ("Grounded in the verified content") and the privacy page's
   concierge note; review six did not raise them.
+
+## Follow-ups after the polish check
+
+Five small defects the independent check of the polish pass left open (verification "Round thirteen, polish", R13P-5
+items 1 and 4). Each was reproduced first on the dev server (`POST /api/concierge` with `{"question","lang","airport":
+"kul","terminal"?}` and the About and Privacy pages), fixed, and measured again on production build **`.next-r13f2`**
+(`8ZoH3LVDs0fcjMA0EknYb`), served on 3640 with `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip` and `METRICS_STORE=memory`,
+through the API and through the concierge page at 1440 x 900 and 390 x 844. Clock 09:00 on 7 December, Kuala Lumpur.
+`.next` (the check's build) was not touched; a copy of it served the comparison re-runs below and was then deleted.
+
+### F1. Leadership questions about other companies answered with Malaysia Airports' leaders
+
+- **Was:** "Who is the CEO of AirAsia?", "…of Batik Air?", "Who is the managing director of AirAsia?", "Who is the
+  chairman of Malaysia Airlines?", "Siapa CEO AirAsia?" and 10 more forms (Firefly, Emirates, Grab, Petronas, Maybank,
+  "AirAsia's CEO", "the AirAsia CEO", Malay "pengerusi", "Pengarah Urusan" and "ketua pegawai eksekutif" forms): **15 of 16** named
+  Dato' Mohd Izani Ghani or Tan Sri (Dr) Azmil Khalid as their leader; "Who runs AirAsia?" gave Malaysia Airports'
+  group line.
+- **Fix** (`src/lib/concierge/understand.ts`, `engine.ts`, `types.ts`, `src/lib/i18n/features/concierge.ts`):
+  `otherCompanyAsked()` finds the company a leadership question names: after the role ("CEO of AirAsia", "Siapa CEO
+  AirAsia", "pengerusi Malaysia Airlines"), before it ("the AirAsia CEO", "AirAsia's CEO"), or an airline we know named
+  anywhere ("Who runs AirAsia?"). The roles are a CEO and the titles Malaysia Airports publishes. Malaysia Airports,
+  MAHB, its board, committees and airports (KLIA, Penang…) are not another company. Such a question gets
+  `leaderOtherCompany`: "I cover Malaysia Airports' own leadership only, so I cannot say who leads AirAsia. Its own
+  website or annual report names its leaders." (Malay to match). It names no Malaysia Airports leader and no longer
+  adds Malaysia Airports' support line, which cannot answer it either.
+- **After** (production API, then the page): the 16 questions all lead with that sentence and the company's name
+  (Batik Air reads "Batik Air Malaysia", its name in our airline records), 0 Malaysia Airports names in text,
+  statements or cards, no "Talk to a person" block. Unchanged: "Who is the CEO?", "…of Malaysia Airports?", "…of
+  MAHB?", "…of KLIA?", "Who runs Malaysia Airports?", "Who leads MAHB?", "Who is the managing director (of Malaysia
+  Airports)?", "Who is the chairman of Malaysia Airports Holdings Berhad?", "Siapa CEO / pengerusi / Pengarah Urusan
+  Malaysia Airports?" (12 questions) still name the Managing Director or the Chairman; "Who runs the airport taxi
+  service at KLIA?" stays transport.
+
+### F2. Charging a power bank "before my flight" got the airline's carrying rule
+
+- **Was:** "flight" counted as a carrying word, so "Where can I charge my power bank before my flight at KLIA?",
+  "Where can I plug in my power bank before my flight?" and "Di mana boleh cas power bank sebelum penerbangan di
+  klia2?" answered "In your cabin bag, not your checked bag, on Malaysia Airlines." with "Ask your airline".
+- **Fix** (`understand.ts`): a power-bank question with a charging word (charge, charging, recharge, charger, plug,
+  socket, power point, cas, mengecas, soket, palam) is a charging question unless it is about the aircraft itself
+  (plane, on board, during the flight, pesawat, semasa penerbangan…): "Can I charge my power bank on the plane?" stays
+  the airline's rule, because the published rule is about using one in flight. Without a charging word, a power-bank
+  question is still the airline's (take, bring, pack, checked bag). The charging category also takes "plug in",
+  "socket", "power point", "charge my", "recharge", "cas telefon", "soket" and "palam".
+- **After:** the three questions, "Is there a socket to charge my power bank before boarding?" and "Where can I plug
+  in my laptop?" give the two published charging stations (KLIA Terminal 2), no airline hand-off. Still the airline's
+  rule, with Malaysia Airlines' dated rule and no Malaysia Airports contact: "Can I take my power bank on the plane?",
+  "Is a power bank allowed on board?", "Can I bring a power bank in my checked luggage?", "Can I charge my power bank
+  on the plane?", "Boleh saya bawa power bank dalam pesawat?", "Bolehkah saya cas power bank dalam pesawat?".
+  "Boleh bawa ubat dalam beg kabin?" keeps its baggage answer; "Will the car park charge my card twice?" stays parking.
+
+### F3. A place asked for in one terminal, published only in the other
+
+- **Was:** "Where is the pharmacy in KLIA Terminal 1?" and "Di mana kedai ubat di KLIA Terminal 1?" led with "Caring
+  Pharmacy is in KLIA Terminal 2: …"; the line "Nothing is published for KLIA Terminal 1; these are in another
+  terminal." came only as a detail behind "More" on a phone. The same for "Where can I charge my phone in KLIA Terminal
+  1?" and, from the facility records, "Where is the information counter in KLIA Terminal 2?", which read "Published for
+  KLIA: Airport information counter." (the terminal unnamed; the note sat under "What we do not know").
+- **Fix** (`engine.ts`, `text.ts`, `src/lib/i18n/features/concierge.ts`): the answer now leads with what the asked
+  terminal lacks, then names the other terminal: `facilityNoneInTerminal` "No {kind} is published for {terminal}." with
+  a noun per category (`facilityKind`, both languages: "pharmacy"/"farmasi", "charging point"/"tempat mengecas
+  peranti", "information counter"/"kaunter pertanyaan" …); a named place keeps "Caring Pharmacy is not in KLIA Terminal
+  1 in Malaysia Airports' listing." and now leads with it. The sentence is also the first detail, labelled Suggestion.
+  The facility-record answer names the terminal its records are in. `facilityOtherTerminal` is no longer used and was
+  removed.
+- **After:** "No pharmacy is published for KLIA Terminal 1. Caring Pharmacy is in KLIA Terminal 2: Level 3, departure
+  level (airside), lot S2-3-A42, after security. 07:00 to 23:00, open now by the published hours." and "Tiada farmasi
+  yang diterbitkan untuk KLIA Terminal 1. Caring Pharmacy terletak di KLIA Terminal 2: …" (also with Terminal 1 as the
+  page's terminal and no terminal in the question); "No charging point is published for KLIA Terminal 1. Published for
+  KLIA Terminal 2: Charging stations …"; "No information counter is published for KLIA Terminal 2. Published for KLIA
+  Terminal 1: Airport information counter." (Malay to match). A unit test asks every kind KLIA publishes in one
+  terminal only (today the pharmacy and the charging stations in Terminal 2, the information counter in Terminal 1)
+  in the other terminal, in both languages.
+
+### F4. About this prototype: the KLIA note still listed nursing rooms and outlet hours
+
+- **Was:** the KLIA note "Checked against this site on 5 December 2026" listed "where toilets, accessible toilets, lifts
+  and nursing rooms are" and "prices at shops and restaurants (their names, lots and published opening hours are on the
+  terminal floor plans, not yet in the shop and dine directory)", while the facilities page lists 4 baby care rooms and
+  Shops and food lists 214 KLIA places (location 213 of 214, opening hours 207 of 214). The automatic check behind the
+  page ("it cannot say something is missing while a page shows it") counted only facility and outlet records, not the
+  floor plans' places, so it passed.
+- **Fix:** `src/content/airports/kul.ts` (`kul-content-gaps`, en and ms): both items leave the list ("prices at shops
+  and restaurants"; "where toilets, accessible toilets and lifts are"), and a dated line follows the list: "Updated on
+  6 December 2026: two items have left this list. Nursing and baby care rooms are published in 4 places (see the KLIA
+  facilities page), and the shops and food directory lists 214 KLIA places, with their lots and opening hours where
+  Malaysia Airports publishes them." (Malay "Dikemas kini pada 6 Disember 2026: …"). "Checked 5 Dec 2026" stays: the
+  rest of the list was checked then. The note's machine-readable gaps drop `nursing-room` and `outlet-hours`.
+  `coverageConflicts()` in `src/content/types.ts` now also counts the floor plans' published places (points not marked
+  demo, and listed places), so a note can no longer list an area a plan publishes.
+- **Also found by the stronger check:** the Penang note listed "prayer rooms" as not verified while Penang's
+  facilities page lists 4 (Malaysia Airports' Penang facilities page). `src/content/airports/pen.ts`: prayer rooms
+  leave the list, with "Updated on 6 December 2026: prayer rooms have left this list. Malaysia Airports publishes 4 at
+  Penang (see the Penang facilities page)." (Malay to match), and the `prayer-room` gap goes. Nothing else was flagged.
+- **After:** `/en` and `/ms/about-this-prototype` show the updated notes; "nursing rooms are", "lif dan bilik
+  penjagaan bayi" and "not yet in the shop and dine directory" 0 times in the visible text.
+
+### F5. "Verified content" on the privacy and about pages
+
+- **Was:** the privacy page's concierge note "which answers from the verified content" ("daripada kandungan yang
+  disahkan") and the about page's provenance table "Grounded in the verified content" ("Berasaskan kandungan yang
+  disahkan").
+- **Fix** (`src/lib/i18n/features/corporate.ts`): the polish pass's wording, "our sourced content" / "kandungan
+  bersumber kami": "It goes to this prototype's own server, which answers from our sourced content." and "Grounded in
+  our sourced content" (Malay "yang menjawab daripada kandungan bersumber kami", "Berasaskan kandungan bersumber kami").
+  "Verified, with sources" and "Verified where published" stay: they describe facts checked against a source.
+- **After:** "verified content" / "kandungan yang disahkan" 0 times in the HTML of `/privacy` and
+  `/about-this-prototype`, en and ms, and in no dictionary string (new i18n test).
+
+### Tests changed deliberately
+
+- `src/lib/concierge/questions.test.ts`: new block "polish check follow-ups" (29 tests): the 14 other-company
+  questions (no Malaysia Airports name, no support line), one guard with 14 Malaysia Airports questions plus the taxi
+  question, 5 charging questions, one guard for carrying and on-board use (6 questions), baggage medicine and "charge my
+  card", 7 other-terminal questions in English and Malay, and the per-kind sweep. The 40-question set, the place
+  agreement test and the review-six block are unchanged and pass.
+- `src/content/content.test.ts`: "fails when a gaps note names an area that has published records" now adds the
+  `outlet-hours` gap to its copy of the KLIA content (the real note no longer lists it); new test that the floor plans'
+  places are counted and that the KLIA note carries the dated update in both languages.
+- `src/lib/i18n/i18n.test.ts`: no dictionary string says "verified content" or "kandungan yang disahkan".
+
+### Checks
+
+- `npx tsc --noEmit`: 0 errors. `npx eslint --ignore-pattern '.next-*/**'`: 0 problems. `npx vitest run`: **57 files,
+  884 passed** (853 + 31).
+- Production builds: `.next-r13f` (`TLmW2renA8qGBYe3Y7Gr2`) and, after the support-line change in F1,
+  `.next-r13f2` (`8ZoH3LVDs0fcjMA0EknYb`): 928 pages, 0 warnings each.
+- First-load JS (gzip, `first-load-js.mjs`, against `.next`): all 50 routes −4 to 0 B; CSS unchanged. The concierge's
+  on-demand chunks (engine and dictionary, loaded when a question is answered on the device) grow by about 1.8 KB.
+- E2E on `.next-r13f2`, desktop and phone, 4 workers, `--trace off`: the specs that open the concierge, About this
+  prototype, privacy or accessibility pages (ask-round13, ask-round4, ask-round6, concierge, handoffs, layout-round4,
+  platform, polish-round5, shell, speed-round5, transport, verify-round6, corporate, guides, pages-round11,
+  access-round6, screens-round13): **568 tests, 540 passed, 2 failed, 26 skipped** (16.1 min). Both failures are
+  on pages these changes do not touch and are intermittent. `speed-round5.spec.ts:128` (the header search button's
+  tooltip closes when the pointer moves onto it, desktop): re-run alone, 1 of 3, 1 of 4 and 1 of 10 failed on this
+  build, and 0 of 4 then **7 of 10** on a copy of the check's build `TdxSD14naCW8tSMyGndkk` served on 3641 (2
+  workers). `polish-round5.spec.ts:156` (transport page CLS when the date is read, phone project, en 0.030 against a
+  0.01 budget): re-run alone, 1 of 26 failed on this build (0.0146) and 0 of 20 on the check's build. The transport
+  page only links to the gaps list; it does not show it.
+- Files changed: `src/lib/concierge/{understand,engine,text,types,questions.test}.ts`,
+  `src/lib/i18n/features/{concierge,corporate}.ts`, `src/lib/i18n/i18n.test.ts`, `src/content/types.ts`,
+  `src/content/airports/{kul,pen}.ts`, `src/content/content.test.ts`, this section. Scripts (session scratch,
+  `r13f/scripts`): `api.cjs`, `api2.cjs` (production API), `ui-ask.cjs` (the concierge page, 1440 and 390).
+
+### Open
+
+- "Who is the CEO of the airline?" names no company, so it keeps Malaysia Airports' leadership answer. An English
+  question typed in lower case with the company before the role and not an airline we know ("who is the grab ceo") is
+  not recognised either; with "of" ("ceo of grab") or in Malay word order ("siapa ceo grab") it is.
+- The KLIA note still lists "most Terminal 2 facilities in the facilities directory". The automatic check cannot test
+  that line (it is not one category), and the facilities page's Services list now names Terminal 2 places (prayer and
+  baby care rooms, the pharmacy, charging stations): worth a content review before the note is next dated.
+- The concierge's on-device chunks are about 1.8 KB (gzip) larger: the company check and 52 short category nouns.
+
+## Follow-up check fixes
+
+Found by the independent check of the follow-ups on production build 1 (`Ih1_iUNjWS8XSTRRnQ44D`, the tree above as
+handed over), each compared with the polish check's build (`TdxSD14naCW8tSMyGndkk`, served before it was replaced).
+Fixed in `src/lib/concierge/understand.ts` and checked on build 2 (`MZfEH8zJn5Smrqgk4EaYw`). Details in
+`docs/qa/verification.md`, "Round thirteen, follow-ups".
+
+1. **An airline's counter, lounge or lost luggage became "I cannot say who leads AirAsia"** (F1, new). Any airline
+   named anywhere, plus any "who runs / manages / is in charge" phrase, counted as a leadership question about that
+   airline. "Who manages the AirAsia check-in counters?" (was check-in), "Who runs the Malaysia Airlines lounge at
+   KLIA?" (was the lounge list) and "Who is in charge of AirAsia lost luggage at klia2?" (was lost property) all
+   answered "I cover Malaysia Airports' own leadership only, so I cannot say who leads …". Fix: with no role named,
+   an airline counts only as the object of the verb, with nothing after it but a company or time word
+   (`asksWhoLeadsAirline`). After: the three keep their topic again; "Who runs AirAsia?", "Who runs AirAsia now?",
+   "Who heads Firefly?", "Who is the boss of AirAsia?", "Siapa yang memimpin AirAsia?" and "Siapa ketua Batik Air?"
+   still get the other-company answer.
+2. **A charger in the bag sent a carrying question to the charging stations** (F2, new). "Can I bring my power
+   bank and charger in my checked luggage?" and "Can I pack a power bank charger in my cabin bag?" (the airline's
+   rule before) answered "Published for KLIA Terminal 2: Charging stations …", because "charger" is a charging word.
+   Fix: taking, packing or a bag word keeps the airline's rule unless the question asks where. After: both, and
+   "Boleh bawa power bank dan pengecas dalam bagasi?", give Malaysia Airlines' rule and "Ask your airline".
+3. **Charging "before boarding the plane" still got the airline's rule** (F2, not general). "Where can I charge my
+   power bank before boarding the plane?" and "Di mana boleh cas power bank sebelum naik pesawat?" matched the
+   on-board exception ("plane", "pesawat"). Fix: "before" or "sebelum" up to four words ahead of plane, aircraft,
+   pesawat or board(ing) is not on board. After: both give the two charging stations; "Can I charge my power bank on
+   the plane (before take-off)?" and "Bolehkah saya cas power bank dalam pesawat?" keep the airline's rule.
+4. **"My power bank is flat, where can I charge it before my flight?" went to the support line** (F2, not
+   general): "charge it" is not a category phrase, so no topic scored. Fix: a power bank with a charging word is the
+   charging category. After: the charging stations, also for "Power bank saya habis bateri, di mana boleh cas?".
+
+Tests: `src/lib/concierge/questions.test.ts`, block "follow-up check" (9 tests). `npx vitest run`: 57 files, 893
+passed.

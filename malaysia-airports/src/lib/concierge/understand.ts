@@ -31,7 +31,14 @@ const CATEGORY_PHRASES: readonly [FacilityCategory, readonly string[]][] = [
   ['smoking', ['smoking', 'smoke', 'smoking room', 'merokok', 'rokok']],
   ['shower', ['shower', 'showers', 'mandi']],
   // Review six: charging a power bank at the airport is this facility; carrying one is the airline's rule.
-  ['charging', ['charging', 'charge my phone', 'charger', 'mengecas', 'charge my power bank', 'charge a power bank', 'charge power bank', 'cas power bank']],
+  // Polish check: plugs and sockets are charging too ("Where can I plug in my power bank?").
+  [
+    'charging',
+    [
+      'charging', 'charge my', 'charge a power bank', 'charge power bank', 'recharge', 'charger', 'plug in', 'plug my', 'plug it in', 'socket', 'sockets', 'power point', 'power points',
+      'mengecas', 'cas power bank', 'cas telefon', 'cas bateri', 'tempat cas', 'soket', 'palam',
+    ],
+  ],
   ['water', ['drinking water', 'water fountain', 'air minuman']],
   ['play-area', ['play area', 'playground', 'permainan kanak kanak']],
   ['viewing', ['viewing gallery', 'plane spotting', 'galeri tinjau']],
@@ -303,15 +310,155 @@ export function asksWhoLeads(text: string): boolean {
 }
 
 /**
+ * Polish check: "Who is the CEO of AirAsia?", "Siapa CEO AirAsia?" and "Who is the chairman of
+ * Malaysia Airlines?" ask about another company, and were answered with Malaysia Airports' leaders.
+ * Names that stand for Malaysia Airports itself (or a board, committee or airport of it) are not
+ * another company; generic nouns in front ("syarikat penerbangan AirAsia") are skipped.
+ */
+const SELF_NAMES = ['malaysia airports', 'malaysia airport', 'mahb', 'airport', 'airports', 'lapangan terbang', 'board', 'committee', 'management', 'lembaga', 'jawatankuasa', 'pengurusan'];
+const COMPANY_NOUNS = ['the', 'company', 'group', 'airline', 'syarikat', 'penerbangan', 'kumpulan'];
+const OF_WORDS = ['of', 'at', 'for', 'from', 'di', 'bagi', 'untuk'];
+/** Words that end a name or cannot start one ("Who is the CEO now?", "Siapa CEO yang baru?"). */
+const NOT_NAME_WORDS = new Set([
+  'a', 'an', 'and', 'or', 'is', 'was', 'in', 'on', 'now', 'currently', 'today', 'here', 'there', 'right', 'please', 'appointed', 'named', 'name', 'salary', 'who', 'whos', 'current', 'new', 'former', 'acting', 'interim', 'deputy', 'our', 'your', 'their', 'its', 'this', 'that',
+  'siapa', 'siapakah', 'sekarang', 'kini', 'yang', 'baru', 'baharu', 'semasa', 'dilantik', 'itu', 'ini', 'dan', 'atau', 'tolong', 'ya', 'pula', 'ialah', 'adalah', 'nama', 'gaji',
+]);
+
+/** Normalised names of the airlines we know, longest first, with the name to show. */
+function airlineNames(knowledge: ConciergeKnowledge): { key: string; name: string }[] {
+  const names = new Map<string, string>();
+  for (const airline of knowledge.airlines) {
+    const full = normalise(airline.name);
+    for (const key of [full, normalise(airline.name.replace(/\(.*\)/, '')), full.replace(/ (?:malaysia|berhad|bhd)$/, '')]) if (key && !names.has(key)) names.set(key, airline.name);
+  }
+  return [...names].map(([key, name]) => ({ key, name })).sort((a, b) => b.key.length - a.key.length);
+}
+
+/**
+ * The company a leadership question names when it is not Malaysia Airports, as typed (or the
+ * airline's name), else undefined. Looks after the role ("CEO of AirAsia", "pengerusi Malaysia
+ * Airlines"), before it ("the AirAsia CEO", "AirAsia's CEO"), then for an airline named anywhere.
+ */
+export function otherCompanyAsked(question: string, knowledge: ConciergeKnowledge): string | undefined {
+  const cleaned = question.replace(/[’']s\b/gi, '');
+  const text = normalise(cleaned);
+  const words = text.split(' ');
+  // The same words with their case, for "AirAsia" as typed (normalise keeps the word boundaries).
+  const typed = cleaned.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ');
+  if (typed.length !== words.length) return undefined;
+  const airlines = airlineNames(knowledge);
+  const airportNames = knowledge.airports.flatMap((airport) => airport.aliases.map(normalise));
+  const known = (span: string) => airlines.find((item) => span === item.key || span.startsWith(`${item.key} `));
+  const isSelf = (span: string) => [...SELF_NAMES, ...airportNames].some((name) => span === name || span.startsWith(`${name} `));
+  const show = (from: number, to: number) => {
+    const span = words.slice(from, to).join(' ');
+    const airline = known(span);
+    if (airline) return airline.name;
+    const shown = typed.slice(from, to);
+    return shown.every((word) => word === word.toLowerCase()) ? shown.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') : shown.join(' ');
+  };
+  /** A name of up to four words from `from` (forwards) or ending at `from` (backwards), with generic nouns skipped. */
+  const nameAt = (from: number, step: 1 | -1): [number, number] | undefined => {
+    let i = from;
+    if (step === 1) while (i < words.length && COMPANY_NOUNS.includes(words[i])) i += 1;
+    const span: number[] = [];
+    for (let j = i; j >= 0 && j < words.length && span.length < 4; j += step) {
+      if (NOT_NAME_WORDS.has(words[j]) || OF_WORDS.includes(words[j]) || (step === -1 && COMPANY_NOUNS.includes(words[j]))) break;
+      span.push(j);
+    }
+    if (span.length === 0) return undefined;
+    return [Math.min(...span), Math.max(...span) + 1];
+  };
+  const other = ([from, to]: [number, number]) => !isSelf(words.slice(from, to).join(' '));
+  const capital = (index: number) => /^[A-Z]/.test(typed[index] ?? '');
+
+  // The roles Malaysia Airports publishes ("Chairman", "Pengarah Urusan", "Chief Financial Officer"), and a CEO.
+  const roles = [
+    ...new Set([
+      'chief executive officer',
+      ...CHIEF_WORDS,
+      ...(knowledge.leaders ?? []).flatMap((leader) => [leader.title.en, leader.title.ms ?? ''].flatMap((title) => [normalise(title), normalise(title.split(',')[0])])),
+    ]),
+  ]
+    .filter(Boolean)
+    .map((role) => role.split(' '))
+    .sort((a, b) => b.length - a.length);
+  const malayOrder = hasPhrase(text, 'siapa') || hasPhrase(text, 'siapakah');
+  for (let start = 0; start < words.length; start += 1) {
+    const role = roles.find((parts) => parts.every((part, k) => words[start + k] === part));
+    if (!role) continue;
+    // After the role: "CEO of AirAsia", "Siapa CEO AirAsia?", "chairman of the Grab group".
+    let next = start + role.length;
+    const viaOf = OF_WORDS.includes(words[next]);
+    if (viaOf) next += 1;
+    const after = nameAt(next, 1);
+    if (after && (viaOf || malayOrder || capital(after[0]) || known(words.slice(...after).join(' ')))) return other(after) ? show(...after) : undefined;
+    // Before it: "the AirAsia CEO", "AirAsia's CEO".
+    const before = nameAt(start - 1, -1);
+    if (before && (capital(before[0]) || known(words.slice(...before).join(' ')))) return other(before) ? show(...before) : undefined;
+  }
+  // An airline named anywhere, when Malaysia Airports is not ("AirAsia: who runs it?").
+  if (isSelf(text) || SELF_NAMES.some((name) => hasPhrase(text, name))) return undefined;
+  for (const airline of airlines) if (hasPhrase(text, airline.key)) return airline.name;
+  return undefined;
+}
+
+/** Words that may follow the airline in "Who runs AirAsia now?", "Siapa yang memimpin AirAsia sekarang?". */
+const LED_TAIL_WORDS = new Set(['berhad', 'bhd', 'now', 'currently', 'today', 'these', 'days', 'sekarang', 'kini', 'ini', 'hari']);
+
+/**
+ * Follow-up check: with no role named, an airline is the company asked about only as the object
+ * of "who runs", "who leads" and the like ("Who runs AirAsia?", "Siapa yang menguruskan AirAsia?").
+ * "Who manages the AirAsia check-in counters?" and "Who runs the Malaysia Airlines lounge at KLIA?"
+ * ask about a counter or a lounge, and had become "I cannot say who leads AirAsia".
+ */
+export function asksWhoLeadsAirline(text: string, knowledge: ConciergeKnowledge): boolean {
+  const words = text.split(' ');
+  const keys = airlineNames(knowledge).map((item) => item.key.split(' '));
+  for (const lead of LEADS_WORDS.map((item) => item.split(' '))) {
+    for (let start = 0; start + lead.length <= words.length; start += 1) {
+      if (!lead.every((part, k) => words[start + k] === part)) continue;
+      let next = start + lead.length;
+      while (next < words.length && (OF_WORDS.includes(words[next]) || COMPANY_NOUNS.includes(words[next]))) next += 1;
+      const key = keys.find((name) => name.every((part, k) => words[next + k] === part));
+      if (key && words.slice(next + key.length).every((word) => LED_TAIL_WORDS.has(word) || COMPANY_NOUNS.includes(word))) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Review six: power banks are the airline's rule, as for pets and allowances ("Can I take my
  * power bank on the plane?" went to MAHB's line in English). Where to charge one is a facility.
  */
 const POWER_BANK_WORDS = ['power bank', 'power banks', 'powerbank', 'powerbanks'];
-const ON_BOARD_WORDS = ['bring', 'take', 'carry', 'pack', 'allowed', 'plane', 'flight', 'on board', 'onboard', 'cabin', 'checked', 'luggage', 'baggage', 'bag', 'bawa', 'membawa', 'dibenarkan', 'pesawat', 'penerbangan', 'kabin', 'bagasi', 'beg'];
+/**
+ * Polish check: charging one is a facility question, even "before my flight" ("flight" made it a
+ * carrying question). Only charging on the aircraft itself is the airline's rule.
+ */
+const CHARGE_WORDS = ['charge', 'charging', 'recharge', 'charger', 'plug', 'socket', 'sockets', 'power point', 'cas', 'mengecas', 'soket', 'palam'];
+const ABOARD_WORDS = ['plane', 'aircraft', 'on board', 'onboard', 'during the flight', 'during my flight', 'during flight', 'in flight', 'inflight', 'on the flight', 'on my flight', 'pesawat', 'semasa penerbangan', 'dalam penerbangan'];
+/**
+ * Follow-up check: "before boarding the plane", "sebelum naik pesawat" is still at the airport
+ * ("Di mana boleh cas power bank sebelum naik pesawat?" got the airline's rule).
+ */
+const BEFORE_BOARDING = /\b(?:before|sebelum)(?: \S+){0,4}? (?:plane|aircraft|pesawat|board|boarding)\b/;
+/**
+ * Follow-up check: taking or packing one stays the airline's rule with a charger in the question
+ * ("Can I bring my power bank and charger in my checked luggage?" got the charging stations),
+ * unless the question asks where.
+ */
+const CARRY_POWER_BANK_WORDS = ['bring', 'take', 'pack', 'carry', 'allowed', 'permitted', 'luggage', 'baggage', 'suitcase', 'cabin bag', 'checked bag', 'hand luggage', 'carry on', 'bawa', 'membawa', 'dibawa', 'bagasi', 'beg', 'kabin', 'dibenarkan'];
+const WHERE_WORDS = ['where', 'wheres', 'di mana', 'dimana', 'kat mana'];
 
-/** True when a question asks whether a power bank may travel (not where to charge one). */
+/** True when a question asks whether a power bank may travel or be used on board (not where to charge one). */
 export function asksPowerBank(text: string, category: FacilityCategory | undefined): boolean {
-  return POWER_BANK_WORDS.some((item) => hasPhrase(text, item)) && (category !== 'charging' || ON_BOARD_WORDS.some((item) => hasPhrase(text, item)));
+  if (!POWER_BANK_WORDS.some((item) => hasPhrase(text, item))) return false;
+  const charging = category === 'charging' || CHARGE_WORDS.some((item) => hasPhrase(text, item));
+  if (!charging) return true;
+  const aboard = ABOARD_WORDS.some((item) => hasPhrase(text, item)) && !BEFORE_BOARDING.test(text);
+  const carrying = CARRY_POWER_BANK_WORDS.some((item) => hasPhrase(text, item)) && !WHERE_WORDS.some((item) => hasPhrase(text, item));
+  return aboard || carrying;
 }
 
 /** The airline named in "which terminal does <airline> use/fly from" as typed, at most four words. */
@@ -358,6 +505,8 @@ export function understand(question: string, knowledge: ConciergeKnowledge, cont
   const terminals = terminalMentions(text);
   const flight = flightDesignator(raw, knowledge);
   let category = categoryOf(text);
+  // Follow-up check: "My power bank is flat, where can I charge it?" is the charging stations too.
+  if (!category && POWER_BANK_WORDS.some((item) => hasPhrase(text, item)) && CHARGE_WORDS.some((item) => hasPhrase(text, item))) category = 'charging';
   const gateMatch =
     /\b(?:gate|pintu)\s([a-z])\s?(\d{1,3})?\b/.exec(text) ?? /\b([a-h])\s?(\d{1,3})\s(?:gate|gates)\b/.exec(text) ?? /\b([b-h])\s(?:gate|gates)\b/.exec(text);
   const gate = gateMatch ? `${gateMatch[1].toUpperCase()}${gateMatch[2] ?? ''}` : undefined;
@@ -396,7 +545,10 @@ export function understand(question: string, knowledge: ConciergeKnowledge, cont
   if (AIRLINE_POLICY_WORDS.some((item) => hasPhrase(text, item)) || asksPowerBank(text, category)) bump('airline-policy', 9);
   const leaderNamed = (knowledge.leaders ?? []).some((leader) => hasPhrase(text, normalise(leader.name)));
   const titleNamed = (knowledge.leaders ?? []).some((leader) => hasPhrase(text, normalise(leader.title.en)) || (leader.title.ms !== undefined && hasPhrase(text, normalise(leader.title.ms))));
-  if (leaderNamed || (titleNamed && WHO_WORDS.some((item) => hasPhrase(text, item))) || asksWhoLeads(text)) bump('leadership', 9);
+  // Polish check: another company's leaders ("Who is the CEO of AirAsia?", "Who runs AirAsia?").
+  const company = leaderNamed ? undefined : otherCompanyAsked(question, knowledge);
+  const airlineLed = company !== undefined && knowledge.airlines.some((airline) => airline.name === company) && asksWhoLeadsAirline(text, knowledge);
+  if (leaderNamed || (titleNamed && WHO_WORDS.some((item) => hasPhrase(text, item))) || asksWhoLeads(text) || airlineLed) bump('leadership', 9);
 
   let intent: ConciergeIntent = 'unknown';
   let score = 0;
@@ -465,6 +617,7 @@ export function understand(question: string, knowledge: ConciergeKnowledge, cont
     accessible: ACCESS_WORDS.some((item) => hasPhrase(text, item)),
     side: AIRSIDE_WORDS.some((item) => hasPhrase(text, item)) ? 'airside' : LANDSIDE_WORDS.some((item) => hasPhrase(text, item)) ? 'landside' : undefined,
     airlineName: whichTerminal ? airlineAsTyped(raw) : undefined,
+    company: intent === 'leadership' ? company : undefined,
   };
   return { intent, score, slots };
 }

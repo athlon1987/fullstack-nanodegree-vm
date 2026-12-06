@@ -361,7 +361,7 @@ export const corporatePagesEn = {
       verified: 'Verified, with sources',
       demo: 'Demonstration data',
       mixed: 'Verified where published',
-      grounded: 'Grounded in the verified content',
+      grounded: 'Grounded in our sourced content',
       placed: 'Published places, approximate positions',
       rows: {
         airports: { area: 'Airport names, codes and classification', label: 'Source notes; fields still unverified are marked' },
@@ -522,7 +522,7 @@ export const corporatePagesEn = {
       lead: 'Nothing leaves your device until you ask a question.',
       items: {
         s1: 'When you ask, your browser sends the question, the language and the context it is answering for: the airport and terminal, the topic of the conversation and, only if you switch it on, the saved flight you want help with.',
-        s2: 'It goes to this prototype’s own server, which answers from the verified content. The question is not logged or stored there.',
+        s2: 'It goes to this prototype’s own server, which answers from our sourced content. The question is not logged or stored there.',
         s3: 'To limit misuse, the server counts recent questions per network address in memory only. That count is never written down and disappears when the server restarts.',
         s4: 'If the server is set up with an AI model, it sends the question, its draft answer and the facts behind it to that model to improve the wording. No flight number or other details about you are included.',
         s5: 'If the server cannot be reached, the same answer is worked out in your browser instead.',
@@ -1023,7 +1023,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
       verified: 'Disahkan, dengan sumber',
       demo: 'Data demonstrasi',
       mixed: 'Disahkan jika diterbitkan',
-      grounded: 'Berasaskan kandungan yang disahkan',
+      grounded: 'Berasaskan kandungan bersumber kami',
       placed: 'Tempat yang diterbitkan, kedudukan anggaran',
       rows: {
         airports: { area: 'Nama, kod dan klasifikasi lapangan terbang', label: 'Nota sumber; medan yang belum disahkan ditandakan' },
@@ -1184,7 +1184,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
       lead: 'Tiada apa-apa meninggalkan peranti anda sehingga anda bertanya soalan.',
       items: {
         s1: 'Apabila anda bertanya, pelayar anda menghantar soalan, bahasa dan konteks jawapan: lapangan terbang dan terminal, topik perbualan dan, hanya jika anda menghidupkannya, penerbangan tersimpan yang anda perlukan bantuan.',
-        s2: 'Ia dihantar ke pelayan prototaip ini sendiri, yang menjawab daripada kandungan yang disahkan. Soalan tidak dilog atau disimpan di sana.',
+        s2: 'Ia dihantar ke pelayan prototaip ini sendiri, yang menjawab daripada kandungan bersumber kami. Soalan tidak dilog atau disimpan di sana.',
         s3: 'Untuk mengehadkan penyalahgunaan, pelayan mengira soalan terkini bagi setiap alamat rangkaian dalam memori sahaja. Kiraan itu tidak pernah direkodkan dan hilang apabila pelayan dimulakan semula.',
         s4: 'Jika pelayan disediakan dengan model AI, ia menghantar soalan, draf jawapannya dan fakta di sebaliknya kepada model itu untuk memperbaiki susunan kata. Tiada nombor penerbangan atau butiran lain tentang anda disertakan.',
         s5: 'Jika pelayan tidak dapat dihubungi, jawapan yang sama dikira dalam pelayar anda.',

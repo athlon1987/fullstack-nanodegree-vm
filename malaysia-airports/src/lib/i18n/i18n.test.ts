@@ -39,6 +39,14 @@ describe('i18n dictionaries', () => {
     }
   });
 
+  it('says "sourced content", never "verified content", on every page (polish check: privacy and about pages)', () => {
+    for (const [key, text] of [...english, ...malay]) expect(text, key).not.toMatch(/verified content|kandungan (?:kami )?yang disahkan/i);
+    expect(english.get('corporatePages.prototype.data.grounded')).toBe('Grounded in our sourced content');
+    expect(malay.get('corporatePages.prototype.data.grounded')).toBe('Berasaskan kandungan bersumber kami');
+    expect(english.get('corporatePages.privacy.concierge.items.s2')).toMatch(/answers from our sourced content\./);
+    expect(malay.get('corporatePages.privacy.concierge.items.s2')).toMatch(/menjawab daripada kandungan bersumber kami\./);
+  });
+
   it('uses the same placeholders in both languages', () => {
     for (const [key, text] of english) {
       expect(placeholders(malay.get(key) ?? ''), key).toEqual(placeholders(text));

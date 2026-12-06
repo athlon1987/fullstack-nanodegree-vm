@@ -194,6 +194,8 @@ export interface ConciergeSlots {
   accessible: boolean;
   /** An airline named in words that is not in our airline records ("Emirates"), as typed. */
   airlineName?: string;
+  /** Polish check: a leadership question about another company ("CEO of AirAsia"), its name. */
+  company?: string;
 }
 
 export interface Understanding {

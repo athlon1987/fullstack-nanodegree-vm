@@ -49,6 +49,11 @@ export function missingFacility(lang: Lang, category: FacilityCategory): string 
   return (lang === 'ms' ? conciergePageMs : conciergePageEn).facilityMissing[category] ?? conciergePageEn.facilityMissing[category];
 }
 
+/** A facility category as a noun (polish check): "pharmacy", "kaunter pertanyaan". */
+export function facilityKind(lang: Lang, category: FacilityCategory): string {
+  return (lang === 'ms' ? conciergePageMs : conciergePageEn).facilityKind[category] ?? conciergePageEn.facilityKind[category];
+}
+
 /** "A, B and C" in the asked language. */
 export function list(items: readonly string[], lang: Lang, type: 'conjunction' | 'disjunction' = 'conjunction'): string {
   const unique = [...new Set(items.filter(Boolean))];

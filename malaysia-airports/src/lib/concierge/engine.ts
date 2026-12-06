@@ -29,7 +29,7 @@ import { areaWordsIn, gateTier, inArea, namedPlaces, openAt, rankPlaces, type Pl
 import { formatTime } from '@/lib/time';
 import { ANSWER_LIMITS, CONCIERGE_MAX_QUESTION } from './constants';
 import { hrefFor, retrievePassages, searchKnowledge, type PassageQuery } from './retrieve';
-import { fellBack, hasPhrase, list, minutesLabel, missingFacility, normalise, phrase, pickText, questionLang, tokens, type EnginePhrase } from './text';
+import { facilityKind, fellBack, hasPhrase, list, minutesLabel, missingFacility, normalise, phrase, pickText, questionLang, tokens, type EnginePhrase } from './text';
 import { asksPowerBank, asksWhoLeads, understand } from './understand';
 import type {
   AnswerAction,
@@ -558,9 +558,15 @@ function answerFromPlaces(s: Scope, places: readonly PlaceRecord[], lead?: 'dini
   const first = chosen[0];
   if (!s.airport || s.airport.slug !== first.airport) s.airport = getAirport(s.k, first.airport);
   if (s.airport && s.airport.terminals.length > 1) s.terminal = first.terminal;
+  // Polish check: asked for in a terminal that has none published, the answer says so first
+  // ("No pharmacy is published for KLIA Terminal 1."), then names the other terminal's place.
+  let none: string | undefined;
   if (asked && inAsked.length === 0) {
     const label = terminalName(s, asked) ?? '';
-    s.b.statement({ text: s.b.say(lead ? 'facilityOtherTerminal' : 'placeOtherTerminal', { name: s.b.pick(first.name), terminal: label }), provenance: 'suggestion', sourceIds: [] }, 'place-other-terminal');
+    const category = lead === 'facility' ? s.u.slots.category : undefined;
+    if (category) none = s.b.say('facilityNoneInTerminal', { kind: facilityKind(s.lang, category), terminal: label });
+    else none = lead === 'dining' ? s.b.say('diningNone', { place: label }) : s.b.say('placeOtherTerminal', { name: s.b.pick(first.name), terminal: label });
+    s.b.statement({ text: none, provenance: 'suggestion', sourceIds: [] }, 'place-other-terminal');
   }
   const near = gate ? chosen.filter((place) => (gateTier(place, s.k.places, gate) ?? 2) < 2) : [];
   const names = [...new Set((near.length > 0 ? near : chosen).map((place) => s.b.pick(place.name)))].slice(0, 5);
@@ -573,6 +579,7 @@ function answerFromPlaces(s: Scope, places: readonly PlaceRecord[], lead?: 'dini
     s.b.statement({ text: s.b.text, provenance: first.provenance, sourceIds: first.sources }, 'place-list');
   }
   s.b.statement({ text: sentence, provenance: first.provenance, sourceIds: first.sources, href: first.href }, `place:${first.map}:${first.id}`);
+  if (none) s.b.text = `${none} ${s.b.text}`;
   // "Near my gate" with no gate named: the plans give areas, not positions (as before round 13).
   if (!gate && /\b(gate|gates|pintu|near|nearest|berhampiran|terdekat)\b/.test(normalise(s.question))) s.b.limit(s.b.say('diningNearGate'));
   if (gate) {
@@ -868,8 +875,16 @@ const facility: Handler = (s) => {
   }
   const chosen = inTerminal.length > 0 ? inTerminal : all;
   if (chosen.length > 0) {
-    if (s.terminal && inTerminal.length === 0) s.b.limit(s.b.say('facilityOtherTerminal', { terminal: terminalName(s, s.terminal) ?? '' }));
-    s.b.text = s.b.say('facility', { category: label, place: inTerminal.length > 0 ? placeName(s) : airport.shortName, names: list(chosen.slice(0, 5).map((item) => s.b.pick(item.name)), s.lang) });
+    // Polish check: none in the asked terminal is said first, and the other terminal is named.
+    const elsewhere = s.terminal !== undefined && inTerminal.length === 0;
+    const terminals = new Set(chosen.map((item) => item.terminal));
+    const where = !elsewhere ? (inTerminal.length > 0 ? placeName(s) : airport.shortName) : ((terminals.size === 1 ? terminalName(s, chosen[0].terminal) : undefined) ?? airport.shortName);
+    s.b.text = s.b.say('facility', { category: label, place: where, names: list(chosen.slice(0, 5).map((item) => s.b.pick(item.name)), s.lang) });
+    if (elsewhere) {
+      const none = s.b.say('facilityNoneInTerminal', { kind: facilityKind(s.lang, category), terminal: terminalName(s, s.terminal) ?? '' });
+      s.b.text = `${none} ${s.b.text}`;
+      s.b.statement({ text: none, provenance: 'suggestion', sourceIds: [] }, 'place-other-terminal');
+    }
     if (s.u.slots.nearest) s.b.limit(s.b.say('facilityNearest'));
     for (const item of chosen) facilityCard(s, item);
     const mapped = chosen.find((item) => item.mapPoint && airport.sections.includes('map'));
@@ -1720,6 +1735,14 @@ const airlinePolicy: Handler = (s) => {
 
 /** Round 13 (fifth review): "Who is the managing director?" from the corporate leadership pages. */
 const leadership: Handler = (s) => {
+  // Polish check: another company's leaders are not ours to name ("Who is the CEO of AirAsia?"
+  // was answered with Malaysia Airports' Managing Director): say so, and point to that company.
+  if (s.u.slots.company) {
+    s.b.text = s.b.say('leaderOtherCompany', { company: s.u.slots.company });
+    s.b.statement({ text: s.b.text, provenance: 'suggestion', sourceIds: [] }, 'leader-other-company');
+    s.b.direct = true;
+    return;
+  }
   const text = normalise(s.question);
   let best = 0;
   let found: ConciergeKnowledge['leaders'] = [];
@@ -1865,7 +1888,9 @@ export function answerQuestion(input: ConciergeInput, deps: ConciergeDeps): Conc
   if (!b.clarify && !b.grounded && !b.direct && u.intent !== 'greeting' && u.intent !== 'unknown') {
     fallback(scope, true);
   }
-  if (!b.clarify && !b.grounded && !NO_ESCALATION.has(u.intent) && !b.escalation) escalate(scope, 'missing');
+  // Polish check: another company's leaders are that company's to name, not Malaysia Airports' support line's.
+  const otherCompany = u.intent === 'leadership' && u.slots.company !== undefined;
+  if (!b.clarify && !b.grounded && !NO_ESCALATION.has(u.intent) && !otherCompany && !b.escalation) escalate(scope, 'missing');
   // Round 6 (9.1 item 4): lead with the answer, not "Here is what our sources say".
   if (b.framed && !b.clarify && b.statements[0]) b.text = leadSentence(b.statements[0].text);
   qualifyParkingPrices(b, k);

@@ -299,3 +299,212 @@ describe('verification, round 13: names that are words, and names of another air
     }
   });
 });
+
+/**
+ * Follow-ups after the polish check (verification R13P-5, items 1 and 4): another company's
+ * leaders, charging a power bank before a flight, and a place asked for in a terminal without one.
+ */
+describe('polish check follow-ups: other companies’ leaders, charging, the other terminal', () => {
+  const OTHER_COMPANY = /^I cover Malaysia Airports’ own leadership only, so I cannot say who leads /;
+  const OTHER_COMPANY_MS = /^Saya hanya merangkumi kepimpinan Malaysia Airports sendiri, jadi saya tidak dapat menyatakan siapa yang memimpin /;
+  /** No Malaysia Airports leader's name anywhere in the answer. */
+  const namesNoOne = (answer: ConciergeAnswer) => {
+    const shown = JSON.stringify([answer.text, answer.statements, answer.cards, answer.actions]);
+    for (const leader of en.leaders) expect(shown, `${answer.question}: ${leader.name}`).not.toContain(leader.name);
+  };
+
+  for (const [question, lang, company] of [
+    ['Who is the CEO of AirAsia?', 'en', 'AirAsia'],
+    ['Who is the CEO of Batik Air?', 'en', 'Batik Air'],
+    ['Who is the managing director of AirAsia?', 'en', 'AirAsia'],
+    ['Who is the chairman of Malaysia Airlines?', 'en', 'Malaysia Airlines'],
+    ['Siapa CEO AirAsia?', 'ms', 'AirAsia'],
+    ['Siapa pengerusi Malaysia Airlines?', 'ms', 'Malaysia Airlines'],
+    ['Siapa Pengarah Urusan Batik Air?', 'ms', 'Batik Air'],
+    // Any named airline or other company, in any of the usual word orders.
+    ['Who is the CEO of Grab?', 'en', 'Grab'],
+    ['Who is the chairman of Maybank?', 'en', 'Maybank'],
+    ['Who runs AirAsia?', 'en', 'AirAsia'],
+    ['Who is AirAsia’s CEO?', 'en', 'AirAsia'],
+    ['Who is the Emirates CEO?', 'en', 'Emirates'],
+    ['Siapa ketua pegawai eksekutif syarikat penerbangan Firefly?', 'ms', 'Firefly'],
+    ['siapa ceo grab', 'ms', 'Grab'],
+  ] as const) {
+    it(`${lang.toUpperCase()}: "${question}" names no one from Malaysia Airports`, () => {
+      const answer = ask(question, lang);
+      expect(answer.intent).toBe('leadership');
+      expect(answer.lang).toBe(lang);
+      expect(answer.text).toMatch(lang === 'en' ? OTHER_COMPANY : OTHER_COMPANY_MS);
+      expect(answer.text).toContain(company);
+      expect(answer.statements.every((item) => item.provenance === 'suggestion')).toBe(true);
+      // Not sent to Malaysia Airports' support line either: the company itself names its leaders.
+      expect(answer.escalation).toBeUndefined();
+      namesNoOne(answer);
+    });
+  }
+
+  it('keeps Malaysia Airports’ leadership for its own name, MAHB, the board, KLIA, or no company named', () => {
+    const MD = /^Dato’ Mohd Izani Ghani (is the Managing Director|ialah Pengarah Urusan) of Malaysia Airports|^Dato’ Mohd Izani Ghani ialah Pengarah Urusan Malaysia Airports/;
+    for (const [question, lang, lead] of [
+      ['Who is the CEO?', 'en', MD],
+      ['Who is the CEO of Malaysia Airports?', 'en', MD],
+      ['Who is the CEO of MAHB?', 'en', MD],
+      ['Who is the Malaysia Airports CEO?', 'en', MD],
+      ['Who leads MAHB?', 'en', MD],
+      ['Who runs Malaysia Airports?', 'en', MD],
+      ['Who is the CEO of KLIA?', 'en', MD],
+      ['Siapa CEO Malaysia Airports?', 'ms', MD],
+      ['Siapa CEO sekarang?', 'ms', MD],
+      ['Who is the managing director?', 'en', MD],
+      ['Who is the chairman of the board?', 'en', /^Tan Sri \(Dr\) Azmil Khalid is the Chairman of Malaysia Airports/],
+      ['Who is the chairman of Malaysia Airports Holdings Berhad?', 'en', /^Tan Sri \(Dr\) Azmil Khalid is the Chairman of Malaysia Airports/],
+      ['Siapa pengerusi Malaysia Airports?', 'ms', /^Tan Sri \(Dr\) Azmil Khalid ialah Pengerusi Malaysia Airports/],
+      ['Who is the chief financial officer?', 'en', /^Zeid Abdul Razak is the Chief Financial Officer of Malaysia Airports/],
+    ] as const) {
+      const answer = ask(question, lang);
+      expect(answer.intent, question).toBe('leadership');
+      expect(answer.text, question).toMatch(lead);
+    }
+    // Not a leadership question at all.
+    expect(ask('Who runs the airport taxi service at KLIA?', 'en').intent).toBe('transport');
+  });
+
+  for (const [question, lang, context] of [
+    ['Where can I charge my power bank before my flight at KLIA?', 'en', {}],
+    ['Where can I plug in my power bank before my flight?', 'en', KUL],
+    ['Is there a socket to charge my power bank before boarding?', 'en', KUL],
+    ['Where can I plug in my laptop?', 'en', KUL],
+    ['Di mana boleh cas power bank sebelum penerbangan di klia2?', 'ms', {}],
+  ] as const) {
+    it(`${lang.toUpperCase()}: "${question}" gives the charging stations, not the airline's rule`, () => {
+      const answer = ask(question, lang, context);
+      expect(answer.intent).toBe('facility');
+      expect(placeCards(answer)[0]?.kind).toBe('charging');
+      expect(answer.escalation?.airline).not.toBe(true);
+    });
+  }
+
+  it('keeps taking, packing or using a power bank on board as the airline’s rule, and medicine in a cabin bag as baggage', () => {
+    for (const [question, lang] of [
+      ['Can I take my power bank on the plane?', 'en'],
+      ['Is a power bank allowed on board?', 'en'],
+      ['Can I bring a power bank in my checked luggage?', 'en'],
+      ['Can I charge my power bank on the plane?', 'en'],
+      ['Boleh saya bawa power bank dalam pesawat?', 'ms'],
+      ['Bolehkah saya cas power bank dalam pesawat?', 'ms'],
+    ] as const) {
+      const answer = ask(question, lang);
+      expect(answer.intent, question).toBe('airline-policy');
+      expect(answer.escalation?.airline, question).toBe(true);
+      expect(lead(answer), question).toMatch(/Malaysia Airlines/);
+    }
+    const medicine = ask('Boleh bawa ubat dalam beg kabin?', 'ms');
+    expect(medicine.intent).not.toBe('facility');
+    expect(medicine.statements.some((item) => /Ubat dibenarkan dalam bagasi kabin/.test(item.text))).toBe(true);
+    // "Charge" as a fee stays with its topic.
+    expect(ask('Will the car park charge my card twice?', 'en').intent).toBe('parking');
+  });
+
+  for (const [question, lang, opening] of [
+    ['Where is the pharmacy in KLIA Terminal 1?', 'en', /^No pharmacy is published for KLIA Terminal 1\. Caring Pharmacy is in KLIA Terminal 2: .*S2-3-A42/],
+    ['Di mana kedai ubat di KLIA Terminal 1?', 'ms', /^Tiada farmasi yang diterbitkan untuk KLIA Terminal 1\. Caring Pharmacy terletak di KLIA Terminal 2: .*S2-3-A42/],
+    ['Di mana farmasi di KLIA Terminal 1?', 'ms', /^Tiada farmasi yang diterbitkan untuk KLIA Terminal 1\. Caring Pharmacy terletak di KLIA Terminal 2/],
+    ['Where can I charge my phone in KLIA Terminal 1?', 'en', /^No charging point is published for KLIA Terminal 1\. Published for KLIA Terminal 2: Charging stations/],
+    ['Where is the information counter in KLIA Terminal 2?', 'en', /^No information counter is published for KLIA Terminal 2\. Published for KLIA Terminal 1: /],
+    ['Di mana kaunter pertanyaan di KLIA Terminal 2?', 'ms', /^Tiada kaunter pertanyaan yang diterbitkan untuk KLIA Terminal 2\. Diterbitkan untuk KLIA Terminal 1: /],
+    ['Where is Caring Pharmacy in KLIA Terminal 1?', 'en', /^Caring Pharmacy is not in KLIA Terminal 1 in Malaysia Airports’ listing\. Caring Pharmacy is in KLIA Terminal 2/],
+  ] as const) {
+    it(`${lang.toUpperCase()}: "${question}" says the asked terminal has none published, then names the other`, () => {
+      const answer = ask(question, lang);
+      expect(answer.text).toMatch(opening);
+      expect(answer.statements[0]?.provenance).toBe('suggestion');
+    });
+  }
+
+  it('does so for every kind of place published in one KLIA terminal only, in English and Malay', () => {
+    const words: Partial<Record<string, [string, string]>> = {
+      pharmacy: ['pharmacy', 'farmasi'], charging: ['charging point', 'tempat mengecas'], information: ['information counter', 'kaunter pertanyaan'], hotel: ['hotel', 'hotel'],
+      'money-changer': ['money changer', 'pengurup wang'], sim: ['sim card', 'kad SIM'], atm: ['atm', 'ATM'], clinic: ['clinic', 'klinik'], 'prayer-room': ['prayer room', 'surau'],
+      'nursing-room': ['nursing room', 'bilik penjagaan bayi'], shower: ['shower', 'bilik mandi'], smoking: ['smoking room', 'bilik merokok'], 'calm-room': ['calm room', 'bilik tenang'],
+    };
+    const has = (kind: string, terminal: string) =>
+      en.places.some((place) => place.airport === 'kul' && place.kind === kind && place.terminal === terminal) ||
+      en.facilities.some((item) => item.airport === 'kul' && item.category === kind && item.terminal === terminal);
+    let asked = 0;
+    for (const [kind, [english, malay]] of Object.entries(words) as [string, [string, string]][]) {
+      for (const [terminal, other] of [['T1', 'T2'], ['T2', 'T1']] as const) {
+        if (has(kind, terminal) || !has(kind, other)) continue;
+        const [n, m] = [terminal.slice(1), other.slice(1)];
+        const english_ = ask(`Where is the ${english} in KLIA Terminal ${n}?`, 'en');
+        expect(english_.text, `${kind} ${terminal}`).toMatch(new RegExp(`^No [^.]+ is published for KLIA Terminal ${n}\\. [^]*KLIA Terminal ${m}`));
+        const malay_ = ask(`Di mana ${malay} di KLIA Terminal ${n}?`, 'ms');
+        expect(malay_.text, `${kind} ${terminal} (ms)`).toMatch(new RegExp(`^Tiada [^.]+ yang diterbitkan untuk KLIA Terminal ${n}\\. [^]*KLIA Terminal ${m}`));
+        asked += 1;
+      }
+    }
+    // Today: the pharmacy and the charging stations (Terminal 2 only), the information counter (Terminal 1 only).
+    expect(asked).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('follow-up check: an airline’s counter or lounge, a charger in the bag, charging before boarding', () => {
+  const OTHER_COMPANY = /^(I cover Malaysia Airports’ own leadership only|Saya hanya merangkumi kepimpinan Malaysia Airports sendiri)/;
+
+  it('names no company for a question about an airline’s counter, lounge or lost luggage, and keeps its topic', () => {
+    for (const [question, lang, intent] of [
+      ['Who manages the AirAsia check-in counters?', 'en', 'check-in'],
+      ['Who runs the Malaysia Airlines lounge at KLIA?', 'en', 'lounge'],
+      ['Who is in charge of AirAsia lost luggage at klia2?', 'en', 'lost-property'],
+    ] as const) {
+      const answer = ask(question, lang, KUL);
+      expect(answer.intent, question).toBe(intent);
+      expect(answer.text, question).not.toMatch(OTHER_COMPANY);
+    }
+    expect(ask('Siapa yang menguruskan kaunter AirAsia di klia2?', 'ms').text).not.toMatch(OTHER_COMPANY);
+  });
+
+  it('still answers "who runs <airline>" as another company’s leadership', () => {
+    for (const [question, lang] of [
+      ['Who runs AirAsia?', 'en'],
+      ['Who runs AirAsia now?', 'en'],
+      ['Who heads Firefly?', 'en'],
+      ['Who is the boss of AirAsia?', 'en'],
+      ['Who is in charge of Malaysia Airlines?', 'en'],
+      ['Siapa yang memimpin AirAsia?', 'ms'],
+      ['Siapa ketua Batik Air?', 'ms'],
+    ] as const) {
+      const answer = ask(question, lang);
+      expect(answer.intent, question).toBe('leadership');
+      expect(answer.text, question).toMatch(OTHER_COMPANY);
+    }
+  });
+
+  it('keeps taking or packing a power bank with its charger as the airline’s rule', () => {
+    for (const [question, lang] of [
+      ['Can I bring my power bank and charger in my checked luggage?', 'en'],
+      ['Can I pack a power bank charger in my cabin bag?', 'en'],
+      ['Boleh bawa power bank dan pengecas dalam bagasi?', 'ms'],
+      ['Can I charge my power bank on the plane before take-off?', 'en'],
+    ] as const) {
+      const answer = ask(question, lang);
+      expect(answer.intent, question).toBe('airline-policy');
+      expect(answer.escalation?.airline, question).toBe(true);
+    }
+  });
+
+  for (const [question, lang] of [
+    ['Where can I charge my power bank before boarding the plane?', 'en'],
+    ['Where can I charge my power bank before I get on the plane?', 'en'],
+    ['Di mana boleh cas power bank sebelum naik pesawat?', 'ms'],
+    ['Di mana boleh cas power bank sebelum menaiki pesawat di klia2?', 'ms'],
+    ['My power bank is flat, where can I charge it before my flight?', 'en'],
+    ['Power bank saya habis bateri, di mana boleh cas?', 'ms'],
+  ] as const) {
+    it(`${lang.toUpperCase()}: "${question}" gives the charging stations`, () => {
+      const answer = ask(question, lang, KUL);
+      expect(answer.intent).toBe('facility');
+      expect(placeCards(answer)[0]?.kind).toBe('charging');
+      expect(answer.escalation?.airline).not.toBe(true);
+    });
+  }
+});

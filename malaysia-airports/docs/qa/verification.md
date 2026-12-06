@@ -5641,3 +5641,160 @@ SCROLL=top ASKQ_EN='Is there halal food at klia2?' ASKQ_MS='Ada makanan halal di
 Files changed in this check: this section only. `.next` holds **`TdxSD14naCW8tSMyGndkk`**. The server was stopped by
 its process group; no `test-results/` or `.data/` was left in the repository; `tsconfig.json` and `next-env.d.ts` are
 unchanged. No git command was run.
+
+# Round thirteen, follow-ups
+
+Owner: release and verification (independent check). Date: 6 December 2026 (checks 19:25 to 20:30 UTC, 03:25 to
+04:30 Kuala Lumpur time on 7 December). Scope: the five follow-ups F1 to F5 that `docs/qa/fixes/round13.md`, "Follow-ups
+after the polish check", logs as fixed. Each was measured with my own scripts on three production builds: the polish
+check's build (`TdxSD14naCW8tSMyGndkk`, still in `.next` at the start, served once for the "before" answers and then
+replaced), **build 1** of the tree as handed over (`Ih1_iUNjWS8XSTRRnQ44D`) and **build 2** after this check's fix
+(**`MZfEH8zJn5Smrqgk4EaYw`**, `NEXT_PUBLIC_SITE_URL=http://localhost:3642 npx next build`), which stays in `.next`.
+Each was served by `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip METRICS_STORE=memory npx next start -p 3642` in its own
+process group. Page checks ran with the browser clock at 09:00 on 7 December, Kuala Lumpur; `POST /api/concierge` used
+the server clock (about 03:30 Kuala Lumpur time), which changes only "open now" / "closed now" and the order of open
+places. Items are numbered **R13F-1** onwards. Flight, queue and status data are demonstration data.
+
+**Result.** **F3, F4 and F5 accepted as handed over. F1 and F2 accepted after a fix here**: build 1 answered every
+question in the brief correctly, but the F1 change sent three questions about an airline's counter, lounge or lost
+luggage to "I cannot say who leads AirAsia" (they had their own answers before), the F2 change sent two
+carrying questions that mention a charger to the charging stations, and two charging forms were still not general
+(R13F-5). Fixed in `src/lib/concierge/understand.ts`, 9 new unit tests, checked on build 2: exactly those 9 answers
+changed among 130 questions asked on both builds. Full suite **925 passed, 1 failed, 76 skipped** of 1,002 (the
+failure is the transport page's intermittent CLS test, which passed alone 3 of 3); axe **0** on 40 loads.
+
+## R13F-1. Static checks, unit tests, builds
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | 0 errors (as handed over, and after the fix) |
+| `npx eslint` (whole tree) | 0 problems (as handed over, and after the fix); no `.next-*` folder was left by the fix agent |
+| `npx vitest run` | As handed over: **57 files, 884 passed** (853 + 31, as the fix log says). After the fix: **57 files, 893 passed** (+9, block "follow-up check" in `questions.test.ts`) |
+| `next build`, build 1 (`Ih1_iUNjWS8XSTRRnQ44D`) | 928 pages, 0 warnings, 1 min 19 s; 910 static HTML files |
+| `next build`, build 2 (`MZfEH8zJn5Smrqgk4EaYw`) | 928 pages, 0 warnings, 1 min 1 s; 910 static HTML files. `tsconfig.json` (equal to HEAD) and `next-env.d.ts` identical to the copies taken before the first build |
+| First-load JS (`first-load-js.mjs`, gzip), build 2 against the polish check's build (its `fljs-new.json`) | all 50 routes **−2 to 0 B**; CSS unchanged (41,272 B). The fix agent's "unchanged on all 50 routes" holds. The concierge's on-demand engine chunk is 23,112 B gzip on build 2 |
+
+## R13F-2. End-to-end (4 workers, `--trace off`, desktop 1440 x 900 and phone Pixel 7 390 x 844)
+
+| Run | Tests | Passed | Failed | Skipped | Time |
+|---|---|---|---|---|---|
+| Full suite, build 2 | 1,002 | **925** | **1** | 76 | 25.7 min (19:46 to 20:11 UTC) |
+| `polish-round5.spec.ts:156`, phone project, alone (3 runs) | 3 | 3 | 0 | 0 | 11 s each |
+
+The failure is `polish-round5.spec.ts:156` (transport page at 1440 x 900 in the phone project, CLS budget 0.01 when the
+date is read): Malay **0.093** in the full run. It passed in each of 3 runs alone, so it is **intermittent, not
+caused by this round**: no file the follow-ups or this check changed is on the transport page. My own measurement
+(`cls-transport.cjs`, the test's method, browser clock 21 November): 0 in 12 of 12 loads without throttling; at 4x
+CPU 0.0020 to 0.0023 in 6 of 8 loads and **0.0305 (en) and 0.0467 (ms)** in 2, both from the page header block moving
+3 px (210 to 213) in the same frame as the header's airport switcher (`div.ml-auto.flex`), the header shift R13P-5
+item 6 carries. The fix agent saw the same test fail 2 of 28 times on its build (0.030, 0.0146). The 76 skips are the
+specs' own conditions, as in R13P-2. `speed-round5.spec.ts:128` (the header search tooltip), the fix agent's other
+intermittent failure, passed (desktop; the phone project skips it by design).
+
+## R13F-3. axe
+
+`axe-sweep.mjs` (WCAG 2.0 to 2.2 A and AA, the suite's tags), each page scrolled through and back to the top:
+About this prototype, Privacy, the concierge, the concierge with the F1 answer ("Who is the CEO of AirAsia?" / "Siapa
+CEO AirAsia?") and with the F3 answer ("Where is the pharmacy in KLIA Terminal 1?" / "Di mana kedai ubat di KLIA
+Terminal 1?"); en and ms × 1440 and 390 × light and dark: **40 loads, 0 violations**, all 200, one `h1` each, no
+sideways scroll, no console error.
+
+## R13F-4. The five items (before → build 1 → build 2, my measurements)
+
+Questions went to `POST /api/concierge` (`api.cjs`, `{question, lang, airport: "kul", terminal?}`, a fresh client
+address each): 112 on the polish check's build, 131 on build 1, 144 on build 2 (130 on both builds). The same
+questions run through the engine in a unit-test harness (`probe.test.ts`, clock 09:00) matched the production API on
+108 of 111; the other three differ only in the order of open places at the server's clock. Through the concierge page (`ui-ask.cjs`,
+answered on the device, as the page does): 19 questions × 1440 and 390 on build 1, 29 × 1440 and 390 on build 2,
+and 8 questions with no airport × 1440 and 390 answered through the page's own "Which airport?" choice
+(`ui-clarify.cjs`). On build 2: 0 page errors, 0 sideways scroll, the same lead at 1440 and 390 for every question,
+and the prototype banner on every load ("Concept prototype, not official" on phones).
+
+| Item | Verdict | Measured |
+|---|---|---|
+| **F1** Other companies' leaders | **Accept after fix** | Before, the five questions in the brief ("Who is the CEO of AirAsia?", "…of Batik Air?", "Who is the managing director of AirAsia?", "Who is the chairman of Malaysia Airlines?", "Siapa CEO AirAsia?") named Dato' Mohd Izani Ghani or Tan Sri (Dr) Azmil Khalid. Builds 1 and 2: all five lead "I cover Malaysia Airports' own leadership only, so I cannot say who leads AirAsia [Batik Air Malaysia, Malaysia Airlines]. Its own website or annual report names its leaders." (Malay "Saya hanya merangkumi kepimpinan Malaysia Airports sendiri, …"), on the API and the page at 1440 and 390. Build 2: **28 of 28** other-company questions (the five, and 23 of mine: Petronas, Singapore Airlines, Changi Airport Group, Maybank in Malay, Grab's director, Firefly, AirAsia's chairman, Batik Air's managing director, "Siapa CEO Batik Air?", "Siapakah pengerusi AirAsia?", "Siapa Pengarah Urusan Malaysia Airlines?", "Siapa CEO Malaysia Airlines sekarang?", "Who runs AirAsia (X, now)?", "Who heads Firefly?", "Who is the boss of AirAsia?", "Who is in charge of Malaysia Airlines?", "Siapa yang memimpin AirAsia?", "Siapa ketua Batik Air?"…) carry no Malaysia Airports leader's name anywhere in the answer (text, statements, cards, actions) and no support-line escalation. Malaysia Airports kept: 17 of 17 ("Who is the CEO?", "…of Malaysia Airports (now)?", "Malaysia Airports' CEO", "…of Kuala Lumpur International Airport?", "…of KL International Airport?", "chief executive of Penang International Airport", "chairman of MAHB", "Who leads MAHB?", "Who runs Malaysia Airports?", "Who is the managing director?", "Siapa CEO (baru) Malaysia Airports?", "Siapa yang menguruskan Malaysia Airports?", "Siapa Pengerusi Lembaga Pengarah?", "Siapa pengerusi Malaysia Airports Holdings Berhad?", "Siapa Pengarah Urusan?"); "Who runs the airport taxi service at KLIA?" stays transport. **Build 1 defect** (R13F-5 item 1): three questions about an airline's counter, lounge or lost luggage became the other-company answer |
+| **F2** Charging a power bank | **Accept after fix** | Before: "Where can I charge my power bank before my flight at KLIA?" gave "In your cabin bag, not your checked bag, on Malaysia Airlines." and the Malay "…sebelum penerbangan saya di KLIA?" the checked-baggage rule. Builds 1 and 2: "Published for KLIA Terminal 2: Charging stations (domestic departures) and Charging stations (international departures)." (Malay "Diterbitkan untuk KLIA Terminal 2: Stesen mengecas …"), no airline hand-off, API and page. Also charging stations on build 2: "…at KLIA?", "plug in … before my flight", "a socket … before boarding", "charge my laptop before my flight", "Di mana boleh cas power bank di klia2?", "…before boarding the plane?", "…before I get on the plane?", "Di mana boleh cas power bank sebelum (naik / menaiki) pesawat?", "My power bank is flat, where can I charge it before my flight?", "Power bank saya habis bateri, di mana boleh cas?". Airline's rule kept (Malaysia Airlines' dated rule, "Ask your airline", no Malaysia Airports contact): "Can I take my power bank on the plane?", "Is a power bank allowed on board?", "…in my checked luggage?", "Can I charge my power bank on the plane (before take-off)?", "Can I use my power bank during the flight?", "Boleh saya bawa power bank dalam pesawat?", "Bolehkah saya cas power bank dalam pesawat?", and with a charger, "Can I bring my power bank and charger in my checked luggage?", "Can I pack a power bank charger in my cabin bag?", "Boleh bawa power bank dan pengecas dalam bagasi?". "Charge" as a fee stays with its topic (car park twice, parking per day, lounge fee, restaurant service charge, KLIA Ekspres). **Build 1 defects** (R13F-5 items 2 to 4) |
+| **F3** A place asked for in a terminal that has none | **Accept** | Before: "Caring Pharmacy is in KLIA Terminal 2: …" for both questions, nothing said about Terminal 1. Build 1 = build 2: "No pharmacy is published for KLIA Terminal 1. Caring Pharmacy is in KLIA Terminal 2: Level 3, departure level (airside), lot S2-3-A42, after security. 07:00 to 23:00, open now by the published hours." and "Tiada farmasi yang diterbitkan untuk KLIA Terminal 1. Caring Pharmacy terletak di KLIA Terminal 2: …", API and page (1440, 390). The same opening for "Is there a pharmacy?" with Terminal 1 as the context (API) and after picking "KLIA Terminal 1" on the page, "Ada farmasi?" (page), "Ada farmasi di Terminal 1?", "Ubat sakit kepala boleh beli di mana di Terminal 1?"; "No charging point is published for KLIA Terminal 1. Published for KLIA Terminal 2: …" (en, ms "Tiada tempat mengecas peranti …", and "before boarding the plane" picked as Terminal 1); "No information counter is published for KLIA Terminal 2. Published for KLIA Terminal 1: Airport information counter." (en, ms "Di mana kaunter pertanyaan di klia2?", "Di mana kaunter maklumat?" on Terminal 2, and the page's choice); named places lead with "Caring Pharmacy is not in KLIA Terminal 1 in Malaysia Airports' listing." (en, ms) and "Kapten Batik is not in KLIA Terminal 2 …". Controls, no "none" sentence where the asked terminal has the place: prayer room, ATM, money changer (en, ms), SIM, smoking room, nursing room (en, ms), shower (both terminals), surau, clinic, rest area, hotel, calm room, Burger King. Not published in either terminal stays "Our sources do not publish … at KLIA Terminal 1 yet" (Wi-Fi, play area, accessible toilet, toilets, drinking water, viewing gallery). Today only the pharmacy and charging stations (Terminal 2) and the information counter (Terminal 1) are published in one terminal; the unit sweep covers every kind |
+| **F4** The KLIA note on About this prototype | **Accept** | Before (`/en`, `/ms/about-this-prototype` HTML): "nursing rooms are" 2, "not yet in the shop and dine directory" 2. Builds 1 and 2, visible text with every `details` open and HTML, en and ms: both 0; the list now reads "…; prices at shops and restaurants; …; where toilets, accessible toilets and lifts are; Wi-Fi details." (Malay "…; lokasi tandas, tandas OKU dan lif; …"), opens "Checked against this site on 5 December 2026" with the caption "Checked 5 Dec 2026", and ends "Updated on 6 December 2026: two items have left this list. Nursing and baby care rooms are published in 4 places (see the KLIA facilities page), and the shops and food directory lists 214 KLIA places, with their lots and opening hours where Malaysia Airports publishes them." (Malay "Dikemas kini pada 6 Disember 2026: …"). That matches the accessibility note's pattern above it (P4). Checked against the pages: KLIA facilities "Nursing and baby care room · 4 places"; Shops and food "All 214 · Dine 94 · Shop 120". The extra Penang change: Penang's facilities page lists 4 prayer rooms (domestic departure, international departure, arrival concourse, VIP room), and its note now ends "Updated on 6 December 2026: prayer rooms have left this list. Malaysia Airports publishes 4 at Penang …" (Malay to match): accepted. Open: R13F-6 item 1 |
+| **F5** "Verified content" | **Accept** | Before: "verified content" 2 (about) and 4 (privacy) in the HTML, "kandungan yang disahkan" 2 and 4. Builds 1 and 2: 0 in visible text and HTML of all four pages. Visible now: "Grounded in our sourced content" (provenance table, Status column, Concierge answers row) and "It goes to this prototype's own server, which answers from our sourced content. The question is not logged or stored there." (Malay "Berasaskan kandungan bersumber kami", "…yang menjawab daripada kandungan bersumber kami. …"). Both read naturally; "Verified, with sources" and "Verified where published" beside it describe checked facts and stay. In `src`, "verified content" remains only in three code comments |
+
+## R13F-5. Defects found on build 1, fixed here (`src/lib/concierge/understand.ts`)
+
+Each was compared with the polish check's build first, so "new" means the follow-up changed a right answer.
+
+1. **F1, new: an airline's counter, lounge or lost luggage answered as its leadership.** With no role in the question,
+   any airline named anywhere plus any "who runs / who manages / who is in charge" phrase made a leadership question.
+   "Who manages the AirAsia check-in counters?" (before: "Check-in counters for AirAsia at KLIA are not published in
+   our sources", check-in), "Who runs the Malaysia Airlines lounge at KLIA?" (before: the lounge list) and "Who is in
+   charge of AirAsia lost luggage at klia2?" (before: lost property, "Report missing checked baggage to your airline
+   …") all became "I cover Malaysia Airports' own leadership only, so I cannot say who leads AirAsia [Malaysia
+   Airlines]". "Siapa yang menguruskan kaunter AirAsia di klia2?" did too (before and after: no answer, the support
+   line). Fix: `asksWhoLeadsAirline()`: the airline counts only right after the verb ("who runs AirAsia", "is in
+   charge of Malaysia Airlines", "siapa yang memimpin AirAsia"), followed by nothing but a company or time word.
+   Build 2: the four have their earlier answers back; every other-company question in R13F-4 is unchanged.
+2. **F2, new: a charger in a carrying question sent it to the charging stations.** "Can I bring my power bank and
+   charger in my checked luggage?" and "Can I pack a power bank charger in my cabin bag?" (before: Malaysia Airlines'
+   rule) answered "Published for KLIA Terminal 2: Charging stations …"; on the page with no airport they asked "Which
+   airport is this about?". Fix: taking, packing or a bag word keeps the airline's rule unless the question asks where.
+3. **F2, not general: charging "before boarding the plane" got the airline's rule** (as before the follow-up). "Where
+   can I charge my power bank before boarding the plane?" and "Di mana boleh cas power bank sebelum naik pesawat?"
+   matched the on-board exception through "plane" / "pesawat". Fix: "before" or "sebelum" up to four words ahead of
+   plane, aircraft, pesawat or board(ing) is not on board. "Can I charge my power bank on the plane before take-off?"
+   keeps the airline's rule.
+4. **F2, not general: "My power bank is flat, where can I charge it before my flight?" went to Malaysia Airports'
+   support line** (before: the airline's rule): "charge it" is not a category phrase, so no topic scored. Fix: a power
+   bank with a charging word is the charging category.
+
+Build 2 against build 1 on the 130 questions asked on both: **9 answers changed, exactly these**; 121 identical. New
+unit tests: `questions.test.ts`, "follow-up check" (9 tests, each question above plus the "who runs <airline>" guard).
+
+## R13F-6. Open issues, ranked (owner in brackets)
+
+1. **KLIA note, "most Terminal 2 facilities in the facilities directory"** (content; the fix log's open item). True of
+   the directory's own records (4 in Terminal 2, 18 in Terminal 1), but the same facilities page's "Services Malaysia
+   Airports lists" (78 places) now shows Terminal 2's prayer rooms (2), baby care rooms (2), clinics (2), Caring
+   Pharmacy, ATMs (2), money changers (7), SIM shops (2), charging stations (2), showers (4), rest areas (4) and
+   baggage services (3). A reader can take the line to mean those are missing. It needs rewording and its own dated
+   update line; not done here because it is a content judgement, not one of the five items.
+2. **Concierge edge cases** (team). "Who is the CEO of Capital A?" now answers "…cannot say who leads Capital": the
+   name stops at "A" (before: Malaysia Airports' Managing Director; the kind of answer is right, the name is cut).
+   "Who is the CEO of the airline?" names no company and keeps Malaysia Airports' Managing Director, and "who is the
+   grab ceo" (lower case, company first, not an airline we know) is not recognised: both in the fix log. Unchanged
+   from before the follow-ups: "Siapa bos AirAsia?" and "Who founded AirAsia?" get Malaysia Airports' support line;
+   "Who is the Chief Operating Officer of KL International Airport?" gets a notices answer (the title is matched only
+   whole, with its ", KL International Airport"); "Where can I buy medicine in KLIA Terminal 1?" gets the support line
+   (English "medicine" is not a pharmacy word; Malay "ubat" is); "Where can I charge my power bank before checking in
+   my luggage?" is a check-in answer about power banks in checked baggage.
+3. **Transport page CLS test, intermittent** (team). `polish-round5.spec.ts:156` failed once in the full run (ms
+   0.093) and passed alone 3 of 3; at 4x CPU the page shifts 0.03 to 0.047 in 2 of 8 loads, from the header block
+   and the airport switcher (R13F-2). Not this round's change, but it now fails often enough to need a look.
+4. **Carried** from R13P-5: the operational line's reserved space (item 2), the airport-time chip (item 3), 200 %
+   device text (item 5), the home's quick-action row shift and the R13-11 list (item 6). R13P-5 items 1 and 4 are
+   this round's F1 to F5.
+
+## R13F-7. How to reproduce, and the files changed
+
+```bash
+npx tsc --noEmit && npx eslint && npx vitest run
+NEXT_PUBLIC_SITE_URL=http://localhost:3642 npx next build
+TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip METRICS_STORE=memory setsid npx next start -p 3642 &   # own process group
+PLAYWRIGHT_BASE_URL=http://localhost:3642 npx playwright test --workers=4 --trace off --reporter=line --output=<outside the repository>
+node scripts/qa/first-load-js.mjs .next out/fljs.json
+# session scratch (r13fv/scripts), NODE_PATH=/opt/node-tools/node_modules:
+npx vitest run --config vitest.probe.config.mts      # probe.test.ts: the engine on a question list (PROBE_IN, PROBE_OUT)
+node api.cjs http://localhost:3642 qall2.json out.txt # POST /api/concierge, 144 questions
+node api-full.cjs http://localhost:3642 qother.json   # other-company answers: no Malaysia Airports name, no escalation
+node ui-ask.cjs http://localhost:3642 qui2.json 1440,390 out.json; node ui-clarify.cjs http://localhost:3642
+node pages.cjs http://localhost:3642 out/; node fac.cjs http://localhost:3642 out.json   # F4, F5 and the counts behind F4
+SCROLL=top ASKQ_EN='Who is the CEO of AirAsia?' ASKQ_MS='Siapa CEO AirAsia?' node axe-sweep.mjs http://localhost:3642 out.json \
+  1440,390 light,dark en,ms '/{L}/about-this-prototype' '/{L}/privacy' '/{L}/concierge' '/{L}/concierge?ask'
+SCROLL=top ASKQ_EN='Where is the pharmacy in KLIA Terminal 1?' ASKQ_MS='Di mana kedai ubat di KLIA Terminal 1?' \
+  node axe-sweep.mjs http://localhost:3642 out.json 1440,390 light,dark en,ms '/{L}/concierge?ask'
+node cls-transport.cjs http://localhost:3642 6 1; node cls-transport.cjs http://localhost:3642 4 4
+```
+
+Files changed in this check: `src/lib/concierge/understand.ts`, `src/lib/concierge/questions.test.ts`,
+`docs/qa/fixes/round13.md` ("Follow-up check fixes") and this section. `.next` holds **`MZfEH8zJn5Smrqgk4EaYw`**. The
+server was stopped by its process group; no `test-results/` or `.data/` was left in the repository; `tsconfig.json`
+and `next-env.d.ts` are unchanged. No git command was run except `git show HEAD:malaysia-airports/tsconfig.json`
+(read-only), as the brief allows.

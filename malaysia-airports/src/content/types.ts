@@ -1141,12 +1141,15 @@ export function coverageConflicts(note: GuideNote, content: AirportContentModule
   for (const gap of note.gaps ?? []) {
     const inTerminal = <T extends { terminal?: string }>(items: readonly T[]) =>
       gap.terminal ? items.filter((item) => item.terminal === gap.terminal) : [...items];
+    // Polish check: the floor plans publish places too (the baby care rooms, the outlets' lots and
+    // hours); a gaps note that still listed them passed this check while the pages showed them.
+    const planned = inTerminal(content.maps).flatMap((map) => [...map.pois.filter((poi) => poi.provenance !== 'demo'), ...(map.unplaced ?? [])]);
     const found: string[] = (() => {
       switch (gap.area) {
         case 'outlets':
           return inTerminal(content.outlets).map((item) => item.id);
         case 'outlet-hours':
-          return inTerminal(content.outlets).filter((item) => item.hours).map((item) => item.id);
+          return [...inTerminal(content.outlets).filter((item) => item.hours), ...planned.filter((item) => (item.kind === 'dine' || item.kind === 'shop') && item.hours)].map((item) => item.id);
         case 'facilities':
           return inTerminal(content.facilities).map((item) => item.id);
         case 'transport':
@@ -1160,7 +1163,7 @@ export function coverageConflicts(note: GuideNote, content: AirportContentModule
         case 'maps':
           return inTerminal(content.maps).map((item) => item.id);
         default:
-          return inTerminal(content.facilities).filter((item) => item.category === gap.area).map((item) => item.id);
+          return [...inTerminal(content.facilities).filter((item) => item.category === gap.area), ...planned.filter((item) => item.kind === gap.area)].map((item) => item.id);
       }
     })();
     if (found.length > 0) conflicts.push(`${gap.area}${gap.terminal ? ` (${gap.terminal})` : ''}: ${found.join(', ')}`);

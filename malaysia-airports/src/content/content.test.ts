@@ -442,9 +442,25 @@ describe('coverage notes (D-05) and departing immigration (D-07)', () => {
 
   it('fails when a gaps note names an area that has published records', () => {
     const content: AirportContentModule = structuredClone(KUL_CONTENT);
+    // Polish check: the KLIA note no longer lists outlet hours, so the test adds the gap itself.
+    content.guidesNotes.find((note) => note.id === 'kul-content-gaps')?.gaps?.push({ area: 'outlet-hours' });
     content.outlets[0].hours = { kind: '24h' };
     const issues = validateContent({ sources: [...CORE_SOURCES], airports: [...AIRPORTS], airportContent: [content], guides: GUIDES, faqs: FAQS, notices: NETWORK_NOTICES, corporatePages: [], news: [] });
     expect(issues.some((issue) => issue.path.includes('kul-content-gaps') && issue.message.includes('outlet-hours'))).toBe(true);
+  });
+
+  it('counts the floor plans’ published places, so the KLIA note cannot list nursing rooms or outlet hours again', () => {
+    const content: AirportContentModule = structuredClone(KUL_CONTENT);
+    content.guidesNotes.find((note) => note.id === 'kul-content-gaps')?.gaps?.push({ area: 'nursing-room' }, { area: 'outlet-hours' });
+    const issues = validateContent({ sources: [...CORE_SOURCES], airports: [...AIRPORTS], airportContent: [content], guides: GUIDES, faqs: FAQS, notices: NETWORK_NOTICES, corporatePages: [], news: [] });
+    const gaps = issues.filter((issue) => issue.path.includes('kul-content-gaps')).map((issue) => issue.message);
+    expect(gaps.some((message) => /nursing-room: kul-t1-baby-care/.test(message))).toBe(true);
+    expect(gaps.some((message) => /outlet-hours: .*caring-pharmacy-s2-3-a42|outlet-hours: .*starbucks/.test(message))).toBe(true);
+    // The published note matches the site: four baby care rooms and 214 places in the directory.
+    const note = KUL_CONTENT.guidesNotes.find((item) => item.id === 'kul-content-gaps');
+    expect(note?.body.en).not.toMatch(/nursing rooms are|not yet in the shop and dine directory/);
+    expect(note?.body.en).toMatch(/Updated on 6 December 2026: .*4 places.*214 KLIA places/);
+    expect(note?.body.ms).toMatch(/Dikemas kini pada 6 Disember 2026: .*4 tempat.*214 tempat di KLIA/);
   });
 
   it('publishes a departing passport-control note for Malaysian citizens in both languages', () => {
