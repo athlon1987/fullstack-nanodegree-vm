@@ -238,10 +238,19 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
           await expect(credit).toBeVisible();
           const creditBox = (await credit.boundingBox())!;
           boxes.push(['credit', creditBox]);
-          // Beside or below the notice strip, never over it.
-          const strip = (await page.locator('[data-hero-under-header] section.glass-dark').boundingBox())!;
-          expect(creditBox.y >= strip.y + strip.height || creditBox.x >= strip.x + strip.width, `${path} ${size.width}: credit clear of the strip`).toBe(true);
+          // Round 13: the notice strip left the hero for the band below it; the credit is clear of the
+          // hero's last block, the quick actions, and inside the hero (was: clear of the strip).
+          const tiles = (await page.locator('[data-hero-under-header]').getByRole('list', { name: /^(Quick actions|Tindakan pantas)$/ }).boundingBox())!;
+          expect(creditBox.y >= tiles.y + tiles.height || creditBox.x >= tiles.x + tiles.width, `${path} ${size.width}: credit clear of the quick actions`).toBe(true);
+          const hero = (await page.locator('[data-hero-under-header]').boundingBox())!;
+          expect(creditBox.y + creditBox.height, `${path} ${size.width}: credit inside the hero`).toBeLessThanOrEqual(hero.y + hero.height);
         }
+        // Round 13: the Pause button is the hero's first control (a keyboard reaches it before the search).
+        const first = await page.locator('[data-hero-under-header]').evaluate((hero) => {
+          const focusable = [...hero.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((element) => element.getClientRects().length > 0);
+          return focusable[0]?.hasAttribute('data-hero-toggle') ?? false;
+        });
+        expect(first, `${path} ${size.width}: Pause is the hero's first control`).toBe(true);
         for (const [name, box] of boxes) {
           const where = `${path} ${size.width} x ${size.height}: ${name}`;
           expect(box.x, where).toBeGreaterThanOrEqual(0);

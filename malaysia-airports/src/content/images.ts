@@ -8,11 +8,12 @@
  * `/[lang]/credits`, which reads this file. `images.test.ts` checks the files, sizes, licences,
  * credits, alt text and that no airport is shown with another airport's photo.
  *
- * STATUS: 46 photographs from Wikimedia Commons: 30 chosen, licence-checked and processed on
+ * STATUS: 47 photographs from Wikimedia Commons: 30 chosen, licence-checked and processed on
  * 22 November 2026, and colour-graded as one set on 23 November 2026 (redesign 1c); 14 regional
  * photographs of places in Sarawak, Sabah and Peninsular Malaysia added on 5 December 2026
  * (polish 0 of round 10, for the coming-soon pages) with the same grade, and 2 more (Kuantan and
- * Tioman) in polish 3 of round 10. What was chosen and
+ * Tioman) in polish 3 of round 10, and in round 13 the Endau-Rompin rainforest canopy the home's
+ * clip fades into (ten large files re-encoded at quality 76 to make room). What was chosen and
  * rejected, and why, and the grade: docs/design/photography.md.
  *
  * Every lookup can come back empty (`undefined`, or an empty list), so a page must always have
@@ -1036,6 +1037,30 @@ const DATA = {
       licence: 'CC BY-SA 4.0',
       licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:Cameron_Highlands_(Tea_Plantation).jpg',
+      modified: 'resized and colour-graded',
+    },
+  },
+  // Round 13 (client request: the home's motion as "KLIA and rimba"): the rainforest the home's
+  // clip cross-fades into after KLIA's landing (`klia-rimba` in src/content/videos.ts). Not a
+  // regional photograph (no `region`), so the coming-soon pages never choose it.
+  'endau-rompin-canopy': {
+    src: '/images/peninsula/endau-rompin-canopy.jpg',
+    width: 1440,
+    height: 960,
+    alt: {
+      en: 'The rainforest canopy in Endau-Rompin National Park, Peninsular Malaysia: tall trees and dense treetops in the sun',
+      ms: 'Kanopi hutan hujan di Taman Negara Endau-Rompin, Semenanjung Malaysia: pokok yang tinggi dan puncak pokok yang rimbun disinari matahari',
+    },
+    place: 'my',
+    subject: 'destination',
+    group: 'peninsula',
+    focal: { x: 0.5, y: 0.45 },
+    blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAALABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABQIE/8QAIRAAAgEDAwUAAAAAAAAAAAAAAQIAERIhAwRBBRMVMXH/xAAVAQEBAAAAAAAAAAAAAAAAAAABBP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ACfItpti8WnibW3p7RqxJC3Uh2gauxOfQz8kLnqQPIRjJy//2Q==',
+    credit: {
+      author: 'Toni Wöhrl',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:20170414T110308_Lat_2_25_54.97543221_N_Long_103_14_56.19904762_E.jpg',
       modified: 'resized and colour-graded',
     },
   },

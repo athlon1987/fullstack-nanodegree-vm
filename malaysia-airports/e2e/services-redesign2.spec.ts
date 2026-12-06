@@ -14,7 +14,11 @@ test.describe('service pages, Direction v2 frame', () => {
     const quick = main.getByRole('region', { name: 'Most looked for' });
     await expect(quick.getByRole('link', { name: /Accessibility and assistance/ })).toHaveAttribute('href', '/en/kul/facilities?access=1#facility-results');
     // A category with nothing published says so in words, and still leads to its "not published" card.
-    await expect(quick.getByRole('link', { name: /Nursing and baby care room/ })).toContainText('Not published yet');
+    await expect(quick.getByRole('link', { name: /^Toilets/ })).toContainText('Not published yet');
+    // Round 13 ("Places"), changed on purpose: the plans publish baby care rooms in both terminals (was
+    // "Not published yet"), so the row counts them and opens their group in Malaysia Airports' list.
+    await expect(quick.getByRole('link', { name: /Nursing and baby care room/ })).toContainText('4 places');
+    await expect(quick.getByRole('link', { name: /Nursing and baby care room/ })).toHaveAttribute('href', '/en/kul/facilities#places-nursing-room');
     await quick.getByRole('link', { name: /Prayer room/ }).click();
     await expect(page).toHaveURL(/cat=prayer-room/);
     await expect(main.getByText('1 facility', { exact: true })).toBeVisible();

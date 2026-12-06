@@ -17,10 +17,12 @@
  * A key page without a suitable licensed clip gets a slow drift of its photograph instead
  * (`'drift'`): the Commons search (5 December 2026) found no usable footage of Penang, Kuching,
  * the KLIA Ekspres or KLIA's terminals and car parks, and the only Kota Kinabalu landing is filmed
- * through a turning propeller with titles over it. The clips: the home, Langkawi's bay at Kuah;
- * KLIA and the Flights page, the approach to KLIA from a passenger window; Langkawi, Pantai Cenang.
+ * through a turning propeller with titles over it. The clips: the home, "KLIA and rimba" (round 13:
+ * the approach to KLIA cross-fading into a Malaysian rainforest canopy photograph and back); KLIA
+ * and the Flights page, the approach to KLIA from a passenger window; Langkawi, Pantai Cenang.
+ * `langkawi-coast` (Langkawi's bay at Kuah) was the home's clip until round 12 and is on no page now.
  */
-import type { ImageLicence, ImagePlace } from './images';
+import type { ImageId, ImageLicence, ImagePlace } from './images';
 
 export interface VideoRendition {
   webm: `/video/${string}.webm`;
@@ -83,12 +85,49 @@ export interface SiteVideo {
    * (below 768 px), about `origin` (a CSS transform origin), to keep something out of the band.
    */
   phoneZoom?: { scale: number; origin: string };
+  /**
+   * Round 13 (client request: the home's motion as "KLIA and rimba"): a library photograph
+   * (`src/content/images.ts`) the loop cross-fades into and back out of, drifting slowly while it
+   * shows. It is credited as a photograph (hero credit line and `/credits`) as well as in the clip's
+   * own credit. `seconds`: how long it shows in each loop, the two cross-fades included.
+   */
+  still?: { image: ImageId; seconds: number };
   place: ImagePlace;
   credit: VideoCredit;
 }
 
 const DATA = {
-  // Round 11: the home. Langkawi from a drone: the bay at Kuah, its beach and the town under the hills.
+  // Round 13: the home, "KLIA and rimba" ("the airport in the forest, the forest in the airport"):
+  // all 8 s of the round-12 `klia-approach` loop, then a 2 s cross-fade into the Endau-Rompin
+  // rainforest canopy (`endau-rompin-canopy`, graded like the set and drifting about 40 by 30 px),
+  // 3.9 s of canopy and a 2 s cross-fade back into the landing: 356 frames at 29.97 fps, one loop
+  // with no seam. Rendered in docs/design/photography.md's "Round 13" from the round-12 KLIA files.
+  'klia-rimba': {
+    desktop: { webm: '/video/klia-rimba.webm', mp4: '/video/klia-rimba.mp4', width: 1280, height: 720 },
+    phone: { webm: '/video/klia-rimba-phone.webm', mp4: '/video/klia-rimba-phone.mp4', width: 480, height: 360 },
+    poster: { src: '/video/klia-rimba.jpg', width: 1280, height: 720, blurDataURL: 'data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAJABADASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABAAG/8QAIhAAAQMDAwUAAAAAAAAAAAAAAgABAwQFEhEhUTI0cnPB/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAXEQEBAQEAAAAAAAAAAAAAAAABAAIh/9oADAMBAAIRAxEAPwClu7iG0h58O6TaZqi4DIY1EOMb6GBu+TcLOVXdyeSbZ+mt9AfUGmgO3//Z' },
+    duration: 11.9,
+    still: { image: 'endau-rompin-canopy', seconds: 7.9 },
+    alt: {
+      en: 'Oil palm plantations, a solar farm and a river pass below an aircraft wing on the approach to Kuala Lumpur International Airport, then the view fades into the rainforest canopy of Endau-Rompin National Park',
+      ms: 'Ladang kelapa sawit, ladang solar dan sebatang sungai di bawah sayap pesawat ketika menghampiri Lapangan Terbang Antarabangsa Kuala Lumpur, kemudian pemandangan beralih perlahan ke kanopi hutan hujan Taman Negara Endau-Rompin',
+    },
+    focal: { x: 0.3, y: 0.5 },
+    // As `klia-approach`: the airline's winglet logo stays out of the phone band.
+    phoneZoom: { scale: 1.25, origin: '0% 100%' },
+    place: 'my',
+    credit: {
+      author: 'Meandkancil2020',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv',
+      modified: 'trimmed, cropped, colour-graded and re-encoded',
+      segment: { start: 32, end: 41 },
+      crop: 'The top 8 % of the frame removed (the tip of the airline’s winglet), keeping 16:9 (786 of the 854 pixels across); then cross-faded into and out of a photograph of the rainforest canopy (credited under Photographs).',
+    },
+  },
+  // Round 11 to 12: the home. Langkawi from a drone: the bay at Kuah, its beach and the town under
+  // the hills. Round 13: on no page (the home moved to `klia-rimba`); kept for a Langkawi page.
   'langkawi-coast': {
     desktop: { webm: '/video/langkawi-coast.webm', mp4: '/video/langkawi-coast.mp4', width: 1280, height: 720 },
     phone: { webm: '/video/langkawi-coast-phone.webm', mp4: '/video/langkawi-coast-phone.mp4', width: 480, height: 360 },
@@ -196,7 +235,7 @@ export type HeroMotionKey =
   | 'hub:parking';
 
 export const HERO_MOTION: Readonly<Record<HeroMotionKey, VideoId | 'drift'>> = {
-  home: 'langkawi-coast',
+  home: 'klia-rimba',
   'airport:kul': 'klia-approach',
   'airport:pen': 'drift',
   'airport:lgk': 'langkawi-cenang',

@@ -143,7 +143,8 @@ export const transportPagesEn = {
       'Car parks at {airport}: bays, access, features and rates with their sources, an estimate for your stay, and a private note of where you parked.',
     title: 'Parking at {airport}',
     lead: 'What a stay costs at each car park, an estimate for your dates and a note of where you parked.',
-    bookAction: 'Book parking online',
+    // Round 13 (item 5): the target is Malaysia Airports' parking page, not a booking page; say so and where it goes.
+    bookAction: 'Official parking information ({host})',
     seeTransport: 'Other ways to get here',
     ratesCalloutTitle: 'Parking rates are not verified',
     ratesCalloutBody:
@@ -241,7 +242,7 @@ export const transportPagesEn = {
     officialLink: 'Check rates on the official page',
     resultLabel: 'Estimate',
     timezone: 'Times are airport time, {zone}.',
-    bookAction: 'Book {carPark} on the official site',
+    bookAction: 'Official information for {carPark} ({host})',
     bookDates: 'Your dates: {entry} to {exit}. Enter them on the official site; it does not take them from this page.',
     prefilled: 'Dates filled in from your flight. Change them if your plans differ.',
   },
@@ -453,7 +454,7 @@ export const transportPagesMs: typeof transportPagesEn = {
       'Tempat letak kereta di {airport}: petak, akses, kemudahan dan kadar bersama sumbernya, anggaran untuk tempoh anda dan catatan peribadi lokasi kereta anda.',
     title: 'Parkir di {airport}',
     lead: 'Kos parkir di setiap tempat letak kereta, anggaran untuk tarikh anda dan catatan lokasi kereta anda.',
-    bookAction: 'Tempah parkir dalam talian',
+    bookAction: 'Maklumat rasmi tempat letak kereta ({host})',
     seeTransport: 'Cara lain ke sini',
     ratesCalloutTitle: 'Kadar parkir belum disahkan',
     ratesCalloutBody:
@@ -550,7 +551,7 @@ export const transportPagesMs: typeof transportPagesEn = {
     officialLink: 'Semak kadar di halaman rasmi',
     resultLabel: 'Anggaran',
     timezone: 'Masa ialah waktu lapangan terbang, {zone}.',
-    bookAction: 'Tempah {carPark} di laman rasmi',
+    bookAction: 'Maklumat rasmi {carPark} ({host})',
     bookDates: 'Tarikh anda: {entry} hingga {exit}. Masukkan tarikh ini di laman rasmi; laman itu tidak mengambilnya daripada halaman ini.',
     prefilled: 'Tarikh diisi daripada penerbangan anda. Ubah jika rancangan anda berbeza.',
   },

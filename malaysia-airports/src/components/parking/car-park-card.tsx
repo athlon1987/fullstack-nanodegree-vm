@@ -15,6 +15,7 @@ import { sourcesFor, type NoteView } from '@/components/transport/transport-type
 import { AsOf, Fact } from '@/components/transport/transport-values';
 import { AvailabilityValue, baysText, rateBandText, walkText, YesNo } from './car-park-values';
 import type { CarParkView } from './parking-types';
+import { hostOf } from './host-of';
 
 export interface CarParkCardProps {
   carPark: CarParkView;
@@ -202,8 +203,8 @@ export function CarParkCard({ carPark, sources, timezone, availability, showTerm
           {groupedSources ? null : <SourceNote sources={sourcesFor(carPark.sourceIds, sources)} />}
           {carPark.asOf ? <AsOf value={carPark.asOf} timeZone={timezone} /> : null}
           {booking ? (
-            <ExternalLink href={booking} variant="action" className="type-body-sm ml-auto" data-handoff="parking-booking">
-              {t('common.actions.bookOnOfficialSite')}
+            <ExternalLink href={booking} variant="action" className="type-body-sm ml-auto [overflow-wrap:anywhere]" data-handoff="parking-booking">
+              {t('transportPages.parking.bookAction', { host: hostOf(booking) })}
             </ExternalLink>
           ) : null}
         </div>

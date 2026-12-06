@@ -392,7 +392,9 @@ describe('buildJourney: links that keep the flight context (B-13)', () => {
 
   it('passes gate and terminal to shop and dine, terminal and arrival time to parking, terminal to transport', () => {
     const steps = departing(international({ gate: 'G6' }), '08:00');
-    expect(step(steps, 'food').actions[0].href).toBe('/kul/shop-dine?gate=T1-G6&t=T1');
+    // Round 13 ("Places"): with a gate, the directory opens on the gate's published area (near=1), labelled as an estimate.
+    expect(step(steps, 'food').actions[0].href).toBe('/kul/shop-dine?gate=T1-G6&near=1&t=T1');
+    expect(step(steps, 'food').actions[0].labelKey).toBe('journey.actions.viewShopDineNearGate');
     expect(step(steps, 'travel').actions.map((action) => action.href)).toEqual([
       '/kul/transport?t=T1',
       `/kul/parking?t=T1&from=${encodeURIComponent('2026-11-17T11:00:00+08:00')}`,

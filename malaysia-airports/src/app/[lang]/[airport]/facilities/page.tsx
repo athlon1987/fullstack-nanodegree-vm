@@ -8,6 +8,8 @@ import { LocaleLink } from '@/components/common/locale-link';
 import { PrototypeGapsLink } from '@/components/common/prototype-gaps-link';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { FacilitiesDirectory } from '@/components/facilities/facilities-directory';
+import { facilityPlaces, placeGroups, publishedFacilityCategories } from '@/components/facilities/facility-places.server';
+import { PlaceListing } from '@/components/facilities/place-listing';
 import { facilityViews, needsTranslationNotice, officialPages, sourceLookup } from '@/components/map/map-view.server';
 import { Button } from '@/components/ui/button';
 import { FacilityQuickFinds } from '@/components/facilities/facility-quick-finds';
@@ -55,6 +57,12 @@ async function Facilities({ params }: { params: AirportPageParams }) {
   const { lang, t, airport, content, sections } = await loadAirportPage(params, 'facilities');
   const items = facilityViews(content, lang);
   const official = officialPages(content);
+  // Round 13 ("Places"): what the floor plans publish beyond the facility records (pharmacy, money
+  // changers, SIM and phone shops, baby care rooms…), so no line here says "not published" for them.
+  const places = facilityPlaces(content);
+  const groups = placeGroups(places, content, lang);
+  const placeCounts = Object.fromEntries(groups.map((group) => [group.kind, group.rows.length]));
+  const published = publishedFacilityCategories(content);
   const translationMissing = needsTranslationNotice(
     content.facilities.flatMap((facility) => [facility.name, facility.description, facility.locationNote, facility.access]),
     lang,
@@ -71,7 +79,7 @@ async function Facilities({ params }: { params: AirportPageParams }) {
         summary={t('mapPages.facilities.lead', { airport: airport.shortName })}
         summaryClassName="max-sm:sr-only"
         breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.facilities') }]} />}
-        answer={<FacilityQuickFinds items={items} airport={airport.slug} lang={lang} t={t} />}
+        answer={<FacilityQuickFinds items={items} airport={airport.slug} lang={lang} t={t} places={placeCounts} />}
         actions={
           sections.includes('map') ? (
             <Button asChild variant="secondary" iconStart="map">
@@ -88,6 +96,16 @@ async function Facilities({ params }: { params: AirportPageParams }) {
           terminals={airport.terminals.map((terminal) => ({ id: terminal.id, label: terminalLabel(airport, terminal.id, lang, { short: true }) }))}
           airport={airport.slug}
           airportName={airport.shortName}
+          publishedCategories={published}
+        />
+
+        <PlaceListing
+          lang={lang}
+          id="facility-places-title"
+          title={t('mapPages.places.facilitiesTitle')}
+          lead={t('mapPages.places.facilitiesLead')}
+          groups={groups}
+          asOf={places.find((place) => place.asOf)?.asOf}
         />
 
         {/* D-05 hand-off (round 2): one line to the single list on About this prototype. */}

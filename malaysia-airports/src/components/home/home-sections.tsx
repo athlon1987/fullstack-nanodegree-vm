@@ -80,129 +80,143 @@ function kliaStatusData() {
 }
 
 /**
- * The first screen (Direction v2): a full-bleed cinematic hero that runs up under the header (the
- * header is transparent over it until the page scrolls; `data-hero-under-header`). Over the
- * picture: the headline, the flight search on a frosted panel, the saved flight, the journey
- * modes and six quick actions on smoky glass, and the notice strip. All of it stays above the
- * fold at 1280 by 720 and on a 390 by 844 phone (smoke tests), so vertical spacing follows the
- * window height.
+ * The first screen (Direction v2; round 13, review five's ui lift and critique 11-1 issue 12): a
+ * full-bleed cinematic hero that runs up under the header (the header is transparent over it until
+ * the page scrolls; `data-hero-under-header`). Over the moving picture there are at most four
+ * blocks: the headline, the flight search on a frosted panel, "Departing now" (from 1440 px) and
+ * one row of quick actions at the hero's foot. The journey modes, the notice strip with KLIA's
+ * service lines, the saved flight and the arrival checklist sit in the midnight band right below
+ * the hero (`HomeHeroBand`), so the clip owns most of the first screen.
  *
- * The picture is the first photograph of `HOME_HERO_IMAGES` (preloaded, the LCP element) or,
- * while the library is empty, the illustrated "KLIA at dusk". The `h1` is in the static HTML.
+ * The picture is the home clip's poster (preloaded, the LCP element) or, without a clip, the first
+ * photograph of `HOME_HERO_IMAGES`; while the library is empty, the illustrated "KLIA at dusk".
+ * The `h1` is in the static HTML.
  *
  * Closing fix (verification VA6 item 1): the layout does not depend on how much of the hero's HTML
- * has been parsed when the browser first paints. On a slow CPU the first paint can come with only
- * the headline in the DOM; the content used to be anchored to the foot of the hero, so it rose by
- * up to 350 px as the search, the switch and the strip were parsed (CLS 0.04 to 0.44 at 1440 px).
- * Now the hero keeps its fixed minimum height (`--hero-min`) and its content starts at the top, so
- * whatever is parsed later only adds below what is already on screen. The leftover room (17 to 61
- * px from 768 px up, none on a phone) sits under the strip, over the photograph.
+ * has been parsed when the browser first paints. The hero keeps its fixed minimum height
+ * (`--hero-min`) from 768 px and its content starts at the top; the quick actions, the last block
+ * in the HTML, sit at the foot (`mt-auto`) of that fixed height, so nothing parsed later moves what
+ * is already on screen. The credit is placed absolutely (it never pushes the row), in the room the
+ * container keeps under the row (`md:pb-12`).
+ *
+ * Round 13: the Pause/Play button is the hero's first control (first in its HTML, under the
+ * header's right end at every size), so a keyboard reaches it before the search.
  */
 export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly NoticeView[] }) {
   const t = getT(lang);
-  const arrival = arrivalChecklist(lang);
   const photoId = HOME_HERO_IMAGES[0];
   // Typed as a library photo: while the library is empty the id type is `never`.
   const photo: SiteImage | undefined = photoId === undefined ? undefined : (IMAGES[photoId] as SiteImage);
-  // Round 11 (client request 2): the home's picture moves (`HERO_MOTION.home` in src/content/videos.ts).
+  // Round 11 (client request 2): the home's picture moves (`HERO_MOTION.home` in src/content/videos.ts);
+  // round 13: "KLIA and rimba", the landing cross-fading into a rainforest canopy photograph and back.
   const motion = photo ? heroMotionFor('home') : undefined;
   const video = motion?.video;
+  const still = video?.still ? (IMAGES[video.still.image as keyof typeof IMAGES] as SiteImage | undefined) : undefined;
+  const photoWord = lang === 'ms' ? 'Foto' : 'Photo';
   return (
-    <section
-      aria-labelledby="home-title"
-      data-hero-under-header=""
-      data-hero-motion={motion ? (video ? 'video' : 'drift') : undefined}
-      // Polish 1b: `--hero-band` is the photograph's band on phones (the header and 14.5rem under it).
-      // Closing fix: `--hero-min` is the hero's height from 768 px (the backdrop's lower scrim is
-      // placed from it too), and the content is top-anchored (no `justify-end`): see above.
-      className="relative isolate -mt-header flex flex-col overflow-x-clip bg-midnight [--hero-band:calc(var(--spacing-header)+14.5rem)] md:min-h-(--hero-min) md:[--hero-min:calc(100svh-2rem)] lg:[--hero-min:min(62rem,calc(100svh-2rem))]"
-    >
-      <HeroBackdrop photo={photo} lang={lang} motion={motion} />
-      <Container className="flex flex-col gap-[clamp(0.625rem,1.5vh,1rem)] pt-[calc(var(--spacing-header)+clamp(1rem,3.5vh,3.5rem))] pb-[clamp(1.25rem,3.5vh,3rem)]">
-        {/* Redesign round one (critique item 5): from 1440 px the headline and the search share the
-            left of the hero with a glass "Departing now" panel on the right (live status in the
-            hero); 48 px between the h1 and the search; the example searches wait for focus.
-            Closing fix: the row is reserved at the panel's height (21.5rem) before either column is
-            parsed, and nothing in it is anchored to a foot that moves while the HTML is parsed: the
-            left column starts at the top of the row (it was bottom-aligned, so the headline moved
-            when the search, then the panel, arrived), and the panel comes after it in the HTML, so
-            the row's height is final when the panel is placed. A search that grows on focus
-            (examples, results) pushes down, never up. */}
-        <div className="min-[90rem]:grid min-[90rem]:grid-cols-[minmax(0,1fr)_22rem] min-[90rem]:grid-rows-[minmax(21.5rem,auto)] min-[90rem]:gap-x-10">
-          <div className="flex min-w-0 flex-col gap-[clamp(1rem,3vh,3rem)]">
-            {/* Redesign 1b: over the photograph the words sit on a feathered scrim (no visible box);
-                the gold line keeps 4:1 or more over the brightest part of any photograph. */}
-            {/* Polish 1b (critique-redesign1b item 2): on a phone the headline stands at the foot of
-                the photograph's band (this box reaches down to 2rem above the band's lower edge, where
-                the search card overlaps it), on a scrim that rises only 4rem above the words. */}
-            <div className={cn('flex flex-col justify-end', photo && 'max-md:min-h-[calc(12.5rem-clamp(1rem,3vh,3rem)-clamp(1rem,3.5vh,3.5rem))]')}>
-            <div className={cn('on-media max-w-[60rem] text-ink', photo && 'scrim-feather max-md:[--scrim-feather-top:4rem]')}>
-              <p className="type-caption mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tracking-[0.16em] text-ink-2 uppercase max-sm:hidden [@media(max-height:46rem)]:hidden">
-                <span aria-hidden="true" className="draw-in h-px w-8 bg-gold-bright" />
-                <span lang="ms">{t('home.greeting')}</span>
-                <span aria-hidden="true">·</span>
-                <span>{t('home.eyebrow', { count: AIRPORTS.length })}</span>
-              </p>
-              <h1
-                id="home-title"
-                className="font-heading text-[clamp(1.875rem,min(5vw,6.8vh),4.5rem)] leading-[1.02] font-[650] tracking-[-0.04em] text-balance text-ink"
-              >
-                {t('home.headlineTaskLead')} <span className="text-gold-bright">{t('home.headlineTaskAccent')}</span>
-              </h1>
-              <p className="type-body-lg mt-4 max-w-[36rem] text-ink-2 max-lg:hidden [@media(max-height:60rem)]:hidden">{t('home.lead')}</p>
-            </div>
-            </div>
+    <>
+      <section
+        aria-labelledby="home-title"
+        data-hero-under-header=""
+        data-hero-motion={motion ? (video ? 'video' : 'drift') : undefined}
+        // Polish 1b: `--hero-band` is the photograph's band on phones (the header and 14.5rem under it).
+        // Closing fix: `--hero-min` is the hero's height from 768 px (the backdrop's lower scrim is
+        // placed from it too), and the content is top-anchored: see above.
+        className="relative isolate -mt-header flex flex-col overflow-x-clip bg-midnight [--hero-band:calc(var(--spacing-header)+14.5rem)] md:min-h-(--hero-min) md:[--hero-min:calc(100svh-2rem)] lg:[--hero-min:min(62rem,calc(100svh-2rem))]"
+      >
+        {/* Round 13: the hero's first control. Under the header's right end at every size (it was in
+            the bottom corner from 768 px, 41 Tab stops in): clear of the headline, which starts below
+            it, and outside the container's column where "Departing now" sits. */}
+        {motion ? <HeroMotionControl video={Boolean(video)} className="top-[calc(var(--spacing-header)+0.75rem)] right-3" /> : null}
+        <HeroBackdrop photo={photo} lang={lang} motion={motion} />
+        <Container className="flex flex-1 flex-col gap-[clamp(0.625rem,1.5vh,1rem)] pt-[calc(var(--spacing-header)+clamp(1rem,3.5vh,3.5rem))] pb-[clamp(1.25rem,3.5vh,3rem)] md:pb-12">
+          {/* Redesign round one (critique item 5): from 1440 px the headline and the search share the
+              left of the hero with a glass "Departing now" panel on the right (live status in the
+              hero); the example searches wait for focus. Closing fix: the row is reserved at the
+              panel's height (21.5rem) before either column is parsed, and the left column starts at
+              the top of the row, so a search that grows on focus pushes down, never up. */}
+          <div className="min-[90rem]:grid min-[90rem]:grid-cols-[minmax(0,1fr)_22rem] min-[90rem]:grid-rows-[minmax(21.5rem,auto)] min-[90rem]:gap-x-10">
+            <div className="flex min-w-0 flex-col gap-[clamp(1rem,3vh,3rem)]">
+              {/* Polish 1b (critique-redesign1b item 2): on a phone the headline stands at the foot of
+                  the photograph's band, on a scrim that rises only 4rem above the words. */}
+              <div className={cn('flex flex-col justify-end', photo && 'max-md:min-h-[calc(12.5rem-clamp(1rem,3vh,3rem)-clamp(1rem,3.5vh,3.5rem))]')}>
+                <div className={cn('on-media max-w-[60rem] text-ink', photo && 'scrim-feather max-md:[--scrim-feather-top:4rem]')}>
+                  <p className="type-caption mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tracking-[0.16em] text-ink-2 uppercase max-sm:hidden [@media(max-height:46rem)]:hidden">
+                    <span aria-hidden="true" className="draw-in h-px w-8 bg-gold-bright" />
+                    <span lang="ms">{t('home.greeting')}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{t('home.eyebrow', { count: AIRPORTS.length })}</span>
+                  </p>
+                  {/* Round 13: a task, in both languages ("Check your flight, plan your journey."). The
+                      cap (10.5 % of the width) keeps a long Malay word whole at 200 % text. */}
+                  <h1
+                    id="home-title"
+                    className="font-heading text-[min(clamp(1.875rem,min(5vw,6.8vh),4.5rem),10.5cqi)] leading-[1.02] font-[650] tracking-[-0.04em] text-balance text-ink"
+                  >
+                    {t('home.headlineTaskLead')} <span className="text-gold-bright">{t('home.headlineTaskAccent')}</span>
+                  </h1>
+                  <p className="type-body-lg mt-4 max-w-[36rem] text-ink-2 max-lg:hidden [@media(max-height:60rem)]:hidden">{t('home.lead')}</p>
+                </div>
+              </div>
 
-            {/* The flight search on a frosted panel: the brightest thing on the screen. The airport is
-                chosen once, in the header (A-17). */}
-            <FlightSearchBox
-              id="flight-search"
-              examplesOnFocus
-              className={cn(
-                'max-w-[60rem] [&_.pattern-rebung]:hidden',
-                '[&>div]:rounded-3xl [&>div]:border-[rgb(255_255_255/0.5)] [&>div]:shadow-xl [&>div]:backdrop-blur-[20px] [&>div]:backdrop-saturate-150',
-                '[&>div]:bg-[color-mix(in_srgb,var(--color-surface)_94%,transparent)]',
-                'hc:[&>div]:bg-surface [@media(prefers-reduced-transparency:reduce)]:[&>div]:bg-surface',
-              )}
-            />
+              {/* The flight search on a frosted panel: the brightest thing on the screen. The airport is
+                  chosen once, in the header (A-17). */}
+              <FlightSearchBox
+                id="flight-search"
+                examplesOnFocus
+                className={cn(
+                  'max-w-[60rem] [&_.pattern-rebung]:hidden',
+                  '[&>div]:rounded-3xl [&>div]:border-[rgb(255_255_255/0.5)] [&>div]:shadow-xl [&>div]:backdrop-blur-[20px] [&>div]:backdrop-saturate-150',
+                  '[&>div]:bg-[color-mix(in_srgb,var(--color-surface)_94%,transparent)]',
+                  'hc:[&>div]:bg-surface [@media(prefers-reduced-transparency:reduce)]:[&>div]:bg-surface',
+                )}
+              />
+            </div>
+            {/* Closing fix: 21.5rem, the row's reserved height, so the panel never changes the row. */}
+            <DepartingNow className="min-h-[21.5rem] self-end max-[89.99rem]:hidden" />
           </div>
-          {/* Closing fix: 21.5rem, the row's reserved height (its three rows, title and footer take
-              21.3rem), so the panel never changes the row; at the row's foot when the left column
-              is taller (the lead from 960 px of height, a long Malay headline). */}
-          <DepartingNow className="min-h-[21.5rem] self-end max-[89.99rem]:hidden" />
-        </div>
 
-        {/* The visitor's saved flight, above the journey modes (A-08). The flag runs during HTML
-            parsing so the slot reserves its height before first paint. */}
+          {/* Round 13: the one row of tasks, at the foot of the hero's fixed height. */}
+          <div className="md:mt-auto md:pt-4">
+            <ModeQuickActions tone="media" />
+          </div>
+        </Container>
+        {photo ? (
+          <p
+            className={cn(
+              'type-caption absolute right-3 bottom-[max(0.5rem,calc(100%-var(--hero-min)+0.5rem))] z-10 max-w-[calc(100%-1.5rem)] rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden',
+            )}
+          >
+            {video
+              ? `Video: ${video.credit.author}, ${video.credit.licence}${still ? ` · ${photoWord}: ${still.credit.author}, ${still.credit.licence}` : ''}`
+              : `${photoWord}: ${photo.credit.author}, ${photo.credit.licence}`}
+          </p>
+        ) : null}
+      </section>
+      <HomeHeroBand lang={lang} notices={notices} />
+    </>
+  );
+}
+
+/**
+ * Round 13 (review five's ui lift): the midnight band right below the hero, continuing its ground.
+ * It holds what used to crowd the picture: the visitor's saved flight (above the journey modes,
+ * A-08; the flag runs during HTML parsing so the slot reserves its height before first paint), the
+ * journey modes (they reorder the quick actions just above), the notice strip with KLIA's service
+ * lines, and the arrival checklist for arriving visitors.
+ */
+function HomeHeroBand({ lang, notices }: { lang: Lang; notices: readonly NoticeView[] }) {
+  const arrival = arrivalChecklist(lang);
+  return (
+    <div data-home-band="" className="bg-midnight">
+      <Container className="flex flex-col gap-[clamp(0.5rem,1.3vh,0.875rem)] pt-1 pb-6 md:pt-5 md:pb-8">
         <SavedFlightFlag />
         <SavedFlightSlot className="max-w-[60rem]" />
-
-        <div className="flex flex-col gap-[clamp(0.5rem,1.3vh,0.875rem)]">
-          <JourneyModes tone="media" className="lg:max-w-[52rem]" />
-          <ModeQuickActions tone="media" />
-        </div>
-
+        <JourneyModes tone="media" className="lg:max-w-[52rem]" />
         <NoticeStrip notices={notices} status={<HomeOpsStatus {...kliaStatusData()} />} />
         {arrival ? <ArrivalChecklist item={arrival} /> : null}
       </Container>
-      {/* Round 11: the Pause/Play button. Phones: the photograph's band, under the header's right
-          end; from 768 px: the bottom right corner, with the credit beside it.
-          Round 12 (prototype README observation 8): from 768 px both are placed from the foot of the
-          first screen, not of the hero: when the hero's content runs taller than `--hero-min` (a
-          long notice, a long Malay label), the corner would fall below the fold, so the offset
-          grows by the overflow (`100% - --hero-min`) and the motion control stays on screen. */}
-      {motion ? <HeroMotionControl video={Boolean(video)} className="top-[calc(var(--spacing-header)+0.75rem)] right-3 md:top-auto md:bottom-[max(0.5rem,calc(100%-var(--hero-min)+0.5rem))]" /> : null}
-      {photo ? (
-        <p
-          className={cn(
-            'type-caption absolute right-3 bottom-[max(0.5rem,calc(100%-var(--hero-min)+0.5rem))] z-10 rounded-pill bg-[color-mix(in_srgb,var(--color-scrim)_78%,transparent)] px-2.5 py-0.5 text-on-midnight-dim max-md:hidden',
-            motion && 'right-15 bottom-[max(1.0625rem,calc(100%-var(--hero-min)+1.0625rem))]',
-          )}
-        >
-          {video ? `Video: ${video.credit.author}, ${video.credit.licence}` : `${lang === 'ms' ? 'Foto' : 'Photo'}: ${photo.credit.author}, ${photo.credit.licence}`}
-        </p>
-      ) : null}
-    </section>
+    </div>
   );
 }
 

@@ -65,7 +65,10 @@ async function Flights({ params }: { params: AirportPageParams }) {
         // 9.1 item 7): the lead beside the title on desktop, so five rows are above that fold.
         compactOnDesktop
         // The airport bar above names the airport and marks Flights, so the trail is left out there.
-        className="lg:[&>div]:pb-4 lg:[&_[data-page-breadcrumbs]]:hidden"
+        // Round 13 (review five, flight lift: four rows above the phone's bottom bar): on phones the
+        // title is read out but not shown; the airport bar above names the airport and its Flights
+        // section, and the Departures and Arrivals tabs open the page.
+        className="max-sm:[&_h1]:sr-only max-sm:[&>div]:pt-0 max-sm:[&>div]:pb-3 lg:[&>div]:pb-4 lg:[&_[data-page-breadcrumbs]]:hidden"
         breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.flights') }]} />}
       />
       <Container className="pb-section">

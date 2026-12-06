@@ -96,7 +96,8 @@ export const SEARCH_SYNONYMS: readonly (readonly string[])[] = [
   ['clinic', 'doctor', 'medical', 'klinik', 'first aid'],
   ['pharmacy', 'farmasi', 'medicine'],
   ['hotel', 'sleep', 'transit hotel', 'nap'],
-  ['food', 'eat', 'restaurant', 'makan', 'dining', 'dine', 'cafe', 'coffee'],
+  // Round 13 (fifth review): dishes are food terms too ("nasi lemak" led with four car parks).
+  ['food', 'eat', 'restaurant', 'restaurants', 'makan', 'makanan', 'dining', 'dine', 'cafe', 'cafes', 'coffee', 'nasi lemak', 'nasi', 'mee', 'laksa', 'satay', 'sate', 'roti canai', 'noodles', 'rice', 'burger', 'pizza', 'sandwich', 'breakfast', 'lunch', 'dinner', 'snack', 'restoran', 'kopi', 'kafe', 'sarapan'],
   ['shop', 'shopping', 'duty free', 'kedai', 'beli-belah'],
   ['smoking', 'smoke', 'merokok', 'rokok', 'smoking room', 'bilik merokok'],
   ['shower', 'showers', 'mandi'],
@@ -309,10 +310,28 @@ function namedAirport(index: SearchIndex, phrase: string, raw: string): NamedAir
   return undefined;
 }
 
+/**
+ * Round 13 (fifth review): words that carry no topic ("where is the", "di mana"). They are left out
+ * of the query unless nothing else is typed: as prefixes they matched "island" and "theatre".
+ */
+const SEARCH_STOP_WORDS = new Set(
+  'a an the is are was be to of in on at for from and or by with do does did can could i me my we our you your it this that there where what which who how when any find get show near nearest please di mana ke yang dan atau untuk dengan ada adakah saya kami anda boleh apa siapa bagaimana bila sila tolong'.split(' '),
+);
+
+/** The query without stop words, or the query itself when it is only stop words. */
+function withoutStopWords(text: string): string {
+  const words = text.split(' ').filter(Boolean);
+  const kept = words.filter((word) => !SEARCH_STOP_WORDS.has(word.replace(/[^a-z0-9]/g, '')));
+  return kept.length > 0 ? kept.join(' ') : text;
+}
+
 /** Hits below this share of the best hit's score are noise ("lost and found" listed 134). */
 const NOISE_FLOOR = 0.03;
 /** Types whose hits count only when a typed word is in their title or keywords, not only their summary. */
 const SUMMARY_ONLY_DEMOTION = 0.3;
+/** A title that is exactly the typed words (without stop words), and one that contains them whole. */
+const EXACT_TITLE_BOOST = 3;
+const PHRASE_TITLE_BOOST = 1.5;
 /** Hits that only a typo allowance reached. */
 const FUZZY_ONLY_DEMOTION = 0.25;
 
@@ -330,15 +349,18 @@ export function searchAll(index: SearchIndex, query: string, options: SearchOpti
   // A flight number ("MH 2") is looked up on the boards; for the site's content its digits mean
   // nothing, and "2" alone matched every "Terminal 2" item (round 4, A-12).
   const flightNumber = parseFlightQuery(query).kind === 'flight-number';
-  const text = flightNumber ? normalise(query.replace(/\b\d+[a-z]?\b/gi, ' ')) : normalise(query);
-  if (!text) return { query, total: 0, groups: [] };
+  const full = flightNumber ? normalise(query.replace(/\b\d+[a-z]?\b/gi, ' ')) : normalise(query);
+  if (!full) return { query, total: 0, groups: [] };
+  const text = withoutStopWords(full);
   const limit = options.limit ?? 5;
   const typed = new Set(text.split(/[^a-z0-9]+/).filter(Boolean));
   if (/\bwi[\s-]?fi\b/.test(text)) typed.add('wifi');
   const expanded = expandQuery(text);
   const asked = new Set(expanded.split(/[^a-z0-9]+/).filter(Boolean));
   const facilityIntent = [...asked].some((word) => FACILITY_INTENT.has(word));
-  const phrase = ` ${text.replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const phrase = ` ${full.replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  // Round 13: the typed words without stop words, to put an exact name first ("kapten batik").
+  const core = text.replace(/[^a-z0-9]+/g, ' ').trim();
   // Round 6 (9.1 item 5): an airport the query names ("kuching parking") is preferred, and in a
   // palette scoped to another airport it replaces that scope.
   const named = namedAirport(index, phrase, query);
@@ -383,6 +405,10 @@ export function searchAll(index: SearchIndex, query: string, options: SearchOpti
     // A hit reached only through a typo allowance ("charging" → "changing" terminals) is weak.
     const direct = Object.keys(result.match).some((term) => asked.has(term) || [...typed].some((word) => term.startsWith(word)));
     const fuzzy = direct ? 1 : FUZZY_ONLY_DEMOTION;
+    // Round 13 (fifth review): exact names first: the title is what was typed, or contains it whole.
+    const title = normalise(stored.title).replace(/[^a-z0-9]+/g, ' ').trim();
+    // One typed word only boosts an exact title ("parking" is in many titles); a name of two or more words also inside one.
+    const exact = core.length >= 3 && (title === core ? EXACT_TITLE_BOOST : core.includes(' ') && ` ${title} `.includes(` ${core} `) ? PHRASE_TITLE_BOOST : 1);
     const hit: SearchHit = {
       id: stored.id,
       type: stored.type,
@@ -390,7 +416,7 @@ export function searchAll(index: SearchIndex, query: string, options: SearchOpti
       summary: stored.summary,
       href: stored.href,
       keywords: stored.keywords,
-      score: result.score * demote * fuzzy,
+      score: result.score * demote * fuzzy * (exact || 1),
     };
     if (stored.airport) hit.airport = stored.airport;
     return hit;

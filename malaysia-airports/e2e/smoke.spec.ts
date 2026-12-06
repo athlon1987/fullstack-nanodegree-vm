@@ -40,7 +40,8 @@ test.describe('home', () => {
   test('renders in English and in Bahasa Malaysia', async ({ page }) => {
     await page.goto('/en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.getByRole('heading', { level: 1, name: 'Your journey, beautifully connected.' })).toBeVisible();
+    // Round 13 (review five, ui lift), intended change: the English h1 is a task too, matching the Malay.
+    await expect(page.getByRole('heading', { level: 1, name: 'Check your flight, plan your journey.' })).toBeVisible();
     await expect(page).toHaveTitle(/Malaysia Airports/);
 
     await page.goto('/ms');
@@ -54,14 +55,24 @@ test.describe('home', () => {
     await page.goto('/en');
     const main = page.getByRole('main');
     await expect(main.getByRole('searchbox', { name: 'Search flights' })).toBeInViewport();
-    await expect(main.getByRole('group', { name: 'What are you doing today?' })).toBeInViewport({ ratio: 1 });
     // The airport is chosen once, in the header (A-17); the search card no longer repeats it.
     await expect(page.getByRole('banner').getByRole('button', { name: 'Choose airport' })).toBeInViewport({ ratio: 1 });
     await expect(main.getByRole('button', { name: /Airport or terminal/ })).toHaveCount(0);
-    await expect(main.getByRole('link', { name: /^Details:/ })).toBeInViewport({ ratio: 1 });
     const actions = main.getByRole('list', { name: 'Quick actions' });
     await expect(actions).toBeInViewport({ ratio: 1 });
     await expect(actions.getByRole('link')).toHaveCount(6);
+    // Round 13 (review five, ui lift), intended change: at most four blocks over the moving picture
+    // (headline, search, "Departing now", the quick actions). The journey modes and the notice strip
+    // are in the band that starts where the hero ends.
+    const hero = page.locator('[data-hero-under-header]');
+    const band = page.locator('[data-home-band]');
+    await expect(hero.getByRole('group', { name: 'What are you doing today?' })).toHaveCount(0);
+    await expect(hero.getByRole('link', { name: /^Details:/ })).toHaveCount(0);
+    await expect(band.getByRole('group', { name: 'What are you doing today?' })).toBeVisible();
+    await expect(band.getByRole('link', { name: /^Details:/ })).toBeVisible();
+    const heroBox = (await hero.boundingBox())!;
+    const bandBox = (await band.boundingBox())!;
+    expect(Math.abs(bandBox.y - (heroBox.y + heroBox.height))).toBeLessThanOrEqual(1);
   });
 
   test('also fits the first screen at 1280 by 720', async ({ page, isMobile }) => {
@@ -70,7 +81,8 @@ test.describe('home', () => {
     await page.goto('/en');
     const main = page.getByRole('main');
     await expect(main.getByRole('searchbox', { name: 'Search flights' })).toBeInViewport();
-    await expect(main.getByRole('link', { name: /^Details:/ })).toBeInViewport({ ratio: 1 });
+    // Round 13: the notice strip moved to the band below the hero; the hero's blocks still fit.
+    await expect(main.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
     await expect(main.getByRole('list', { name: 'Quick actions' })).toBeInViewport({ ratio: 1 });
   });
 

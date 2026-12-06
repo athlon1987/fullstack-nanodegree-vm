@@ -133,7 +133,8 @@ test.describe('item 2: a link to a part of the same page moves focus there', () 
   test('the statement says so, dated after round six, in both languages', async ({ page }) => {
     await page.goto('/en/accessibility');
     await expect(page.locator('#statement')).toContainText('A link to another part of the same page');
-    await expect(page.locator('#statement')).toContainText('Last reviewed 22 November 2026');
+    // Round 13: re-checked and re-dated against the build after round thirteen (intended change).
+    await expect(page.locator('#statement')).toContainText('Last reviewed 6 December 2026');
     await page.goto('/ms/accessibility');
     await expect(page.locator('#statement')).toContainText('Pautan ke bahagian lain dalam halaman yang sama');
   });

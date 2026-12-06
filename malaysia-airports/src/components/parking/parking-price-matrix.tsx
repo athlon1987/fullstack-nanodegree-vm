@@ -14,6 +14,7 @@ import { SERVICE_TOOL } from '@/components/facilities/service-frame';
 import { TableScroll } from '@/components/ui/table';
 import { MATRIX_DAYS, priceRow, type PriceCell } from './parking-logic';
 import type { CarParkView, ParkingPageData } from './parking-types';
+import { hostOf } from './host-of';
 
 export interface ParkingPriceMatrixProps {
   data: ParkingPageData;
@@ -119,8 +120,8 @@ export function ParkingPriceMatrix({ data, t, lang, transportLink }: ParkingPric
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {/* Measurement (round 4, 6.1.9): the main booking hand-off, like the car-park cards' links.
               Redesign stage two: the page's one primary action. */}
-          <ExternalLink href={data.officialUrl} variant="plain" className={buttonClasses({ variant: 'primary' })} data-handoff="parking-booking">
-            {t('transportPages.parking.bookAction')}
+          <ExternalLink href={data.officialUrl} variant="plain" className={cn(buttonClasses({ variant: 'primary' }), '[overflow-wrap:anywhere]')} data-handoff="parking-booking">
+            {t('transportPages.parking.bookAction', { host: hostOf(data.officialUrl) })}
           </ExternalLink>
           <a href="#parking-calculator-title" className="link-action type-body-sm text-ink">
             {t('transportPages.matrix.estimateYours')}
@@ -175,8 +176,8 @@ export function ParkingKeyAnswer({ data, t, lang }: Omit<ParkingPriceMatrixProps
       <p className="type-title-sm mt-1 text-ink">{best.carPark.name}</p>
       <p className="type-caption mt-0.5 text-ink-2">{t(verified ? 'transportPages.frame.parkingAnswerEstimate' : 'transportPages.frame.parkingAnswerAtMost')}</p>
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <ExternalLink href={data.officialUrl} variant="plain" className={buttonClasses({ variant: 'primary' })} data-handoff="parking-booking">
-          {t('transportPages.parking.bookAction')}
+        <ExternalLink href={data.officialUrl} variant="plain" className={cn(buttonClasses({ variant: 'primary' }), '[overflow-wrap:anywhere]')} data-handoff="parking-booking">
+          {t('transportPages.parking.bookAction', { host: hostOf(data.officialUrl) })}
         </ExternalLink>
         <a href="#parking-prices-title" className="link-action type-body-sm text-ink">
           {t('transportPages.frame.parkingAnswerCompare')}

@@ -30,18 +30,26 @@ export interface OutletPlace {
 /** One outlet, localised on the server and passed to Client Components. */
 export interface OutletView {
   id: string;
-  slug: string;
-  /** Locale-free link to the outlet page. */
-  href: string;
+  /** URL segment of the outlet page; round 13: none for a listing place. */
+  slug?: string;
+  /**
+   * Locale-free link to the outlet page. Round 13: a place from Malaysia Airports' listing has no
+   * page of its own, so it has none; its card links to the floor plan (`mapHref`).
+   */
+  href?: string;
   name: string;
   kind: OutletKind;
   /** Stable key of the category (`duty-free`), for filters and the URL. */
   categoryKey: string;
+  /** Round 13: every category the listing publishes for it ("Restaurants · Cafes"), when more than one. */
+  categoryKeys?: string[];
   categoryLabel: string;
   cuisine?: string;
   terminal: TerminalId;
   terminalLabel: string;
   zone: Zone;
+  /** Round 13: the level id on the terminal's floor plan (`L3`), for the level filter. */
+  levelId?: string;
   levelName?: string;
   locationNote?: string;
   hours?: HoursView;
@@ -65,8 +73,36 @@ export interface OutletView {
     other?: string;
   };
   place: OutletPlace;
-  /** Normalised text the search matches against. */
-  searchText: string;
+  /**
+   * Normalised text the search matches against. Round 13: left out for listing places (it would
+   * repeat their name, category and location in the page); `searchTextOf` builds it from those.
+   */
+  searchText?: string;
+}
+
+/** The categories an outlet is in (round 13: listing places can have several). */
+export function categoryKeysOf(item: Pick<OutletView, 'categoryKey' | 'categoryKeys'>): readonly string[] {
+  return item.categoryKeys ?? [item.categoryKey];
+}
+
+/** The level filter's value for an outlet: `T1-L5`. */
+export function levelValue(item: Pick<OutletView, 'terminal' | 'levelId'>): string | undefined {
+  return item.levelId ? `${item.terminal}-${item.levelId}` : undefined;
+}
+
+const SEARCH_TEXT = new WeakMap<object, string>();
+
+/** The normalised text an outlet is searched by: its own, or one built from its fields (round 13). */
+export function searchTextOf(item: OutletView): string {
+  if (item.searchText !== undefined) return item.searchText;
+  let text = SEARCH_TEXT.get(item);
+  if (text === undefined) {
+    text = normalise(
+      [item.name, item.kind, item.categoryLabel, item.terminalLabel, item.levelName ?? '', item.locationNote ?? '', item.published?.asPublished ?? '', item.halal ?? ''].join(' '),
+    );
+    SEARCH_TEXT.set(item, text);
+  }
+  return text;
 }
 
 /* -------------------------------------------------------------------------------------------
@@ -210,9 +246,13 @@ export interface OutletFilters {
   categories: string[];
   cuisines: string[];
   terminal?: TerminalId;
+  /** Round 13: a level of a terminal's floor plan, `T1-L5` (see `levelValue`). */
+  level?: string;
   zone?: 'landside' | 'airside';
   halal: boolean;
   openNow: boolean;
+  /** Round 13: only places in the gate's published area (needs `gate`); an estimate. */
+  near: boolean;
   prices: PriceBand[];
   /** Chosen sort; undefined means the default (by gate when a gate is set, else suggested). */
   sort?: OutletSort;
@@ -220,7 +260,7 @@ export interface OutletFilters {
   gate?: string;
 }
 
-export const EMPTY_OUTLET_FILTERS: OutletFilters = { query: '', categories: [], cuisines: [], halal: false, openNow: false, prices: [] };
+export const EMPTY_OUTLET_FILTERS: OutletFilters = { query: '', categories: [], cuisines: [], halal: false, openNow: false, near: false, prices: [] };
 
 /** Number of active filters, not counting the query, sort or gate. */
 export function activeFilterCount(filters: OutletFilters): number {
@@ -229,6 +269,7 @@ export function activeFilterCount(filters: OutletFilters): number {
     filters.categories.length +
     filters.cuisines.length +
     (filters.terminal ? 1 : 0) +
+    (filters.level ? 1 : 0) +
     (filters.zone ? 1 : 0) +
     (filters.halal ? 1 : 0) +
     (filters.openNow ? 1 : 0) +
@@ -288,23 +329,29 @@ export function isOutletOpen(hours: HoursView | undefined, now: number | null): 
   return isOpenAt(rule, now);
 }
 
-export function filterOutlets(items: readonly OutletView[], filters: OutletFilters, now: number | null): OutletView[] {
+export function filterOutlets(items: readonly OutletView[], filters: OutletFilters, now: number | null, gate?: GateContext): OutletView[] {
   return items.filter((item) => {
     if (filters.kind && item.kind !== filters.kind) return false;
-    if (filters.categories.length > 0 && !filters.categories.includes(item.categoryKey)) return false;
+    if (filters.categories.length > 0 && !categoryKeysOf(item).some((key) => filters.categories.includes(key))) return false;
     if (filters.cuisines.length > 0 && (!item.cuisine || !filters.cuisines.includes(item.cuisine))) return false;
     if (filters.terminal && item.terminal !== filters.terminal) return false;
+    if (filters.level && levelValue(item) !== filters.level) return false;
+    if (filters.near && gate && gateProximity(item, gate) !== 'near') return false;
     if (filters.zone && item.zone !== filters.zone && item.zone !== 'both') return false;
     if (filters.halal && item.halal !== 'certified') return false;
     if (filters.prices.length > 0 && (item.priceBand === undefined || !filters.prices.includes(item.priceBand))) return false;
     if (filters.openNow && isOutletOpen(item.hours, now) !== true) return false;
-    return matchesQuery(item.searchText, filters.query);
+    return matchesQuery(searchTextOf(item), filters.query);
   });
 }
 
-/** How much an outlet publishes: used to put the most useful records first. */
+/**
+ * How much an outlet publishes: used to put the most useful records first. Round 13: an outlet with
+ * its own page (the curated outlets, with descriptions and sources) leads the listing's places.
+ */
 export function completeness(item: OutletView): number {
   return (
+    (item.href ? 4 : 0) +
     (item.locationNote ? 2 : 0) +
     (item.zone !== 'unknown' ? 1 : 0) +
     (item.levelName ? 1 : 0) +
@@ -401,7 +448,7 @@ export function coverage(items: readonly OutletView[]) {
 }
 
 /* -------------------------------------------------------------------------------------------
- * URL form: ?q=&kind=&cat=&cuisine=&t=&area=&halal=1&open=1&price=&sort=&gate=
+ * URL form: ?q=&kind=&cat=&cuisine=&t=&level=&area=&halal=1&open=1&near=1&price=&sort=&gate=
  * The home page's shop and dine strip links with ?filters=open-now,halal,landside,airside.
  * ---------------------------------------------------------------------------------------- */
 
@@ -412,6 +459,8 @@ export interface ParseOptions {
   cuisines: readonly string[];
   terminals: readonly TerminalId[];
   gateIds: readonly string[];
+  /** Round 13: the level values the directory holds (`T1-L5`). */
+  levels?: readonly string[];
 }
 
 export function parseOutletFilters(params: URLSearchParams, options: ParseOptions): OutletFilters {
@@ -421,12 +470,14 @@ export function parseOutletFilters(params: URLSearchParams, options: ParseOption
   const area = params.get('area') ?? (legacy.includes('landside') ? 'landside' : legacy.includes('airside') ? 'airside' : null);
   const sort = params.get('sort');
   const gate = params.get('gate');
+  const level = params.get('level');
   const filters: OutletFilters = {
     query: params.get('q') ?? '',
     categories: list(params.get('cat')).filter((item) => options.categories.includes(item)),
     cuisines: list(params.get('cuisine')).filter((item) => options.cuisines.includes(item)),
     halal: params.get('halal') === '1' || legacy.includes('halal'),
     openNow: params.get('open') === '1' || legacy.includes('open-now'),
+    near: params.get('near') === '1',
     prices: list(params.get('price'))
       .map(Number)
       .filter((value): value is PriceBand => value === 1 || value === 2 || value === 3 || value === 4),
@@ -434,6 +485,7 @@ export function parseOutletFilters(params: URLSearchParams, options: ParseOption
   if (kind && (OUTLET_KINDS as readonly string[]).includes(kind)) filters.kind = kind as OutletKind;
   if (terminal && options.terminals.length > 1 && (options.terminals as readonly string[]).includes(terminal)) filters.terminal = terminal as TerminalId;
   if (area === 'landside' || area === 'airside') filters.zone = area;
+  if (level && (options.levels ?? []).includes(level)) filters.level = level;
   if (sort && (OUTLET_SORTS as readonly string[]).includes(sort)) filters.sort = sort as OutletSort;
   if (gate && (options.gateIds.includes(gate) || /^(T1|T2|MAIN)-[A-Z0-9]{1,4}$/.test(gate))) filters.gate = gate;
   return filters;
@@ -442,15 +494,17 @@ export function parseOutletFilters(params: URLSearchParams, options: ParseOption
 /** Write filters into a copy of the current query, keeping parameters that belong to others. */
 export function writeOutletFilters(current: URLSearchParams, filters: OutletFilters): URLSearchParams {
   const params = new URLSearchParams(current);
-  for (const key of ['q', 'kind', 'cat', 'cuisine', 't', 'area', 'halal', 'open', 'price', 'sort', 'gate', 'filters']) params.delete(key);
+  for (const key of ['q', 'kind', 'cat', 'cuisine', 't', 'level', 'area', 'halal', 'open', 'near', 'price', 'sort', 'gate', 'filters']) params.delete(key);
   if (filters.query.trim()) params.set('q', filters.query.trim());
   if (filters.kind) params.set('kind', filters.kind);
   if (filters.categories.length > 0) params.set('cat', filters.categories.join(','));
   if (filters.cuisines.length > 0) params.set('cuisine', filters.cuisines.join(','));
   if (filters.terminal) params.set('t', filters.terminal);
+  if (filters.level) params.set('level', filters.level);
   if (filters.zone) params.set('area', filters.zone);
   if (filters.halal) params.set('halal', '1');
   if (filters.openNow) params.set('open', '1');
+  if (filters.near && filters.gate) params.set('near', '1');
   if (filters.prices.length > 0) params.set('price', filters.prices.join(','));
   if (filters.sort) params.set('sort', filters.sort);
   if (filters.gate) params.set('gate', filters.gate);

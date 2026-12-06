@@ -7,6 +7,9 @@ import { cn } from '@/lib/cn';
 import { AirportBanner } from '@/components/airport/airport-header';
 import { MissingPage } from '@/components/common/missing-page';
 import { NoticeList } from '@/components/airport/notice-list';
+import { OpsLine } from '@/components/airport/ops-line';
+import { directoryCount, listingAsOf } from '@/components/commerce/commerce-view.server';
+import { placeSectionCounts } from '@/components/facilities/facility-places.server';
 import { OpsStatusSection } from '@/components/flights/ops-status-section';
 import { toNoticeViews } from '@/components/airport/notice-views.server';
 import { airportSectionMetadata, loadAirportPage, type AirportPageParams } from '@/components/airport/section-page';
@@ -81,12 +84,17 @@ async function Overview({ params }: { params: AirportPageParams }) {
   const limited = airport.depth === 'listing' || !content.hasContent;
   const official = getSource('mahb-airports-site');
   const notices = toNoticeViews(getNotices(airport.slug), lang).filter((notice) => notice.airport === airport.slug);
+  // Round 13 ("Places"): the shops, facilities and lounges counts read the place model, so the
+  // overview agrees with the directory, the facilities and lounges pages and the floor plans.
+  const placeCounts = placeSectionCounts(content);
+  const shopDineCount = directoryCount(content);
+  const listedAsOf = listingAsOf(content);
   const counts: Partial<Record<AirportSectionId, number>> = {
-    facilities: content.facilities.length,
+    facilities: placeCounts.facilities,
     transport: content.transport.length,
     parking: content.carParks.length,
-    'shop-dine': content.outlets.length,
-    lounges: content.facilities.filter((facility) => facility.category === 'lounge' || facility.category === 'hotel').length,
+    'shop-dine': shopDineCount,
+    lounges: placeCounts.lounges,
   };
   const available = AIRPORT_SECTIONS.filter((section) => section.id !== 'overview' && sections.includes(section.id));
   const featured = available.filter((section) => FEATURED_SECTIONS.includes(section.id));
@@ -124,6 +132,16 @@ async function Overview({ params }: { params: AirportPageParams }) {
     sections.includes('parking') && content.carParks.length > 0
       ? { id: 'parking' as const, icon: 'square-parking' as const, label: t('nav.parking'), value: t.count('flightPages.look.parkingValue', content.carParks.length), note: t('flightPages.look.parkingNote') }
       : null,
+    // Round 13: every shop and restaurant in Malaysia Airports' listing, with the date it was read.
+    sections.includes('shop-dine') && listedAsOf
+      ? {
+          id: 'shop-dine' as const,
+          icon: 'utensils' as const,
+          label: t('nav.shopDine'),
+          value: t.count('flightPages.look.shopDineValue', shopDineCount),
+          note: t('flightPages.look.shopDineNote', { date: formatAsOf(listedAsOf, lang) }),
+        }
+      : null,
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
@@ -135,7 +153,15 @@ async function Overview({ params }: { params: AirportPageParams }) {
         airport={airport}
         lang={lang}
         sections={sections}
-        search={sections.includes('flights') ? <AirportFlightSearch slug={airport.slug} name={airport.shortName} hasFlights onMedia /> : undefined}
+        search={
+          sections.includes('flights') ? (
+            <>
+              {/* Round 13 (item 4): one operational line in the first screen, from the same notices as below. */}
+              {opsServicesFor(airport.slug).length > 0 ? <OpsLine airport={airport.slug} notices={getNotices(airport.slug)} noticesHref="#airport-notices-title" className="mb-5 sm:mb-6" /> : null}
+              <AirportFlightSearch slug={airport.slug} name={airport.shortName} hasFlights onMedia />
+            </>
+          ) : undefined
+        }
       />
 
       {glance.length > 0 || opsServicesFor(airport.slug).length > 0 ? (
@@ -144,7 +170,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
             {t('flightPages.look.glanceTitle')}
           </h2>
           {glance.length > 0 ? (
-            <ul className={cn('reveal-group grid gap-3 sm:grid-cols-2', glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
+            <ul className={cn('reveal-group grid gap-3 sm:grid-cols-2', glance.length >= 4 ? 'xl:grid-cols-4' : glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
               {glance.map((item) => (
                 <Card as="li" key={item.id} interactive className="flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5">
                   <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-midnight text-gold-bright shadow-sm">

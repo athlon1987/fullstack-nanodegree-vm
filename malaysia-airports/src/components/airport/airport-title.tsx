@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import type { TerminalId } from '@/content/types';
 import { getAirport } from '@/content/airports';
 import { useAirportContext } from '@/lib/hooks';
+import { useTerminalParam } from './use-terminal-filter';
 
 /**
  * Keeps the remembered airport in step with the airport page being viewed, so the header's
@@ -11,14 +12,16 @@ import { useAirportContext } from '@/lib/hooks';
  */
 export function SyncAirportContext({ slug }: { slug: string }) {
   const { selection, set, hydrated } = useAirportContext();
+  // Round 13 (gallery observation 22): the URL's `?t=` as it changes. A deep link to a place on
+  // the other terminal's plan is a client navigation inside this layout, so reading the URL once
+  // left the header on the previous terminal.
+  const terminal: TerminalId | undefined = useTerminalParam(slug);
   useEffect(() => {
     if (!hydrated) return;
     const airport = getAirport(slug);
     if (!airport) return;
-    const value = new URLSearchParams(window.location.search).get('t');
-    const terminal = airport.terminals.length > 1 ? (airport.terminals.find((item) => item.id === value)?.id as TerminalId | undefined) : undefined;
     if (selection?.airport !== airport.slug) set({ airport: airport.slug, terminal });
     else if (terminal && selection.terminal !== terminal) set({ airport: airport.slug, terminal });
-  }, [slug, selection, set, hydrated]);
+  }, [slug, terminal, selection, set, hydrated]);
   return null;
 }

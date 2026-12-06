@@ -13,7 +13,15 @@ interface QuickRow {
   label: string;
   detail: string;
   href: string;
+  /**
+   * Verification, round 13: a link to a group of Malaysia Airports' list on this page. The browser's
+   * own fragment navigation opens the closed `<details>` and scrolls to it; the client router's
+   * scroll does not, and the group stayed closed.
+   */
+  native?: boolean;
 }
+
+const QUICK_ROW = 'group flex min-h-14 items-center gap-3 rounded-2xl px-2 py-2 transition-colors duration-fast hover:bg-page-subtle';
 
 /** The places most travellers look for first, in this order (prayer rooms and accessibility lead). */
 const QUICK: readonly (FacilityCategory | 'accessibility')[] = ['prayer-room', 'accessibility', 'toilet', 'nursing-room', 'information'];
@@ -24,14 +32,29 @@ const QUICK: readonly (FacilityCategory | 'accessibility')[] = ['prayer-room', '
  * the URL (`?cat=prayer-room`, `?access=1`). A category with nothing published says so in words and
  * opens the directory's "not published" card for it, which points to an information counter.
  */
-export function FacilityQuickFinds({ items, airport, lang, t }: { items: readonly FacilityView[]; airport: string; lang: Lang; t: Translator }) {
-  const missing = new Set(missingExpectedCategories(items));
+export function FacilityQuickFinds({
+  items,
+  airport,
+  lang,
+  t,
+  places = {},
+}: {
+  items: readonly FacilityView[];
+  airport: string;
+  lang: Lang;
+  t: Translator;
+  /** Round 13: places the floor plans publish per category (listed under the directory, `#places-<category>`). */
+  places?: Partial<Record<FacilityCategory, number>>;
+}) {
+  const published = Object.keys(places) as FacilityCategory[];
+  const missing = new Set(missingExpectedCategories(items, published));
   const rows = QUICK.flatMap((key): QuickRow[] => {
     if (key === 'accessibility') {
       const count = items.filter(isAccessibilityFacility).length;
-      return count > 0 ? [{ key, icon: 'accessibility', label: t('mapPages.frame.accessibility'), detail: t.count('mapPages.frame.quickCount', count), href: `/${airport}/facilities?access=1` }] : [];
+      return count > 0 ? [{ key, icon: 'accessibility', label: t('mapPages.frame.accessibility'), detail: t.count('mapPages.frame.quickCount', count), href: `/${airport}/facilities?access=1#facility-results` }] : [];
     }
-    const count = items.filter((item) => item.category === key).length;
+    const own = items.filter((item) => item.category === key).length;
+    const count = own + (places[key] ?? 0);
     if (count === 0 && !missing.has(key)) return [];
     return [
       {
@@ -39,7 +62,9 @@ export function FacilityQuickFinds({ items, airport, lang, t }: { items: readonl
         icon: key,
         label: facilityCategoryLabel(key, lang),
         detail: count > 0 ? t.count('mapPages.frame.quickCount', count) : t('mapPages.frame.quickMissing'),
-        href: `/${airport}/facilities?cat=${key}`,
+        // Only the plans publish it: open its group in the list of what Malaysia Airports publishes.
+        href: own === 0 && count > 0 ? `/${airport}/facilities#places-${key}` : `/${airport}/facilities?cat=${key}#facility-results`,
+        native: own === 0 && count > 0,
       },
     ];
   });
@@ -51,12 +76,9 @@ export function FacilityQuickFinds({ items, airport, lang, t }: { items: readonl
         {t('mapPages.frame.quickTitle')}
       </h2>
       <ul className="flex flex-col">
-        {rows.map((row) => (
-          <li key={row.key}>
-            <LocaleLink
-              href={`${row.href}#facility-results`}
-              className="group flex min-h-14 items-center gap-3 rounded-2xl px-2 py-2 transition-colors duration-fast hover:bg-page-subtle"
-            >
+        {rows.map((row) => {
+          const content = (
+            <>
               <span className={SERVICE_ICON_SM}>
                 <Icon name={row.icon} size="sm" />
               </span>
@@ -65,9 +87,22 @@ export function FacilityQuickFinds({ items, airport, lang, t }: { items: readonl
                 <span className="type-caption block text-ink-2">{row.detail}</span>
               </span>
               <Icon name="arrow-right" size="sm" className="shrink-0 text-ink-3 transition-transform duration-fast motion-ok:group-hover:translate-x-0.5" />
-            </LocaleLink>
-          </li>
-        ))}
+            </>
+          );
+          return (
+            <li key={row.key}>
+              {row.native ? (
+                <a href={`/${lang}${row.href}`} className={QUICK_ROW}>
+                  {content}
+                </a>
+              ) : (
+                <LocaleLink href={row.href} className={QUICK_ROW}>
+                  {content}
+                </LocaleLink>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

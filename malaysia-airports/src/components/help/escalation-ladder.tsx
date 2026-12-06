@@ -29,7 +29,12 @@ export function EscalationLadder({ t, feedback, complaint }: EscalationLadderPro
           meta={step.fact ? undefined : <ProvenanceTag provenance="suggestion" length="short" />}
         >
           <p>{t(step.body)}</p>
-          {step.fact ? <FactCard fact={step.fact} headingLevel={4} className="mt-3" /> : null}
+          {/* Round 13: a size container, so the card's heading is capped to its width at 200 % text. */}
+          {step.fact ? (
+            <div className="@container mt-3">
+              <FactCard fact={step.fact} headingLevel={4} />
+            </div>
+          ) : null}
         </TimelineItem>
       ))}
     </Timeline>

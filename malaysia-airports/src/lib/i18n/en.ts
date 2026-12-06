@@ -212,6 +212,8 @@ export const en = {
       viewFlight: 'View flight status',
       viewFacilities: 'Find facilities',
       viewShopDine: 'Browse food and shops',
+      // Round 13 ("Places"): the directory filtered to the gate's published area.
+      viewShopDineNearGate: 'Food and shops near your gate (estimated)',
       viewTransitGuide: 'Read the transit guide',
       viewGuide: 'Read the guide',
       viewAssistance: 'See assistance services',
@@ -270,6 +272,8 @@ export const en = {
       expected: 'Expected {time}',
       codeshare: 'Also sold as {flights}',
       earlier: 'Show earlier flights',
+      // Round 13: the phone board header's visible label (the button's name stays `earlier`).
+      earlierShort: 'Earlier',
       later: 'Show later flights',
       updatedAnnouncement: 'Flight board updated at {time}',
       count: { one: '{count} flight', other: '{count} flights' },
@@ -445,7 +449,7 @@ export const en = {
   concierge: {
     title: 'Concierge',
     open: 'Ask the concierge',
-    intro: 'Ask about flights, facilities, transport or parking. Answers come from our verified content and cite their sources.',
+    intro: 'Ask about flights, facilities, transport or parking. Answers come from our sourced content and cite their sources.',
     inputLabel: 'Your question',
     placeholder: 'For example: where can I pray at KLIA Terminal 1?',
     send: 'Send',
@@ -460,7 +464,7 @@ export const en = {
     helpful: 'Was this helpful?',
     stub: {
       title: 'The concierge is being connected',
-      body: 'Soon you will be able to ask a question here and get an answer from verified content, with its sources. Until then, search the site or visit the help centre.',
+      body: 'Soon you will be able to ask a question here and get an answer from our sourced content, with its sources. Until then, search the site or visit the help centre.',
       asked: 'You asked',
       searchInstead: 'Search the site',
       helpInstead: 'Go to the help centre',
@@ -765,10 +769,11 @@ export const en = {
     eyebrow: '{count} airports, one connected journey',
     headlineLead: 'Your journey,',
     headlineAccent: 'beautifully connected.',
-    // Round 4 (trust package, re-review 6.1.10): the home h1 reads these. English keeps the concept
-    // line pending brand review (OOS-14); Malay is task-based, written for a Malay reader.
-    headlineTaskLead: 'Your journey,',
-    headlineTaskAccent: 'beautifully connected.',
+    // Round 4 (trust package, re-review 6.1.10): the home h1 reads these. Round 13 (review five,
+    // ui lift): English is task-based too, matching the Malay; the concept line stays in
+    // `headlineLead`/`headlineAccent` and the tagline should the client prefer it (OOS-14).
+    headlineTaskLead: 'Check your flight,',
+    headlineTaskAccent: 'plan your journey.',
     lead: 'Find your flight, choose your airport, and this page arranges itself around your journey.',
     deskLabel: 'Flight search',
     /** Placeholders sized so they never clip in the flight search field, in either language. */
@@ -881,7 +886,7 @@ export const en = {
       q2: 'How do I get from Terminal 1 to Terminal 2?',
       q3: 'Is the Aerotrain running?',
       preview: 'Preview',
-      previewNote: 'An example answer, built from the same verified content the concierge uses.',
+      previewNote: 'An example answer, built from the same sourced content the concierge uses.',
       sampleQuestion: 'Where are the C gates at KLIA Terminal 1?',
     },
     // Visual redesign, round one (home): the board intro and the destinations rail.
@@ -929,6 +934,19 @@ export const en = {
     searchTitle: 'Find a flight at {airport}',
     quickTitle: 'What do you need at {airport}?',
     noticesTitle: 'Notices for {airport}',
+    // Round 13 ("Places", item 4): the operational line on the overview's first screen.
+    opsLine: {
+      services: 'Services:',
+      servicesNotice: 'a notice is in effect for {list}.',
+      servicesPlanned: 'work is planned soon for {list}.',
+      servicesNone: 'no notice in effect in our sources.',
+      notice: 'Newest notice in effect:',
+      comingUp: 'No notice in effect; coming up:',
+      noNotice: 'none.',
+      checking: 'checking the notices…',
+      basisDated: 'From notices published up to {date}; no live feed',
+      basis: 'From published notices; no live feed',
+    },
     factsTitle: 'Key facts',
     factsLead: 'What we can source about this airport, and where it comes from.',
     facts: {

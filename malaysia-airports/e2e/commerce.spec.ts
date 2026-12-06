@@ -44,11 +44,16 @@ test.describe('shop and dine', () => {
     // On phones the compact airport bar replaces the one-item breadcrumb (package A, A-01).
     if (!isMobile) await expect(main.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'KLIA' })).toBeVisible();
 
-    const note = main.getByRole('complementary', { name: 'Only what we could confirm' });
-    await expect(note).toContainText('Partial directory');
+    // Round 13 ("Places"): the directory is every shop and restaurant in Malaysia Airports' listing
+    // (was: "Partial directory", the 8 outlets named sources confirm), dated, with the official directory.
+    const note = main.getByRole('complementary', { name: 'Every shop and restaurant Malaysia Airports lists' });
+    await expect(note).toContainText('From Malaysia Airports’ listing');
+    await expect(note).toContainText('208 shops and restaurants');
     await expect(note.getByRole('link', { name: /Restaurants and cafes/ })).toHaveAttribute('href', /klia1\/shop-dine-services\/dine/);
 
-    await expect(main.getByText(/^\d+ places$/)).toBeVisible();
+    await expect(main.getByText(/^214 places$/)).toBeVisible();
+    // Phone pages stay usable: a few cards per terminal, with "Show more" and the count.
+    await expect(main.getByText('Showing 6 of 114')).toBeVisible();
     await expect(main.getByRole('link', { name: 'Charlotte Tilbury' })).toBeVisible();
     await expect(main.getByRole('heading', { name: 'What the sources tell us' })).toBeVisible();
     await expectNoAxeViolations(page);
@@ -83,21 +88,37 @@ test.describe('shop and dine', () => {
     await expect(main.getByRole('link', { name: 'Eraman Duty-Free Mall' })).toHaveCount(0);
   });
 
-  // Intended behaviour changed in the fix round (C-05): "Open now" cannot return anything while no
-  // outlet publishes opening hours, so it is not offered; a link that asks for it shows every
-  // outlet (with the other filters applied) and says why, instead of "0 of 8".
-  test('honours the home page filters, and drops "open now" with the reason instead of showing nothing', async ({ page, isMobile }) => {
+  // Round 13 ("Places"), behaviour changed on purpose: Malaysia Airports' listing publishes hours for
+  // most places, so "Open now" is offered and applied on the Kuala Lumpur clock (was: dropped with
+  // the reason, C-05). A place without published hours never counts as open.
+  test('honours the home page filters, with "open now" from published hours on the Kuala Lumpur clock', async ({ page, isMobile }) => {
+    await page.clock.setFixedTime(new Date('2026-12-07T09:00:00+08:00'));
     await page.goto('/en/kul/shop-dine?filters=open-now,airside', { timeout: 90_000 });
     const main = page.getByRole('main');
-    await expect(main.getByText(/^Showing every outlet: we could not apply “Open now” \(opening hours\)/)).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Eraman Chocolate and Liquor Duty Free' })).toBeVisible();
+    await expect(main.getByText(/^Showing every outlet/)).toHaveCount(0);
+    // Hours not published: never "open now".
+    await expect(main.getByRole('link', { name: 'Eraman Chocolate and Liquor Duty Free' })).toHaveCount(0);
     await expect(main.getByRole('link', { name: 'gateway@klia2' })).toHaveCount(0);
-    // The result line counts what is shown: never "0 of 8 places".
-    await expect(main.getByText(/^[1-9]\d* of \d+ places?$/)).toBeVisible();
+    await expect(main.getByRole('article', { name: 'PAUL Le Cafe' })).toContainText('Open 24 hours');
+    // The result line counts what is shown: never "0 of 214 places".
+    await expect(main.getByText(/^[1-9]\d* of 214 places$/)).toBeVisible();
     await openFilters(page, isMobile);
-    await expect(main.getByRole('switch', { name: 'Open now' })).toHaveCount(0);
-    await expect(main.getByText('Not offered yet')).toBeVisible();
+    await expect(main.getByRole('switch', { name: 'Open now' })).toBeChecked();
+    await expect(main.getByText('Not offered yet')).toHaveCount(0);
     await expect(main.getByRole('button', { name: /After security/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // Round 13 ("Places"): the flight page's near-gate link (gate P16 at Terminal 2) opens the places in
+  // the gate's published area ("LEVEL 1A - GATE P", "Level 3 - GATE P and Q"), labelled Estimated.
+  test('a gate from a flight link filters to the places in the gate’s published area', async ({ page }) => {
+    await page.goto('/en/kul/shop-dine?gate=T2-P16&near=1&t=T2', { timeout: 90_000 });
+    const main = page.getByRole('main');
+    await expect(main.getByText(/^9 of 214 places$/)).toBeVisible();
+    const near = main.getByRole('region', { name: /^Near your gate area/ });
+    await expect(near.getByText('Estimated').first()).toBeVisible();
+    await expect(near.getByRole('article', { name: 'Ahh Yum' })).toContainText('LEVEL 1A - GATE P, S5-1a-A03');
+    await expect(near.getByRole('article', { name: 'Ahh Yum' }).getByRole('link', { name: 'Show on the floor plan' })).toHaveAttribute('href', '/en/kul/map?t=T2&level=L1A&poi=ahh-yum-s5-1a-a03');
+    await expectNoAxeViolations(page);
   });
 
   test('near your gate groups outlets by schematic proximity, labelled as an estimate', async ({ page }) => {

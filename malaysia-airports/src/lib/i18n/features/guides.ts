@@ -280,11 +280,19 @@ export const guidePagesEn = {
       // Round 6 (review-3 9.1 item 3, 4.2 row 10): every sentence checked against the build after round six.
       // Verification round 6 (P10): the short-window sentence corrected; at the site's larger text sizes the
       // question box does stick once there is a conversation, and at 400% the returning header can cover an edge.
-      reviewed: 'Last reviewed 22 November 2026, after the sixth round of fixes. Next review: before any public launch, and at least every six months.',
+      // Round 13 (review five, inclusion B): re-checked against this build and re-dated; the moving
+      // headings and the terminal plans added.
+      reviewed: 'Last reviewed 6 December 2026, against this build after the thirteenth round of fixes. Next review: before any public launch, and at least every six months.',
       intro: 'This site is an independent concept prototype, not an official Malaysia Airports service. We aim for it to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.',
       focusTitle: 'How keyboard focus behaves',
       focus:
         'When a link takes you to another page, keyboard focus moves to that page\'s main heading and the new page title is announced, so the next Tab continues from the top of the new content. A link to another part of the same page, such as "My needs" on a flight page or the list at the top of this page, moves focus to that part. Focus stays put while you are typing in a field or using an open dialog. When the page scrolls to the item that has focus, it leaves room for the header at the top of the window and, on the concierge page, for the question box at the bottom, so neither covers that item, including at 125 per cent browser zoom on a laptop or desktop screen. In short windows, as at 200 and 400 per cent zoom, the header and the phone\'s bottom bar slide away while you scroll down, and the question box stays in the page instead of sticking to the bottom of the window; at 400 per cent, when you move back up, the returning header can cover the top edge of the focused item, but never the whole of it. At this site\'s larger text sizes the header and the bottom bar also slide away while you scroll.',
+      motionTitle: 'Moving headings',
+      motion:
+        'The headings of the home page and of some airport and section pages play a short, silent video or move their photograph slowly. Each has a visible Pause button (on the home page, the first control in the heading) that stops the movement for the rest of your visit; the video is hidden from screen readers and has no sound. If you have asked your device or this site to reduce motion, nothing moves and no video is loaded; with a data saver on, or on a slow connection, the still picture stays.',
+      plansTitle: 'Terminal plans',
+      plans:
+        'The KLIA terminal plans are schematic drawings, not to scale. The drawing is one stop in the Tab order: the arrow keys move between its places, Enter opens a place\'s details, and the buttons beside it move and zoom the plan without dragging. Each place is named with its kind and level, and places whose position no source gives are named "illustrative position", in the drawing and in the From and To lists. Every place is also listed as text under the drawing, and a planned route is written out step by step.',
       // Round 6 (review-3 9.1 item 7): tests and limits, behind a disclosure on phones.
       moreTitle: 'How we test, and known limitations',
       testedTitle: 'How we test',
@@ -297,7 +305,7 @@ export const guidePagesEn = {
       testedBrowsers: 'These checks ran in Chromium, the engine behind Chrome and Edge, at desktop and phone sizes. Other browsers have not been checked.',
       limitsTitle: 'Known limitations',
       limit1: 'We have not yet tested with screen reader users or other people with disabilities, and no one has used the site with NVDA, JAWS, VoiceOver or TalkBack in a moderated session. What we know comes from the page code and automated checks, which find only some problems.',
-      limit2: 'Terminal maps are schematic drawings. Every place on them is also listed as text, but the drawing itself is visual.',
+      limit2: 'The terminal plans are drawings: a screen reader hears each place\'s name, kind and level, not where it sits on the drawing. Our sources do not publish where the lifts, toilets and accessible facilities are, so where the plans show them, their positions are illustrative.',
       limit3: 'The Malay text is a draft awaiting review by a native-speaking editor, and some content is shown in English when no Malay version exists.',
       limit4: 'Safari on iPhone and iPad (WebKit) has not been tested yet, nor has the site with screen magnifier software.',
       limit5: 'Flight information is demonstration data and is labelled as such.',
@@ -667,11 +675,17 @@ export const guidePagesMs: typeof guidePagesEn = {
     },
     statement: {
       title: 'Penyata kebolehcapaian',
-      reviewed: 'Kali terakhir disemak pada 22 November 2026, selepas pusingan pembaikan keenam. Semakan seterusnya: sebelum sebarang pelancaran awam, dan sekurang-kurangnya setiap enam bulan.',
+      reviewed: 'Kali terakhir disemak pada 6 Disember 2026, berdasarkan binaan ini selepas pusingan pembaikan ketiga belas. Semakan seterusnya: sebelum sebarang pelancaran awam, dan sekurang-kurangnya setiap enam bulan.',
       intro: 'Laman ini ialah prototaip konsep bebas, bukan perkhidmatan rasmi Malaysia Airports. Kami menyasarkan laman ini memenuhi Garis Panduan Kebolehcapaian Kandungan Web (WCAG) 2.2 tahap AA.',
       focusTitle: 'Cara fokus papan kekunci berfungsi',
       focus:
         'Apabila pautan membawa anda ke halaman lain, fokus papan kekunci berpindah ke tajuk utama halaman itu dan tajuk halaman baharu diumumkan, jadi Tab seterusnya bermula dari atas kandungan baharu. Pautan ke bahagian lain dalam halaman yang sama, seperti "Keperluan saya" pada halaman penerbangan atau senarai di bahagian atas halaman ini, memindahkan fokus ke bahagian itu. Fokus kekal semasa anda menaip dalam medan atau menggunakan dialog yang terbuka. Apabila halaman ditatal ke item yang difokus, ruang dikhaskan untuk pengepala di bahagian atas tetingkap dan, pada halaman Tanya Kami, untuk kotak soalan di bahagian bawah, supaya item itu tidak terlindung, termasuk pada zum pelayar 125 peratus di skrin komputer riba atau desktop. Dalam tetingkap yang rendah, seperti pada zum 200 dan 400 peratus, pengepala dan bar bawah telefon beralih ke tepi semasa anda menatal ke bawah, dan kotak soalan kekal di dalam halaman, tidak melekat di bahagian bawah tetingkap; pada zum 400 peratus, apabila anda kembali ke atas, pengepala yang muncul semula boleh menutup bahagian atas item yang difokus, tetapi tidak keseluruhannya. Pada saiz teks yang lebih besar di laman ini, pengepala dan bar bawah juga beralih ke tepi semasa anda menatal.',
+      motionTitle: 'Bahagian atas yang bergerak',
+      motion:
+        'Bahagian atas halaman utama dan beberapa halaman lapangan terbang serta bahagian memainkan video pendek tanpa bunyi atau menggerakkan gambarnya perlahan-lahan. Setiap satu mempunyai butang Jeda yang kelihatan (di halaman utama, kawalan pertama di bahagian itu) yang menghentikan pergerakan sepanjang lawatan anda; video itu disembunyikan daripada pembaca skrin dan tidak berbunyi. Jika anda meminta peranti anda atau laman ini mengurangkan gerakan, tiada apa yang bergerak dan tiada video dimuatkan; apabila penjimat data dihidupkan, atau sambungan perlahan, gambar pegun kekal.',
+      plansTitle: 'Pelan terminal',
+      plans:
+        'Pelan terminal KLIA ialah lukisan skematik, bukan mengikut skala. Lukisan itu satu hentian dalam urutan Tab: kekunci anak panah bergerak antara tempat-tempatnya, Enter membuka butiran tempat, dan butang di sebelahnya menggerakkan serta mengezum pelan tanpa perlu menyeret. Setiap tempat dinamakan bersama jenis dan arasnya, dan tempat yang kedudukannya tidak diberikan oleh mana-mana sumber dinamakan "kedudukan ilustrasi", dalam lukisan dan dalam senarai Dari dan Ke. Setiap tempat juga disenaraikan sebagai teks di bawah lukisan, dan laluan yang dirancang ditulis langkah demi langkah.',
       moreTitle: 'Cara kami menguji, dan had yang diketahui',
       testedTitle: 'Cara kami menguji',
       tested1: 'Semakan automatik dengan axe-core berdasarkan WCAG 2.0, 2.1 dan 2.2 tahap A dan AA pada setiap jenis halaman di laman ini, dalam bahasa Inggeris dan Bahasa Malaysia, pada saiz desktop dan telefon.',
@@ -683,7 +697,7 @@ export const guidePagesMs: typeof guidePagesEn = {
       testedBrowsers: 'Semakan ini dijalankan dalam Chromium, enjin di sebalik Chrome dan Edge, pada saiz desktop dan telefon. Pelayar lain belum disemak.',
       limitsTitle: 'Had yang diketahui',
       limit1: 'Kami belum menguji bersama pengguna pembaca skrin atau orang kurang upaya yang lain, dan belum ada sesiapa yang menggunakan laman ini dengan NVDA, JAWS, VoiceOver atau TalkBack dalam sesi berpandu. Apa yang kami tahu datang daripada kod halaman dan semakan automatik, yang hanya menemui sebahagian masalah.',
-      limit2: 'Peta terminal ialah lukisan skematik. Setiap tempat padanya turut disenaraikan sebagai teks, tetapi lukisan itu sendiri bersifat visual.',
+      limit2: 'Pelan terminal ialah lukisan: pembaca skrin mendengar nama, jenis dan aras setiap tempat, bukan kedudukannya pada lukisan. Sumber kami tidak menerbitkan lokasi lif, tandas dan kemudahan boleh akses, jadi jika pelan menunjukkannya, kedudukannya ialah ilustrasi.',
       limit3: 'Teks Bahasa Malaysia ialah draf yang menunggu semakan editor penutur asli, dan sesetengah kandungan dipaparkan dalam bahasa Inggeris apabila versi Bahasa Malaysia tiada.',
       limit4: 'Safari pada iPhone dan iPad (WebKit) belum diuji, begitu juga penggunaan laman ini dengan perisian pembesar skrin.',
       limit5: 'Maklumat penerbangan ialah data demonstrasi dan dilabel sedemikian.',

@@ -5,6 +5,7 @@
  * what is missing stays missing (the timeline then says it is not published).
  */
 import { getFaq, pick, resolveSources, type AirlineAtAirport, type AirportContent, type Lang, type LocalizedText } from '@/content';
+import { getPlaces } from '@/content/places';
 import { gatePrefixesOf } from '@/lib/flights/gates';
 import type { JourneyAirportContent, JourneyPlace, JourneyService } from '@/lib/journey';
 import type { PublishedCheckIn } from './flight-status-hero';
@@ -48,6 +49,27 @@ export function journeyExtras(content: AirportContent, lang: Lang): Pick<Journey
       href: `/${slug}/shop-dine/${outlet.slug}`,
       provenance: 'official',
       sources: outlet.sources,
+    });
+  }
+  // Round 13 ("Places"): places in a gate's published area on the floor plan ("LEVEL 1A - GATE P"),
+  // after security: up to three per gate letter, food first, each linking to its place on the plan.
+  const perLetter = new Map<string, number>();
+  const retail = getPlaces(slug).filter((place) => (place.group === 'dine' || place.group === 'shop') && place.side !== 'landside' && place.gates.length > 0);
+  for (const place of [...retail.filter((item) => item.group === 'dine'), ...retail.filter((item) => item.group === 'shop')]) {
+    const open = place.gates.filter((letter) => (perLetter.get(`${place.terminal}-${letter}`) ?? 0) < 3);
+    if (open.length === 0 || places.some((item) => item.id === place.id)) continue;
+    for (const letter of open) perLetter.set(`${place.terminal}-${letter}`, (perLetter.get(`${place.terminal}-${letter}`) ?? 0) + 1);
+    places.push({
+      id: place.id,
+      kind: 'outlet',
+      name: place.name,
+      terminal: place.terminal,
+      airside: true,
+      gatePrefixes: open,
+      location: place.location,
+      href: place.mapHref,
+      provenance: place.provenance,
+      sources: place.sources,
     });
   }
 

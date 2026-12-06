@@ -136,7 +136,8 @@ export function RoutePlanner({
         .filter((poi) => poi.level === level.id)
         .map((poi) => (
           <option key={poi.id} value={poi.id}>
-            {labels.get(poi.id)}
+            {/* Round 13 (review five, inclusion B): a demonstration position says so here too. */}
+            {poi.provenance === 'demo' ? `${labels.get(poi.id)} ${t('mapPages.canvas.illustrative')}` : labels.get(poi.id)}
           </option>
         ))}
     </optgroup>

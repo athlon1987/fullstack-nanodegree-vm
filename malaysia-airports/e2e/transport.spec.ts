@@ -188,7 +188,8 @@ test.describe('parking', () => {
     await expect(table.getByRole('row', { name: /^Preferred Parking/ })).toContainText('No price published');
     // D-06 states the warning as a rule (verification round: was "Parking for more than a day? Avoid Preferred Parking").
     await expect(table).toContainText('Staying more than a day? Use the Long Term Car Park');
-    await expect(matrix.getByRole('link', { name: /Book parking online/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
+    // Round 13 (item 5): the target is Malaysia Airports' parking page, not a booking page; the label says so and where it goes.
+    await expect(matrix.getByRole('link', { name: /Official parking information \(airports\.malaysiaairports\.com\.my\)/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
 
     // Long Term Car Park: rates not verified, daily maximum RM 32 published, so only "at most".
     await expect(main.getByRole('combobox', { name: 'Car park' }).first()).toHaveValue('kul-long-term-car-park');
@@ -196,7 +197,7 @@ test.describe('parking', () => {
     await main.getByRole('button', { name: '3 days' }).click();
     await expect(main.getByRole('status').filter({ hasText: 'At most RM 96' })).toBeVisible();
     // The official site takes no dates in its link, so the dates are shown beside it.
-    await expect(main.getByRole('link', { name: /Book Long Term Car Park \(LTCP\) on the official site/ })).toBeVisible();
+    await expect(main.getByRole('link', { name: /Official information for Long Term Car Park \(LTCP\) \(airports\.malaysiaairports\.com\.my\)/ })).toBeVisible();
     await expect(main.getByText(/^Your dates: .+ to .+\. Enter them on the official site/)).toBeVisible();
 
     // A car park without a daily maximum gets no figure at all.

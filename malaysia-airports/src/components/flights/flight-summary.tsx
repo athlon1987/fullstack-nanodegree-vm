@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import { getAirport, terminalLabel } from '@/content/airports';
 import { pick } from '@/content/values';
 import { checkInLines, isInternationalFlight, type Flight } from '@/lib/flights';
@@ -51,7 +52,9 @@ const FRAME =
 // panel's whole width (about 500 px a line instead of 380), the link under it, so "Check-in: Row X,…"
 // is no longer cut. Two lines, not three: a reserved third line stood empty above the breadcrumbs
 // for most flights (a departed flight's answer is one line).
-const SENTENCE = 'type-body min-w-0 flex-1 basis-64 text-ink line-clamp-3 h-[3lh] sm:line-clamp-2 sm:h-[2lh] lg:basis-full';
+// Round 13: the step and its labelled facts ("Check-in closes: 11:00"), each fact kept whole, need
+// five lines on phones and three from 640 px (Malay at 390 px: five; English: four).
+const SENTENCE = 'type-body min-w-0 flex-1 basis-64 text-ink line-clamp-5 h-[5lh] sm:line-clamp-3 sm:h-[3lh] lg:basis-full';
 /** The link's row: as tall as `link-action` (44 px on phones and touch screens, 32 px otherwise). */
 const LINK_ROW = 'flex min-h-8 items-center gap-3 max-md:min-h-11 touch:min-h-11';
 
@@ -109,10 +112,12 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
   const zone = airport?.timezone;
   const terminal = steps.find((step) => step.terminal);
   const current = steps.find((step) => step.state === 'current');
-  const parts: string[] = [];
+  // Round 13 (review five, ux and flight lifts): the facts after the step are labelled ("Check-in
+  // closes: 10:30"), each kept whole on its line, not one dot-joined run.
+  const parts: { label: string; value: string }[] = [];
   const delayed =
     flight.status !== 'cancelled' && !terminal && Date.parse(flight.estimated) > Date.parse(flight.scheduled)
-      ? t('flightPages.summary.delayed', { time: formatTime(flight.estimated, zone) })
+      ? t('flightPages.summary.delayedNow', { time: formatTime(flight.estimated, zone) })
       : null;
   let lead: string;
   let anchor: string;
@@ -146,18 +151,18 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
       anchor = step.id;
       if (deadline && deadline.kind !== 'arrive-by') {
         deadlineShown = deadline.kind;
-        parts.push(`${t(DEADLINE_KEYS[deadline.kind])} ${formatTime(deadline.time, zone)}`);
+        parts.push({ label: t(DEADLINE_KEYS[deadline.kind]), value: formatTime(deadline.time, zone) });
       }
     }
-    if (desk && !closed && !deskLeads) parts.push(t('flightPages.summary.checkIn', { where: pick(desk, lang) }));
-    if (flight.gate) parts.push(t('flightPages.summary.gate', { gate: flight.gate }));
+    if (desk && !closed && !deskLeads) parts.push({ label: t('flightPages.summary.facts.checkIn'), value: pick(desk, lang) });
+    if (flight.gate) parts.push({ label: t('flightPages.summary.facts.gate'), value: flight.gate });
     if (flight.boardingAt && flight.status !== 'cancelled' && deadlineShown !== 'boarding' && Date.parse(flight.boardingAt) > now)
-      parts.push(t('flightPages.summary.boarding', { time: formatTime(flight.boardingAt, zone) }));
+      parts.push({ label: t('flightPages.summary.facts.boarding'), value: formatTime(flight.boardingAt, zone) });
   } else {
     const landed = flight.actual !== undefined;
     lead = landed ? t('flightPages.summary.landed', { time: formatTime(flight.actual ?? flight.estimated, zone) }) : t('flightPages.summary.lands', { time: formatTime(flight.estimated, zone) });
     anchor = (current ?? steps[0])?.id ?? 'landing';
-    if (flight.belt) parts.push(t('flightPages.summary.belt', { belt: flight.belt }));
+    if (flight.belt) parts.push({ label: t('flightPages.summary.facts.belt'), value: flight.belt });
   }
 
   // Round 6 (review-3 9.1 item 7): an international departure with a Fast Track record says it is
@@ -169,24 +174,23 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
     <div data-flight-summary="" className={FRAME}>
       <p className={SENTENCE}>
         <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
+        <strong className="mr-4 font-semibold">
+          {keepRanges(lead)}
+          {estimate ? <span className="font-normal text-ink-2"> ({t('flightPages.summary.estimate')})</span> : null}
+        </strong>{' '}
+        {/* Each fact is "label: value", kept whole (`inline-block`); the status comes first. */}
         {delayed ? (
-          <span data-summary-delayed="" className="mr-1.5 inline-flex items-baseline gap-1 font-semibold text-ink">
-            <Icon name="clock-alert" size="sm" className="shrink-0 self-center" />
-            {delayed}
-            <span aria-hidden="true" className="ml-0.5 text-ink-3">
-              ·
-            </span>
+          <span data-summary-delayed="" className="mr-4 inline-block text-ink">
+            <Icon name="clock-alert" size="sm" className="mr-1 inline-block align-[-0.15em]" />
+            <span className="text-ink-2">{t('flightPages.summary.facts.status')}:</span> <span className="font-semibold">{delayed}</span>
           </span>
-        ) : null}
-        <strong className="font-semibold">{keepRanges(lead)}</strong>
-        {estimate ? <span className="text-ink-2"> ({t('flightPages.summary.estimate')})</span> : null}
+        ) : null}{' '}
         {parts.map((part) => (
-          <span key={part}>
-            <span aria-hidden="true" className="mx-1.5 text-ink-3">
-              ·
-            </span>
-            {keepRanges(part)}
-          </span>
+          <Fragment key={part.label}>
+            <span className="mr-4 inline-block">
+              <span className="text-ink-2">{part.label}:</span> <span className="font-semibold">{keepRanges(part.value)}</span>
+            </span>{' '}
+          </Fragment>
         ))}
       </p>
       {/* Round 5 (A-14): no Demo label of its own; the demonstration banner that caps the status

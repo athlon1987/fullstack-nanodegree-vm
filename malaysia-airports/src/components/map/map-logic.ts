@@ -133,6 +133,8 @@ export interface MapView {
   note: string;
   /** Highest first, as the switcher shows them. */
   levels: LevelView[];
+  /** Round 13: the level the plan opens on (its departure level), when it is not the first. */
+  defaultLevel?: string;
   zones: ZoneView[];
   pois: PoiView[];
   /** Round 11: published places the plan cannot draw, listed under the drawing. */

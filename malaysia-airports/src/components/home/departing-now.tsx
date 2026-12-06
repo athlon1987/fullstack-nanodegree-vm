@@ -103,7 +103,7 @@ export function DepartingNow({ className }: { className?: string }) {
           return (
             <li key={flight.id} className="arrive-flip relative flex h-16 items-center gap-3">
               <span className="flex w-[4.25rem] shrink-0 flex-col whitespace-nowrap">
-                <span className="type-data-lg text-gold-bright">{formatTime(moved ? flight.estimated : flight.scheduled, zone)}</span>
+                <span className="type-data-lg whitespace-nowrap text-gold-bright">{formatTime(moved ? flight.estimated : flight.scheduled, zone)}</span>
                 {day ? <span className="type-caption text-ink-2">{day}</span> : null}
               </span>
               {/* Polish 1b (critique-redesign1b item 4): the destination is never cut. It has the

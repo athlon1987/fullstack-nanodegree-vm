@@ -85,6 +85,11 @@ export function facilityViews(content: AirportContent, lang: Lang): FacilityView
     .map(({ view }) => view);
 }
 
+/** The highest level whose English name names departures ("Level 3: departures"), if any. */
+function departureLevel(model: MapModel): string | undefined {
+  return [...model.levels].sort((a, b) => b.order - a.order).find((level) => /\bdepartures?\b/i.test(pick(level.name, 'en')))?.id;
+}
+
 /** The localised view of one schematic map. */
 export function buildMapView(model: MapModel, content: AirportContent, lang: Lang): MapView {
   const facilities = new Map(content.facilities.map((facility) => [facility.id, facility]));
@@ -174,6 +179,9 @@ export function buildMapView(model: MapModel, content: AirportContent, lang: Lan
       sourceIds: item.sources,
     })),
     ...(model.basis ? { basis: pick(model.basis, lang) } : {}),
+    // Round 13 (review five, ux lift): the plan opens on its departure level, the highest level
+    // whose (English) name says "departures" (klia2: Level 3, not the mezzanine above it).
+    ...(departureLevel(model) ? { defaultLevel: departureLevel(model) } : {}),
     nodes: model.nodes,
     edges: model.edges.map((edge) => ({ from: edge.from, to: edge.to, metres: edge.metres, accessible: edge.accessible, kind: edge.kind, ...(edge.fixedMinutes !== undefined ? { fixedMinutes: edge.fixedMinutes } : {}) })),
     edgeNotes: Object.fromEntries(model.edges.filter((edge) => edge.note).map((edge) => [edgeKey(edge.from, edge.to), pick(edge.note as LocalizedText, lang)])),

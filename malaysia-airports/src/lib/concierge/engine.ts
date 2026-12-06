@@ -25,10 +25,11 @@ import { calculateParking, rateFacts, rateStatusText } from '@/lib/parking';
 import { DemoWaitTimeProvider } from '@/lib/providers/demo-operations';
 import { OPS_SERVICES } from '@/lib/providers/ops-services';
 import type { WaitCheckpoint } from '@/lib/providers/types';
+import { areaWordsIn, gateTier, inArea, namedPlaces, openAt, rankPlaces, type PlaceRecord } from '@/lib/search/place-query';
 import { formatTime } from '@/lib/time';
 import { ANSWER_LIMITS, CONCIERGE_MAX_QUESTION } from './constants';
 import { hrefFor, retrievePassages, searchKnowledge, type PassageQuery } from './retrieve';
-import { fellBack, hasPhrase, list, minutesLabel, missingFacility, normalise, phrase, pickText, tokens, type EnginePhrase } from './text';
+import { fellBack, hasPhrase, list, minutesLabel, missingFacility, normalise, phrase, pickText, questionLang, tokens, type EnginePhrase } from './text';
 import { understand } from './understand';
 import type {
   AnswerAction,
@@ -167,6 +168,8 @@ interface Scope {
   k: ConciergeKnowledge;
   lang: Lang;
   now: number;
+  /** Round 13: the visitor's clock (the page clock), for opening hours only. */
+  clock: number;
   question: string;
   u: Understanding;
   airport?: KnowledgeAirport;
@@ -462,6 +465,128 @@ function carParkCard(s: Scope, carPark: CarPark, estimate?: string): void {
   });
 }
 
+/* ---- places from the floor plans (round 13) ---------------------------------------------- */
+
+/** "KLIA Terminal 2", or the airport's name where it has one terminal. */
+function placeTerminal(s: Scope, place: PlaceRecord): string {
+  const airport = getAirport(s.k, place.airport);
+  const terminal = airport?.terminals.find((item) => item.id === place.terminal);
+  return airport && airport.terminals.length > 1 && terminal ? s.b.pick(terminal.name) : (airport?.shortName ?? '');
+}
+
+function placeHoursText(s: Scope, place: PlaceRecord): string | undefined {
+  const hours = place.hours;
+  if (!hours) return undefined;
+  return hours.kind === 'daily' ? s.b.say('placeHoursDaily', { open: hours.open, close: hours.close }) : formatHours(s.b, hours);
+}
+
+/**
+ * Where a place is, which side of security, and its published hours, in one or two sentences:
+ * "Caring Pharmacy is in KLIA Terminal 2: Level 3, departure level (airside), lot S2-3-A42,
+ * after security. 07:00 to 23:00, open now by the published hours."
+ */
+function placeSentence(s: Scope, place: PlaceRecord): string {
+  const vars = { name: s.b.pick(place.name), terminal: placeTerminal(s, place), location: s.b.pick(place.location) };
+  const side = place.side === 'airside' ? s.b.say('sideAirside') : place.side === 'landside' ? s.b.say('sideLandside') : undefined;
+  const where = !place.drawn ? s.b.say('placeListed', vars) : side ? s.b.say('placeAtSide', { ...vars, side }) : s.b.say('placeAt', vars);
+  const hours = placeHoursText(s, place);
+  if (!hours) return where;
+  if (place.hours?.kind === '24h') return `${where} ${hours}.`;
+  const open = openAt(place.hours, s.clock);
+  return `${where} ${open === undefined ? s.b.say('placeHoursOnly', { hours }) : s.b.say('placeHours', { hours, open: s.b.say(open ? 'placeOpenNow' : 'placeClosedNow') })}`;
+}
+
+function placeCard(s: Scope, place: PlaceRecord, gate?: string): void {
+  const tier = gate ? gateTier(place, s.k.places, gate) : undefined;
+  s.b.card({
+    type: 'place',
+    id: `${place.map}:${place.id}`,
+    name: s.b.pick(place.name),
+    kind: place.kind,
+    categoryLabel: place.category ? s.b.pick(place.category) : undefined,
+    place: placeTerminal(s, place),
+    zone: place.side ?? 'unknown',
+    location: s.b.pick(place.location),
+    published: place.published,
+    hours: placeHoursText(s, place),
+    openNow: openAt(place.hours, s.clock),
+    nearGate: gate && tier !== undefined && tier < 2 ? s.b.say('placeNearGateLabel', { gate: gate[0].toUpperCase() }) : undefined,
+    provenance: place.provenance,
+    sourceIds: place.sources,
+    mapHref: place.href,
+  });
+}
+
+/** The places the question narrows to: its airport, side of security and area, when any match. */
+function narrowPlaces(s: Scope, places: readonly PlaceRecord[]): PlaceRecord[] {
+  let chosen = [...places];
+  const prefer = (keep: (place: PlaceRecord) => boolean) => {
+    const kept = chosen.filter(keep);
+    if (kept.length > 0) chosen = kept;
+  };
+  if (s.airport) prefer((place) => place.airport === s.airport?.slug);
+  // A lot code picks one outlet of a brand ("Starbucks S2-3-L01").
+  const asked = ` ${normalise(s.question)} `;
+  prefer((place) => (place.lots ?? []).some((lot) => asked.includes(` ${normalise(lot)} `)));
+  const side = s.u.slots.side;
+  if (side) prefer((place) => place.side === side);
+  const area = areaWordsIn(s.question);
+  if (area.length > 0) prefer((place) => inArea(place, area));
+  return chosen;
+}
+
+/**
+ * Answer from the floor plans' published places, one terminal per answer (round 13, fifth
+ * review): the asked terminal when it has the place, otherwise the best-ranked one, with the
+ * other terminal offered as a follow-up. Leads with the location, side of security and hours.
+ *
+ * `lead`: a kind of place was asked for ("where can I eat"), so with several the lead names them.
+ */
+function answerFromPlaces(s: Scope, places: readonly PlaceRecord[], lead?: 'dining' | 'facility'): boolean {
+  const narrowed = narrowPlaces(s, places);
+  if (narrowed.length === 0) return false;
+  const gate = s.u.slots.gate;
+  const ranked = rankPlaces(narrowed, s.k.places, { gate, now: s.clock });
+  const asked = s.terminal;
+  const inAsked = asked ? ranked.filter((place) => place.terminal === asked) : [];
+  const terminal = inAsked.length > 0 ? asked : ranked[0].terminal;
+  const chosen = ranked.filter((place) => place.terminal === terminal && place.airport === ranked[0].airport);
+  const first = chosen[0];
+  if (!s.airport || s.airport.slug !== first.airport) s.airport = getAirport(s.k, first.airport);
+  if (s.airport && s.airport.terminals.length > 1) s.terminal = first.terminal;
+  if (asked && inAsked.length === 0) {
+    const label = terminalName(s, asked) ?? '';
+    s.b.statement({ text: s.b.say(lead ? 'facilityOtherTerminal' : 'placeOtherTerminal', { name: s.b.pick(first.name), terminal: label }), provenance: 'suggestion', sourceIds: [] }, 'place-other-terminal');
+  }
+  const near = gate ? chosen.filter((place) => (gateTier(place, s.k.places, gate) ?? 2) < 2) : [];
+  const names = [...new Set((near.length > 0 ? near : chosen).map((place) => s.b.pick(place.name)))].slice(0, 5);
+  const where = placeTerminal(s, first);
+  const sentence = placeSentence(s, first);
+  s.b.text = sentence;
+  if (lead && chosen.length > 1) {
+    const named = list(names, s.lang);
+    s.b.text = near.length > 0 && gate ? s.b.say('placeKindsNearGate', { gate: gate.toUpperCase(), place: where, names: named }) : s.b.say(lead, { place: where, names: named, outlets: named });
+    s.b.statement({ text: s.b.text, provenance: first.provenance, sourceIds: first.sources }, 'place-list');
+  }
+  s.b.statement({ text: sentence, provenance: first.provenance, sourceIds: first.sources, href: first.href }, `place:${first.map}:${first.id}`);
+  // "Near my gate" with no gate named: the plans give areas, not positions (as before round 13).
+  if (!gate && /\b(gate|gates|pintu|near|nearest|berhampiran|terdekat)\b/.test(normalise(s.question))) s.b.limit(s.b.say('diningNearGate'));
+  if (gate) {
+    const known = gateTier(first, s.k.places, gate) !== undefined;
+    s.b.statement({ text: s.b.say(known ? 'placeNearGateNote' : 'placeNoneNearGate', { gate: gate.toUpperCase() }), provenance: 'estimated', sourceIds: [] }, 'place-near-gate');
+  }
+  for (const place of chosen.slice(0, 2)) placeCard(s, place, gate);
+  if (first.href) s.b.link(s.b.say('actionShowOnPlan'), first.href, 'map');
+  // One terminal per answer; the other is a follow-up when the question named none.
+  const other = s.u.slots.terminals.length === 0 ? ranked.find((place) => place.terminal !== terminal && place.airport === first.airport) : undefined;
+  if (other) {
+    const label = placeTerminal(s, other);
+    s.b.ask(s.b.say('placeAsk', { terminal: label }), s.question, { ...s.context, airport: other.airport, terminal: other.terminal });
+  }
+  s.b.direct = true;
+  return true;
+}
+
 /* -------------------------------------------------------------------------------------------
  * Intent handlers
  * ---------------------------------------------------------------------------------------- */
@@ -655,6 +780,13 @@ const transport: Handler = (s) => {
 
 const dining: Handler = (s) => {
   if (needAirport(s)) return;
+  // Round 13 (fifth review): the floor plans publish where to eat (Malaysia Airports' listing),
+  // ranked by the gate's area and open now. Halal status is only in the outlet records.
+  const plan = s.k.places.filter((place) => place.airport === s.airport?.slug && place.kind === 'dine');
+  if (plan.length > 0 && !/\bhalal\b/.test(normalise(s.question)) && answerFromPlaces(s, plan, 'dining')) {
+    s.b.link(s.b.say('actionShopAndDine'), sectionHref(s, 'shop-dine'), 'utensils');
+    return;
+  }
   const airport = s.airport as KnowledgeAirport;
   const outlets = s.k.outlets.filter((outlet) => outlet.airport === airport.slug && outlet.kind === 'dine' && (!s.terminal || outlet.terminal === s.terminal));
   const zoneRank = { airside: 0, both: 1, unknown: 2, landside: 3 } as const;
@@ -681,6 +813,13 @@ const facility: Handler = (s) => {
   const label = s.b.pick(s.k.labels.categories[category]);
   const all = s.k.facilities.filter((item) => item.airport === airport.slug && item.category === category);
   const inTerminal = s.terminal ? all.filter((item) => item.terminal === s.terminal) : all;
+  // Round 13 (fifth review): no facility record here, but the floor plans publish the place
+  // (Caring Pharmacy, the money changers, the SIM counters): answer from the plan, never "not published".
+  const plan = s.k.places.filter((place) => place.airport === airport.slug && place.kind === category);
+  if (inTerminal.length === 0 && plan.length > 0 && answerFromPlaces(s, plan, 'facility')) {
+    s.b.link(s.b.say(category === 'lounge' || category === 'hotel' ? 'actionLoungesAndRest' : 'actionAllFacilities'), sectionHref(s, category === 'lounge' || category === 'hotel' ? 'lounges' : 'facilities'), 'layers');
+    return;
+  }
   const chosen = inTerminal.length > 0 ? inTerminal : all;
   if (chosen.length > 0) {
     if (s.terminal && inTerminal.length === 0) s.b.limit(s.b.say('facilityOtherTerminal', { terminal: terminalName(s, s.terminal) ?? '' }));
@@ -695,7 +834,8 @@ const facility: Handler = (s) => {
     s.b.text = s.b.say('facilityNone', { what: missingFacility(s.lang, category), place: placeName(s) });
     escalate(s, 'missing');
     passages(s, { text: `${s.k.labels.categories[category].en} not verified`, includeGaps: true, require: tokens(s.k.labels.categories[category].en).slice(0, 1), limit: 1, minScore: 1 });
-    const info = s.k.facilities.find((item) => item.airport === airport.slug && item.category === 'information');
+    // Round 13 (fifth review): one terminal per answer: the information counter in the asked terminal only.
+    const info = s.k.facilities.find((item) => item.airport === airport.slug && item.category === 'information' && (!s.terminal || !item.terminal || item.terminal === s.terminal));
     if (info) facilityCard(s, info);
     // The accessibility hub lists every access fact we have not published, with who to ask.
     if (category === 'accessible-toilet') s.b.link(s.b.say('actionAccessibilityGaps'), '/accessibility#not-published', 'accessibility');
@@ -875,6 +1015,14 @@ const gate: Handler = (s) => {
   const airport = s.airport as KnowledgeAirport;
   const gateSlot = s.u.slots.gate;
   s.b.frame('gate', { airport: placeName(s) });
+  // Round 13 (fifth review): "Gate C12" leads with where the gate is, then how to get there.
+  const gateArea = gateSlot
+    ? s.k.places.find((place) => place.airport === airport.slug && place.kind === 'gate' && place.area && place.gates?.includes(gateSlot[0]) && (!s.terminal || place.terminal === s.terminal))
+    : undefined;
+  if (gateSlot && gateArea?.area) {
+    const area = s.b.pick(gateArea.area).split(':')[0].trim();
+    s.b.statement({ text: s.b.say('gateWhere', { gate: gateSlot, area, terminal: placeTerminal(s, gateArea) }), provenance: gateArea.provenance, sourceIds: gateArea.sources, href: gateArea.href }, `gate-where:${gateArea.id}`);
+  }
   const named = s.k.transport.filter((option) => option.airport === airport.slug && (namedIn(s.question, option.name.en) || (option.mode === 'inter-terminal' && option.destinations.some((row) => gateSlot && mentions(row.name.en, `${gateSlot[0]} gates`)))));
   for (const option of named) {
     transportCard(s, option, option.destinations);
@@ -1470,6 +1618,72 @@ function qualifyParkingPrices(b: Builder, k: ConciergeKnowledge): void {
   }
 }
 
+/** Round 13: a place the floor plans publish, by name ("Where is Kapten Batik?"). */
+const place: Handler = (s) => {
+  const named = namedPlaces(s.k.places, s.question);
+  // Verification, round 13: a name only another airport's plan uses ("Shower facility" is Penang's
+  // record) does not answer a question about this airport; its kind of place does.
+  const airport = s.airport?.slug;
+  if (airport && named.length > 0 && !named.some((item) => item.airport === airport)) return s.u.slots.category ? facility(s) : fallback(s);
+  if (named.length === 0 || !answerFromPlaces(s, named)) return fallback(s);
+  const page = named[0].kind === 'dine' || named[0].kind === 'shop' ? 'shop-dine' : named[0].kind === 'lounge' || named[0].kind === 'hotel' ? 'lounges' : 'facilities';
+  s.b.link(s.b.say(page === 'shop-dine' ? 'actionShopAndDine' : page === 'lounges' ? 'actionLoungesAndRest' : 'actionAllFacilities'), sectionHref(s, page), 'layers');
+};
+
+/**
+ * Round 13 (fifth review): lift positions are not published and the plans' lifts are
+ * illustrative, so say that, and give the plan's step-free route (opened at the gate when named).
+ */
+const lift: Handler = (s) => {
+  s.b.text = s.b.say('liftNotPublished');
+  s.b.statement({ text: s.b.text, provenance: 'suggestion', sourceIds: [] }, 'lift-not-published');
+  const airport = s.airport;
+  if (airport && hasSection(s, 'map')) {
+    const query = new URLSearchParams();
+    if (s.terminal && airport.terminals.length > 1) query.set('t', s.terminal);
+    query.set('sf', '1');
+    if (s.u.slots.gate) query.set('gate', s.u.slots.gate);
+    s.b.link(s.b.say('actionStepFreeRoute'), `/${airport.slug}/map?${query.toString()}`, 'accessibility');
+  }
+  passages(s, { text: `${s.question} step free wheelchair assistance`, terminal: undefined, topics: ['accessibility', 'assistance', 'reduced-mobility'], limit: 1, minScore: 4 });
+  s.b.link(s.b.say('actionAccessibilityGaps'), '/accessibility#not-published', 'accessibility');
+  s.b.direct = true;
+};
+
+/** Round 13 (fifth review): pets and baggage allowances are the airline's rules: send the question there. */
+const airlinePolicy: Handler = (s) => {
+  s.b.text = s.b.say('airlinePolicy');
+  s.b.statement({ text: s.b.text, provenance: 'suggestion', sourceIds: [] }, 'airline-policy');
+  s.b.escalation = { reason: 'missing', text: s.b.say('escalateAirline'), contacts: [], airline: true };
+  s.b.direct = true;
+};
+
+/** Round 13 (fifth review): "Who is the managing director?" from the corporate leadership pages. */
+const leadership: Handler = (s) => {
+  const text = normalise(s.question);
+  let best = 0;
+  let found: ConciergeKnowledge['leaders'] = [];
+  for (const leader of s.k.leaders) {
+    const lengths = [leader.name, leader.title.en, leader.title.ms ?? ''].map(normalise).filter((value) => value && hasPhrase(text, value)).map((value) => value.length);
+    const score = Math.max(0, ...lengths);
+    if (score > best) [best, found] = [score, [leader]];
+    else if (score > 0 && score === best) found.push(leader);
+  }
+  if (found.length === 0) {
+    s.b.text = s.b.say('leaderNone');
+    s.b.statement({ text: s.b.text, provenance: 'suggestion', sourceIds: [] }, 'leader-none');
+  }
+  const date = (value: string) => new Intl.DateTimeFormat(s.lang === 'ms' ? 'ms-MY' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+  for (const leader of found.slice(0, 3)) {
+    const vars = { name: leader.name, title: s.b.pick(leader.title), date: leader.appointed ? date(leader.appointed) : '' };
+    const text = s.b.say(leader.appointed ? 'leaderSince' : 'leader', vars);
+    if (!s.b.text) s.b.text = text;
+    s.b.statement({ text, provenance: 'official', sourceIds: leader.sources, href: '/corporate/leadership' }, `leader:${leader.name}`);
+  }
+  s.b.link(s.b.say('actionLeadership'), '/corporate/leadership', 'id-card');
+  s.b.direct = true;
+};
+
 const HANDLERS: Record<ConciergeIntent, Handler> = {
   'check-in': checkIn,
   'terminal-transfer': terminalTransfer,
@@ -1496,6 +1710,10 @@ const HANDLERS: Record<ConciergeIntent, Handler> = {
   'cannot-do': cannotDo,
   queue,
   business,
+  place,
+  lift,
+  'airline-policy': airlinePolicy,
+  leadership,
   'out-of-scope': outOfScope,
   greeting,
   unknown: fallback,
@@ -1541,8 +1759,9 @@ function resolveFlight(
  */
 export function answerQuestion(input: ConciergeInput, deps: ConciergeDeps): ConciergeAnswer {
   const { knowledge: k, now } = deps;
-  const lang = input.lang;
   const question = input.question.trim().slice(0, CONCIERGE_MAX_QUESTION);
+  // Round 13 (fifth review): answer in the question's language ("Di mana surau?" on the English page).
+  const lang = questionLang(question, input.lang);
   const context = input.context ?? {};
   const u = understand(question, k, context);
   const b = new Builder(k, lang);
@@ -1568,7 +1787,8 @@ export function answerQuestion(input: ConciergeInput, deps: ConciergeDeps): Conc
     if (u.intent === 'terminal-transfer') terminal = undefined;
   }
 
-  const scope: Scope = { b, k, lang, now, question, u, airport, terminal, flight, missingFlight: missing, flightsUnavailable: unavailable, context };
+  // Opening hours read the visitor's clock when it is given (the page clock), else `now`.
+  const scope: Scope = { b, k, lang, now, clock: deps.clock ?? now, question, u, airport, terminal, flight, missingFlight: missing, flightsUnavailable: unavailable, context };
   HANDLERS[u.intent](scope);
 
   // Nothing grounded and nothing to clarify: try the passages and the search engine (not after a
@@ -1587,6 +1807,8 @@ export function answerQuestion(input: ConciergeInput, deps: ConciergeDeps): Conc
   for (const item of b.escalation?.contacts ?? []) item.sourceIds.forEach((id) => ids.add(id));
   const sources = k.sources.filter((source) => ids.has(source.id));
   const demo = b.demo || b.statements.some((item) => item.provenance === 'demo');
+  // Round 13 (fifth review): the queue answer's label names queue estimates, not flight data.
+  const demoKind = demo ? (b.demo ? 'flight' : u.intent === 'queue' ? 'queue' : 'flight') : undefined;
 
   return {
     lang,
@@ -1602,11 +1824,12 @@ export function answerQuestion(input: ConciergeInput, deps: ConciergeDeps): Conc
     escalation: b.escalation,
     sources,
     demo,
-    demoGeneratedAt: demo ? deps.flights?.generatedAt : undefined,
+    demoKind,
+    demoGeneratedAt: demoKind === 'flight' ? deps.flights?.generatedAt : undefined,
     translationFallback: b.fallback,
     context: {
-      airport: airport?.slug,
-      terminal,
+      airport: scope.airport?.slug,
+      terminal: scope.terminal,
       flightId: flight?.id ?? context.flightId,
       intent: b.clarify ? u.intent : u.intent === 'greeting' ? context.intent : u.intent,
       category: u.intent === 'facility' ? u.slots.category : undefined,

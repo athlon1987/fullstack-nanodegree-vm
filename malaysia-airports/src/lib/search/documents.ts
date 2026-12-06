@@ -22,7 +22,6 @@ import {
   pick,
   type Lang,
   type LocalizedText,
-  type MapPoi,
   type MapPoiKind,
 } from '@/content';
 import { FEATURED_AIRPORT_SLUGS } from '@/content/airports';
@@ -30,6 +29,7 @@ import { LEADERS } from '@/content/leadership';
 import { getT } from '@/lib/i18n';
 import { CORPORATE_SECTIONS } from '@/components/corporate/corporate-sections';
 import type { SearchDocument } from './engine';
+import { publishedPlaces, type PlaceRecord } from './places';
 
 const both = (text: LocalizedText): string[] => (text.ms ? [text.en, text.ms] : [text.en]);
 
@@ -64,7 +64,7 @@ export function plannedKinds(): Set<MapPoiKind> {
 }
 
 /** One brand's (or one facility's) name on a plan, without the lot some repeated names carry ("Little Malaysia (SAT-P-A22)"). */
-const planGroupName = (poi: Pick<MapPoi, 'name' | 'lots'>, lang: Lang): string => {
+const planGroupName = (poi: Pick<PlaceRecord, 'name' | 'lots'>, lang: Lang): string => {
   const name = pick(poi.name, lang);
   const lot = poi.lots?.find((item) => name.endsWith(`(${item})`));
   return lot ? name.slice(0, -(lot.length + 2)).trim() : name;
@@ -260,13 +260,34 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
       // `precision`) are results, one per brand (or facility) per terminal, listing its lots and
       // levels and linking to its first place on the plan (`?poi=`). Places tied to a facility
       // record are found through that record, as before.
-      const groups = new Map<string, MapPoi[]>();
-      for (const poi of map.pois) {
-        if (!poi.precision || poi.ref || poi.provenance === 'demo') continue;
+      // Round 13: read from `publishedPlaces()`, the same records the concierge answers from.
+      const records = publishedPlaces().filter((record) => record.map === map.id && record.kind !== 'gate');
+      // Places tied to a facility record are found through that record, as before.
+      const refs = new Set(map.pois.filter((poi) => poi.ref).map((poi) => poi.id));
+      const groups = new Map<string, PlaceRecord[]>();
+      for (const poi of records) {
+        if (!poi.drawn || refs.has(poi.id)) continue;
         const key = planGroupName(poi, 'en').toLowerCase().replace(/[^a-z0-9]+/g, '-');
         groups.set(key, [...(groups.get(key) ?? []), poi]);
       }
       const planName = pick(map.name, lang);
+      // Places the plan lists but cannot draw (position not published): found by name, linking to the plan's list.
+      for (const record of records) {
+        if (record.drawn) continue;
+        const id = `place:${map.id}:listed:${record.id}`;
+        place(id, map.terminal);
+        documents.push({
+          id,
+          type: 'place',
+          title: pick(record.name, lang),
+          summary: clip(joinParts(' · ', [record.category ? pick(record.category, lang) : mapPoiKindLabel(record.kind, lang), pick(record.location, lang), planName])),
+          href: `/${airport.slug}/map?t=${map.terminal}#map-unplaced-title`,
+          airport: airport.slug,
+          // Below drawn places and guides: a listing without a position answers fewer questions.
+          rank: 0.5,
+          keywords: [mapPoiKindLabel(record.kind, 'en'), mapPoiKindLabel(record.kind, 'ms'), record.kind.replace(/-/g, ' '), ...both(record.name), ...(record.category ? both(record.category) : []), map.terminal, airport.code, airport.shortName],
+        });
+      }
       const levelName = (id: string) => {
         const name = map.levels.find((level) => level.id === id)?.name;
         return name ? pick(name, lang).split(':')[0].trim() : id;
@@ -275,7 +296,7 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
         const [first] = pois;
         const id = `place:${map.id}:plan:${key}`;
         place(id, map.terminal);
-        const levels = [...new Set(pois.map((poi) => levelName(poi.level)))];
+        const levels = [...new Set(pois.map((poi) => levelName(poi.level ?? '')))];
         const lots = [...new Set(pois.flatMap((poi) => poi.lots ?? []))];
         const kindLabel = mapPoiKindLabel(first.kind, lang);
         const counted = pois.length > 1 ? t('searchIndex.planPlaces', { count: pois.length }) : undefined;
@@ -284,7 +305,7 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
           type: 'place',
           title: planGroupName(first, lang),
           summary: clip(joinParts(' · ', [first.category ? pick(first.category, lang) : kindLabel, counted, levels.join(', '), pois.length === 1 && first.location ? pick(first.location, lang) : lots.slice(0, 6).join(', '), planName])),
-          href: `/${airport.slug}/map?t=${map.terminal}&level=${encodeURIComponent(first.level)}&poi=${encodeURIComponent(first.id)}`,
+          href: first.href ?? `/${airport.slug}/map?t=${map.terminal}`,
           airport: airport.slug,
           keywords: [
             // Every kind and published category the brand has here (Aviserv is a porter and a service).

@@ -63,7 +63,8 @@ test.describe('one fact, one answer: parking rates (6.1.3)', () => {
   test('the main "Book parking online" link is a measured hand-off with a campaign (6.1.9)', async ({ page, context }) => {
     await context.route('https://airports.malaysiaairports.com.my/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
     await page.goto('/en/kul/parking');
-    const link = page.locator('[data-parking-matrix]').getByRole('link', { name: /Book parking online/ });
+    // Round 13 (item 5): relabelled "Official parking information (host)"; still the measured hand-off.
+    const link = page.locator('[data-parking-matrix]').getByRole('link', { name: /Official parking information/ });
     await expect(link).toHaveAttribute('data-handoff', 'parking-booking');
     const beacon = page.waitForRequest((request) => request.url().endsWith('/api/metrics') && (request.postData() ?? '').includes('"handoff"'), { timeout: 30_000 }).catch(() => null);
     // The measurement starts once the page has hydrated; a click before then opens the plain link.
@@ -84,7 +85,7 @@ test.describe('concierge (6.1.4, 6.1.10)', () => {
     // Round 6, intended change: the weather is outside what the concierge covers and no longer goes
     // to the airport's support line (e2e/ask-round6.spec.ts); an airport question it cannot answer does.
     const turn = await ask(page, 'Can I bring durian in my hand luggage?');
-    await expect(turn.getByText(/^I can’t answer that from our verified content\. For a definite answer, contact .*\+60/)).toBeVisible();
+    await expect(turn.getByText(/^I can’t answer that from our sourced content\. For a definite answer, contact .*\+60/)).toBeVisible();
     await expect(turn.getByRole('list', { name: 'Details' })).toHaveCount(0);
     // The official contacts show at once, even on a phone: they are the answer here.
     await expect(turn.getByRole('list', { name: 'Official contacts' })).toBeVisible();
@@ -97,7 +98,7 @@ test.describe('concierge (6.1.4, 6.1.10)', () => {
     test('"I can’t answer that" shows the official contacts without "More"', async ({ page }) => {
       await page.goto('/en/concierge');
       const turn = await ask(page, 'Can I bring durian in my hand luggage?');
-      await expect(turn.getByText(/^I can’t answer that from our verified content\./)).toBeVisible();
+      await expect(turn.getByText(/^I can’t answer that from our sourced content\./)).toBeVisible();
       await expect(turn.getByRole('list', { name: 'Official contacts' })).toBeVisible();
     });
 

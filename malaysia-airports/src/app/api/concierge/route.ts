@@ -99,7 +99,9 @@ export async function POST(request: Request) {
   };
   // Flights from the flight feed, as every page shows them (round 5, B-09).
   const flights = await serverFlightSource(input.question, knowledge, context, now);
-  const answer = answerQuestion({ question: input.question, lang: input.lang, context }, { knowledge, now, flights });
+  // Round 13: opening hours follow the visitor's clock (the page clock) when it is within a day and a half of ours.
+  const clock = input.clock !== undefined && Math.abs(input.clock - now) < 36 * 3_600_000 ? input.clock : undefined;
+  const answer = answerQuestion({ question: input.question, lang: input.lang, context }, { knowledge, now, flights, clock });
 
   let mode: ConciergeResponse['mode'] = 'grounded';
   const apiKey = process.env.ANTHROPIC_API_KEY;

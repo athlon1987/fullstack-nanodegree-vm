@@ -71,7 +71,10 @@ export const creditsPagesEn = {
       cropped: 'Trimmed, cropped, colour-graded and re-encoded',
     },
     source: 'Original on Wikimedia Commons',
-    changesBody: 'Each clip is a few seconds of the original, looped without a jump: the Langkawi clips play forward and then back, easing to a stop at each turn, and the KLIA clip has its end blended into its start. Each is given the photographs’ colour grade and re-encoded without sound at two sizes (three for the KLIA clip, whose whole frame also fills the Flights page’s phone band). Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
+    // Round 13: the home's clip ("KLIA and rimba") fades into a library photograph and back.
+    still: 'Photograph in the loop',
+    stillValue: '{author}, {licence}: fades in after the landing and out again (also listed with the photographs)',
+    changesBody: 'Each clip is a few seconds of the original, looped without a jump: the Langkawi clips play forward and then back, easing to a stop at each turn, and the KLIA clip has its end blended into its start. The home’s clip, “KLIA and rimba”, is the KLIA clip followed by a slow cross-fade into a photograph of the rainforest canopy, which drifts gently before fading back into the landing. Each is given the photographs’ colour grade and re-encoded without sound at two sizes (three for the KLIA clip, whose whole frame also fills the Flights page’s phone band). Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
   },
 };
 
@@ -136,6 +139,8 @@ export const creditsPagesMs: typeof creditsPagesEn = {
       cropped: 'Dipendekkan, dipangkas, warna dilaraskan dan dikodkan semula',
     },
     source: 'Video asal di Wikimedia Commons',
-    changesBody: 'Setiap klip ialah beberapa saat daripada video asal yang berulang tanpa lompatan: klip Langkawi dimainkan ke hadapan kemudian ke belakang, perlahan hingga berhenti pada setiap pusingan, dan penghujung klip KLIA dicampurkan ke permulaannya. Setiap klip diberi pelarasan warna yang sama seperti gambar dan dikodkan semula tanpa bunyi dalam dua saiz (tiga bagi klip KLIA, yang bingkai penuhnya turut mengisi jalur gambar halaman Penerbangan pada telefon). Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
+    still: 'Gambar dalam gelung',
+    stillValue: '{author}, {licence}: muncul perlahan-lahan selepas pendaratan, kemudian pudar semula (turut disenaraikan bersama gambar)',
+    changesBody: 'Setiap klip ialah beberapa saat daripada video asal yang berulang tanpa lompatan: klip Langkawi dimainkan ke hadapan kemudian ke belakang, perlahan hingga berhenti pada setiap pusingan, dan penghujung klip KLIA dicampurkan ke permulaannya. Klip laman utama, “KLIA dan rimba”, ialah klip KLIA yang beralih perlahan-lahan ke gambar kanopi hutan hujan, yang bergerak sedikit demi sedikit sebelum beralih semula ke pendaratan. Setiap klip diberi pelarasan warna yang sama seperti gambar dan dikodkan semula tanpa bunyi dalam dua saiz (tiga bagi klip KLIA, yang bingkai penuhnya turut mengisi jalur gambar halaman Penerbangan pada telefon). Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
   },
 };

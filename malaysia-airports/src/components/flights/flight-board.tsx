@@ -211,15 +211,18 @@ export function FlightBoard({
         <div
           className={cn(
             'relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line px-4 py-4 sm:px-5',
-            compactHeader && 'max-sm:grid max-sm:grid-cols-[minmax(min-content,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-2.5 sm:items-center sm:justify-start sm:py-2.5 lg:py-1.5',
+            compactHeader && 'max-sm:grid max-sm:grid-cols-[minmax(min-content,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-0 max-sm:py-0 sm:items-center sm:justify-start sm:py-2.5 lg:py-1.5',
           )}
         >
           {/* Redesign round one: in the compact header the time window keeps a minimum width, so the
               freshness line after it does not slide when the placeholder becomes the times (night CLS). */}
-          <div className={cn('min-w-0', compactHeader && 'sm:min-w-36')}>
+          {/* Round 13 (review five, flight lift: a compact phone header): below sm the compact header is
+              one row, the freshness line and the actions; the time window is read out (the hour
+              headings show the times), so this block leaves the row. */}
+          <div className={cn('min-w-0', compactHeader && 'max-sm:absolute sm:min-w-36')}>
             {/* Round 6 (A-14): the card title size (22 px was a ninth type size on the home at 1440 px). */}
             <Heading className={cn('type-title-md text-ink', compactHeader && 'sr-only')}>{title}</Heading>
-            {subtitle ? <p className={cn('type-body-sm mt-0.5 text-ink-2', compactHeader && 'mt-0')}>{subtitle}</p> : null}
+            {subtitle ? <p className={cn('type-body-sm mt-0.5 text-ink-2', compactHeader && 'mt-0 max-sm:sr-only')}>{subtitle}</p> : null}
           </div>
           {/* Compact (round 6, G8 item 9): from sm the freshness line starts after the time window and
               the actions sit at the right edge, so the line growing when the feed answers moves
@@ -232,9 +235,9 @@ export function FlightBoard({
               // The Pause button beside it says the board updates itself; the interval is read out.
               intervalClassName={compactHeader ? 'max-sm:sr-only' : undefined}
               context={context}
-              className={compactHeader ? 'max-sm:col-span-2' : undefined}
+              className={compactHeader ? 'max-sm:col-start-1 max-sm:row-start-1' : undefined}
             />
-            {headerActions ? <div className={cn('contents', compactHeader && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:block sm:ml-auto sm:block')}>{headerActions}</div> : null}
+            {headerActions ? <div className={cn('contents', compactHeader && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:flex max-sm:items-center max-sm:gap-1 sm:ml-auto sm:block')}>{headerActions}</div> : null}
           </div>
         </div>
 
@@ -287,14 +290,14 @@ export function FlightBoard({
                   return (
                     <section key={id} aria-labelledby={id}>
                       {/* Sticky, with a demo label: every scrolled view of the board shows one (content-integrity-01). */}
-                      <GroupHeading id={id} className="sticky top-sticky z-20 flex items-center justify-between gap-3 border-y border-line bg-board-raised/95 px-4 py-1.5 backdrop-blur-sm sm:px-5">
+                      <GroupHeading id={id} className="sticky top-sticky z-20 flex items-center justify-between gap-3 border-y border-line bg-board-raised/95 px-4 py-0.5 backdrop-blur-sm sm:px-5 sm:py-1.5">
                         <span className="type-data-sm font-semibold text-board-accent">{groupLabel(group)}</span>
                         <span className="flex items-center gap-2">
                           <span className="type-caption text-ink-2">{groupCount(group)}</span>
                           {markerSpace}
                         </span>
                       </GroupHeading>
-                      <ul aria-labelledby={id} className="flex flex-col gap-2 p-2.5 sm:p-3">
+                      <ul aria-labelledby={id} className="@container flex flex-col gap-1.5 p-2 sm:gap-2 sm:p-3">
                         {group.flights.map((flight) => row(flight, 'card'))}
                       </ul>
                     </section>

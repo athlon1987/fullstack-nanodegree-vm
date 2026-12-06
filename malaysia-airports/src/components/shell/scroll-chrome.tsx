@@ -7,6 +7,8 @@ const SHORT_WINDOW = '(max-height: 40rem)';
 const LARGE_TEXT = new Set(['112', '125']);
 /** A root font size from this many pixels (the device's or browser's text size, 112.5% and up) compacts the chrome too. */
 const DEVICE_LARGE_TEXT_PX = 18;
+/** Round 13: up to 125 % text (20 px), the compact bar keeps its labels. */
+const LABELS_MAX_PX = 20.5;
 /** Pixels of movement before the chrome reacts, so a jittery thumb does not make it flicker. */
 const THRESHOLD = 8;
 /** After scrolling stops, the bottom bar comes back. */
@@ -17,7 +19,9 @@ const IDLE_MS = 700;
  * large text (A-11). Sets two attributes on `<html>` that `globals.css` reads:
  *
  * - `data-compact-chrome`: the condition holds (window under 40rem high, or text at 112 or 125%).
- *   The bottom bar then drops its labels to a 44 px icon row (names stay for assistive technology).
+ *   `'true'` (a short window, or text above 125 %): the bottom bar drops its labels to a 44 px icon
+ *   row (names stay for assistive technology); `'labels'` (round 13: text at 112 or 125 % in a
+ *   window of 40rem or more): the bar keeps its short labels, on up to two lines.
  * - `data-scroll-chrome="hidden"` while scrolling down (header and bar slide away),
  *   `"header"` while scrolling up (header only), removed when scrolling stops or near the top.
  *
@@ -44,7 +48,8 @@ export function ScrollChrome() {
       // bottom bar's labels overlapped and its last item was pushed off a 390 px screen.
       const rootSize = parseFloat(getComputedStyle(html).fontSize) || 16;
       enabled = query.matches || LARGE_TEXT.has(html.dataset.textSize ?? '') || rootSize >= DEVICE_LARGE_TEXT_PX;
-      if (enabled) html.dataset.compactChrome = 'true';
+      // Round 13: at 112 and 125 % text (a root of 18 to 20 px) the bar keeps its short labels.
+      if (enabled) html.dataset.compactChrome = query.matches || rootSize > LABELS_MAX_PX ? 'true' : 'labels';
       else {
         delete html.dataset.compactChrome;
         show();

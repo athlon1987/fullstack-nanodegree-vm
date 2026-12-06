@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { lang as routeLang } from 'next/root-params';
-import { imagesByGroup, IMAGE_COUNT, type SiteImage } from '@/content/images';
+import { IMAGES, imagesByGroup, IMAGE_COUNT, type SiteImage } from '@/content/images';
 import { ALL_VIDEOS, type SiteVideo } from '@/content/videos';
 import { LEADERS, LEADERSHIP_PORTRAITS, LEADERSHIP_RETRIEVED } from '@/content/leadership';
 import { formatPartialDate } from '@/components/corporate/corporate-data.server';
@@ -188,6 +188,8 @@ function clock(seconds: number): string {
 function VideoCreditItem({ video, lang, t }: { video: SiteVideo; lang: Lang; t: Translator }) {
   const descriptionId = `credit-video-${video.id}`;
   const { credit } = video;
+  // Round 13: the photograph a loop fades into ("KLIA and rimba"), credited in full with the photographs.
+  const still = video.still ? IMAGES[video.still.image] : undefined;
   return (
     <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-t border-line py-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
       {/* The clip's poster (its first frame); the description beside it says what it shows. */}
@@ -219,6 +221,12 @@ function VideoCreditItem({ video, lang, t }: { video: SiteVideo; lang: Lang; t: 
           <dd className="min-w-0">{t(video.loop === 'boomerang' ? 'creditsPages.videos.usedValueBoomerang' : 'creditsPages.videos.usedValue', { start: clock(credit.segment.start), end: clock(credit.segment.end) })}</dd>
           <dt className="font-medium text-ink">{t('creditsPages.videos.changes')}</dt>
           <dd className="min-w-0">{t(credit.modified.includes('cropped') ? 'creditsPages.videos.modified.cropped' : 'creditsPages.videos.modified.trimmed')}</dd>
+          {still ? (
+            <>
+              <dt className="font-medium text-ink">{t('creditsPages.videos.still')}</dt>
+              <dd className="min-w-0 break-words">{t('creditsPages.videos.stillValue', { author: still.credit.author, licence: still.credit.licence })}</dd>
+            </>
+          ) : null}
         </dl>
         <p className="type-body-sm mt-2">
           <ExternalLink href={credit.sourceUrl} aria-describedby={descriptionId}>

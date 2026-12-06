@@ -20,8 +20,10 @@ import {
   type Source,
   type TerminalId,
 } from '@/content';
+import { FLOOR_PLAN_CATEGORIES, type FloorPlanCategory } from '@/content/floorplans/shared';
+import { getPlaces, type Place } from '@/content/places';
 import type { TKey, Translator } from '@/lib/i18n/translate';
-import { categoryKey, normalise, placeFromNote, type HoursView, type OutletView } from './commerce-view';
+import { categoryKey, normalise, placeFromNote, type HoursView, type OutletPlace, type OutletView } from './commerce-view';
 
 const PASSENGER_SITE = 'https://airports.malaysiaairports.com.my/';
 const AUTHORITATIVE: ReadonlySet<Source['kind']> = new Set(['official', 'government', 'operator']);
@@ -171,6 +173,112 @@ export function outletViews(content: AirportContent, lang: Lang, t: Translator):
   return content.outlets.map((outlet) => outletView(outlet, content, lang, t));
 }
 
+/* -------------------------------------------------------------------------------------------
+ * Round 13 ("Places"): the directory is every shop and restaurant the place model holds (Malaysia
+ * Airports' listing, as the floor plans draw it), with the curated outlets merged into their
+ * listing records (`mapPoint`) and the curated outlets the listing does not name added once.
+ * ---------------------------------------------------------------------------------------- */
+
+const isRetail = (place: Place) => place.group === 'shop' || place.group === 'dine';
+
+/** A curated category key in the listing's terms where they name the same thing ("Cafe" is "Cafes"). */
+const LISTING_KEY: Readonly<Record<string, string>> = { cafe: 'cafes', restaurant: 'restaurants', bar: 'bars', souvenirs: 'gifts' };
+
+/** The shops and restaurants of the directory: listing places (curated ones merged) and curated outlets the listing does not name. */
+export function directoryEntries(content: AirportContent): { places: readonly Place[]; outlets: AirportContent['outlets'] } {
+  const places = getPlaces(content.airport.slug).filter(isRetail);
+  return { places: places.filter((place) => !place.outlet), outlets: content.outlets };
+}
+
+/** How many shops and restaurants the directory lists (the overview's count reads this). */
+export function directoryCount(content: AirportContent): number {
+  const { places, outlets } = directoryEntries(content);
+  return places.length + outlets.length;
+}
+
+/** The plan's area as an outlet place, for the schematic "near your gate" (`gateProximity`). */
+function outletPlaceOf(place: Place): OutletPlace {
+  const text = `${place.area?.published.join(' ') ?? ''} ${place.area?.name.en ?? ''} ${place.asPublished?.zone ?? ''}`;
+  const international = /international/i.test(text) ? true : /domestic|domesitic/i.test(text) ? false : undefined;
+  const result: OutletPlace = { gates: [...place.gates] };
+  if (place.building) result.building = place.building;
+  if (international !== undefined) result.international = international;
+  return result;
+}
+
+function categoryLabelOf(place: Place, lang: Lang): string {
+  return place.category ? pick(place.category, lang) : mapKindFallback(place, lang);
+}
+
+function mapKindFallback(place: Place, lang: Lang): string {
+  return lang === 'ms' ? (place.kind === 'dine' ? 'Makanan dan minuman' : 'Kedai') : place.kind === 'dine' ? 'Food and drink' : 'Shop';
+}
+
+/** A listing place as a directory card: published location, hours, side, Official, source and plan link. */
+export function placeOutletView(place: Place, content: AirportContent, lang: Lang): OutletView {
+  const view: OutletView = {
+    id: place.id,
+    name: pick(place.name, lang),
+    kind: place.kind === 'dine' ? 'dine' : 'shop',
+    categoryKey: place.categoryKeys[0] ?? place.kind,
+    categoryLabel: categoryLabelOf(place, lang),
+    terminal: place.terminal,
+    terminalLabel: terminalLabel(content.airport, place.terminal, lang, { short: true }),
+    zone: place.side ?? 'unknown',
+    provenance: place.provenance,
+    sourceIds: place.sources,
+    mapHref: place.mapHref,
+    place: outletPlaceOf(place),
+  };
+  if (place.categoryKeys.length > 1) view.categoryKeys = [...place.categoryKeys];
+  // The level's name comes from the directory's level list on the client (`levels`), not per card.
+  if (place.level) view.levelId = place.level.id;
+  view.locationNote = pick(place.location, lang);
+  if (place.asPublished) view.published = { asPublished: place.asPublished.location };
+  const hours = hoursView(place.hours, lang);
+  if (hours) view.hours = hours;
+  if (place.halal) view.halal = place.halal;
+  return view;
+}
+
+/**
+ * Every shop and restaurant of the directory, curated outlets first (richer records), then the
+ * listing in plan order. A curated outlet merged into its listing record takes the record's level,
+ * categories, hours (when it has none) and plan area for the filters and "near your gate".
+ */
+export function directoryViews(content: AirportContent, lang: Lang, t: Translator): OutletView[] {
+  const retail = getPlaces(content.airport.slug).filter(isRetail);
+  const byOutlet = new Map(retail.flatMap((place) => (place.outlet ? [[place.outlet.id, place] as const] : [])));
+  const curated = content.outlets.map((outlet) => {
+    const view = outletView(outlet, content, lang, t);
+    if (retail.length > 0) view.categoryKey = LISTING_KEY[view.categoryKey] ?? view.categoryKey;
+    const place = byOutlet.get(outlet.id);
+    if (!place) return view;
+    if (place.level) {
+      view.levelId = place.level.id;
+      view.levelName = pick(place.level.name, lang);
+    }
+    if (place.categoryKeys.length > 0) view.categoryKeys = [...new Set([view.categoryKey, ...place.categoryKeys])];
+    if (!view.hours) {
+      const hours = hoursView(place.hours, lang);
+      if (hours) view.hours = hours;
+    }
+    view.place = outletPlaceOf(place);
+    return view;
+  });
+  return [...curated, ...retail.filter((place) => !place.outlet).map((place) => placeOutletView(place, content, lang))];
+}
+
+/** Labels of the listing's categories in the page language, for the directory's category filter. */
+export function listingCategoryLabels(lang: Lang): Record<string, string> {
+  return Object.fromEntries((Object.entries(FLOOR_PLAN_CATEGORIES) as [FloorPlanCategory, LocalizedText][]).map(([key, text]) => [key, pick(text, lang)]));
+}
+
+/** The listing's read date for an airport (the plans' `asOf`), when it has listing places. */
+export function listingAsOf(content: AirportContent): string | undefined {
+  return getPlaces(content.airport.slug).find((place) => isRetail(place) && place.asOf)?.asOf;
+}
+
 /** Sources referenced by a set of ids, as a lookup the client can read. */
 export function sourceLookup(ids: Iterable<string>): Record<string, Source> {
   return Object.fromEntries(resolveSources([...new Set(ids)]).map((source) => [source.id, source]));
@@ -295,4 +403,20 @@ export function restViews(content: AirportContent, lang: Lang): RestView[] {
 export function officialLoungeListing(content: AirportContent): string | undefined {
   const ids = content.facilities.filter((facility) => facility.category === 'lounge').flatMap((facility) => facility.sources);
   return resolveSources([...new Set(ids)]).find((source) => source.kind === 'official' && /lounge/i.test(source.title))?.url;
+}
+
+/** The floor-plan levels that hold shops or restaurants, per terminal, top level first (the level filter). */
+export function directoryLevels(content: AirportContent, lang: Lang): { value: string; terminal: TerminalId; label: string }[] {
+  const retail = getPlaces(content.airport.slug).filter(isRetail);
+  return content.maps.flatMap((map) =>
+    [...map.levels]
+      .sort((a, b) => b.order - a.order)
+      .filter((level) => retail.some((place) => place.terminal === map.terminal && place.level?.id === level.id))
+      .map((level) => ({ value: `${map.terminal}-${level.id}`, terminal: map.terminal, label: pick(level.name, lang) })),
+  );
+}
+
+/** How many shops and restaurants Malaysia Airports' listing gives for an airport (curated ones merged included). */
+export function listingCount(content: AirportContent): number {
+  return getPlaces(content.airport.slug).filter(isRetail).length;
 }

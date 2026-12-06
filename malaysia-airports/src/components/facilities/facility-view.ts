@@ -45,9 +45,12 @@ export interface FacilityView {
  */
 export const EXPECTED_FACILITY_CATEGORIES: readonly FacilityCategory[] = ['nursing-room', 'accessible-toilet', 'toilet', 'prayer-room'];
 
-/** Expected categories with no published facility, in the order above. */
-export function missingExpectedCategories(items: readonly Pick<FacilityView, 'category'>[]): FacilityCategory[] {
-  const present = new Set(items.map((item) => item.category));
+/**
+ * Expected categories with no published facility, in the order above. Round 13: `published` are
+ * categories a floor plan publishes (the place model), which are never called "not published".
+ */
+export function missingExpectedCategories(items: readonly Pick<FacilityView, 'category'>[], published: readonly FacilityCategory[] = []): FacilityCategory[] {
+  const present = new Set([...items.map((item) => item.category), ...published]);
   return EXPECTED_FACILITY_CATEGORIES.filter((category) => !present.has(category));
 }
 

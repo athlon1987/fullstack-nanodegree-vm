@@ -1,5 +1,5 @@
 /**
- * SERVER ONLY. Builds the concierge knowledge pack from the verified content layer: the slice
+ * SERVER ONLY. Builds the concierge knowledge pack from the sourced content layer: the slice
  * the answer engine reads, as plain serialisable data. `/api/concierge` uses it directly and
  * `/[lang]/concierge/knowledge.json` serves it as static JSON for the browser fallback.
  */
@@ -15,6 +15,7 @@ import {
   GROUP_CONTACTS,
   GUIDES,
   HELP_TOPICS,
+  LEADERS,
   TRANSPORT_MODE_LABELS,
   airportsWithContent,
   getAirportContent,
@@ -26,6 +27,7 @@ import {
 } from '@/content';
 import { airportSections } from '@/components/shell/sections.server';
 import { buildSearchDocuments } from '@/lib/search';
+import { publishedPlaces } from '@/lib/search/places';
 import { normalise } from './text';
 import type { ConciergeKnowledge, KnowledgeAirline, KnowledgeAirport, KnowledgePassage } from './types';
 
@@ -144,6 +146,9 @@ function build(lang: Lang): ConciergeKnowledge {
     guides: GUIDES.map((guide) => guide.slug),
     officialSiteUrl: getSource('mahb-airports-site')?.url,
     assistanceNotice: { ...AIRLINE_ASSISTANCE_NOTICE },
+    // Round 13: the same place records site search is built from (one source, no disagreement).
+    places: [...publishedPlaces()],
+    leaders: LEADERS.map((leader) => ({ name: leader.name, title: leader.title, group: leader.group, appointed: leader.appointed, sources: leader.sources })),
   };
 }
 

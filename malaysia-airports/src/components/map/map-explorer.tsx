@@ -286,7 +286,7 @@ function MapWorkspace({
   const selected = query.poi ? poisById.get(query.poi) : undefined;
   const from = query.from ? poisById.get(query.from) : undefined;
   const to = query.to ? poisById.get(query.to) : undefined;
-  const level = (query.level ? levelsById.get(query.level) : undefined) ?? levelsById.get(selected?.level ?? from?.level ?? '') ?? map.levels[0];
+  const level = (query.level ? levelsById.get(query.level) : undefined) ?? levelsById.get(selected?.level ?? from?.level ?? '') ?? levelsById.get(map.defaultLevel ?? '') ?? map.levels[0];
   const filters = query.filters;
 
   const route = useMemo(
@@ -638,7 +638,7 @@ function MapWorkspace({
   });
 
   const defaultOrigin = (destination: string): string | undefined => {
-    const top = map.levels[0]?.id;
+    const top = map.defaultLevel ?? map.levels[0]?.id;
     const candidates = map.pois.filter((poi) => poi.id !== destination);
     return (candidates.find((poi) => poi.level === top && poi.kind === 'entrance') ?? candidates.find((poi) => poi.kind === 'entrance') ?? candidates[0])?.id;
   };
@@ -683,14 +683,26 @@ function MapWorkspace({
   };
 
   // On a phone the level tabs scroll sideways: keep the chosen one in view (a deep link's level too).
+  // Round 13 (review five, mobile lift): also when the terminal changes with the same level id (its
+  // tabs are new), and once more after the fonts settle, which can widen the tabs before the row.
   const levelTabs = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const label = levelTabs.current?.querySelector('input:checked')?.closest('label');
-    const row = label?.parentElement;
-    if (!label || !row || row.scrollWidth <= row.clientWidth) return;
-    const box = label.getBoundingClientRect();
-    row.scrollLeft += box.left - row.getBoundingClientRect().left - (row.clientWidth - box.width) / 2;
-  }, [level.id]);
+    const reveal = () => {
+      const label = levelTabs.current?.querySelector('input:checked')?.closest('label');
+      const row = label?.parentElement;
+      if (!label || !row || row.scrollWidth <= row.clientWidth) return;
+      const box = label.getBoundingClientRect();
+      const edge = row.getBoundingClientRect();
+      if (box.left >= edge.left && box.right <= edge.right) return;
+      row.scrollLeft += box.left - edge.left - (row.clientWidth - box.width) / 2;
+    };
+    reveal();
+    let live = true;
+    document.fonts?.ready.then(() => live && reveal());
+    return () => {
+      live = false;
+    };
+  }, [level.id, map.id]);
 
   // Round 12: the "Find a place" button in the plan's controls goes to the search under the plan.
   const findPlace = () => {

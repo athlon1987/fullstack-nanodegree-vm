@@ -6,6 +6,7 @@
  */
 import type { FacilityCategory, TerminalId } from '@/content/types';
 import { AIRLINE_ALIASES } from '@/lib/flights/query';
+import { namedPlaces, placeMatchName } from '@/lib/search/place-query';
 import { hasPhrase, normalise, tokens } from './text';
 import type { ConciergeContext, ConciergeIntent, ConciergeKnowledge, ConciergeSlots, Understanding } from './types';
 
@@ -106,6 +107,9 @@ const PRIORITY: readonly ConciergeIntent[] = [
   'queue',
   'immigration',
   'business',
+  'airline-policy',
+  'leadership',
+  'place',
   'lounge',
   'flight-delay',
   'terminal-transfer',
@@ -117,6 +121,7 @@ const PRIORITY: readonly ConciergeIntent[] = [
   'layover',
   'transport',
   'facility',
+  'lift',
   'gate',
   'flight-status',
   'contact',
@@ -251,6 +256,26 @@ const ACCESS_WORDS = [
   'lift', 'lifts', 'lif', 'elevator', 'elevators', 'ramp',
 ];
 
+/**
+ * Round 13 (fifth review): rules the airline sets, not the airport: pets and other animals,
+ * baggage allowances and sizes. "Can I bring my cat on the plane?" went to MAHB's group line.
+ */
+const AIRLINE_POLICY_WORDS = [
+  'pet', 'pets', 'cat', 'cats', 'dog', 'dogs', 'animal', 'animals', 'bird', 'birds', 'service dog', 'guide dog',
+  'baggage allowance', 'luggage allowance', 'bag allowance', 'cabin allowance', 'how many kg', 'kg', 'kilo', 'kilos', 'weight limit', 'excess baggage', 'overweight bag', 'overweight baggage', 'cabin bag size', 'hand luggage size', 'carry on size',
+  'haiwan', 'haiwan peliharaan', 'kucing', 'anjing', 'burung', 'had bagasi', 'berat bagasi', 'lebihan bagasi', 'saiz beg', 'saiz bagasi',
+];
+
+/** Round 13: lifts ("nearest lift to gate C", "lif di pintu C"); not ramps, which step-free transport answers. */
+const LIFT_WORDS = ['lift', 'lifts', 'lif', 'elevator', 'elevators'];
+
+/** Round 13: before or after security, as a question says it. */
+const AIRSIDE_WORDS = ['after security', 'past security', 'beyond security', 'airside', 'after immigration', 'selepas pemeriksaan keselamatan', 'selepas keselamatan', 'selepas imigresen', 'kawasan udara'];
+const LANDSIDE_WORDS = ['before security', 'landside', 'public area', 'sebelum pemeriksaan keselamatan', 'sebelum keselamatan', 'sebelum imigresen', 'kawasan awam'];
+
+/** Round 13: who leads Malaysia Airports ("Who is the managing director?", "Siapa pengerusi?"). */
+const WHO_WORDS = ['who', 'whos', 'name of', 'siapa', 'siapakah', 'nama'];
+
 /** The airline named in "which terminal does <airline> use/fly from" as typed, at most four words. */
 function airlineAsTyped(raw: string): string | undefined {
   const match =
@@ -319,6 +344,21 @@ export function understand(question: string, knowledge: ConciergeKnowledge, cont
   if (words.length <= 4 && GREETINGS.some((greeting) => text === greeting || text.startsWith(`${greeting} `))) bump('greeting', 5);
   // Round 6: a request to book, order or pay ("Can you book me a taxi?") outranks the topic it names.
   if (ACT_PHRASES.some((item) => hasPhrase(text, item))) bump('cannot-do', 12);
+  // Round 13 (fifth review): a place the floor plans publish, by name ("Where is Kapten Batik?",
+  // "What time does Burger King open?"), outranks the topic words around it.
+  // A name of two or more words ("Heinemann Duty Free", "Lost and Found Centre") is the place itself.
+  const placeNamed = namedPlaces(knowledge.places ?? [], question)[0];
+  const placeName = placeNamed ? placeMatchName(placeNamed) : '';
+  // Verification, round 13: a one-word name inside another topic's phrase is that phrase, not the
+  // place ("Is my flight on time?" is not about the watch shop "Time").
+  const oneWordPlace = placeNamed !== undefined && !placeName.includes(' ');
+  const placeInPhrase = oneWordPlace && RULES.some(([, , phrases]) => phrases.some((item) => item.includes(' ') && item.split(' ').includes(placeName) && hasPhrase(text, item)));
+  if (placeNamed && !placeInPhrase) bump('place', oneWordPlace ? 7 : 10);
+  if (LIFT_WORDS.some((item) => hasPhrase(text, item))) bump('lift', 5);
+  if (AIRLINE_POLICY_WORDS.some((item) => hasPhrase(text, item))) bump('airline-policy', 9);
+  const leaderNamed = (knowledge.leaders ?? []).some((leader) => hasPhrase(text, normalise(leader.name)));
+  const titleNamed = (knowledge.leaders ?? []).some((leader) => hasPhrase(text, normalise(leader.title.en)) || (leader.title.ms !== undefined && hasPhrase(text, normalise(leader.title.ms))));
+  if (leaderNamed || (titleNamed && WHO_WORDS.some((item) => hasPhrase(text, item)))) bump('leadership', 9);
 
   let intent: ConciergeIntent = 'unknown';
   let score = 0;
@@ -385,6 +425,7 @@ export function understand(question: string, knowledge: ConciergeKnowledge, cont
     leave: ['leave the airport', 'go into the city', 'go into town', 'go out', 'visit the city', 'see the city', 'keluar'].some((item) => hasPhrase(text, item)),
     baggage: ['bag', 'bags', 'baggage', 'luggage', 'suitcase', 'bagasi', 'beg'].some((item) => hasPhrase(text, item)),
     accessible: ACCESS_WORDS.some((item) => hasPhrase(text, item)),
+    side: AIRSIDE_WORDS.some((item) => hasPhrase(text, item)) ? 'airside' : LANDSIDE_WORDS.some((item) => hasPhrase(text, item)) ? 'landside' : undefined,
     airlineName: whichTerminal ? airlineAsTyped(raw) : undefined,
   };
   return { intent, score, slots };

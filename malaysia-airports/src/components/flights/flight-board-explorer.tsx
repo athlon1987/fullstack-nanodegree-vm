@@ -316,8 +316,11 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const generatedAt = feed.updatedAt;
 
   const earlierButton = (
-    <Button variant="quiet" size="sm" iconStart="arrow-up" onClick={() => setShift((current) => ({ ...current, earlier: current.earlier + 1 }))}>
-      {t('flights.board.earlier')}
+    // Round 13: a short visible label on phones ("Earlier"), so it fits the one-row board header;
+    // the name stays the full phrase, which contains it (WCAG 2.5.3).
+    <Button variant="quiet" size="sm" iconStart="arrow-up" aria-label={t('flights.board.earlier')} onClick={() => setShift((current) => ({ ...current, earlier: current.earlier + 1 }))}>
+      <span className="sm:hidden">{t('flights.board.earlierShort')}</span>
+      <span className="max-sm:hidden">{t('flights.board.earlier')}</span>
     </Button>
   );
   const laterButton = (
@@ -411,7 +414,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
 
   // Tighter on phones so the first rows reach the first screen (A-01, round 2).
   const panel = (
-    <div className="flex flex-col gap-3 sm:gap-5 lg:gap-3">
+    <div className="flex flex-col gap-2 sm:gap-5 lg:gap-3">
       <BoardToolbar
         airport={airport}
         direction={direction}
@@ -427,7 +430,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
       />
 
       {/* The live region stays in the page; while empty it takes no gap of its own. */}
-      <FeedNotice feed={feed} timeZone={zone} className="empty:-mt-3 sm:empty:-mt-5 lg:empty:-mt-3" />
+      <FeedNotice feed={feed} timeZone={zone} className="empty:-mt-2 sm:empty:-mt-5 lg:empty:-mt-3" />
 
       {savedOnBoard > 0 ? (
         <p className="type-body-sm flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-md border border-line bg-page-subtle py-1 pr-1 pl-3 text-ink-2">
@@ -467,17 +470,19 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
             provider ? (
               <>
                 {/* Redesign round one: on wide screens "Show earlier flights" sits in this row instead
-                    of a row of its own above the rows, so more flights reach the first screen. */}
+                    of a row of its own above the rows, so more flights reach the first screen. Round 13:
+                    on phones too (the compact phone header), short-labelled. */}
                 {earlierInHeader ? (
-                  <span className="mr-1 max-lg:hidden">
+                  <span className="mr-1 sm:max-lg:hidden">
                     {selected && selected.finished > 0 ? (
                       <span className="sr-only">{t.count(direction === 'd' ? 'flightPages.rows.departedHidden' : 'flightPages.rows.arrivedHidden', selected.finished)}</span>
                     ) : null}
                     {earlierButton}
                   </span>
                 ) : null}
-                <Button variant="quiet" size="sm" aria-pressed={userPaused} onClick={togglePause} className="shrink-0">
-                  {userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')}
+                <Button variant="quiet" size="sm" aria-pressed={userPaused} aria-label={userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')} onClick={togglePause} className="shrink-0">
+                  <span className="sm:hidden">{userPaused ? t('flightPages.feed.resumeShort') : t('flightPages.feed.pauseShort')}</span>
+                  <span className="max-sm:hidden">{userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')}</span>
                 </Button>
               </>
             ) : (
@@ -487,12 +492,13 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
           }
           context={
             generatedAt ? (
-              <>
+              // Round 13: read out on phones, where the one-row header keeps only "Updated" and the actions.
+              <span className="max-sm:sr-only">
                 <AirportCode code={airport.code} name={airport.name} size="sm" /> <span aria-hidden="true">·</span>{' '}
                 {/* The short date on phones keeps the freshness line to one row (A-01, round 2). */}
                 <span className="sm:hidden">{formatDate(generatedAt, lang, 'short')}</span>
                 <span className="max-sm:hidden">{formatDate(generatedAt, lang, 'weekday')}</span>
-              </>
+              </span>
             ) : undefined
           }
           live="off"
@@ -512,7 +518,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
           loading={loading}
           savedIds={savedIds}
           onSaveChange={(flight, saved) => (saved ? saveFlight(toSavedFlight(flight, t)) : removeFlight(flight.id))}
-          beforeClassName={earlierInHeader && !extended ? 'lg:hidden' : undefined}
+          beforeClassName={earlierInHeader && !extended ? 'max-sm:hidden lg:hidden' : undefined}
           before={
             searching ? undefined : extended && range ? (
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-5">
@@ -596,7 +602,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const tab = (value: FlightDirection) => {
     const count = searching && searched ? searched[value].length : null;
     return (
-      <TabsTrigger value={value} className="h-12 text-lg lg:h-10">
+      <TabsTrigger value={value} className="h-11 text-lg sm:h-12 lg:h-10">
         <Icon name={value === 'd' ? 'plane-takeoff' : 'plane-landing'} size="sm" />
         {value === 'd' ? t('common.labels.departures') : t('common.labels.arrivals')}
         {/* The tab's own colour (the selected tab is an ink pill in v2), so the count reads on both. */}
@@ -609,7 +615,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     // E-17 hand-off (round 2): the flight board answers with demonstration data.
     <div className="flex flex-col" data-answer-task="flight-board" data-answer-state="demo">
       <Tabs value={chosenDirection} onValueChange={onDirectionChange}>
-        <TabsList aria-label={t('flightPages.board.tabsLabel')}>
+        <TabsList aria-label={t('flightPages.board.tabsLabel')} className="max-sm:p-0.5">
           {tab('d')}
           {tab('a')}
         </TabsList>
@@ -617,7 +623,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
             One panel that follows the chosen tab (round 2, B-06): with a panel per tab, a switch
             moved the board to the other panel, so React rebuilt every row before the tab could
             answer (320 to 440 ms at 4x CPU). Radix renders only the selected panel either way. */}
-        <TabsContent value={chosenDirection} className={cn('max-sm:pt-3', chosenDirection !== direction && 'opacity-60')}>
+        <TabsContent value={chosenDirection} className={cn('max-sm:pt-1.5', chosenDirection !== direction && 'opacity-60')}>
           {panel}
         </TabsContent>
       </Tabs>

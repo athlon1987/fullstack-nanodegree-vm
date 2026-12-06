@@ -79,6 +79,56 @@ export function PartialNote({ lang, airportName, count, links, terminalLabels, f
   );
 }
 
+export interface ListingNoteProps extends Omit<PartialNoteProps, 'airportName' | 'count'> {
+  /** Shops and restaurants in Malaysia Airports' listing (curated ones merged included). */
+  listed: number;
+  /** Curated outlets the listing does not name. */
+  curated: number;
+  /** When the listing was read, formatted. */
+  date: string;
+}
+
+/**
+ * Round 13 ("Places"): the note at the top of a directory built from Malaysia Airports' own listing:
+ * what it holds, when it was read, what it does not publish, and the official directory and plans.
+ */
+export function ListingNote({ lang, listed, curated, date, links, terminalLabels, floorPlans = [] }: ListingNoteProps) {
+  const t = getT(lang);
+  const directory = links.filter((link) => link.key !== 'airportPage');
+  return (
+    <aside aria-labelledby="listing-note-title" data-listing-note="" className="mb-6 flex gap-4 rounded-xl border border-line-strong bg-page-subtle p-4 sm:p-5">
+      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-ink-2 max-xs:hidden">
+        <Icon name="badge-check" />
+      </span>
+      <div className="min-w-0">
+        <p className="type-eyebrow text-gold-ink">{t('commercePages.listing.eyebrow')}</p>
+        <h2 id="listing-note-title" className="type-title-sm mt-1 text-ink">
+          {t('commercePages.listing.title')}
+        </h2>
+        <p className="type-body-sm mt-1.5 max-w-reading text-ink-2">{t('commercePages.listing.body', { listed, curated, date })}</p>
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-0">
+          {floorPlans.map((plan) => (
+            <li key={plan.href}>
+              <LocaleLink href={plan.href} className="link-action type-body-sm inline-flex min-h-6 items-center gap-1.5">
+                <Icon name="map" size="sm" />
+                {t.count('commercePages.partial.floorPlanLink', plan.count, { terminal: plan.terminal })}
+              </LocaleLink>
+            </li>
+          ))}
+          {directory.map((link) => (
+            <li key={link.key}>
+              <ExternalLink href={link.url} variant="action" className="type-body-sm">
+                {t(`commercePages.partial.${link.key as 'dine' | 'shop' | 'services'}`)}
+                {link.terminal ? ` · ${terminalLabels[link.terminal] ?? link.terminal}` : null}
+              </ExternalLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
 export interface CoverageProps {
   lang: Lang;
   stats: { total: number; location: number; hours: number; halal: number; price: number };

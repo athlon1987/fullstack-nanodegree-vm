@@ -53,7 +53,9 @@ test.describe('floor plans (round 11)', () => {
       await expect(page).toHaveURL(/t=T2/, { timeout: 2_000 });
     }).toPass();
     expect((await loaded).status()).toBe(200);
-    await expect(main.getByRole('group', { name: /Schematic map: Level 3A/ })).toBeVisible();
+    // Round 13 (review five, ux lift), intended change: klia2 opens on its departure level, Level 3
+    // (it opened on the mezzanine, Level 3A, which shows 3 places).
+    await expect(main.getByRole('group', { name: /Schematic map: Level 3: departures/ })).toBeVisible();
     await expect(main.getByRole('status').filter({ hasText: 'Loading the' })).toHaveCount(0);
     await choose(page, /^Level 2/);
     await expect(page).toHaveURL(/level=L2/);

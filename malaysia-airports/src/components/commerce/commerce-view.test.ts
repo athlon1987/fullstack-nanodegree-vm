@@ -20,7 +20,7 @@ import {
   writeOutletFilters,
   type OutletView,
 } from './commerce-view';
-import { officialDirectory, outletProvenance, outletViews, restViews } from './commerce-view.server';
+import { directoryViews, officialDirectory, outletProvenance, outletViews, restViews } from './commerce-view.server';
 
 function outlet(overrides: Partial<OutletView> & Pick<OutletView, 'id' | 'name'>): OutletView {
   return {
@@ -257,4 +257,49 @@ describe('KLIA outlets the floor plan places', () => {
       expect(views.find((view) => view.name === 'Kapten Batik')?.published?.asPublished).toBe('SATELLITE BUILDING PASSENGER, SAT-P-A10');
     });
   }
+});
+
+describe('round 13: the directory over Malaysia Airports’ listing', () => {
+  const t = getT('en');
+  const kul = getAirportContent('kul')!;
+
+  it('filters by any of a place’s categories, by floor-plan level and by the gate’s published area', () => {
+    const items = [
+      outlet({ id: 'a', name: 'Cafe Bar', kind: 'dine', categoryKey: 'restaurants', categoryKeys: ['restaurants', 'cafes'], terminal: 'T2', levelId: 'L3', place: { gates: ['P', 'Q'] } }),
+      outlet({ id: 'b', name: 'Shop', terminal: 'T2', levelId: 'L1A', place: { gates: ['J'] } }),
+    ];
+    const none = { query: '', categories: [], cuisines: [], halal: false, openNow: false, near: false, prices: [] };
+    expect(filterOutlets(items, { ...none, categories: ['cafes'] }, null).map((item) => item.id)).toEqual(['a']);
+    expect(filterOutlets(items, { ...none, level: 'T2-L1A' }, null).map((item) => item.id)).toEqual(['b']);
+    const gate = gateContextFor('kul', 'T2-P16');
+    expect(filterOutlets(items, { ...none, near: true }, null, gate).map((item) => item.id)).toEqual(['a']);
+  });
+
+  it('reads and writes level and near in the URL, near only with a gate', () => {
+    const parsed = parseOutletFilters(new URLSearchParams('level=T1-L5&near=1&gate=T2-P16'), { ...PARSE, terminals: ['T1', 'T2'], levels: ['T1-L5'] });
+    expect(parsed.level).toBe('T1-L5');
+    expect(parsed.near).toBe(true);
+    expect(writeOutletFilters(new URLSearchParams(), parsed).toString()).toBe('level=T1-L5&near=1&gate=T2-P16');
+    expect(writeOutletFilters(new URLSearchParams(), { ...parsed, gate: undefined }).toString()).toBe('level=T1-L5');
+    expect(parseOutletFilters(new URLSearchParams('level=T9-X'), { ...PARSE, terminals: ['T1', 'T2'], levels: ['T1-L5'] }).level).toBeUndefined();
+  });
+
+  it('builds listing cards with the published location, hours, Official and the plan link, and no page of their own', () => {
+    const views = directoryViews(kul, 'en', t);
+    const starbucks = views.find((view) => view.id === 'starbucks-cpi-4-a03')!;
+    expect(starbucks.href).toBeUndefined();
+    expect(starbucks.mapHref).toBe('/kul/map?t=T1&level=GATES&poi=starbucks-cpi-4-a03');
+    expect(starbucks.published?.asPublished).toBe('CONTACT PIER INTERNATIONAL, CPI-4-A03');
+    expect(starbucks.hours).toEqual({ kind: '24h' });
+    expect(starbucks.provenance).toBe('official');
+    expect(starbucks.zone).toBe('airside');
+    // The curated outlet merged with its listing record keeps its page and halal status, and gains the level.
+    const paul = views.find((view) => view.id === 'kul-t1-paul-le-cafe')!;
+    expect(paul.href).toBe('/kul/shop-dine/paul-le-cafe');
+    expect(paul.halal).toBe('certified');
+    expect(paul.levelId).toBe('SATM');
+    expect(views.some((view) => view.id === 'paul-le-cafe-sat-m-a17')).toBe(false);
+    // Search works on listing cards without a stored search text.
+    expect(filterOutlets(views, { query: 'CPI-4-A03', categories: [], cuisines: [], halal: false, openNow: false, near: false, prices: [] }, null).map((view) => view.id)).toEqual(['starbucks-cpi-4-a03']);
+  });
 });

@@ -21,6 +21,7 @@ import type {
 } from '@/content/types';
 import type { Flight, FlightDirection, FlightStatus } from '@/lib/flights/types';
 import type { SearchDocument } from '@/lib/search/engine';
+import type { PlaceRecord } from '@/lib/search/place-query';
 
 /* -------------------------------------------------------------------------------------------
  * Knowledge: the slice of the content layer the engine reads
@@ -100,6 +101,19 @@ export interface ConciergeKnowledge {
    * that is not listed has no published rule: the concierge says so and never guesses one.
    */
   assistanceNotice?: Record<string, { hours: number; late: LocalizedText; provenance: Provenance; sources: readonly string[] }>;
+  /** Round 13: the floor plans' published places, the same records site search is built from. */
+  places: PlaceRecord[];
+  /** Round 13: Malaysia Airports' published board and management (corporate content). */
+  leaders: KnowledgeLeader[];
+}
+
+/** A published leader: name, title and appointment date as the corporate pages give them. */
+export interface KnowledgeLeader {
+  name: string;
+  title: LocalizedText;
+  group: 'board' | 'management';
+  appointed?: string;
+  sources: string[];
 }
 
 /* -------------------------------------------------------------------------------------------
@@ -135,6 +149,12 @@ export const CONCIERGE_INTENTS = [
   'cannot-do',
   'queue',
   'business',
+  // Round 13 (fifth review): named places from the floor plans, lifts, airline rules (pets,
+  // baggage allowances) and Malaysia Airports' leadership.
+  'place',
+  'lift',
+  'airline-policy',
+  'leadership',
   'out-of-scope',
   'greeting',
   'unknown',
@@ -162,6 +182,8 @@ export interface ConciergeSlots {
   airline?: string;
   /** "nearest", "closest", "terdekat". */
   nearest: boolean;
+  /** Round 13: before or after security, when the question says ("after security", "selepas keselamatan"). */
+  side?: 'landside' | 'airside';
   /** "my flight", "penerbangan saya". */
   myFlight: boolean;
   /** Wants to leave the airport during a layover. */
@@ -219,6 +241,8 @@ export interface ConciergeDeps {
   knowledge: ConciergeKnowledge;
   /** Epoch milliseconds. Never read inside the engine. */
   now: number;
+  /** Round 13: the visitor's clock (ms), for opening hours only; defaults to `now`. */
+  clock?: number;
   flights?: ConciergeFlightSource | null;
 }
 
@@ -321,7 +345,33 @@ export interface CarParkCard {
   href?: string;
 }
 
-export type AnswerCard = FlightCard | FacilityCard | OutletCard | TransportCard | CarParkCard;
+/** Round 13: a published place from the floor plans, with where it is, which side of security and its hours. */
+export interface PlaceCard {
+  type: 'place';
+  id: string;
+  name: string;
+  /** The map kind, for the icon ("pharmacy", "dine"). */
+  kind: string;
+  categoryLabel?: string;
+  /** The terminal ("KLIA Terminal 2"). */
+  place: string;
+  zone: 'landside' | 'airside' | 'unknown';
+  /** The published location in words. */
+  location: string;
+  /** The location exactly as Malaysia Airports publishes it, in English. */
+  published?: string;
+  hours?: string;
+  /** Open at the page clock by the published hours; undefined when no hours are published. */
+  openNow?: boolean;
+  /** "Gate P area (estimated)" when the answer ranked by a gate. */
+  nearGate?: string;
+  provenance: Provenance;
+  sourceIds: string[];
+  /** The floor plan opened on this place. */
+  mapHref?: string;
+}
+
+export type AnswerCard = FlightCard | FacilityCard | OutletCard | TransportCard | CarParkCard | PlaceCard;
 
 /** A follow-up: a link into the site or another question to ask. */
 export type AnswerAction =
@@ -364,6 +414,8 @@ export interface ConciergeAnswer {
   sources: Source[];
   /** True when any part comes from the demo flight provider. */
   demo: boolean;
+  /** Round 13: what the demonstration data is, so the banner names it (queue estimates are not flights). */
+  demoKind?: 'flight' | 'queue';
   /** ISO instant of the demo data shown, when `demo`. */
   demoGeneratedAt?: string;
   /** True when Malay was asked for and some content is only in English. */

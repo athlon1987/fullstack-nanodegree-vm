@@ -90,8 +90,9 @@ test.describe('6.1.2 day of travel', () => {
     await saveFlightAndNeeds(page, ['wheelchair', 'older']);
     await page.goto('/en/kul/flights/mh2626-20261118-d');
     const summary = page.getByRole('main').locator('[data-flight-summary]');
-    await expect(summary).toContainText('Delayed: now 12:00');
-    await expect(summary).toContainText('Check-in closes 11:00');
+    // Round 13: labelled facts ("label: value") instead of one dot-joined line.
+    await expect(summary).toContainText('Status: Delayed, now 12:00');
+    await expect(summary).toContainText('Check-in closes: 11:00');
 
     const delay = page.locator('[data-step="delay"]');
     await expect(delay).toContainText('The times below follow the new departure time, 12:00.');

@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import type { AnswerContact, ConciergeAnswer, ConciergeContext, ConciergeMode } from '@/lib/concierge/types';
 import { cn } from '@/lib/cn';
-import { useT } from '@/lib/i18n/client';
+import { useLang, useT } from '@/lib/i18n/client';
 import { DemoDataBanner } from '@/components/common/demo-data-banner';
 import { ExternalLink } from '@/components/common/external-link';
 import { Freshness } from '@/components/common/freshness';
@@ -66,15 +66,15 @@ function Escalation({ escalation }: { escalation: NonNullable<ConciergeAnswer['e
 }
 
 /** The labelled details of an answer, each with its provenance and a link to the page. */
-function Statements({ statements }: { statements: ConciergeAnswer['statements'] }) {
+function Statements({ statements, lang }: { statements: ConciergeAnswer['statements']; lang?: ConciergeAnswer['lang'] }) {
   const t = useT();
   if (statements.length === 0) return null;
   return (
     <ul aria-label={t('conciergePage.answer.details')} className="flex flex-col divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
       {statements.map((statement, index) => (
         <li key={`${index}:${statement.text.slice(0, 24)}`} className="flex flex-col gap-2 px-4 py-4 sm:px-5">
-          {statement.title ? <p className="type-title-sm text-ink">{statement.title}</p> : null}
-          <p className="type-body text-ink-2">{statement.text}</p>
+          {statement.title ? <p className="type-title-sm text-ink" lang={lang}>{statement.title}</p> : null}
+          <p className="type-body text-ink-2" lang={lang}>{statement.text}</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <ProvenanceTag provenance={statement.provenance} length="short" />
             {statement.href ? (
@@ -118,6 +118,9 @@ const PHONE_ITEMS = 2;
  */
 export function ConciergeAnswerView({ answer, mode, note, onAsk, busy }: ConciergeAnswerViewProps) {
   const t = useT();
+  // Round 13: a Malay question on the English page is answered in Malay; mark its text (WCAG 3.1.2).
+  const pageLang = useLang();
+  const partLang = answer.lang !== pageLang ? answer.lang : undefined;
   const moreId = useId();
   const [expanded, setExpanded] = useState(false);
   const firstCards = answer.cards.slice(0, PHONE_ITEMS);
@@ -140,7 +143,7 @@ export function ConciergeAnswerView({ answer, mode, note, onAsk, busy }: Concier
   return (
     <div className="@container flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-2.5">
-        <p className="type-body-lg self-start rounded-3xl rounded-tl-md bg-page-subtle px-4 py-3 text-ink @md:px-5 @md:py-3.5">{answer.text}</p>
+        <p lang={partLang} className="type-body-lg self-start rounded-3xl rounded-tl-md bg-page-subtle px-4 py-3 text-ink @md:px-5 @md:py-3.5">{answer.text}</p>
         {leadSource ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <ProvenanceTag provenance={leadSource.provenance} length="short" />
@@ -166,7 +169,7 @@ export function ConciergeAnswerView({ answer, mode, note, onAsk, busy }: Concier
 
       {answer.demo ? (
         <div className="flex flex-col gap-2">
-          <DemoDataBanner>{t('conciergePage.answer.demoBanner')}</DemoDataBanner>
+          <DemoDataBanner>{t(answer.demoKind === 'queue' ? 'conciergePage.answer.demoBannerQueue' : 'conciergePage.answer.demoBanner')}</DemoDataBanner>
           {answer.demoGeneratedAt ? <Freshness updatedAt={answer.demoGeneratedAt} live="off" /> : null}
         </div>
       ) : null}
@@ -182,7 +185,7 @@ export function ConciergeAnswerView({ answer, mode, note, onAsk, busy }: Concier
       ) : null}
 
       <ConciergeCards cards={firstCards} />
-      <Statements statements={firstStatements} />
+      <Statements statements={firstStatements} lang={partLang} />
       {answer.escalation && escalationFirst ? <Escalation escalation={answer.escalation} /> : null}
 
       {hiddenCount > 0 ? (
@@ -216,7 +219,7 @@ export function ConciergeAnswerView({ answer, mode, note, onAsk, busy }: Concier
             ) : null}
 
             <ConciergeCards cards={moreCards} />
-            <Statements statements={moreStatements} />
+            <Statements statements={moreStatements} lang={partLang} />
 
             {answer.escalation && !escalationFirst ? <Escalation escalation={answer.escalation} /> : null}
 

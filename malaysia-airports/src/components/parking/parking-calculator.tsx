@@ -20,6 +20,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { sourcesFor } from '@/components/transport/transport-types';
 import { dailyMaxCeiling, defaultArrival, localInstant, QUICK_STAYS, shiftStamp, stayMinutes, type LocalStamp } from './parking-logic';
 import type { ParkingPageData } from './parking-types';
+import { hostOf } from './host-of';
 
 const EMPTY: LocalStamp = { date: '', time: '' };
 
@@ -241,8 +242,8 @@ export function ParkingCalculator({ data, initial }: { data: ParkingPageData; in
         {carPark.bookingUrl ? (
           // The official site takes no product or dates in its link, so the dates go beside it (C-01).
           <div className="mt-auto flex flex-col gap-2 border-t border-line pt-4">
-            <ExternalLink href={carPark.bookingUrl} variant="plain" className={cn(buttonClasses({ variant: 'primary' }), 'self-start')} data-handoff="parking-booking">
-              {t('transportPages.calculator.bookAction', { carPark: carPark.name })}
+            <ExternalLink href={carPark.bookingUrl} variant="plain" className={cn(buttonClasses({ variant: 'primary' }), 'self-start [overflow-wrap:anywhere]')} data-handoff="parking-booking">
+              {t('transportPages.calculator.bookAction', { carPark: carPark.name, host: hostOf(carPark.bookingUrl) })}
             </ExternalLink>
             {entryAt && exitAt && minutes !== null && minutes > 0 ? (
               <p className="type-body-sm text-ink-2">

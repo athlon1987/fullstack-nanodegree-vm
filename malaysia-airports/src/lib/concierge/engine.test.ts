@@ -311,6 +311,7 @@ function answerStrings(answer: ConciergeAnswer): string[] {
     if (card.type === 'flight') out.push(card.number, card.place, card.terminalLabel, card.airline, card.gate ?? '');
     else if (card.type === 'transport') out.push(card.name, card.modeLabel, card.operator ?? '', card.frequency ?? '', ...card.rows.flatMap((row) => [row.name, row.fare ?? '', row.duration ?? '', row.note ?? '']));
     else if (card.type === 'car-park') out.push(card.name, card.place, card.estimate ?? '');
+    else if (card.type === 'place') out.push(card.name, card.place, card.location, card.hours ?? '', card.categoryLabel ?? '');
     else out.push(card.name, card.place, card.description ?? '', card.location ?? '', card.hours ?? '');
   }
   for (const action of answer.actions) out.push(action.label);
@@ -560,7 +561,8 @@ describe('round 4: fallback, access qualifiers, named airline, grammar (6.1.4)',
       const answer = ask(question, kul, lang);
       const contact = officialContact(lang === 'ms' ? ms : en);
       expect(answer.intent, question).toBe('unknown');
-      expect(answer.text, question).toMatch(lang === 'en' ? /^I can’t answer that from our verified content\./ : /^Saya tidak dapat menjawabnya/);
+      // Round 13 (fifth review): "our sourced content", not "verified content".
+    expect(answer.text, question).toMatch(lang === 'en' ? /^I can’t answer that from our sourced content\./ : /^Saya tidak dapat menjawabnya/);
       expect(answer.text, question).toContain(contact.value);
       // No loosely related cards dressed up as an answer (weather → rail fares, durian → power banks).
       expect(answer.statements, question).toEqual([]);
@@ -622,8 +624,11 @@ describe('round 4: fallback, access qualifiers, named airline, grammar (6.1.4)',
     const english = ask('Where is the accessible toilet?', kul);
     expect(english.text).toBe('Our sources do not publish where the accessible toilets are at KLIA yet.');
     expect(english.actions.some((action) => action.kind === 'link' && action.href === '/accessibility#not-published')).toBe(true);
+    // Round 13 (fifth review): the floor plan publishes the smoking lounges, so the answer gives them
+    // (it said "not published" while the plan listed them).
     const smoking = ask('Where can I smoke?', kul);
-    expect(smoking.text).toBe('Our sources do not publish where the smoking rooms are at KLIA yet.');
+    expect(smoking.text).toMatch(/^Published for KLIA Terminal 1: Smoking lounge/);
+    expect(smoking.cards.some((card) => card.type === 'place' && card.kind === 'smoking')).toBe(true);
   });
 
   it('every facility category has a "not published" phrase in both languages', () => {

@@ -18,6 +18,8 @@ export const ConciergeRequestSchema = z.strictObject({
   intent: z.enum(CONCIERGE_INTENTS).optional(),
   category: z.enum(FACILITY_CATEGORIES).optional(),
   destination: z.string().max(80).optional(),
+  /** Round 13: the visitor's clock (ms since the epoch), for "open now" by published hours only. */
+  clock: z.number().int().positive().optional(),
 });
 
 export type ConciergeRequest = z.infer<typeof ConciergeRequestSchema>;

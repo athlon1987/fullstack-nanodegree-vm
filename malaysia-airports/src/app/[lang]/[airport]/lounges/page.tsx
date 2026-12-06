@@ -19,6 +19,8 @@ import { LoungeCard } from '@/components/commerce/lounge-card';
 import { ProvenanceDefault } from '@/components/common/provenance-tag';
 import { sharedProvenance } from '@/components/common/shared-provenance';
 import { RestExplainer } from '@/components/commerce/rest-explainer';
+import { loungePlaces, placeGroups } from '@/components/facilities/facility-places.server';
+import { PlaceListing } from '@/components/facilities/place-listing';
 import { TerminalSections } from '@/components/commerce/terminal-sections';
 import { sectionPath } from '@/components/shell/sections';
 import { Button } from '@/components/ui/button';
@@ -179,6 +181,20 @@ async function Lounges({ params }: { params: AirportPageParams }) {
         ) : (
           <SideGroups items={items} lang={lang} level={2} idPrefix="lounges" showTerminal={false} />
         )}
+
+        {/* Round 13 ("Places"): the lounges and transit hotel in Malaysia Airports' own listing, with
+            the location it publishes; a lounge also described above links to its card. */}
+        <div className="mt-12 sm:mt-16">
+          <PlaceListing
+            lang={lang}
+            id="lounge-places-title"
+            title={t('mapPages.places.loungesTitle')}
+            lead={t('mapPages.places.loungesLead')}
+            groups={placeGroups(loungePlaces(content), content, lang, content.facilities.filter((facility) => facility.category === 'lounge' || facility.category === 'hotel'))}
+            asOf={loungePlaces(content).find((place) => place.asOf)?.asOf}
+            open
+          />
+        </div>
 
         <RestExplainer lang={lang} transitHref={sections.includes('transit') ? sectionPath(airport.slug, 'transit') : undefined} />
 

@@ -21,6 +21,7 @@ import {
   OUTLET_KINDS,
   PROXIMITY_KINDS,
   activeFilterCount,
+  categoryKeysOf,
   effectiveSort,
   filterAvailability,
   filterOutlets,
@@ -28,6 +29,7 @@ import {
   gateContextFor,
   gateProximity,
   hasMachineHours,
+  levelValue,
   parseOutletFilters,
   sortOutlets,
   withoutUnavailable,
@@ -53,7 +55,18 @@ export interface OutletDirectoryProps {
   loungesHref?: string;
   /** The honest "partial directory" note, rendered on the server. */
   notice?: ReactNode;
+  /** Round 13: labels of the listing's category keys in the page language (`cafes`: "Cafes"). */
+  categoryLabels?: Readonly<Record<string, string>>;
+  /** Round 13: the floor-plan levels that hold places, per terminal, top level first. */
+  levels?: readonly { value: string; terminal: TerminalId; label: string }[];
 }
+
+/**
+ * Round 13: cards shown per group before "Show more" (six in the first group, three in the others),
+ * so a phone page is not a 10,000 px list; each "Show more" adds up to PAGE_SIZE.
+ */
+const PAGE_SIZE = 24;
+const firstPage = (index: number) => (index === 0 ? 6 : 3);
 
 /**
  * Shop and dine discovery: text search, type, category, terminal, side of security, halal,
@@ -77,11 +90,21 @@ function DirectoryFromUrl(props: OutletDirectoryProps) {
       cuisines: [...new Set(items.flatMap((item) => (item.cuisine ? [item.cuisine] : [])))],
       terminals: terminals.map((terminal) => terminal.id),
       gateIds: gateAreasFor(airport).map((area) => area.id),
+      levels: (props.levels ?? []).map((level) => level.value),
     }),
-    [items, terminals, airport],
+    [items, terminals, airport, props.levels],
   );
   // Filters the data cannot serve are dropped and named, so a link never lands on "0 of 8" (C-05).
-  const { filters, dropped } = useMemo(() => withoutUnavailable(parseOutletFilters(params, options), filterAvailability(items)), [params, options, items]);
+  const { filters, dropped } = useMemo(() => {
+    const result = withoutUnavailable(parseOutletFilters(params, options), filterAvailability(items));
+    // Round 13: "near your gate" needs a gate, and a gate area with published places in it;
+    // otherwise every place shows, grouped by how far it is (the link never lands on nothing).
+    const gate = gateContextFor(airport, result.filters.gate);
+    if (result.filters.near && (!gate || filterOutlets(items, { ...EMPTY_OUTLET_FILTERS, near: true }, null, gate).length === 0)) {
+      result.filters = { ...result.filters, near: false };
+    }
+    return result;
+  }, [params, options, items, airport]);
   return <Directory {...props} filters={filters} dropped={dropped} live />;
 }
 
@@ -99,6 +122,8 @@ function Directory({
   terminals,
   loungesHref,
   notice,
+  categoryLabels = {},
+  levels = [],
   filters,
   dropped,
   live,
@@ -117,6 +142,11 @@ function Directory({
   const now = useNow();
   const [query, setQuery] = useState(filters.query);
   const [open, setOpen] = useState(false);
+  // Round 13: how many cards each group shows; reset when the filters change.
+  const filterKey = JSON.stringify(filters);
+  const [pages, setPages] = useState<{ key: string; limits: Record<string, number> }>({ key: filterKey, limits: {} });
+  const limits = pages.key === filterKey ? pages.limits : {};
+  const showMore = (group: string, shownCount: number) => setPages({ key: filterKey, limits: { ...limits, [group]: shownCount + PAGE_SIZE } });
   const multiTerminal = terminals.length > 1;
   const terminalLabels = useMemo(() => Object.fromEntries(terminals.map((terminal) => [terminal.id, terminal.label])), [terminals]);
   const current: OutletFilters = { ...filters, query };
@@ -124,8 +154,8 @@ function Directory({
   const gate = gateContextFor(airport, filters.gate);
   const sort = effectiveSort(filters, gate !== undefined);
 
-  const count = (patch: Partial<OutletFilters>) => filterOutlets(items, { ...current, ...patch }, now).length;
-  const shown = sortOutlets(filterOutlets(items, current, now), sort, { query, gate, lang });
+  const count = (patch: Partial<OutletFilters>) => filterOutlets(items, { ...current, ...patch }, now, gate).length;
+  const shown = sortOutlets(filterOutlets(items, current, now, gate), sort, { query, gate, lang });
   const active = activeFilterCount(filters);
   const withHours = items.filter((item) => hasMachineHours(item.hours)).length;
   const available: FilterAvailability = useMemo(() => filterAvailability(items), [items]);
@@ -135,16 +165,27 @@ function Directory({
   const unavailableText = (keys: readonly UnavailableFilter[]) => formatList(keys.map((key) => t(`commercePages.filters.unavailableNames.${key}`)), lang);
   const cuisines = [...new Set(items.flatMap((item) => (item.cuisine ? [item.cuisine] : [])))].sort((a, b) => a.localeCompare(b, lang));
   const categories = useMemo(() => {
-    const seen = new Map<string, { label: string; kind: OutletKind }>();
-    for (const item of items) if (!seen.has(item.categoryKey)) seen.set(item.categoryKey, { label: item.categoryLabel, kind: item.kind });
+    const seen = new Map<string, { label: string; kinds: Set<OutletKind> }>();
+    for (const item of items) {
+      for (const key of categoryKeysOf(item)) {
+        const entry = seen.get(key) ?? { label: categoryLabels[key] ?? item.categoryLabel, kinds: new Set<OutletKind>() };
+        entry.kinds.add(item.kind);
+        seen.set(key, entry);
+      }
+    }
     return [...seen.entries()].map(([key, value]) => ({ key, ...value })).sort((a, b) => a.label.localeCompare(b.label, lang));
-  }, [items, lang]);
-  const visibleCategories = categories.filter((category) => !filters.kind || category.kind === filters.kind || filters.categories.includes(category.key));
+  }, [items, lang, categoryLabels]);
+  const visibleCategories = categories.filter((category) => !filters.kind || category.kinds.has(filters.kind) || filters.categories.includes(category.key));
+  // Round 13: levels of the chosen terminal (or of the only one) that hold places.
+  const levelTerminal = filters.terminal ?? (multiTerminal ? undefined : terminals[0]?.id);
+  const levelLabels = useMemo(() => Object.fromEntries(levels.map((level) => [level.value, level.label])), [levels]);
+  const visibleLevels = levels.filter((level) => level.terminal === levelTerminal && items.some((item) => levelValue(item) === level.value));
 
   const clearAll = () => {
     setQuery('');
     write({ ...EMPTY_OUTLET_FILTERS, gate: filters.gate, sort: filters.sort });
   };
+  const nearCount = gate ? count({ near: true }) : 0;
   const toggleList = <T,>(values: readonly T[], value: T, pressed: boolean): T[] => (pressed ? [...values, value] : values.filter((item) => item !== value));
 
   const groups: { id: string; title?: string; estimated?: boolean; items: OutletView[] }[] =
@@ -299,12 +340,33 @@ function Directory({
                       key={terminal.id}
                       icon="building-2"
                       pressed={filters.terminal === terminal.id}
-                      onPressedChange={(pressed) => update({ terminal: pressed ? terminal.id : undefined })}
-                      count={count({ terminal: terminal.id })}
+                      onPressedChange={(pressed) => update({ terminal: pressed ? terminal.id : undefined, level: undefined })}
+                      count={count({ terminal: terminal.id, level: undefined })}
                     >
                       {terminal.label}
                     </FilterChip>
                   ))}
+                </FilterGroup>
+              ) : null}
+
+              {levels.length > 0 ? (
+                <FilterGroup id="outlet-level" label={t('commercePages.filters.level')}>
+                  {visibleLevels.length > 0 ? (
+                    visibleLevels.map((level) => (
+                      <FilterChip
+                        key={level.value}
+                        icon="layers"
+                        pressed={filters.level === level.value}
+                        onPressedChange={(pressed) => update({ level: pressed ? level.value : undefined })}
+                        count={count({ level: level.value })}
+                        className="h-auto min-h-9 whitespace-normal py-1.5 text-left touch:min-h-11"
+                      >
+                        {level.label}
+                      </FilterChip>
+                    ))
+                  ) : (
+                    <p className="type-body-sm text-ink-2">{t('commercePages.filters.levelHint')}</p>
+                  )}
                 </FilterGroup>
               ) : null}
 
@@ -325,8 +387,17 @@ function Directory({
               </FilterGroup>
               ) : null}
 
-              {available.halal || available.openNow ? (
+              {available.halal || available.openNow || gate ? (
                 <div className="flex flex-col gap-4 py-4">
+                  {gate ? (
+                    <Switch
+                      label={t('commercePages.filters.near')}
+                      hint={t('commercePages.filters.nearHint', { count: nearCount })}
+                      checked={filters.near}
+                      disabled={nearCount === 0 && !filters.near}
+                      onCheckedChange={(checked) => update({ near: checked })}
+                    />
+                  ) : null}
                   {available.halal ? (
                     <Switch
                       label={t('commercePages.filters.halal')}
@@ -434,7 +505,9 @@ function Directory({
             )
           ) : (
             <div className="flex flex-col gap-10 @container">
-              {groups.map((group) => (
+              {groups.map((group, index) => {
+                const limit = limits[group.id] ?? firstPage(index);
+                return (
                 <Group key={group.id} labelledBy={group.title ? `outlet-group-${group.id}` : undefined}>
                   {group.title ? (
                     <h2 id={`outlet-group-${group.id}`} className="type-title-md mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line pb-2 text-ink">
@@ -444,7 +517,7 @@ function Directory({
                     </h2>
                   ) : null}
                   <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
-                    {group.items.map((item) => (
+                    {group.items.slice(0, limit).map((item) => (
                       <li key={item.id} className="flex min-w-0">
                         <div className="flex w-full min-w-0 flex-col [&>article]:flex-1">
                           <OutletCard
@@ -453,13 +526,24 @@ function Directory({
                             showTerminal={multiTerminal}
                             proximity={gate && sort !== 'gate' ? gateProximity(item, gate) : undefined}
                             headingLevel={group.title ? 3 : 2}
+                            levelName={item.levelName ?? levelLabels[levelValue(item) ?? '']}
                           />
                         </div>
                       </li>
                     ))}
                   </ul>
+                  {group.items.length > limit ? (
+                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <Button variant="secondary" iconStart="plus" disabled={!live} onClick={() => showMore(group.id, limit)}>
+                        {t('commercePages.more.button', { count: Math.min(PAGE_SIZE, group.items.length - limit) })}
+                        {group.title ? <span className="sr-only">{` (${group.title})`}</span> : null}
+                      </Button>
+                      <p className="type-data-sm text-ink-2">{t('commercePages.more.shown', { shown: limit, total: group.items.length })}</p>
+                    </div>
+                  ) : null}
                 </Group>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

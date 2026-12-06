@@ -490,7 +490,8 @@ export function MapCanvas({
 
   const markerLabel = (poi: PoiView) => {
     const base = t('mapPages.canvas.marker', {
-      name: poi.name,
+      // Round 13: a demonstration position says so in the name, not only with a dashed ring.
+      name: poi.provenance === 'demo' ? `${poi.name} ${t('mapPages.canvas.illustrative')}` : poi.name,
       kind: poi.kindLabel,
       level: level.name,
     });

@@ -60,6 +60,11 @@ export const commercePagesEn = {
     openNowHint: 'Hours are published for {count} of {total}. Outlets without published hours are left out of “Open now”.',
     price: 'Price',
     priceNone: 'No price bands are published for these outlets yet, so there is nothing to filter by.',
+    // Round 13 ("Places"): the floor-plan level and "near your gate" filters.
+    level: 'Level',
+    levelHint: 'Choose a terminal to filter by level.',
+    near: 'Only near your gate',
+    nearHint: '{count} in your gate’s published area. Estimated from the floor plan, not a walking distance.',
     unavailableTitle: 'Not offered yet',
     unavailableBody: 'We do not offer {list} here, because that information is not published for these outlets yet.',
     unavailableNames: {
@@ -78,6 +83,14 @@ export const commercePagesEn = {
   results: { one: '{count} place', other: '{count} places' },
   resultsFiltered: { one: '{count} of {total} place', other: '{count} of {total} places' },
   resultsQuery: 'for “{query}”',
+  // Round 13: groups show a few cards at a time.
+  more: { button: 'Show {count} more', shown: 'Showing {shown} of {total}' },
+  // Round 13: the note over a directory built from Malaysia Airports' own listing.
+  listing: {
+    eyebrow: 'From Malaysia Airports’ listing',
+    title: 'Every shop and restaurant Malaysia Airports lists',
+    body: '{listed} shops and restaurants as Malaysia Airports’ own listing gives them, read on {date}, and {curated} more that other named sources confirm. Prices and offers are not published here: check the official directory for changes.',
+  },
   partial: {
     eyebrow: 'Partial directory',
     title: 'Only what we could confirm',
@@ -242,6 +255,7 @@ export const commercePagesEn = {
     group: 'Shops and lounges',
     atAGlance: 'At a glance',
     confirmed: { one: '{count} place a named source confirms', other: '{count} places named sources confirm' },
+    listed: { one: '{count} from Malaysia Airports’ listing, {date}', other: '{count} from Malaysia Airports’ listing, {date}' },
     kindCount: {
       dine: { one: '{count} place to eat or drink', other: '{count} places to eat or drink' },
       shop: { one: '{count} shop', other: '{count} shops' },
@@ -303,6 +317,10 @@ export const commercePagesMs: typeof commercePagesEn = {
     openNowHint: 'Waktu operasi diterbitkan bagi {count} daripada {total}. Kedai tanpa waktu operasi yang diterbitkan tidak dimasukkan dalam “Dibuka sekarang”.',
     price: 'Harga',
     priceNone: 'Tiada julat harga diterbitkan bagi kedai ini lagi, jadi tiada apa untuk ditapis.',
+    level: 'Aras',
+    levelHint: 'Pilih terminal untuk menapis mengikut aras.',
+    near: 'Hanya berhampiran pintu anda',
+    nearHint: '{count} di kawasan pintu anda yang diterbitkan. Anggaran daripada pelan lantai, bukan jarak berjalan kaki.',
     unavailableTitle: 'Belum ditawarkan',
     unavailableBody: 'Kami tidak menawarkan {list} di sini kerana maklumat itu belum diterbitkan bagi kedai ini.',
     unavailableNames: {
@@ -321,6 +339,12 @@ export const commercePagesMs: typeof commercePagesEn = {
   results: { one: '{count} tempat', other: '{count} tempat' },
   resultsFiltered: { one: '{count} daripada {total} tempat', other: '{count} daripada {total} tempat' },
   resultsQuery: 'untuk “{query}”',
+  more: { button: 'Tunjukkan {count} lagi', shown: 'Memaparkan {shown} daripada {total}' },
+  listing: {
+    eyebrow: 'Daripada senarai Malaysia Airports',
+    title: 'Setiap kedai dan restoran yang disenaraikan oleh Malaysia Airports',
+    body: '{listed} kedai dan restoran seperti yang diberikan dalam senarai Malaysia Airports sendiri, dibaca pada {date}, serta {curated} lagi yang disahkan oleh sumber lain yang dinamakan. Harga dan tawaran tidak diterbitkan di sini: semak direktori rasmi untuk sebarang perubahan.',
+  },
   partial: {
     eyebrow: 'Direktori separa',
     title: 'Hanya yang dapat kami sahkan',
@@ -486,6 +510,7 @@ export const commercePagesMs: typeof commercePagesEn = {
     group: 'Kedai dan ruang menunggu',
     atAGlance: 'Sepintas lalu',
     confirmed: { one: '{count} tempat yang disahkan oleh sumber yang dinamakan', other: '{count} tempat yang disahkan oleh sumber yang dinamakan' },
+    listed: { one: '{count} daripada senarai Malaysia Airports, {date}', other: '{count} daripada senarai Malaysia Airports, {date}' },
     kindCount: {
       dine: { one: '{count} tempat makan atau minum', other: '{count} tempat makan atau minum' },
       shop: { one: '{count} kedai', other: '{count} kedai' },

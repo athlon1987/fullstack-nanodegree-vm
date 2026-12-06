@@ -224,21 +224,18 @@ test.describe('facilities directory', () => {
     await expect(main.getByRole('heading', { level: 1, name: 'Facilities' })).toBeVisible();
     // Unfiltered, the unpublished categories are listed at the end.
     const unpublished = main.getByRole('region', { name: 'Not published yet' });
-    await expect(unpublished.getByRole('article', { name: 'Nursing and baby care room' })).toBeVisible();
     await expect(unpublished.getByRole('article', { name: 'Accessible toilet' })).toBeVisible();
-
-    // 1. Open the filters (phones only), 2. choose "Nursing and baby care room".
-    const toggle = main.getByRole('button', { name: 'Filter facilities' });
-    if (await toggle.isVisible()) await toggle.click();
-    await expect(async () => {
-      await main.getByRole('button', { name: 'Nursing and baby care room' }).click();
-      await expect(page).toHaveURL(/cat=nursing-room/, { timeout: 2_000 });
-    }).toPass();
-    const card = main.getByRole('article', { name: 'Nursing and baby care room' });
-    // Round 2 (A-14): what is not published is said once for the placeholder section, not on each card.
-    await expect(main.locator('[data-facility-placeholders]')).toContainText('Not published: location, level and opening hours');
-    await expect(main.locator('[data-facility-placeholders]').getByRole('article', { name: 'Nursing and baby care room' })).toBeVisible();
-    await expect(card.getByRole('link', { name: /Find an information counter/ })).toHaveAttribute('href', '#kul-t1-information-counter');
+    // Round 13 ("Places"), changed on purpose: the floor plans publish baby care rooms in both
+    // terminals, so they are no longer "not published" (round13.md, Places). The parent's way in is
+    // the quick find, which opens their group in Malaysia Airports' list with each room's published
+    // location. Verification, round 13: the group must open and come into view, not only the address.
+    await expect(unpublished.getByRole('article', { name: 'Nursing and baby care room' })).toHaveCount(0);
+    await main.getByRole('region', { name: 'Most looked for' }).getByRole('link', { name: /Nursing and baby care room/ }).click();
+    await expect(page).toHaveURL(/\/en\/kul\/facilities#places-nursing-room$/);
+    const rooms = page.locator('#places-nursing-room > li');
+    await expect(rooms).toHaveCount(4);
+    await expect(rooms.first()).toBeVisible();
+    await expect(rooms.first()).toBeInViewport();
     await expect(main.getByRole('heading', { name: 'No facilities match these filters' })).toHaveCount(0);
     await expectNoAxeViolations(page);
   });

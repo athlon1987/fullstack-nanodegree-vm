@@ -1,4 +1,4 @@
-import { terminalLabel } from '@/content';
+import { formatAsOf, terminalLabel } from '@/content';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { allAirportParams } from '@/components/shell/sections.server';
 import { getT, toLang } from '@/lib/i18n';
@@ -7,8 +7,8 @@ import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { LocaleLink } from '@/components/common/locale-link';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { coverage } from '@/components/commerce/commerce-view';
-import { floorPlanListings, needsTranslationNotice, officialDirectory, outletViews, sourceLookup } from '@/components/commerce/commerce-view.server';
-import { Coverage, PartialNote } from '@/components/commerce/directory-notes';
+import { directoryLevels, directoryViews, floorPlanListings, listingAsOf, listingCategoryLabels, listingCount, needsTranslationNotice, officialDirectory, sourceLookup } from '@/components/commerce/commerce-view.server';
+import { Coverage, ListingNote, PartialNote } from '@/components/commerce/directory-notes';
 import { OutletDirectory } from '@/components/commerce/outlet-directory';
 import { sectionPath } from '@/components/shell/sections';
 import { Button } from '@/components/ui/button';
@@ -58,7 +58,11 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
   const { lang: rawLang, airport: slug } = await params;
   if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="shop-dine" />;
   const { lang, t, airport, content, sections } = await loadAirportPage(params, 'shop-dine');
-  const items = outletViews(content, lang, t);
+  // Round 13 ("Places"): every shop and restaurant Malaysia Airports lists, from the place model,
+  // with the curated outlets merged into their listing records.
+  const items = directoryViews(content, lang, t);
+  const listedAsOf = listingAsOf(content);
+  const listedCount = listingCount(content);
   const terminals = airport.terminals.map((terminal) => ({ id: terminal.id, label: terminalLabel(airport, terminal.id, lang, { short: true }) }));
   const terminalLabels = Object.fromEntries(terminals.map((terminal) => [terminal.id, terminal.label]));
   const translationMissing = needsTranslationNotice(
@@ -86,7 +90,11 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
                 const count = items.filter((item) => item.kind === kind).length;
                 return count > 0 ? [{ key: kind, icon: KIND_ICONS[kind], label: t.count(`commercePages.frame.kindCount.${kind}`, count), href: `/${airport.slug}/shop-dine?kind=${kind}` }] : [];
               })}
-              footer={t.count('commercePages.frame.confirmed', items.length)}
+              footer={
+                listedAsOf
+                  ? t.count('commercePages.frame.listed', listedCount, { date: formatAsOf(listedAsOf, lang) })
+                  : t.count('commercePages.frame.confirmed', items.length)
+              }
             />
           ) : undefined
         }
@@ -106,15 +114,29 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
           sources={sourceLookup(items.flatMap((item) => item.sourceIds))}
           terminals={terminals}
           loungesHref={loungesHref}
+          categoryLabels={listedAsOf ? listingCategoryLabels(lang) : undefined}
+          levels={directoryLevels(content, lang)}
           notice={
-            <PartialNote
-              lang={lang}
-              airportName={airport.shortName}
-              count={items.length}
-              links={officialDirectory(content)}
-              terminalLabels={terminalLabels}
-              floorPlans={floorPlanListings(content, lang)}
-            />
+            listedAsOf ? (
+              <ListingNote
+                lang={lang}
+                listed={listedCount}
+                curated={items.length - listedCount}
+                date={formatAsOf(listedAsOf, lang)}
+                links={officialDirectory(content)}
+                terminalLabels={terminalLabels}
+                floorPlans={floorPlanListings(content, lang)}
+              />
+            ) : (
+              <PartialNote
+                lang={lang}
+                airportName={airport.shortName}
+                count={items.length}
+                links={officialDirectory(content)}
+                terminalLabels={terminalLabels}
+                floorPlans={floorPlanListings(content, lang)}
+              />
+            )
           }
         />
         <Coverage lang={lang} stats={coverage(items)} />

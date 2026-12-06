@@ -231,8 +231,11 @@ test.describe('accessibility statement (6.1.10)', () => {
   test('describes focus, the test scope, the review date and the contact, in both languages', async ({ page }) => {
     await page.goto('/en/accessibility#statement');
     const statement = page.locator('#statement');
-    // Round 6: re-dated after the sixth round of fixes (the date is the intended change).
-    await expect(statement).toContainText('Last reviewed 22 November 2026, after the sixth round of fixes');
+    // Round 13: re-checked and re-dated after the thirteenth round of fixes (the date is the intended
+    // change), and it now covers the moving headings' Pause button and the terminal plans.
+    await expect(statement).toContainText('Last reviewed 6 December 2026, against this build after the thirteenth round of fixes');
+    await expect(statement).toContainText('visible Pause button');
+    await expect(statement).toContainText('illustrative position');
     await expect(statement).toContainText('keyboard focus moves to that page');
     await expect(statement).toContainText('moves focus to that part');
     await expect(statement).toContainText('125 per cent browser zoom');
@@ -245,7 +248,8 @@ test.describe('accessibility statement (6.1.10)', () => {
 
     await page.goto('/ms/accessibility#statement');
     const ms = page.locator('#statement');
-    await expect(ms).toContainText('22 November 2026, selepas pusingan pembaikan keenam');
+    await expect(ms).toContainText('6 Disember 2026, berdasarkan binaan ini selepas pusingan pembaikan ketiga belas');
+    await expect(ms).toContainText('butang Jeda yang kelihatan');
     await expect(ms).toContainText('memindahkan fokus ke bahagian itu');
     await expect(ms).toContainText('fokus papan kekunci berpindah ke tajuk utama');
     await expect(ms).toContainText('200 dan 400 peratus');

@@ -40,6 +40,8 @@ export interface FacilitiesDirectoryProps {
   airport?: string;
   /** Short airport name, for the "not published yet" cards. */
   airportName?: string;
+  /** Round 13: categories the floor plans publish (listed below the directory), never "not published". */
+  publishedCategories?: FacilityCategory[];
 }
 
 /**
@@ -56,7 +58,10 @@ export function FacilitiesDirectory(props: FacilitiesDirectoryProps) {
 
 function DirectoryFromUrl(props: FacilitiesDirectoryProps) {
   const params = useSearchParams();
-  const categories = useMemo(() => [...new Set([...props.items.map((item) => item.category), ...missingExpectedCategories(props.items)])], [props.items]);
+  const categories = useMemo(
+    () => [...new Set([...props.items.map((item) => item.category), ...missingExpectedCategories(props.items, props.publishedCategories)])],
+    [props.items, props.publishedCategories],
+  );
   const filters = useMemo(
     () => parseFacilityFilters(params, { categories, terminals: props.terminals.map((terminal) => terminal.id) }),
     [params, categories, props.terminals],
@@ -75,6 +80,7 @@ function Directory({
   terminals,
   airport,
   airportName,
+  publishedCategories,
   filters,
   live,
 }: FacilitiesDirectoryProps & {
@@ -91,7 +97,7 @@ function Directory({
   const multiTerminal = terminals.length > 1;
   // Expected but unpublished categories (C-07): a chip each, and a "not published" card with the
   // information-counter route. Terminal and area filters do not apply to them (nothing is placed).
-  const missing = useMemo(() => missingExpectedCategories(items), [items]);
+  const missing = useMemo(() => missingExpectedCategories(items, publishedCategories), [items, publishedCategories]);
   const placeholders = missing.filter(
     (category) =>
       (filters.categories.length === 0 || filters.categories.includes(category)) &&

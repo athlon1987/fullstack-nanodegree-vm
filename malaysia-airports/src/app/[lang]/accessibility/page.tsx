@@ -294,6 +294,15 @@ export default async function AccessibilityPage() {
               <h3 className="type-title-md text-ink">{t('guidePages.accessibility.statement.focusTitle')}</h3>
               <p className="type-body mt-2 text-ink-2">{t('guidePages.accessibility.statement.focus')}</p>
             </div>
+            {/* Round 13 (review five, inclusion B): the moving headings and the terminal plans. */}
+            <div>
+              <h3 className="type-title-md text-ink">{t('guidePages.accessibility.statement.motionTitle')}</h3>
+              <p className="type-body mt-2 text-ink-2">{t('guidePages.accessibility.statement.motion')}</p>
+            </div>
+            <div>
+              <h3 className="type-title-md text-ink">{t('guidePages.accessibility.statement.plansTitle')}</h3>
+              <p className="type-body mt-2 text-ink-2">{t('guidePages.accessibility.statement.plans')}</p>
+            </div>
             {/* Round 6 (review-3 9.1 item 7): tests and limits behind a disclosure on phones. */}
             <MoreOnPhones summary={t('guidePages.accessibility.statement.moreTitle')} contentClassName="flex flex-col gap-8">
               <div>

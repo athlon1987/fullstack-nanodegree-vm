@@ -183,24 +183,28 @@ function FlightRowView({ flight, layout = 'card', showAirport = false, onNavigat
     <li
       data-flight-id={flight.id}
       className={cn(
-        'relative grid grid-cols-[3.75rem_minmax(0,1fr)] gap-x-2.5 gap-y-0.5 rounded-xl border border-line bg-surface px-3.5 py-2 transition-[border-color,background-color,box-shadow,translate] duration-fast hover:border-line-strong hover:bg-surface-raised has-[a:focus-visible]:focus-ring motion-ok:hover:-translate-y-px sm:px-4',
+        'relative grid grid-cols-[minmax(3.75rem,max-content)_minmax(0,1fr)] @max-[16rem]:grid-cols-1 gap-x-2.5 gap-y-0.5 rounded-xl border border-line bg-surface px-3.5 py-1 sm:py-2 transition-[border-color,background-color,box-shadow,translate] duration-fast hover:border-line-strong hover:bg-surface-raised has-[a:focus-visible]:focus-ring motion-ok:hover:-translate-y-px sm:px-4',
         cancelled && 'text-ink-3',
         className,
       )}
     >
-      <p className="row-span-2 flex flex-col pt-0.5">
+      {/* Round 13 (review five, WCAG 1.4.12): a time never wraps inside the number under text
+          spacing; its column (at least 3.75rem) grows instead. */}
+      {/* Round 13 (review five, inclusion D): from about 150 % text on a phone (a list narrower than
+          16rem) the time sits above the place, so a city name is never split mid-word. */}
+      <p className="row-span-2 flex flex-col pt-0.5 @max-[16rem]:row-span-1 @max-[16rem]:flex-row @max-[16rem]:items-baseline @max-[16rem]:gap-2">
         <span className="sr-only">{timeWordsWithDay}</span>
         {cancelled ? (
-          <s aria-hidden="true" className="type-data-lg">
+          <s aria-hidden="true" className="type-data-lg whitespace-nowrap">
             {formatTime(flight.scheduled)}
           </s>
         ) : (
-          <span aria-hidden="true" className="type-data-lg text-board-accent">
+          <span aria-hidden="true" className="type-data-lg whitespace-nowrap text-board-accent">
             {formatTime(moved ? flight.estimated : flight.scheduled)}
           </span>
         )}
         {moved && !cancelled ? (
-          <s aria-hidden="true" className="type-data-sm mt-0.5 text-ink-2">
+          <s aria-hidden="true" className="type-data-sm mt-0.5 whitespace-nowrap text-ink-2">
             {formatTime(flight.scheduled)}
           </s>
         ) : null}

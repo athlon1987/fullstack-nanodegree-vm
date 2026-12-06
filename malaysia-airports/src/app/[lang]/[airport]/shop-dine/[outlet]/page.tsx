@@ -109,7 +109,7 @@ async function Outlet({ params }: { params: OutletPageProps['params'] }) {
             ) : null}
           </>
         }
-        actions={<SavePlaceButton id={outlet.id} airport={airport.slug} title={outlet.name} href={outlet.href} />}
+        actions={<SavePlaceButton id={outlet.id} airport={airport.slug} title={outlet.name} href={outlet.href ?? `/${airport.slug}/shop-dine/${outlet.slug}`} />}
       />
       <ServiceBody className="gap-0 sm:gap-0">
         {translationMissing ? <TranslationNotice className="mb-6" /> : null}

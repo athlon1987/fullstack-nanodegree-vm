@@ -86,7 +86,8 @@ test.describe('round 5: the flight page paints its answer frame in the first flu
     await watchPaint(page, { summary: '[data-flight-summary] p', hero: '[data-flight-hero]' });
     await page.goto(FLIGHT);
     const summary = page.locator('[data-flight-summary]');
-    await expect(summary).toContainText('Delayed: now 12:00', { timeout: FEED_DELAY_MS + 15_000 });
+    // Round 13: the next step's facts are labelled ("Status: Delayed, now 12:00"), not dot-joined.
+    await expect(summary).toContainText('Status: Delayed, now 12:00', { timeout: FEED_DELAY_MS + 15_000 });
     await expect(page.locator('[data-flight-hero="live"]')).toBeVisible();
     const result = await page.evaluate(() => {
       const w = window as unknown as { __lcp: { time: number; inside: string | null }[]; __first: Record<string, Element | null> };

@@ -874,7 +874,9 @@ function departingSteps(context: Context): Draft[] {
 
   const near = placesNearGate(context, flight);
   const gate = flight?.gate;
-  const shopHref = withQuery(`/${context.slug}/shop-dine`, { gate: gate && flight ? `${flight.terminal}-${gate}` : undefined, t: flight?.terminal });
+  // Round 13 ("Places"): with a gate, the directory opens filtered to the places in the gate's
+  // published area (`near=1`, labelled Estimated there); it falls back to all, nearest first.
+  const shopHref = withQuery(`/${context.slug}/shop-dine`, { gate: gate && flight ? `${flight.terminal}-${gate}` : undefined, near: gate && flight ? '1' : undefined, t: flight?.terminal });
   steps.push({
     id: 'food',
     kind: 'food',
@@ -894,7 +896,7 @@ function departingSteps(context: Context): Draft[] {
     provenance: 'suggestion',
     ...(near.length > 0 ? { places: near } : {}),
     actions: [
-      { labelKey: 'journey.actions.viewShopDine', href: shopHref },
+      { labelKey: gate && flight ? 'journey.actions.viewShopDineNearGate' : 'journey.actions.viewShopDine', href: shopHref },
       ...(preferences.loungeAccess
         ? [{ labelKey: 'flightPages.timeline.viewLounges' as TKey, href: withQuery(`/${context.slug}/lounges`, { t: flight?.terminal }) }]
         : [{ labelKey: 'journey.actions.viewFacilities' as TKey, href: withQuery(`/${context.slug}/facilities`, { t: flight?.terminal }) }]),

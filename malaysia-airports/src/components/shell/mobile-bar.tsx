@@ -104,7 +104,7 @@ function Bar() {
       )}
     >
       {/* Flights and Journey get the widest columns: their Malay labels are the longest. */}
-      <ul className="mx-auto grid max-w-lg grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.85fr)_minmax(0,1.3fr)_minmax(0,0.85fr)] items-end px-1 pt-0.5">
+      <ul className="mx-auto grid max-w-lg grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_minmax(0,0.8fr)] items-end px-1 pt-0.5">
         <li>
           <LocaleLink href="/" aria-current={onHome ? 'page' : undefined} className={ITEM}>
             <Label icon="home">{t('shellExtras.bottomBar.home')}</Label>

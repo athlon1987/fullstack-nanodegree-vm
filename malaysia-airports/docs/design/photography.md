@@ -4,7 +4,10 @@ The photo library for the visual redesign: what it should contain, the licence r
 
 Code: `src/content/images.ts` (the library and its helpers), `src/content/images.test.ts` (the checks), `public/images/` (the files), `/[lang]/credits` (`src/app/[lang]/credits/page.tsx`, copy in `src/lib/i18n/features/credits.ts`).
 
-## Status: 46 photographs (round 10, 5 December 2026; unchanged in round 11)
+## Status: 47 photographs (round 13, 6 December 2026)
+
+**Round 13 (6 December 2026, `docs/qa/fixes/round13.md`, "First screens and polish") added one photograph and re-encoded ten.** The client asked for the home's motion to be "KLIA and rimba": KLIA's landing clip followed by a slow cross-fade into a Malaysian rainforest canopy photograph, as one loop ("the airport in the forest, the forest in the airport"). Commons has no video of KLIA's terminals or of Malaysian rainforest, so the forest is a photograph, `endau-rompin-canopy` (below, "Round 13: the rainforest canopy"), and the home's clip is `klia-rimba` ("Video", "Round 13"). To keep `public/images` under its 14 MiB test, ten of the largest files were re-encoded from their own JPEGs at mozjpeg quality 76 (same size and crop; 39.6 to 44.4 dB PSNR against the files they replace; 367,698 bytes saved): `klia-t1-aerial`, `klia-t1-canopy`, `kuching-waterfront`, `penang-bridge`, `lgk-terminal`, `petronas-skybridge`, `klia-tower`, `mount-kinabalu`, `langkawi-sky-bridge`, `aircraft-malaysia-airlines`. `public/images` (photographs): 47 files, **14,668,129 bytes**, 11,935 bytes under the limit.
+
 
 **Round 11 (5 and 6 December 2026) added no photograph and re-encoded none.** It added two kinds of media outside this library: **three video clips** from Wikimedia Commons for the key pages' moving heroes, with their posters (`public/video/`, "Video (round 11)" below), and **28 leadership portraits**, Malaysia Airports' own published photographs used as client material (`public/images/corporate/`, "Leadership portraits" below). Measured in verification round eleven (`docs/qa/verification.md`, R11-3 and R11-6): `public/images` photographs 46 files, 14,648,617 bytes (unchanged, 31 KB under the 14 MiB test); `public/images/corporate` 28 files, 158,171 bytes; `public/video` 15 files, 9,043,205 bytes. The server HTML of 844 pages references 77 image files (46 photographs, 28 portraits, 3 clip posters) through 1,344 distinct image URLs, each answering 200 as AVIF; `/en/credits` and `/ms/credits` credit all 46 photographs, the 3 clips and the 28 portraits.
 
@@ -423,7 +426,8 @@ key pages drift their photograph.
 
 | Clip | Original, author and licence | Part of the original | Used on |
 |---|---|---|---|
-| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | "DJI Phantom 3 Pro - Langkawi ,Malaysia.webm", Tommy Creation, CC BY 3.0 | 1:39.85 to 1:41.88 (round 12: re-cut from the original, re-timed to an even drift and played forward and back with 1.6 s eased turns, 7.3 s loop; polish 0: 1:38.5 to 1:42, 8.1 s; round 11: 1:34 to 1:43, cross-faded) | Home |
+| `klia-rimba` (round 13): the approach to KLIA, then the Endau-Rompin rainforest canopy, cross-faded both ways | The `klia-approach` loop ("Air-Asia-X-…ogv", Meandkancil2020, CC BY-SA 4.0) and the photograph `endau-rompin-canopy` (Toni Wöhrl, CC BY-SA 4.0) | 0:32 to 0:41 of the film (all 8 s of the round-12 loop), 2 s cross-fade, 3.9 s of canopy, 2 s cross-fade back: 11.9 s | Home |
+| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | "DJI Phantom 3 Pro - Langkawi ,Malaysia.webm", Tommy Creation, CC BY 3.0 | 1:39.85 to 1:41.88 (round 12: re-cut from the original, re-timed to an even drift and played forward and back with 1.6 s eased turns, 7.3 s loop; polish 0: 1:38.5 to 1:42, 8.1 s; round 11: 1:34 to 1:43, cross-faded) | None since round 13 (the home until round 12); files and credit kept for a Langkawi page |
 | `langkawi-cenang`: Pantai Cenang, the beach beside the airport's runway, and its resorts | The same film, Tommy Creation, CC BY 3.0 | 2:06.7 to 2:09.7 (polish 0: forward and back, 7.1 s loop; was 2:04 to 2:11, cross-faded) | Langkawi overview |
 | `klia-approach`: plantations, a solar farm and a river below the wing and engine on the approach to KLIA | "Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv", Meandkancil2020, CC BY-SA 4.0 (own work, 2020) | 0:32 to 0:41 (8 s loop; round 12: the top 8 % cut away, so the airline's winglet tip stays out of the 1440 and 1920 px heroes) | KLIA overview, Flights network page (as "Illustrative video"; phones get the 640 px whole-frame `band` rendition) |
 
@@ -514,6 +518,37 @@ the Flights network page's phone band plays the 808 KB desktop file (`HeroMedia 
 
 To replace a clip with Malaysia Airports' own footage, process it the same way, keep the id or add one, and update its
 entry and `HERO_MOTION`; to give a drifting key page a clip, add the clip and point its `HERO_MOTION` key at it.
+
+**Round 13: "KLIA and rimba" (`klia-rimba`, the home's clip; client request).**
+- *The photograph.* Searched on Commons (`Special:Search` "rainforest canopy Malaysia", the category "Rainforests in
+  Malaysia"; 3 search and category pages, 12 previews at 1,280 px 6.5 s apart, 2 file pages, 1 download at the 3,840 px
+  bucket; 3 requests answered 429; nothing else fetched). Twelve candidates on one contact sheet; rejected: a canopy
+  walkway pole in frame ("Rainforest canopy layer top view"), looking up into the canopy (Taman Negara "Tree Canopy",
+  "Primary tropical rainforest"), silhouettes against cloud ("Malaysia Natural Canopy"), mountains and sky (Taman Negara
+  panorama, Royal Belum), a bicycle on a trail ("Tropical Rainforest in Malaysia"), mist ("Borneo rainforest"), dead
+  trunks in a swamp (Beluran), a black-and-white canopy-shyness study. **Chosen:** "20170414T110308 Lat 2 25 54.97543221
+  N Long 103 14 56.19904762 E.jpg", *Vegetation (treetops) at Endau-Rompin National Park*, Toni Wöhrl, own work, CC BY-SA
+  4.0, 14 April 2017 (Wiki Loves Earth 2019, Malaysia; 5,184 x 3,456; no deletion, personality or trademark notice):
+  sunlit tall trees and dense treetops, no people, no structure. No sharp licensed photograph of KLIA's satellite
+  rainforest was found (the round-10 search rejected the two candidates: a watermark, a boutique in front).
+- *Processing.* The photo library's grade (this file, "Colour grade"), re-implemented in Python (numpy) from the five
+  steps; library file 1,440 x 960 (resized, no crop), mozjpeg 72, 387,210 bytes (`public/images/peninsula/endau-rompin-canopy.jpg`; no
+  `region`, so the coming-soon pages never choose it). The clip uses the same grade at 2,880 px.
+- *The loop* (356 frames at 29.97 fps, 11.9 s): the round-12 `klia-approach` MP4 (all 240 frames, decoded) from 2 s in;
+  a 2 s smoothstep cross-fade into the canopy; the canopy drifts 40 x 30 px (rendered at 2x with bicubic resampling,
+  then halved, so the slow movement does not shimmer; 0.5 px Gaussian softening against codec noise); a 2 s cross-fade
+  back into the landing's first 2 s; the loop restarts where it began. Seam (last frame to first, mean luma difference at
+  320 x 180): 1.99, against a median step of 2.42 in the landing part (0.82x). Largest step anywhere: 4.57, inside the
+  KLIA film's own blended seam (unchanged from `klia-approach`). Re-encoded from the round-12 files, so the KLIA part
+  has one more generation of loss; re-cut from the 720p original when Commons serves it.
+- *Files* (bitrate-capped: a moving canopy at the round-12 constant quality was 9 to 10 MB): desktop 1280 x 720, VP9
+  two-pass 1 Mbps **1,539,406** bytes and H.264 two-pass 1.15 Mbps **1,750,485**; phone 480 x 360 (cut at `focal.x` x
+  320 = 96 px, as the poster is framed), VP9 340 kbps **514,523** and H.264 380 kbps **583,454**; poster (its first frame,
+  mozjpeg 78) **66,889**. SSIM of the desktop WebM against the master: 0.960 overall, 0.967 in the canopy. Frame steps
+  (all four files) within 1.7x of the median at the seam. `phoneZoom` as `klia-approach`, so the airline's winglet logo
+  stays out of the phone band. `public/video`: 22 files, **13,382,520 bytes** (budget 15 MB).
+- *Credits.* The hero line reads "Video: Meandkancil2020, CC BY-SA 4.0 · Photo: Toni Wöhrl, CC BY-SA 4.0" ("Foto" in
+  Malay); `/credits` lists the clip with a "Photograph in the loop" row and the photograph with the other photographs.
 
 ## Leadership portraits (round 11, client request 1)
 

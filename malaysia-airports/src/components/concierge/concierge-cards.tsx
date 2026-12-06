@@ -1,6 +1,6 @@
 'use client';
 
-import type { AnswerCard, CarParkCard, FacilityCard, FlightCard, OutletCard, TransportCard } from '@/lib/concierge/types';
+import type { AnswerCard, CarParkCard, FacilityCard, FlightCard, OutletCard, PlaceCard, TransportCard } from '@/lib/concierge/types';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/client';
 import { formatTime } from '@/lib/time';
@@ -150,6 +150,45 @@ function Outlet({ card }: { card: OutletCard }) {
   );
 }
 
+/** Round 13: a published place from the floor plans: where, which side of security, hours, and the plan. */
+function Place({ card }: { card: PlaceCard }) {
+  const t = useT();
+  const zone = useZone()(card.zone);
+  return (
+    <div className={CARD}>
+      <CardHead
+        icon={card.kind}
+        title={card.name}
+        meta={
+          <>
+            <ProvenanceTag provenance={card.provenance} length="short" />
+            <Badge size="sm" variant="label">{card.place}</Badge>
+            {zone ? <Badge size="sm" variant="label">{zone}</Badge> : null}
+            {card.nearGate ? <Badge size="sm" variant="label">{card.nearGate}</Badge> : null}
+            {card.openNow !== undefined ? (
+              <Badge size="sm" variant="label" className={card.openNow ? 'bg-positive-bg text-positive-fg' : undefined}>
+                {t(card.openNow ? 'conciergePage.answer.openNow' : 'conciergePage.answer.closedNow')}
+              </Badge>
+            ) : null}
+          </>
+        }
+      />
+      <dl className="grid gap-2">
+        <Fact label={t('common.labels.location')}>{card.location}</Fact>
+        <Fact label={t('common.labels.hours')}>{card.hours ?? <NotPublished />}</Fact>
+      </dl>
+      {card.mapHref ? (
+        <div className="mt-auto">
+          <LocaleLink href={card.mapHref} aria-label={`${t('conciergePage.answer.showOnPlan')}: ${card.name}`} className="link-action type-body-sm inline-flex items-center gap-1.5">
+            <Icon name="map" size="sm" />
+            {t('conciergePage.answer.showOnPlan')}
+          </LocaleLink>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function Transport({ card }: { card: TransportCard }) {
   const t = useT();
   return (
@@ -218,6 +257,7 @@ export function ConciergeCards({ cards, className }: { cards: readonly AnswerCar
             {card.type === 'outlet' ? <Outlet card={card} /> : null}
             {card.type === 'transport' ? <Transport card={card} /> : null}
             {card.type === 'car-park' ? <CarPark card={card} /> : null}
+            {card.type === 'place' ? <Place card={card} /> : null}
           </div>
         </li>
       ))}

@@ -66,7 +66,7 @@ export function BoardToolbar({ airport, direction, query, initialQuery, searchKe
     // 9.1 item 9): "wide" is measured in rem on the toolbar itself, so with the device's text at
     // 200% they stack again instead of squeezing the chips off the page (12 px at 1280 px).
     <div className="@container">
-      <div className="flex flex-col gap-3 sm:gap-4 @[70rem]:flex-row @[70rem]:flex-wrap @[70rem]:items-center @[70rem]:gap-x-5">
+      <div className="flex flex-col gap-2 sm:gap-4 @[70rem]:flex-row @[70rem]:flex-wrap @[70rem]:items-center @[70rem]:gap-x-5">
         <div className="flex flex-wrap items-end gap-3 @[70rem]:min-w-64 @[70rem]:flex-1">
           <form role="search" aria-label={t('flightPages.board.searchLabel')} className="min-w-0 flex-1 basis-80" onSubmit={(event: FormEvent) => event.preventDefault()}>
             <BoardSearchField key={searchKey} initial={initialQuery} onQueryChange={onQueryChange} />

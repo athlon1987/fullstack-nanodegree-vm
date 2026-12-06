@@ -506,3 +506,27 @@ describe('polish 0: floor-plan places in search', () => {
     expect(hits(index, 'prayer room klia')[0]?.summary).not.toMatch(/not yet verified/);
   });
 });
+
+describe('round 13: exact names, food terms and stop words (fifth review)', () => {
+  it('"nasi lemak" leads with a place to eat, not car parks', () => {
+    for (const options of [{}, { airport: 'kul' }]) {
+      const first = top('nasi lemak', options);
+      expect(first?.type, JSON.stringify(first)).not.toBe('parking');
+      expect(['outlet', 'place']).toContain(first?.type);
+    }
+    expect(['outlet', 'place']).toContain(searchAll(malayIndex, 'nasi lemak', { airport: 'kul' }).groups[0]?.hits[0]?.type);
+  });
+
+  it('puts an exact name first and ignores stop words', () => {
+    expect(top('kapten batik', { airport: 'kul' })?.title).toBe('Kapten Batik');
+    expect(top('where is the kapten batik', { airport: 'kul' })?.title).toBe('Kapten Batik');
+    expect(top('di mana caring pharmacy', { airport: 'kul' })?.title).toBe('Caring Pharmacy');
+    expect(top('Where is Caring Pharmacy?', { airport: 'kul' })?.summary).toContain('S2-3-A42');
+  });
+
+  it('finds places the plans list but cannot draw, after drawn places', () => {
+    const hit = searchAll(index, 'Hertz', { airport: 'kul' }).groups.flatMap((group) => group.hits).find((item) => item.id.includes(':listed:'));
+    expect(hit?.summary).toMatch(/Location not published/);
+    expect(hit?.href).toMatch(/^\/kul\/map\?t=T[12]#map-unplaced-title$/);
+  });
+});

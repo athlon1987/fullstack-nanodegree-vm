@@ -201,6 +201,8 @@ async function askServer(question: string, lang: Lang, context: ConciergeContext
       question,
       lang,
       ...Object.fromEntries(Object.entries(context).filter(([, value]) => value !== undefined)),
+      // Round 13: "open now" follows this page's clock.
+      clock: Date.now(),
     };
     const response = await fetch('/api/concierge', {
       method: 'POST',

@@ -97,3 +97,38 @@ export function minutesLabel(minutes: number, lang: Lang): string {
   if (rest === 0) return `${hours} ${h}`;
   return `${hours} ${h} ${rest} ${m}`;
 }
+
+/** Words only Malay questions use ("di mana", "adakah", "farmasi"), for `questionLang`. */
+const MALAY_WORDS = new Set(
+  (
+    'di mana ada adakah apa apakah bila bilakah berapa boleh bolehkah saya kami anda untuk yang ke dari daripada dengan bagaimana siapa ' +
+    'tandas surau farmasi makan makanan minum minuman kedai pintu lif terdekat berhampiran dekat buka dibuka tutup ditutup sekarang wang tukar ' +
+    'pengurup kad tempat kaunter perlu hendak mahu ingin terletak lapangan terbang penerbangan pukul jam waktu tiket tambang teksi bas ' +
+    'kereta keselamatan selepas sebelum bayi bilik haiwan kucing anjing bawa bagasi tidak tiada pengarah pengerusi urusan'
+  ).split(' '),
+);
+/** Words only English questions use. */
+const ENGLISH_WORDS = new Set(
+  (
+    'where is are the a an what which who when how can could do does i my me there to from near nearest open opening closing close time ' +
+    'get find any have has for of at in on after before security food eat drink shop toilet toilets pharmacy prayer room bring plane ' +
+    'flight gate lift lifts change money exchange is it'
+  ).split(' '),
+);
+
+/**
+ * The language a question is written in, when it is clear: "Di mana surau di KLIA?" on the English
+ * page is answered in Malay (round 13, fifth review). Two marker words at least, and more of one
+ * language than the other; otherwise the page's language.
+ */
+export function questionLang(question: string, fallback: Lang): Lang {
+  let ms = 0;
+  let en = 0;
+  for (const word of normalise(question).split(' ')) {
+    if (MALAY_WORDS.has(word)) ms += 1;
+    if (ENGLISH_WORDS.has(word)) en += 1;
+  }
+  if (ms >= 2 && ms > en) return 'ms';
+  if (en >= 2 && en > ms) return 'en';
+  return fallback;
+}

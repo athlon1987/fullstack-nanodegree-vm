@@ -972,41 +972,47 @@
 /* ------------------------------------------------------------------------------------------
  * Type styles: family, size, leading, tracking and weight in one utility
  *
+ * Round 13 (review five, inclusion D): every display and title size is capped at 10.5 % of the
+ * width it sits in (`cqi`: the nearest size container, else the viewport), so the longest Malay
+ * word or personal name (about 14 letters, 8.2em in this face) fits its line at 200 % text and is
+ * never split. At normal text it binds only where a heading is wider than 10.5 % of a narrow
+ * container (the 2xl display size on a 390 px phone, 44 to 41 px).
+ *
  * Display: big, confident and tight, in the heading face (Hanken Grotesk 650). 44 to 88 px for a
  * hero, 38 to 72 px for a page title. Titles and body stay comfortable for reading. Serif
  * (Fraunces) is an accent for a phrase or a pull quote, never a whole page's headings.
  * --------------------------------------------------------------------------------------- */
 @utility type-display-2xl {
   font-family: var(--font-heading);
-  font-size: clamp(2.75rem, 1.4rem + 5.4vw, 5.5rem);
+  font-size: min(clamp(2.75rem, 1.4rem + 5.4vw, 5.5rem), 10.5cqi);
   line-height: 0.98;
   letter-spacing: -0.042em;
   font-weight: 650;
 }
 @utility type-display-xl {
   font-family: var(--font-heading);
-  font-size: clamp(2.375rem, 1.3rem + 4.2vw, 4.5rem);
+  font-size: min(clamp(2.375rem, 1.3rem + 4.2vw, 4.5rem), 10.5cqi);
   line-height: 1;
   letter-spacing: -0.038em;
   font-weight: 650;
 }
 @utility type-display-lg {
   font-family: var(--font-heading);
-  font-size: clamp(2rem, 1.35rem + 2.6vw, 3.5rem);
+  font-size: min(clamp(2rem, 1.35rem + 2.6vw, 3.5rem), 10.5cqi);
   line-height: 1.04;
   letter-spacing: -0.032em;
   font-weight: 650;
 }
 @utility type-display-md {
   font-family: var(--font-heading);
-  font-size: clamp(1.625rem, 1.25rem + 1.5vw, 2.5rem);
+  font-size: min(clamp(1.625rem, 1.25rem + 1.5vw, 2.5rem), 10.5cqi);
   line-height: 1.08;
   letter-spacing: -0.026em;
   font-weight: 650;
 }
 @utility type-display-sm {
   font-family: var(--font-heading);
-  font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+  font-size: min(clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem), 10.5cqi);
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-weight: 650;
@@ -1015,7 +1021,7 @@
 @utility type-serif-xl {
   font-family: var(--font-serif);
   font-variation-settings: 'opsz' 144;
-  font-size: clamp(2.25rem, 1.3rem + 3.8vw, 4.25rem);
+  font-size: min(clamp(2.25rem, 1.3rem + 3.8vw, 4.25rem), 10.5cqi);
   line-height: 1.02;
   letter-spacing: -0.02em;
   font-weight: 360;
@@ -1023,7 +1029,7 @@
 @utility type-serif-lg {
   font-family: var(--font-serif);
   font-variation-settings: 'opsz' 144;
-  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  font-size: min(clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem), 10.5cqi);
   line-height: 1.08;
   letter-spacing: -0.016em;
   font-weight: 380;
@@ -1031,28 +1037,28 @@
 @utility type-serif-md {
   font-family: var(--font-serif);
   font-variation-settings: 'opsz' 72;
-  font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem);
+  font-size: min(clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem), 10.5cqi);
   line-height: 1.15;
   letter-spacing: -0.01em;
   font-weight: 400;
 }
 @utility type-title-lg {
   font-family: var(--font-heading);
-  font-size: 1.375rem;
+  font-size: min(1.375rem, 10.5cqi);
   line-height: 1.25;
   letter-spacing: -0.018em;
   font-weight: 650;
 }
 @utility type-title-md {
   font-family: var(--font-heading);
-  font-size: 1.125rem;
+  font-size: min(1.125rem, 10.5cqi);
   line-height: 1.3;
   letter-spacing: -0.012em;
   font-weight: 650;
 }
 @utility type-title-sm {
   font-family: var(--font-heading);
-  font-size: 1rem;
+  font-size: min(1rem, 9cqi);
   line-height: 1.35;
   letter-spacing: -0.006em;
   font-weight: 650;
@@ -2443,7 +2449,7 @@ html[data-connection-notice] [data-site-footer] {
   :root {
     --spacing-sticky-bottom: 4.5rem;
   }
-  html[data-compact-chrome] {
+  html[data-compact-chrome='true'] {
     --spacing-sticky-bottom: 2.75rem;
   }
   html[data-scroll-chrome] {
@@ -2495,11 +2501,19 @@ html[data-connection-notice] [data-site-footer] {
     position: static;
   }
 }
-/* Collapsed bar: a 44 px icon row; the labels stay for assistive technology. */
+/* Collapsed bar: a 44 px icon row; the labels stay for assistive technology. Round 13 (review
+   five, inclusion D): only for short windows and text above 125 % (`'true'`); at 112 and 125 %
+   (`'labels'`) the short labels stay visible, on up to two lines. */
 html[data-compact-chrome] [data-mobile-bar] li > * {
   min-height: 2.75rem;
 }
-html[data-compact-chrome] [data-mobile-bar] [data-bar-label] {
+html[data-compact-chrome='labels'] [data-mobile-bar] [data-bar-label] {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.05;
+  hyphens: manual;
+}
+html[data-compact-chrome='true'] [data-mobile-bar] [data-bar-label] {
   position: absolute;
   width: 1px;
   height: 1px;

@@ -231,7 +231,9 @@ test.describe('concierge intents (9.1 item 4)', () => {
     await expect(business.getByText(/^A dedicated channel for advertising/)).toHaveCount(1);
 
     const gate = await askTurn(page, 'Where can I eat near gate C?');
-    await expect(gate.locator('p.type-body-lg')).toHaveText(/^Food and drink published for KLIA Terminal 1/);
+    // Round 13 (fifth review): ranked by the floor plan's area for gate C, labelled an estimate.
+    await expect(gate.locator('p.type-body-lg')).toHaveText(/^Near gate C at KLIA Terminal 1, by the floor plan’s areas: /);
+    await expect(gate.getByText('Gate C area (estimated)').first()).toBeVisible();
     await expect(gate.getByRole('group', { name: 'Choose an airport' })).toHaveCount(0);
   });
 

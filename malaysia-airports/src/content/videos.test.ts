@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALLOWED_LICENCES } from './images';
+import { ALLOWED_LICENCES, IMAGES } from './images';
 import { ALL_VIDEOS, HERO_MOTION, VIDEOS, heroMotionFor, type HeroMotionKey } from './videos';
 
 /**
@@ -97,7 +97,15 @@ describe('hero clips', () => {
       // clip), so it lasts twice the segment plus twice the turn; any other loop is at most as long
       // as its segment.
       if (video.loop === 'boomerang') expect(Math.abs(2 * (credit.segment.end - credit.segment.start + (video.turnEase ?? 0.6)) - video.duration), video.id).toBeLessThanOrEqual(0.2);
-      else expect(credit.segment.end - credit.segment.start, video.id).toBeGreaterThanOrEqual(video.duration);
+      // Round 13 ("KLIA and rimba"): a loop with a photograph (`still`) shows the segment and the
+      // photograph, which overlap by the two cross-fades, so the two together cover the loop and the
+      // photograph shows for less than the loop; the photograph is a credited library photograph.
+      else if (video.still) {
+        expect(IMAGES[video.still.image], video.id).toBeDefined();
+        expect(video.still.seconds, video.id).toBeLessThan(video.duration);
+        expect(credit.segment.end - credit.segment.start + video.still.seconds, video.id).toBeGreaterThanOrEqual(video.duration);
+        expect(credit.crop ?? '', video.id).toMatch(/photograph/);
+      } else expect(credit.segment.end - credit.segment.start, video.id).toBeGreaterThanOrEqual(video.duration);
       expect(video.alt.en.trim()).not.toBe('');
       expect(video.alt.ms.trim()).not.toBe('');
       expect(video.alt.ms).not.toBe(video.alt.en);

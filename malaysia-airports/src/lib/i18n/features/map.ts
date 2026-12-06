@@ -81,6 +81,9 @@ export const mapPagesEn = {
     // Round 6 (review-3 9.1 item 7): the level changes of a route, in a strip above the drawing.
     continues: 'The route continues:',
     marker: '{name}. {kind}. {level}.',
+    // Round 13 (review five, inclusion B): after the name of a place whose position no source gives,
+    // in the plan button's name and in the From and To options.
+    illustrative: '(illustrative position)',
     markerStart: 'Start of route',
     markerEnd: 'End of route',
   },
@@ -226,6 +229,17 @@ export const mapPagesEn = {
     title: 'About this map',
     sources: 'Where the map comes from',
   },
+  // Round 13 ("Places"): what Malaysia Airports' listing and facilities pages publish, from the place model.
+  places: {
+    facilitiesTitle: 'Services Malaysia Airports lists',
+    facilitiesLead: 'Pharmacies, money changers, SIM and phone shops, clinics, prayer and baby care rooms and more, with where Malaysia Airports places them. Open a group to see each place.',
+    loungesTitle: 'Lounges and rest Malaysia Airports lists',
+    loungesLead: 'Lounges and the transit hotel in Malaysia Airports’ own listing, with the location it gives. Access rules and prices are set by each operator.',
+    source: 'Malaysia Airports’ shop, dine and services listing and facilities pages',
+    sourceDated: 'Malaysia Airports’ shop, dine and services listing and facilities pages, read on {date}',
+    planList: 'See it in the floor plan’s list',
+    alsoAbove: 'Also described above',
+  },
   facilities: {
     // Round 6 (review-3 9.1 item 7): the rest of a long group, behind a disclosure on phones.
     moreInGroup: 'Show {count} more: {group}',
@@ -335,6 +349,7 @@ export const mapPagesMs: typeof mapPagesEn = {
     toLevel: 'Ke {level}',
     continues: 'Laluan bersambung:',
     marker: '{name}. {kind}. {level}.',
+    illustrative: '(kedudukan ilustrasi)',
     markerStart: 'Permulaan laluan',
     markerEnd: 'Penghujung laluan',
   },
@@ -473,6 +488,16 @@ export const mapPagesMs: typeof mapPagesEn = {
   about: {
     title: 'Tentang peta ini',
     sources: 'Sumber peta',
+  },
+  places: {
+    facilitiesTitle: 'Perkhidmatan yang disenaraikan oleh Malaysia Airports',
+    facilitiesLead: 'Farmasi, pengurup wang, kedai SIM dan telefon, klinik, surau, bilik penjagaan bayi dan banyak lagi, dengan lokasi yang diberikan oleh Malaysia Airports. Buka kumpulan untuk melihat setiap tempat.',
+    loungesTitle: 'Lounge dan tempat rehat yang disenaraikan oleh Malaysia Airports',
+    loungesLead: 'Lounge dan hotel transit dalam senarai Malaysia Airports sendiri, dengan lokasi yang diberikannya. Syarat masuk dan harga ditetapkan oleh setiap pengendali.',
+    source: 'Senarai kedai, makanan dan perkhidmatan serta halaman kemudahan Malaysia Airports',
+    sourceDated: 'Senarai kedai, makanan dan perkhidmatan serta halaman kemudahan Malaysia Airports, dibaca pada {date}',
+    planList: 'Lihat dalam senarai pelan lantai',
+    alsoAbove: 'Juga diterangkan di atas',
   },
   facilities: {
     moreInGroup: 'Tunjuk {count} lagi: {group}',

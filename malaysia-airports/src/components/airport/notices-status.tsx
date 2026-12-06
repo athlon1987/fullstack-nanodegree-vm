@@ -16,8 +16,8 @@ const ROWS = [
  * Polish (critique-redesign2 items 3 and 17): the notices page's key answer in the header's right
  * column, how many notices are in effect now, coming up and ended. Whether a notice is current
  * depends on the clock, so the counts arrive after hydration; until then each row holds its place
- * with a skeleton figure of the same height (no layout shift). The states map as the list's do:
- * an announced notice reads "In effect now".
+ * with a skeleton figure of the same height (no layout shift). Round 13: an announced notice, whose
+ * change applies later ("Announced; applies from 1 January 2027"), counts as coming up.
  */
 export function NoticesStatus({ notices }: { notices: readonly NoticeView[] }) {
   const t = useT();
@@ -27,7 +27,9 @@ export function NoticesStatus({ notices }: { notices: readonly NoticeView[] }) {
   if (counts && now !== null) {
     for (const notice of notices) {
       const state = noticeViewState(notice, now);
-      counts[state === 'expired' ? 'ended' : state === 'upcoming' ? 'upcoming' : 'now'] += 1;
+      // Round 13 (review five, inclusion B): an announced change that has not started yet (the 2027
+      // fare) is coming up, not in effect now.
+      counts[state === 'expired' ? 'ended' : state === 'upcoming' || state === 'announced' ? 'upcoming' : 'now'] += 1;
     }
   }
   return (
