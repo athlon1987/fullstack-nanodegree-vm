@@ -1,7 +1,8 @@
 # Malaysia Airports design system
 
-Version 2.1 ("Direction v2: premium, clean, app-like", with the round-ten additions), 5 December
-2026. Concept prototype; not an official Malaysia Airports Holdings Berhad (MAHB) property. The
+Version 2.2 ("Direction v2: premium, clean, app-like", with the round-ten and round-eleven
+additions), 6 December 2026. Concept prototype; not an official Malaysia Airports Holdings Berhad
+(MAHB) property. The
 living version of this document is the style guide at `/en/design-system` (and `/ms/design-system`),
 which renders every token and component below in the light, dark and high-contrast themes. The
 direction and its reasons are in `docs/design/direction.md`.
@@ -22,6 +23,20 @@ a network page (section 16). The network map is redrawn from Natural Earth coast
 How each was built and measured: `docs/qa/fixes/round10-brand-map.md`, `round10-pages.md` and
 `round10-motion.md` (with polish passes 0 to 3); verification: `docs/qa/verification.md`, "Round
 ten" (R10-1 to R10-15).
+
+Version 2.2 (round eleven, 5 and 6 December 2026) closes round ten's open points and answers four
+more client requests, again without changing the colour, type or component rules of 2.0. The
+logo appears only in its official full-colour form on white, and the header bar follows the theme
+(section 10.4). The key pages' heroes move: a licensed clip or a slow drift of the photograph,
+always with a Pause button (section 7.8). Terminal maps become floor plans that place every shop,
+restaurant, amenity and information point Malaysia Airports publishes (section 18, new). The
+corporate pages gain a leadership page with the published portraits (section 19, new). The
+network map is drawn at the directory's size on every page, with every name at full ink and
+Borneo the larger panel on phones (sections 16.3 and 17), and the coming-soon cards turn through
+each airport's photographs (section 8.1). Build log: `docs/qa/fixes/round11.md` (one section per
+piece of work, then "Speed" and "Polish 0"); critiques: `docs/design/critique-round11-0.md` (7.5 of
+10) and `critique-round11-1.md` (8.0, no blockers); verification: `docs/qa/verification.md`, "Round
+eleven" (R11-1 to R11-15).
 
 ## 1. Principles
 
@@ -82,6 +97,7 @@ below AA.
 | `line`, `line-strong`, `line-control` | #e2e5ec, #cdd2dc, #80879c | #1e2640, #2f3858, #7a84a6 | Hairlines; `line-control` bounds form fields at 3:1. |
 | `focus` | #a6157f | #ff9fdc | Light orchid #ffb8e8 over media. |
 | `leaf`, `leaf-soft` | #1a6a48, #e1f1e8 | #8fd3ae, #12382b | Illustration and positive accents. |
+| `logo-plate` (2.2) | #ffffff | #ffffff | The white ground of the logo: its plate and the header's tab. The same in every theme and scope, and kept white in forced colours (section 10.4). Never used for anything else. |
 
 **Flight status tones** (`StatusPill`): each tone has `-fg` on `-bg` (soft pill) and `-on` on
 `-solid` (strong pill). All pass 4.5:1 in light, dark, both high-contrast themes and on the board.
@@ -411,8 +427,9 @@ block after the utilities); the reasoning, the full list of places and the measu
    the page.
 2. **Text never changes opacity.** Words move or are uncovered (`clip-path`) at full colour, so
    contrast holds on every frame and nothing is hidden from assistive technology. Only photographs,
-   rings, dots and map marks fade. (One open exception, section 17.5: the network pages dim whole
-   map markers, codes included.)
+   rings, dots and map marks fade. (Round eleven closed the one exception round ten left: the
+   network pages no longer dim whole markers, codes included; an airport that is not ready is a
+   dashed outline with its code at full ink, section 17.3.)
 3. **Nothing is hidden before it plays.** A reveal that has not started holds its block 1.75 rem
    below its place, fully visible. Browsers without scroll-driven animations (Firefox today),
    reduced motion and print show the final state.
@@ -447,6 +464,7 @@ block after the utilities); the reasoning, the full list of places and the measu
 | `duration-reveal` (2.1) | 760 ms | A section rising into place as it scrolls into view |
 | `duration-draw` (2.1) | 1100 ms | A line drawing itself (terminal map route, network map hub lines) |
 | `duration-hero` (2.1) | 1800 ms | A hero photograph settling once as the page opens (polish 0: 2.4 s was too slow to notice) |
+| `duration-drift` (2.2) | 26 s | One leg of a key page's hero drifting (section 7.8); it runs there and back, without end, until paused |
 | `ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Entrances and hover |
 | `ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Exits, a line drawing |
 | `ease-settle` (2.1) | `cubic-bezier(0.16, 1, 0.3, 1)` | Long, soft landings: reveals, the hero, rows arriving |
@@ -477,6 +495,8 @@ descendants run ordinary time-based animations, held at their first frame by a s
 | Class | What moves | Where |
 |---|---|---|
 | `hero-settle` | The photograph eases from 110 % to its size over 1.8 s | `HeroMedia` heroes (home, airport overview, coming-soon and network pages) and the service pages' place band (`PlaceBand`) |
+| `hero-drift` (2.2) | The hero picture pushes in from 103 % to 110 % and drifts under 2 % over 26 s, there and back, until paused or out of view | The key pages' heroes (section 7.8) |
+| `hero-video` (2.2) | A hero clip fades in over its poster on its first frame (700 ms, the picture only) | The four clip heroes (section 7.8) |
 | `draw-in` | A gold hairline draws from the start edge (760 ms, after 240 ms) | The hero eyebrow on the home and page heroes |
 | `reveal-group` | Children rise 1.75 rem into place, 70 ms apart | Section headings; home rails, gateways, stats, shop showcase, concierge examples; airport overview cards, services and contacts; KLIA's compact notice rows (1 rem); the transport options list; coming-soon promises, "Ready now" and "Where this page is ready"; network page cards; the directory's lower groups |
 | `reveal-scope` | Nothing itself; starts the named classes inside it | The home network band, the network pages' coming-soon band, the directory's map figure |
@@ -521,7 +541,9 @@ a little script, and both do nothing under reduced motion (either source):
   and add a frame to every navigation, and this site is used against the clock.
 - Parallax, background loops other than the key pages' heroes (section 7.8), a pulsing hub ring,
   numbers counting up, typewriter text. Video plays only in those heroes, muted, after the page has
-  loaded, and never under reduced motion, Save-Data or 2G.
+  loaded, and never under reduced motion, Save-Data, 2G or (on a phone) 3G.
+- The floor plan's pan and zoom animate (280 ms) only where motion is allowed; under reduced
+  motion every step is instant (section 18.4).
 - The board filters' and airport switchers' own responses; the "More on phones" sheet and the
   corporate navigation's `<details>` (closed by script, or with shadows the content clip would cut).
 - Dialogs, sheets and popovers keep the entrances they already had.
@@ -541,57 +563,118 @@ stylesheet grew 3.2 KB gzip over the whole round, with the coming-soon, network-
 (R10-8). The transport sort glide added 504 B gzip to its route (polish 1); the board's hook was not
 measured on its own.
 
+Round eleven (R11-10, 220 loads: round ten's 18 pages and four new ones, the leadership page,
+Langkawi's clip overview, Penang's drift overview and KLIA Terminal 2's plan, at two widths in the
+same five states): every page complete under either reduced-motion setting, in print and without
+scroll-driven animations; under reduced motion and in print **no clip attached, no drift running
+and no Pause button** on any of the 132 loads; with motion allowed the five clip pages of the set
+attach their clip and the five drift pages drift, each with its Pause button. 0 opacity animations
+on text and 0 animations on the `h1` or its ancestors on all 220 loads.
+
 ### 7.8 Moving heroes (round 11)
 
 Client request 2 of round eleven: "The homepage, main image need to be a motion rather than a still
-frame. In fact do so for all key sites pages". The code is `src/components/ui/hero-motion*.ts(x)`, the
-clips and the list of key pages `src/content/videos.ts`, the rules in `src/app/globals.css` (motion
-block); the log, the footage search and the measurements are in `docs/qa/fixes/round11.md`, "Hero
-motion", and `docs/design/photography.md`, "Video (round 11)".
+frame. In fact do so for all key sites pages". Decision: muted, looping, licensed video, or, where no
+suitable licensed footage exists, a slow cinematic motion of the photograph, each with a Pause
+control. The code is `src/components/ui/hero-motion*.ts(x)`, the clips and the list of key pages
+`src/content/videos.ts` (`HERO_MOTION`), the rules `src/app/globals.css` (motion block); the log,
+the footage search and the measurements are in `docs/qa/fixes/round11.md`, "Hero motion" and
+"Polish 0", and `docs/design/photography.md`, "Video (round 11)".
 
-**Which pages.** The key pages: the home, the overviews of the five full airports (KLIA, Penang,
-Langkawi, Kota Kinabalu, Kuching), KLIA transport, the seven network pages (flights, transport,
-parking, shops and food, facilities, terminal maps, lounges) and the corporate home (a large
-`PageHero` with a photograph always moves, so the guides hub does too). Coming-soon pages, the
-service pages' bands elsewhere and every other photograph stay still.
+**Which pages.** Coming-soon pages, the service pages' bands outside KLIA transport and every other
+photograph stay still.
+
+| Key page (`HERO_MOTION` key) | Movement | Clip |
+|---|---|---|
+| Home (`home`) | Clip | `langkawi-coast`: the bay at Kuah, Langkawi, from a drone |
+| KLIA overview (`airport:kul`) | Clip | `klia-approach`: the approach to KLIA from a passenger window |
+| Langkawi overview (`airport:lgk`) | Clip | `langkawi-cenang`: Pantai Cenang beside the runway |
+| Flights network page (`hub:flights`) | Clip | `klia-approach` |
+| Penang, Kota Kinabalu and Kuching overviews (`airport:pen`, `airport:bki`, `airport:kch`) | Drift | No suitable licensed footage |
+| KLIA transport, the place band (`transport:kul`) | Drift | No KLIA Ekspres footage on Commons |
+| The six other network pages (`hub:facilities`, `hub:map`, `hub:lounges`, `hub:shop-dine`, `hub:transport`, `hub:parking`) | Drift | None of KLIA's terminals or car parks |
+| The corporate home, and every other large `PageHero` with a photograph, such as the guides hub (no key: a large `PageHero` with a photograph always drifts) | Drift | The company's own airport photograph is kept |
 
 **Two kinds of movement.**
 
-| Kind | What moves | Where |
-|---|---|---|
-| Clip | A licensed Commons clip (6 to 12 s, closed without a jump: played forward and back with eased turns, or its seam cross-faded where the two ends show the same view; graded like the photographs, no sound) plays over its poster, its own first frame. The poster is the page's LCP element; the clip is attached only after the window's `load`, while the hero is in view, and fades in on its first frame (700 ms opacity on the picture, never on text). | The pages listed in `HERO_MOTION` with a clip id (section 7.8 table in round11.md) |
-| Drift | The picture pushes in from 103 % to 110 % and drifts under 2 % up and to the left over 26 s (`--duration-drift`), then back, ease-in-out, `transform` only, never showing an edge. Polish 0: once a clip plays, its layer stops drifting and rests at 103 % (the clip is the motion; the push softened 1280 px footage). | Every moving hero (a clip hero until its clip plays, or always where the clip may not load) |
+| Kind | What moves |
+|---|---|
+| Clip | A licensed Commons clip (7 to 8 s; the two drone loops are played forward and back with eased 0.6 s turns, so no frame shows two viewpoints; graded like the photographs; no sound track) plays over its poster, the loop's own first frame. The poster is the page's preloaded LCP image. The clip is attached only after the window's `load`, while the hero is in view, and fades in over the poster on its first frame (700 ms opacity on the picture, never on text). Once it plays, its layer stops drifting and rests at 103 % |
+| Drift | The picture pushes in from 103 % to 110 % and drifts under 2 % up and to the left over 26 s (`--duration-drift`), then back, ease-in-out, `transform` only, never showing an edge. A clip hero drifts its poster until the clip plays, or for good where the clip may not load |
+
+**Layers.** `HeroDrift` (`hero-motion-layers.tsx`) wraps the picture, which keeps its one-off
+`hero-settle` and then drifts; `HeroClip` lays the `<video>` over it, in the static HTML with no
+source (`preload="none"`, its four files in `data-files`), `muted`, `loop`, `aria-hidden`, framed
+like its poster (`HERO_FRAMING`, `HOME_HERO_FRAMING`). The button (`HeroMotionToggle`, the one client
+component) attaches the file and plays and pauses it. The server components are wired into
+`HeroMedia` (`motion` prop), the home's `HeroBackdrop`, the airport overview's `AirportBackdrop` and
+the service frame's `PlaceBand` (`placeMotion`).
+
+**Renditions.** Each clip has a desktop rendition (1280 x 720) and a phone rendition (480 x 360, 4:3,
+cut at the poster's own object position so clip and poster coincide), each as VP9 WebM and H.264
+MP4; the browser gets one file, WebM where it plays it. On KLIA's phone band poster and clip are
+zoomed 1.25 from their bottom-left corner together (`phoneZoom`), which keeps an airline's winglet
+logo out of the band. Under `HeroMedia phoneBand` (the network pages' 1.6:1 band) a phone gets the
+desktop rendition, because the 4:3 crop would zoom in as it fades over the poster.
 
 **Rules.**
 
 1. **Nothing in the first paint waits for motion.** The poster or photograph is server-rendered,
-   preloaded and painted from its first frame as before; the `h1` and the words are static HTML; the
-   `<video>` is in the HTML with no source (`preload="none"`). No layout depends on motion, so CLS is
-   unchanged.
+   preloaded and painted from its first frame as before; the `h1` and the words are static HTML. No
+   layout depends on motion, so CLS is unchanged.
 2. **The clip loads only when it should**: after `load`, in view, the tab visible, not paused, and
    never under reduced motion (the system setting or the Display setting), Save-Data, a 2G-class
-   connection or (polish 0) a phone on 3G (`hero-motion-rules.ts`, unit-tested). Under Save-Data, 2G
-   or a phone's 3G the poster still drifts
-   (no extra bytes); under reduced motion nothing moves and there is no button.
+   connection or a phone on 3G (`videoBlocked`, `shouldPlay` in `hero-motion-rules.ts`,
+   unit-tested). Under Save-Data, 2G or a phone's 3G the poster still drifts (no extra bytes); under
+   reduced motion nothing moves and there is no button.
 3. **Pause is always there** (WCAG 2.2.2): a 40 px (44 px on touch) dark glass disc with a light
-   pause or play icon, in one place on every hero (polish 0): from 768 px the bottom right corner,
-   8 px from the hero's foot, with the credit beside it to its left; on a phone the top right corner
-   of the picture's band. Shown only where motion is allowed. Its name says what pressing does ("Pause
-   the background video" / "Jeda video latar"; "... motion" / "gerakan latar" for a drift), a polite
-   status line confirms the change, and the choice holds for the session on every key page.
+   pause or play icon, shown only where motion is allowed (CSS), in one place on every hero: from
+   768 px the bottom right corner, 8 px above the hero's foot, with the credit pill beside it to its
+   left; on a phone the top right corner of the picture's band. Where an answer card rises over a
+   place band (KLIA transport's fares, from `lg`), the credit and the button sit in the band's
+   corner above the card's top edge (`answerOver`), so neither is ever covered. Its name says what
+   pressing does ("Pause the background video" / "Jeda video latar"; "... motion" / "gerakan latar"
+   for a drift); one polite status line, at the end of `<body>` and empty until the button is
+   pressed, confirms the change (a page keeps one status region in `<main>`); the choice holds for
+   the session on every key page (`hero-motion-store.ts`, `sessionStorage`).
 4. **It rests when nobody sees it**: out of view or in a hidden tab the clip pauses and the drift
-   stops (`data-offscreen`).
-5. **Text over moving pictures keeps 4.5:1 on every frame**: the scrims are the photographs' scrims;
-   each clip was sampled at 12 frames with the pixel contrast method behind every word that sits on
-   it, and a clip's framing and shade are tuned like a photograph's (`HERO_FRAMING`,
-   `HOME_HERO_FRAMING`).
+   stops (`data-offscreen`); reduced motion switched on later hides the clip.
+5. **Text over moving pictures keeps 4.5:1 on every frame**: the scrims are the photographs'
+   scrims; each clip and drift was sampled frame by frame with the pixel contrast method behind every
+   word that sits on it, and a clip's framing and shade are tuned like a photograph's.
 6. **Credited like a photograph**: a short "Video: author, licence" line on the hero, the full credit
-   on `/credits` (author, licence, the part of the original used, "Trimmed, colour-graded and
-   re-encoded"), and a network page under a clip says "Illustrative video: ..." as it says
-   "Illustrative photograph: ..." under a photograph.
-7. **Small**: the button is the only client code (one component; its look is in CSS), and every clip
-   file is at most 2.5 MB (desktop) or under 1 MB (phone); `public/video` stays within 15 MB
-   (`videos.test.ts`).
+   on `/credits` (author, licence, the part of the original used, "Trimmed, cropped, colour-graded and
+   re-encoded", "played forward and back" for the boomerangs), and a network page under a clip says
+   "Illustrative video: ..." as it says "Illustrative photograph: ..." under a photograph.
+7. **Small**: the button is the only client code (its look is in CSS); every desktop file is at most
+   2.5 MB and every phone file under 1 MB; `public/video` stays within 15 MB (`videos.test.ts`).
+8. **Print** hides the clip and the button and shows the still picture.
+
+**Performance notes** (measured, verification R11-5 to R11-11; build 3).
+
+- The poster or photograph is the LCP element on every moving hero and paints at first paint (the
+  home: FCP = LCP = 265 ms in the observed trace). Lighthouse's simulated LCP on the photo-led pages
+  is **3.06 to 3.62 s** (home 3.62, KLIA 3.32, KLIA transport 3.06), against 2.80 to 3.77 s for
+  round ten measured on the same machine: the client's 2.5 s target is **not met** in this method.
+  The speed log traced the floor of about 3.0 s to how the simulation charges the framework's head
+  scripts to an image paint, not to the hero (`round11.md`, "Speed"); real-device filmstrips are
+  still to be recorded.
+- Each clip page requested exactly one video file, after `load`; Lighthouse's phone load of the
+  home moves 982 KiB (round ten 634) because the 343 KB phone clip arrives while the hero is in
+  view. Phone files are 0.29 to 0.35 MB, desktop files 0.81 to 1.45 MB; `public/video` holds 15
+  files, 9,043,205 bytes with the posters.
+- The button adds about 0.9 KB gzip of first-load JavaScript to every route that renders
+  `PageHero` or `HeroMedia`, moving or not (a split would avoid it on still heroes); the motion,
+  logo, plan, leadership and map rules together took first-load CSS from 37.1 to 39.4 KB gzip.
+- Text over the 15 moving heroes: 6,864 run-frames, 0 under 4.5:1 once KLIA transport's covered
+  credit was fixed, lowest **5.87:1**; CLS 0.01 or less while a clip arrives (`motion-round11`).
+
+**Open, judgement** (critique 11-1, issues 2, 5, 10 and 12): the home clip still whips into its turn
+and rewinds every 8 s; the Flights network page sends a phone the 808 KB desktop clip; KLIA's
+desktop clip is soft (upscaled from Commons' 854 px transcode) and shows a winglet tip; the home
+hero carries a lot of interface over a clip seen only in a strip at 1440 px. Eleven of the fifteen
+key pages drift a photograph until Malaysia Airports' own footage replaces them (add the clip and
+point its `HERO_MOTION` key at it).
 
 ## 8. Imagery
 
@@ -609,6 +692,10 @@ service pages' bands elsewhere and every other photograph stay still.
   high-key test image as the worst case for the scrims.
 - Line vignettes and woven motifs (section 10) stay for empty states, maps and quiet edges, never
   as substitutes for photographs.
+- Moving pictures (round 11) follow section 7.8: a clip always has a poster from the same frame,
+  and that poster is the page's one preloaded image. The leadership portraits (section 19) are
+  Malaysia Airports' own published photographs, kept outside the Commons library and never used
+  as heroes.
 
 ### 8.1 Photographs on coming-soon and network pages (round 10)
 
@@ -633,17 +720,27 @@ page (section 16) opens on a photograph chosen by `comingSoonImage(slug, section
 4. **Nothing near:** the aviation photograph `wing-window`, which shows no particular airport.
 
 The choice is made once, in a fixed order, so every build gives the same pages. A unit test keeps
-any one photograph under a tenth of the coming-soon pages, and no page ever shows another airport's
-photograph. When the photograph is not of the airport's own terminal, the hero says so in words
+any one hero photograph under a tenth of the coming-soon pages, and no page ever shows another
+airport's photograph as its hero. Round 11: a Sarawak airport whose only near place is another
+airport's own place (Kapit's wharf) takes it in turn with the nearest other place within 250 km
+(Mukah: the Niah Caves) or the aviation photograph (Sibu) (`sarawakTurns`). When the photograph is not of the airport's own terminal, the hero says so in words
 under the lead: "Illustrative photograph: …" or, for a place, "Illustrative photograph of the
 region, not of the airport: …" (Malay "Gambar hiasan …"). The credit stays on the photograph.
 
-- **Cards of ready airports** ("Where this page is ready", network-page cards):
-  `cardImageFor(slug, section)` shows the airport's own place only, chosen per section for Penang,
-  Langkawi, Kuching, Kota Kinabalu and KLIA (`CARD_IMAGES`); other airports use their directory
-  crop, and an airport without one gets a midnight gradient with the section's line icon. The words
-  sit on `scrim-behind` with `--scrim-behind-fade: 2rem`, so the scrim stays behind the words and
-  the rest of the photograph stays clear.
+- **"Where this page is ready" cards** (coming-soon pages; round 11, `elsewhereCardImage`,
+  `CARD_TURNS`): each ready airport's card takes that airport's own photographs in turn across the
+  pages, in network order, so every build gives the same pages and no page shows one photograph
+  twice (hero and cards together). The turns are section-aware (Polish 0, `CARD_TURNS.only`):
+  KLIA's shops-and-food cards turn through the terminal buildings, its parking and transport cards
+  through the KLIA Ekspres, the kerbside roof and the aerial view; Penang's street stall stays on
+  shops and food. A unit test keeps every card photograph under 25 % of the pages
+  (`coming-soon-photos.test.ts`). Round ten showed KLIA's jets on 251 of 269 pages (92.6 %).
+- **Network-page cards**: `cardImageFor(slug, section)` shows the airport's own place only, chosen
+  per section for Penang, Langkawi, Kuching, Kota Kinabalu and KLIA (`CARD_IMAGES`); other airports
+  use their directory crop, and an airport without one gets a midnight gradient with the section's
+  line icon.
+- On every card the words sit on `scrim-behind` with `--scrim-behind-fade: 2rem`, so the scrim
+  stays behind the words and the rest of the photograph stays clear.
 - **Network-page heroes** (`HUBS` in `section-hub.tsx`): one photograph per page, all
   illustrative and credited.
 
@@ -663,6 +760,13 @@ region, not of the airport: …" (Malay "Gambar hiasan …"). The credit stays o
 Measured (verification R10-5, judgement kept apart): one page for each of the 35 distinct hero
 photographs of the coming-soon and network pages, plus both shops-and-food network pages, in both
 languages, four themes, 390 and 1440 px: 4,268 text runs, none under 4.5:1, lowest 6.39:1.
+
+Measured in round eleven (R11-11, the 269 English coming-soon pages): the most used card photograph
+is Khoo Kongsi on 60 pages (22.3 %), KLIA's most used `klia-t1-aerial` on 55 (20.4 %); 0 pages repeat
+a photograph; Kapit's wharf opens 21 pages (7.8 %, was 27); the aviation photograph still opens
+Pangkor's 8, Labuan's 6 and Sibu's 3 pages. Judgement (critique 11-1): Penang's heritage
+photographs on its terminal-map, lounges and facilities cards, and a KLIA shops card showing the
+terminal rather than shops, are the library's limits (`docs/design/photography.md`).
 
 ## 9. Status, provenance and demonstration data
 
@@ -765,7 +869,7 @@ Before production use the motif drawings should be reviewed by a Malaysian texti
 adviser, and the logo's use checked against MAHB's own brand guidelines (round 10 uses the logo at
 the client's request; see 10.4).
 
-### 10.4 Logo (round 10)
+### 10.4 Logo (round 10; full colour only since round 11)
 
 **Client decision (round 10, request 3: "Add mahb logo instead of made up one"):** the prototype's
 original mark (pucuk rebung chevrons under a gold lozenge, with a Fraunces wordmark) is retired and
@@ -778,8 +882,9 @@ because of that:
   trademarks of Malaysia Airports Holdings Berhad, used in this private concept presentation";
 - the logo's own entry on /credits, with the source file linked and Malaysia Airports named as owner.
 
-**Files.** `MahbLogo` (`src/components/art/mahb-logo.tsx`) shows one of four vector traces of the
-official PNG (malaysiaairports.com.my/Logo.png), kept in `src/components/art/mahb/`:
+**Files.** `MahbLogo` (`src/components/art/mahb-logo.tsx`) shows one of two vector traces of the
+official PNG (malaysiaairports.com.my/Logo.png), kept in `src/components/art/mahb/` (round ten had
+four; the two reversed files were deleted in round eleven):
 
 | File | Version | Artwork (SVG units) |
 |---|---|---|
@@ -792,7 +897,8 @@ scored 0.991 to 0.993 on soft overlap and on hard overlap at 4x, against a 0.98 
 shares). Method and measurements: `docs/qa/fixes/round10-brand-map.md`.
 
 **Which version (round 11, client request 3: "Some strapline that shows mahb logo is white, make
-it consistently the dark blue color").** Only the official full-colour logo is used, always on white.
+it consistently the dark blue color").** Only the official full-colour logo is used, always on a
+solid white surface, never the white reversed version and never on glass, a tint or a photograph.
 Round 10's reversed version (white lettering, orange tower) and its two files are retired. On white
 the logo's colours measure: near-black 16.3:1, blue 6.1:1, orange 3.0:1 (the official artwork; its
 orange is 2.8:1 already on 97 % white, so the logo never sits on glass or a tint, only on solid white).
@@ -851,6 +957,15 @@ the tagline change).
 - Before any use beyond this private presentation, check every use against MAHB's own brand
   guidelines (section 10.3). This prototype has not seen them.
 
+**Measured** (verification R11-11, build 3): the build's static media hold two logo files whose
+fills are exactly `#f26d24`, `#1664a8` and `#231f20` (no white); the 910 static HTML files hold 5,164
+references to `mahb-logo` and 1,728 to `mahb-symbol` and none to any other logo file; header words
+and controls keep 8.86:1 or more on the light bar and 9.71:1 on the dark bar over their worst
+backdrop (fix log); axe 0 in both themes. Judgement (critique 11-1, logo 9.0 of 10): correct to the
+brief; the dark theme's hanging white tab reads slightly like a sticker. The orange of the official
+artwork is 3.0:1 on white and cannot be raised without recolouring the logo, which is not allowed;
+its meaning rests on the lettering (16.3:1 and 6.1:1).
+
 ## 11. Component inventory
 
 States shown on the style guide page: default, hover, focus (static example), disabled, loading,
@@ -896,7 +1011,7 @@ on `StatusPill`, `PageHeader` over `HeroMedia` on landing pages.
 | Component | Where | Usage rules |
 |---|---|---|
 | **MahbLogo** (`src/components/art/mahb-logo.tsx`) | Header, menu, footer, 404, credits, design system | Always full colour (round 11). `plate` (`true`, `'dark'` or none) and `plateClassName` for its white plate; `MAHB_LOGO_TAB` for the header's white tab; `variant` `full` or `symbol`; `alt`; `lazy` off the first screen. Section 10.4. |
-| **NetworkMap** (`src/components/airport/network-map.tsx`) | Airports directory (`codes="all"`, `linkMarkers`), home network band, network pages' coming-soon band | Two `<svg role="img">` panels with alternative text; `highlight` and `dimOpacity` (default 0.22) for a subset. Never interactive on its own: the list beside it is the control. Section 17. |
+| **NetworkMap** (`src/components/airport/network-map.tsx`) | Airports directory (`codes="all"`, `linkMarkers`), home network band, network pages' coming-soon band | Two `<svg role="img">` panels with alternative text; `highlight` for a subset, with `dim="filter"` (the rest at `dimOpacity`, default 0.22, their codes hidden until lit) or, since round 11, `dim="soon"` (the rest as dashed outlines, codes at full ink). Never interactive on its own: the list beside it is the control. Section 17. |
 | **NetworkMapBackdrop** (`network-map-backdrop.tsx`, server only) | Passed to `NetworkMap` as `backdrops` | Draws the coastlines with `<use href>` into the static coast file, so they are in neither the HTML nor the JavaScript. |
 | **ComingSoonPage**, `ComingSoonRoute` (`src/components/coming-soon/coming-soon-page.tsx`) | Every airport section route without content | Server only. A section route renders `ComingSoonRoute` when the airport has no page of its own: the coming-soon page for a known airport, the 404 otherwise. Section 16. |
 | **SectionHub** (`section-hub.tsx`) | The seven network pages (`/flights` and the others) | Server only; the only client code is the shared airport picker. Section 16.3. |
@@ -904,6 +1019,19 @@ on `StatusPill`, `PageHeader` over `HeroMedia` on landing pages.
 | **HeroMedia** `phoneBand` (new prop) | Coming-soon and network pages | On phones the photograph becomes a clear 240 px band above the words, which start on midnight. Section 13. |
 | **AirportVignette** `kind="stolport"` (new drawing) | STOLports without a drawing of their own | Section 10.1. |
 | `reveal-group`, `reveal-scope` and the other motion classes | Section 7.4 | CSS only; a revealed block never sits inside `overflow: hidden`. |
+
+### 11.4 Added in round 11
+
+| Component | Where | Usage rules |
+|---|---|---|
+| **HeroDrift**, **HeroClip** (`src/components/ui/hero-motion-layers.tsx`, server) | Inside `HeroMedia` (`motion` prop), the home's `HeroBackdrop`, `AirportBackdrop` and the service frame's `PlaceBand` (`placeMotion`) | Only on the key pages `HERO_MOTION` lists. `HeroDrift` wraps the picture; `HeroClip` writes a sourceless, muted, looped, `aria-hidden` `<video>` over its poster. `phoneCrop={false}` under a `phoneBand`. Section 7.8. |
+| **HeroMotionControl** (`hero-motion.tsx`, server) and **HeroMotionToggle** (`hero-motion-toggle.tsx`, the one client component) | Every moving hero | The Pause/Play button and its names in both languages; attaches and plays the clip under the rules of `hero-motion-rules.ts`; one per hero, in the corner section 7.8 fixes; its status line is portalled to the end of `<body>`. |
+| **LeaderCard** (`src/components/corporate/leader-card.tsx`, server) | `/corporate/leadership`, About, the corporate home | `variant="lead"` for the Chairman and the Managing Director, `compact` for the rest; portrait or monogram, name and title as published, appointment date, committees, biography button. Section 19. |
+| **BioToggle** (`bio-toggle.tsx`, client) | Every leader card | A button that opens the biography in a modal `<dialog>` sheet named by the person; the text is server-rendered inside the closed sheet. Section 19. |
+| **MapCanvas** (`src/components/map/map-canvas.tsx`, client) | Terminal maps with a floor plan | The drawn level: areas, markers, labels, badges, route; pan and zoom by pointer, touch and keyboard; one tab stop for the markers. Section 18. |
+| **PlaceList**, **PlaceDetails**, **MapLegend** `floorPlan` (`place-list.tsx`, `place-details.tsx`, `map-legend.tsx`) | The same pages | The synchronised list (the screen-reader path to every place), the details card with the precision words and the source, and the key for area kinds. Section 18. |
+| Zone badge ("+22 places") | Plan areas whose places are not all named | A pill in the surface colour with a strong hairline; a tap zooms to the area; a pointer convenience, never the only way to a place. Section 18.4. |
+| "Ready now" panel | Coming-soon pages of airports with one or two ready pages | A tinted panel (`page-subtle`) beside "Where this page is ready" from `lg` (a 24 rem column), instead of a lone wide card. Section 16.2. |
 
 ## 12. Data density
 
@@ -959,6 +1087,14 @@ Mobile first. Breakpoints: `xs` 400 px, `sm` 640 px, `md` 768 px, `lg` 1024 px, 
   The h1 stays the first painted text on both, which also keeps the static-shell rule that the h1
   is never revealed late. New pages choose by the same test: orientation first, band first;
   answer first, h1 first.
+- **Maps on a phone (round 11).** The network map stacks its panels with Borneo (26 of the 39
+  airports) across the column and the peninsula at half of it, so Borneo is the larger panel
+  (310 x 204 against 155 x 191 px at 390); small marks grow and every code that fits is drawn
+  (section 17.3). A floor plan's card is the height of the screen between the sticky header and the
+  phone bar, with the list and filters in a bottom sheet over it (section 18.6).
+- **Corporate navigation (round 11).** Ten sections fit one row only from 1280 px; below that they
+  sit in a "Sections" menu. The Malay labels "Ringkasan" and "Lapangan terbang" keep the Malay row
+  to one line at 1280 and 1440.
 
 ## 14. Interaction states
 
@@ -980,17 +1116,18 @@ WCAG 2.2 level AA is the floor. How the system meets it:
 |---|---|
 | 1.3.1 Info and relationships | Semantic landmarks, one `h1`, ordered headings, real tables with captions, `dl` for label and value rows, `ol` for timelines |
 | 1.4.1 Use of colour | Status, provenance, severity, selection and errors all carry an icon, a shape and words |
-| 1.4.3 Contrast (minimum) | All text pairs at least 4.84:1 in every theme and scope, including text over glass and scrims composited on white and black photographs (section 2.4). Round 10 measured text over the real photographs at 0 runs under 4.5:1 (lowest 5.23:1 settled, 5.29:1 at the first frame and halfway through every animation). One known breach of our own rule, not of WCAG: the network pages dim the codes of airports a section is not ready at to 45 % (about 2:1); text in a picture is exempt from 1.4.3, but the fix is open (section 17.5) |
+| 1.4.3 Contrast (minimum) | All text pairs at least 4.84:1 in every theme and scope, including text over glass and scrims composited on white and black photographs (section 2.4). Round 10 measured text over the real photographs at 0 runs under 4.5:1 (lowest 5.23:1 settled, 5.29:1 at the first frame and halfway through every animation). Round 11: 0 under 4.5:1 on 2,046 settled runs and on 6,864 run-frames over the moving heroes (lowest 5.87:1), after one fix (a photo credit hidden under a card); every name on the network maps at 19.36:1, closing round ten's breach of our own rule (codes at 45 %) |
 | 1.4.4 Resize text | Text-size setting (100, 112.5, 125%) and browser zoom to 200% without loss; sizes in `rem` |
 | 1.4.10 Reflow | No horizontal page scroll at 320 CSS px; boards reflow to stacked rows |
 | 1.4.11 Non-text contrast | Form-field boundaries, focus rings and status borders at least 3.08:1. Buttons are identified by their label and fill, not a boundary. |
 | 1.4.12 Text spacing | No fixed heights on text containers; chips and buttons grow |
 | 1.4.13 Content on hover or focus | Tooltips are dismissible, hoverable and persistent (Radix) |
 | 2.1.1 Keyboard, 2.1.2 No trap | Native controls first; Radix primitives for dialogs, popovers, tabs and accordions; scroll regions are focusable |
-| 2.3.3, 2.2.2 Motion | System and in-app reduced motion zero every duration token and remove the reveal, draw and settle animations (final state at once); the two script-assisted pieces (the transport sort glide and the board's arrival mark) do nothing under either setting; `motion-ok:` guards every transform; text never fades; the only endless motion is the live ring, the thinking dots and the coming-soon dot, all small and stopped by reduced motion. Measured: complete in every state on 180 loads (section 7.7) |
+| 2.3.3, 2.2.2 Motion | System and in-app reduced motion zero every duration token and remove the reveal, draw and settle animations (final state at once); the two script-assisted pieces (the transport sort glide and the board's arrival mark) do nothing under either setting; `motion-ok:` guards every transform; text never fades. Endless motion: the live ring, the thinking dots and the coming-soon dot (small, stopped by reduced motion) and, since round 11, the key pages' moving heroes, which carry a Pause button, pause out of view and never move under reduced motion (section 7.8). Measured: complete in every state on 220 loads (section 7.7) |
 | 2.4.1 Bypass blocks | Skip link as the first focusable element |
 | 2.4.7 Focus visible, 2.4.11 Focus not obscured, 2.4.13 Focus appearance | Dedicated focus colour (light orchid over media), 2 to 3 px ring, scroll padding under the sticky header |
-| 2.5.8 Target size | 44 px primary targets on touch; 24 px floor |
+| 2.5.7 Dragging movements | The floor plan pans by drag and pinch, and also without dragging: zoom buttons at every width, pan buttons from 640 px, the keyboard, a tapped dot (it zooms in) and the list, where choosing a place brings the plan to it (section 18) |
+| 2.5.8 Target size | 44 px primary targets on touch; 24 px floor. The directory map's pointer links are clipped to their markers' Voronoi cells, so none overlap; they are conveniences beside the list, the equivalent control (section 17.3) |
 | 3.1.1, 3.1.2 Language | `<html lang>` from the route; Malay phrases inside English pages are marked `lang="ms"` |
 | 3.3.1, 3.3.2 Errors and labels | Every input labelled; errors in text, linked to the field |
 | 4.1.2 Name, role, value | Icon buttons require a label; toggles expose pressed and checked state |
@@ -999,7 +1136,7 @@ WCAG 2.2 level AA is the floor. How the system meets it:
 Also supported: Windows forced-colours mode, `prefers-reduced-transparency`, a stylesheet-only
 dark theme for visitors without JavaScript, and print styles for guidance pages.
 
-## 16. Coming-soon and network page patterns (round 10)
+## 16. Coming-soon and network page patterns (round 10, revised in round 11)
 
 Client request 4 asked for a page wherever a link was broken or led nowhere, saying what it will
 show, marked "coming soon", with a striking photograph. The build log is
@@ -1009,13 +1146,19 @@ show, marked "coming soon", with a striking photograph. The build log is
 
 - **Content exists** keeps its old meaning: `hasSection` and `SectionAvailability`
   (`src/components/shell/sections.ts`) say a section has content at an airport. The navigation,
-  the concierge, search and the sitemap all use it.
+  the concierge, search and the sitemap all use it. Round 11: one rule, `sectionsForContent`,
+  decides it for the section bar, the airport bar's "Sections" list, the overview cards, search,
+  the sitemap and "Ready now", so they cannot disagree; transit is a section at every airport with
+  a content file (KLIA, Penang, Kota Kinabalu, Langkawi, Kuching, Subang), and the "At the airport"
+  menu no longer falls back to transit.
 - **Coming soon** is a separate state: `isComingSoon(availability, airport, section)` is true for a
   known airport without that section's content. The overview is never coming soon.
 - **Every URL is a page.** Each section route prerenders all 39 airports. An airport with content
   renders its page; any other known airport renders the coming-soon page at the same, real URL
   (`/en/kch/parking`); an unknown code is still a 404. The old notice URL
-  (`/[lang]/airports/not-published?airport=…&section=…`) answers 308 to the real URL.
+  (`/[lang]/airports/not-published?airport=…&section=…`) answers 308 to the real URL, and since
+  round 11 an airport code with a capital (`/en/KUL/parking?t=T1`) answers 308 to the lower-case
+  URL with its path and query.
 - **Navigation shows every section.** The airport's section navigation lists the ready sections
   first, then a hairline and the coming-soon ones: each a dashed pill (shape, not colour alone)
   that reads ", Coming soon" to screen readers, under a "Coming soon" caption on phones and tablets
@@ -1048,12 +1191,16 @@ phone bar). From the top:
 3. **What this page will show**: a midnight band whose gold rule draws in, with four numbered
    promises for the section, each with an icon, rising in turn. At a STOLport it says so, promises
    two things that fit a rural airstrip (no car parks, kiosks or fuel are promised) and shows the
-   STOLport drawing (section 10.1).
-4. **Ready now for {airport}** (`#ready-now`): the overview, each section with content and, where
-   the airport has a content file, the transit basics page. The flight board is marked
-   "Demonstration data".
+   STOLport drawing (section 10.1). Round 11: the transport promise follows the airport's setting,
+   kinds of connection only, never an operator, time or fare: an island airport (Langkawi, Labuan,
+   Pangkor, Redang, Tioman, Penang) promises "To and from the island: ferry and boat
+   connections…", Mulu "By air, river and road", and an island STOLport names the ferry.
+4. **Ready now for {airport}** (`#ready-now`): the overview and exactly the airport's sections with
+   content (round 11: the same list as the section bar). The flight board is marked "Demonstration
+   data". With one or two pages ready it is a tinted panel (`page-subtle`) beside the cards from
+   `lg`, in a 24 rem column, rather than a lone wide card.
 5. **Where this page is ready**: the nearest three airports with that section, as photo cards
-   (section 8.1).
+   whose photographs turn across the pages (section 8.1).
 6. **Where to check today** (`#where-to-check`): the airport's own page on the official website
    where the source registry has one (KLIA, Penang), otherwise the group site with "The group site,
    not a page for this airport"; the group phone line from the content layer; "Ask a question"
@@ -1099,7 +1246,7 @@ header already ships.
 
 ### 16.4 Measured results
 
-From `docs/qa/verification.md`, round ten (build 2):
+From `docs/qa/verification.md`, round ten (build 2); round eleven's figures follow the list:
 
 - All 702 airport and section URLs in both languages answer 200; 538 of them are coming-soon pages
   (269 per language). Static crawl: 1,028 pages and 3,482 links, 0 broken; rendered crawl: 301
@@ -1114,25 +1261,30 @@ From `docs/qa/verification.md`, round ten (build 2):
   airport layout every airport page carries. The 538 pages took the static HTML from 72.6 MB to
   224.2 MB (907 files).
 
+Round eleven (R11-6 to R11-9, builds 2 and 3): 702 of 702 airport and section URLs answer 200 (538
+coming-soon pages) and "Ready now" lists exactly the content pages on every airport in both
+languages; capital codes answer 308; static crawl 1,034 pages and 3,530 links, rendered crawl 315
+pages and 1,948 links, 0 broken; axe 0 on 536 loads of 67 page types; Kuching parking LCP 3.48 s
+(simulated, median of 3), CLS 0 to 0.0006; the seven network pages carry 0.9 to 1.1 KB more
+first-load JavaScript than round ten's 165.0 KB (the shared hero button); static HTML 910 files,
+228.9 MB.
+
 ### 16.5 Judgement and open items
 
-The design critique after the last polish pass (`docs/design/critique-round10-4.md`) scored the
-coming-soon pages 9.0 and the network pages 8.0 of 10, with no blockers. What it still asks for,
-as judgement rather than measurement:
+The critique after round ten's last polish (`docs/design/critique-round10-4.md`) scored the
+coming-soon pages 9.0 and the network pages 8.0 of 10. Round eleven took on its points; the
+critique after round eleven's polish (`critique-round11-1.md`) scores both 8.5, no blockers.
 
-- The network pages' map band: the map shrank to 683 x 307 px at 1440 to sit beside the chips,
-  leaving empty midnight under it (section 17.5).
-- KLIA's "Where this page is ready" card shows the same jets photograph on 251 of 269 coming-soon
-  pages; it should change with the section, as Penang's card already does.
-- Island and remote airports (Labuan, Mulu) get the generic transport promise; their real
-  questions are the ferry and the river.
-- The aviation photograph still opens Pangkor's and Labuan's pages (14 per language); Kapit's wharf
-  opens 27 of 269 (10.0 %, at the unit test's ceiling).
-- A lone "Ready now" card at airports with only an overview; grey photo cards on the flights page
-  on a phone; Kuantan's beach cropped out at 1440.
-- Upper-case airport codes (`/en/KUL`) still answer 404.
+- **Closed in round 11** (each measured in R11-11): the network pages' small map (now the
+  directory's size, section 17), KLIA's one card photograph on most pages (section 8.1), the
+  generic transport promise at island and remote airports, the lone "Ready now" card, transit
+  marked differently in different places, and the 404 for upper-case codes.
+- **Open, judgement:** Pangkor, Labuan and Sibu still open on the aviation photograph (8, 6 and 3
+  pages), waiting for licensed photographs and room in the photograph folder; Penang's heritage
+  photographs sit on its terminal-map, lounges and facilities cards; the library has no photograph
+  of KLIA's shops or restaurants, so KLIA's shops-and-food cards show the terminal buildings.
 
-## 17. The network map (round 10)
+## 17. The network map (round 10; sizes, codes and phones revised in round 11)
 
 Client request 1 asked for a smoother map of Malaysia. The map on the airports directory, the
 home's network band, the network pages and the Open Graph card now draws Natural Earth coastlines.
@@ -1265,11 +1417,275 @@ STOLport diamond is a path), so `transform-origin: center` cannot move them.
   and 392 on the home), every code on them is at full ink (19.4:1; was 45 % for the not-ready
   gateways), Borneo is the larger panel on a phone (310 x 204 against 155 x 191 at 390), and no two
   pointer targets overlap.
-- **Open, measured:**
-  - The test "every hub line is drawn to its end" fails intermittently on the directory with four
-    workers (39 of 40 repeats passed).
-  - The directory's main thread: TBT 355 ms in Lighthouse mobile, the map hydrating with the 39
-    cards; the page to profile first.
-- **Open, judgement** (round 11): on a phone the Kelabit highlands stay a cluster (eight STOLports
-  within about 30 px), named on hover and in the list; the peninsula at half the column carries
-  13 names in 155 px.
+- **Measured in round 11** (verification R11-11, six pages at 1440, 1280, 1024, 390 and 360 px):
+  panels 362 x 446 and 678 x 446 px from 1280 (291 x 359 and 547 x 359 at 1024) on the network
+  pages and the home; 39, 39, 38, 33 and 33 names drawn at those widths (the directory 34 at 390);
+  0 faded names, the faintest 19.36:1; dashed outlines on exactly the not-ready airports (36 on
+  `/en/parking`, 18 on `/en/flights`); Borneo 310 x 204 against the peninsula's 155 x 191 at 390;
+  no two directory pointer targets overlap; "Semenanjung" whole at 360 px and 125 % text. The two
+  round-ten open items are closed: the hub-line test passed 40 of 40 repeats with four workers, and
+  the directory, which now hydrates its static HTML instead of rebuilding it (only a leaf that
+  draws nothing reads `?then=`), measures TBT 108 ms (round ten built on the same machine 465 ms)
+  and CLS 0.0045 at most. `/[lang]/airports` first-load JavaScript 181.6 KB (+0.8 KB for the
+  per-band codes and the pointer cells).
+- **Open, judgement** (round 11; critique 11-1 scores the map 9.0 of 10): on a phone the Kelabit
+  highlands stay a cluster (eight STOLports within about 30 px), named on hover and in the list; the
+  peninsula at half the column carries 13 names in 155 px; a STOLport's diamond is 5 to 6 px on a
+  phone, under the 9 px round ten's critique asked for, because larger marks would cover each other
+  in that cluster.
+
+## 18. Floor plans (round 11)
+
+The client's added request in round eleven: "a detailed map of the floorplan showing all the shops,
+amenities, info etc." Decision: detailed schematic floor plans, drawn by this prototype, per terminal
+level (KLIA Terminal 1 and Terminal 2 first, then the other airports with published layouts),
+placing every published shop, restaurant, amenity and information point from Malaysia Airports' own
+pages, each with its source; positions as precise as the sources allow, and labelled approximate
+where only the area is published. Code: `src/components/map/` (`MapExplorer`, `MapCanvas`,
+`PlaceList`, `PlaceDetails`, `MapLegend`, the pure rules in `map-logic.ts`); data in
+`src/content/floorplans/` and the airport files (`kul.ts`, `pen.ts`); the data model and loading in
+`docs/engineering/architecture.md`, section 2.7; build logs in `docs/qa/fixes/round11.md`, "Floor
+plans: data", "Floor plans: interface" and "Polish 0".
+
+### 18.1 What a plan holds, and what it does not claim
+
+| Plan | Levels | Published places drawn | Published, listed without a position |
+|---|---|---|---|
+| KLIA Terminal 1 | Level 5, Level 4, Satellite mezzanine, Gates, Level 3, Level 2, Level 1 | 160 (shops 59, food 51, money changers 11, SIM 5, car rental 5 and 29 facilities and counters) | 13 |
+| KLIA Terminal 2 (klia2) | Levels 3A, 3, 2, 1A and 1 | 133 (shops 55, food 43, money changers 7 and 28 facilities and counters) | 21 |
+| Penang | Level 2, the departure areas, Level 1 | 10 | 20 |
+
+Langkawi (5 drawn, 22 listed), Kota Kinabalu (20 and 3) and Kuching (7 and 15) are built and
+validated but not switched on: switching one on opens that airport's map section and changes its
+section pages, and Kota Kinabalu first needs another card photograph (section 8.1). Opening hours
+as published are on 146 Terminal 1 places and 119 klia2 places.
+
+- **Sources.** Every published place comes from Malaysia Airports' own pages, read on 5 December
+  2026: the Shop, Dine & Services listings (name, category, area, level, lot numbers and hours, the
+  same listing every visitor's browser loads), the Facilities pages, and the Lost & Found, Public
+  transport and Rental services pages. Malaysia Airports publishes **no terminal floor-plan
+  drawing**, so every drawing is ours.
+- **Not drawn because not published:** toilets, lifts, escalators, travelators, Wi-Fi, gate
+  positions, check-in rows other than Malaysia Airlines', the KLIA Ekspres stations and the shops of
+  gateway@klia2. A plan shows only what its data has. Illustrative points keep their dashed ring and
+  "illustrative" words: 17 on Terminal 1, kept from round ten's map (entrances, lifts, toilets, a
+  prayer room, an ATM, checkpoints, an information counter), and klia2's security and arrival
+  immigration. Terminal 1's other 21 places (gates, check-in rows, lounges, train and bus stops) are
+  sourced records from round ten, drawn as before.
+- **Honesty on screen.** The chip above every plan reads "Schematic floor plan, not to scale" /
+  "Pelan lantai skematik, bukan mengikut skala". "About this map" carries "How this plan is drawn",
+  the plan's basis line ("Schematic, not to scale, drawn by this prototype from the levels, areas and
+  lot numbers Malaysia Airports publishes for its shops, restaurants and facilities. Malaysia
+  Airports publishes no terminal floor-plan drawing, so positions are approximate within each
+  published area."), and "Published, without a position on the plan" lists the places too vague to
+  draw with their location as published. Old schematic maps keep their old words.
+
+### 18.2 Precision labels
+
+Every published place says how far its drawn position follows the source (`MAP_PRECISION_LABELS`),
+in its details card and its list entry:
+
+| Precision | When | English | Malay |
+|---|---|---|---|
+| `zone` | The source names only the area (a level, pier or hall) | "Approximate position within {area}" | "Kedudukan anggaran dalam {area}" |
+| `landmark` | The source names a landmark ("behind Din by Din Tai Fung") | "Approximate position, near {landmark} as published" | "Kedudukan anggaran, berhampiran {landmark} seperti yang diterbitkan" |
+| `exact` | A published map draws it | "Position as shown on the published map" | "Kedudukan seperti pada peta yang diterbitkan" |
+
+No place is `exact` today (Terminal 1: 153 zone, 7 landmark; klia2: 129 and 4). A published place is
+never drawn without a precision and its sources, and validation rejects one that lies outside its
+published area.
+
+### 18.3 The drawing
+
+- **Areas** carry their kind in fill and line, never colour alone: public halls are white with walls
+  and a soft footprint shadow; passenger-only areas (piers, the satellites) are tinted and hatched;
+  an area holding a security, immigration or customs point is a control area, striped in gold with a
+  dashed gold line; kerbs are roads with a centre line; transport areas and links are quieter, links
+  dashed. `MapLegend floorPlan` keys them.
+- **Walkways** are drawn only between areas. The walk graph's spokes to each place are for routing
+  and are not drawn.
+- **Layout of places** (`src/content/floorplans/layout.ts`): an evenly spaced grid centred in the
+  published area, at least 48 drawing units from its walls, cells 2.4 times wider than tall for the
+  names; five places or fewer stand in one row on the area's centre line; a place published "next to"
+  another sits 36 to 54 units from it. The grid says "somewhere in this area", not "here".
+
+### 18.4 Markers, icons, zoom and labels
+
+**Markers** are discs in one ink per family with the category's icon in the surface colour (4.5:1 or
+more in both themes); the category chips above the plan show each icon in its markers' ink, with a
+count, and are the colour key.
+
+| Family (filters, `MAP_FILTERS`) | Point kinds | Marker ink (`TONE_FILL`) |
+|---|---|---|
+| Gates | `gate` | `ink` (a square) |
+| Shops | `shop` | `info-fg` (blue) |
+| Food and drink | `dine` | `warning-fg` (orange) |
+| Money and exchange (new) | `money-changer`, `atm` | `positive-fg` (green) |
+| Clinics and pharmacy (new) | `clinic`, `pharmacy` | `critical-fg` (red) |
+| Information | `information`, `lost-property`, `assistance` (the sensory walls among them) | `primary-ink` |
+| Prayer rooms; toilets; accessible toilets; family and nursing | `prayer-room`; `toilet`; `accessible-toilet`; `nursing-room`, `play-area` | `flight-landed-fg` (teal) |
+| Lounges and rest | `lounge`, `hotel`, `rest`, `shower` | `gold-ink` |
+| Check-in; baggage; transport | `check-in`; `baggage-reclaim`, `baggage`, `porter`; `train`, `bus`, `taxi`, `parking`, `shuttle`, `car-rental` | `ink-2` (slate) |
+| Other | Every other kind | `ink-3` |
+
+- **Decluttering** (`declutterMarkers`): at each zoom, places that do not crowd one another are full
+  markers (buttons with labels), chosen by priority (gates, transport, checkpoints, lounges and
+  information first); the rest are small dots, hidden from assistive technology, until zoomed in. A
+  tap on a dot zooms in on it.
+- **One tab stop** for all markers (a roving `tabindex`): arrow keys move to the nearest marker in that
+  direction, Enter selects.
+- **Labels** (`placeLabels`): every place is named from the first zoom where its short name fits,
+  without overlaps, inside the frame and off the route, the places people look for first winning the
+  room; area names keep off markers and are dropped where the frame cuts them. An area's unnamed
+  places are counted in one badge ("+22 places" / "+22 tempat"), at the top right of a rectangular
+  area or the foot of a satellite, which zooms in on the area when tapped.
+- **First view**: the level's places, their box plus 15 % (at least 420 x 200 drawing units, at most
+  2.4 times the whole drawing's scale); on a tall phone frame a level of 12 places or more opens up to
+  1.6 times larger. A level with fewer than six places is a labelled row: every place a full marker
+  with its name, in the middle of the view.
+- **Zoom** from 1 to 8 by buttons (plus, minus, reset), mouse drag, one-finger drag, two-finger pinch,
+  Ctrl or Cmd with the wheel, double-click and the keyboard (arrows, plus, minus, zero). Steps animate
+  over 280 ms where motion is allowed and are instant under reduced motion; quick presses build on
+  the step in progress, so three presses are always three steps.
+
+### 18.5 List, details card, search and deep links
+
+- **The list** (`PlaceList`) shows the plan's level, or **All levels**, grouped by area; each entry has
+  its type, published category, side (public or passenger area), published location and hours. A
+  place hovered or focused in the list is drawn in full with its label; the place chosen on the plan
+  is marked `aria-current` and scrolled into view. The list is the screen-reader path to every place.
+- **The details card** (`PlaceDetails`) opens over the plan, at the right on a desktop and at the foot
+  of the plan on a phone, so nothing on the page moves: category, level, area, side, published
+  location, lot numbers, hours as published, the precision sentence (section 18.2), "From Malaysia
+  Airports Holdings Berhad, read 5 December 2026", the source list, and "Route here" / "Start a route
+  here" into the route planner.
+- **Search on the plan** covers name, type, published category, location and lot numbers, with everyday
+  words ("currency", "doctor", "coffee", "pengurup"). Site search lists one result per brand or
+  facility per terminal, linked to its first place on the plan.
+- **Deep links**: `?t=` (terminal), `?level=`, `?poi=`, `?category=` (the older `?cat=` is still read),
+  `?from=&to=&sf=1` (a route, step-free) and `?gate=`.
+- **Terminal and level choice**: a terminal switcher (Terminal 1 / Terminal 2, the full name for screen
+  readers) and level tabs that scroll sideways on a phone, keeping the chosen one in view, and wrap
+  from 640 px. Another terminal's plan loads when asked for, with "Loading the KLIA Terminal 2 plan"
+  over the drawing and "Try again" if it fails.
+
+### 18.6 Phones
+
+The plan's card is the height of the screen between the sticky header and the phone bar
+(`100svh - 8rem`), the drawing taking what its bars leave. The list and the filters are a bottom
+sheet over the plan, opened from a handle under the drawing ("List of places · 50 places on Level
+5"); it takes focus and gives it back ("Back to the plan", Escape). Under 640 px the four pan buttons
+give way to dragging, a tap on a dot and the list; the zoom buttons stay.
+
+### 18.7 Measured results and open items
+
+Measured (verification R11-4, R11-7, R11-8 and R11-11): axe 0 on three plan pages in both languages
+and themes; the floor-plan spec passes, keyboard zoom 20 of 20 with four workers after the fix; CLS
+0.0032 at most; ten published places spot-checked against MAHB's listing, 10 of 10 match; every
+published place has a source and a precision. Cost: the map route's first-load JavaScript rose 6.8 KB
+to 206.7 KB gzip (pinch, roving focus, declutter and label rules, the list sheet, the terminal loader);
+`/en/kul/map` carries Terminal 1 only, 86.4 KB gzip of HTML (round ten 57.7 KB), and its LCP, the
+honesty chip, is 1.52 s simulated.
+
+Open, judgement (critique 11-1 scores the plans 7.0 of 10, up from 6.0; R11-14 items 2 and 3):
+
+- **The plan is still a panel, not the page.** At 1440 x 900 the drawing is 726 x 419 px beside a
+  24 rem column of search and directions; on a 390 px phone it starts about 550 px down. The
+  critique's direction: from `lg` the drawing across the content width at `min(72vh, 46rem)`, with
+  the level tabs, honesty chip and zoom inside its top edge and search, filters and directions in a
+  collapsible overlay; on a phone the drawing's top at or above 300 px and at least 60 % of the first
+  screen.
+- **Dense levels**: the satellites and piers name a quarter to a half of their 40 to 80 places at the
+  first view and read as fields of identical icons; a label between two icons can be read as either's
+  (leader lines or icon-and-name pills are the critique's fix); badges should sit inside their own
+  area; the dotted corridors cross the halls.
+- **Smaller**: Terminal 1's "Published location" is our paraphrase of MAHB's zone and location strings
+  (klia2's are verbatim); the phone list sheet closes on Escape only from its header bar.
+
+## 19. Leadership pages (round 11)
+
+Client request 1 of round eleven: "Corporate pages look very incomplete, take from mahb corporate site
+for details about the leadership team". Decision: the leadership facts (names, titles, published
+biographies) and the official portraits come from Malaysia Airports' own corporate website, used as
+the client's material in this private prototype with a source line and a retrieval date, like the
+logo. Code: `src/content/leadership.ts`, `src/components/corporate/leader-card.tsx` and
+`bio-toggle.tsx`, `src/app/[lang]/corporate/leadership/page.tsx`; log: `docs/qa/fixes/round11.md`,
+"Corporate pages" and "Polish 0" item 8; portraits: `docs/design/photography.md`, "Leadership
+portraits".
+
+### 19.1 Page anatomy
+
+`/[lang]/corporate/leadership`, static in both languages:
+
+1. **Board of Directors** (11): a source note in a `page-subtle` panel ("Source: Malaysia Airports
+   corporate website, Board of Directors page, retrieved 5 December 2026. The list may have changed
+   since. The official page is the record.", with the official link), then the Chairman and the
+   Managing Director as two lead cards side by side from `lg`, then the nine other directors in a
+   grid of compact cards (two columns from `md`, three from `xl`).
+2. **Board committees** (7): one card each, its name, then "Chair" and "Members" as a description
+   list whose names link to the person's card. The page says these come from the directors' own
+   biographies, because the corporate site publishes no separate list.
+3. **Management team** (18): the same source note for the Management Team page, then the same grid,
+   the Managing Director first with "Also on the Board", linking to his Board card.
+
+Elsewhere: About shows the Chairman's and Managing Director's lead cards, one sentence on the
+11-member Board and 18-member team and "Meet the Board and the management team"; the corporate home
+has a "Who leads Malaysia Airports" band with two portrait links. The corporate navigation, the
+footer, search and the sitemap link the page.
+
+### 19.2 The portrait card
+
+- **Portrait**: a 3:4 frame, 180 x 240 px on the lead cards and on every card from `sm` (above the name
+  on compact cards, beside the text on lead cards); on a phone 96 x 128 px beside the name. The
+  360 px square file is cropped `object-cover` at 50 % 30 %. The studio's white is blended into a
+  light rounded frame (`mix-blend-multiply` in an isolated frame), a little greyer in the dark theme,
+  so no white square glares on a dark card.
+- **Words**: the name as published (a heading), the title as published (the Malay ours), the
+  appointment date where the biography gives one, the person's committees, and "Read biography" with
+  the person's name for screen readers. The lead cards also show the biography's first paragraph.
+- **No portrait**: a monogram on `page-subtle` with the same accessible name, so a withdrawn
+  photograph never leaves a hole.
+- **Alt text**: "Portrait of {name}, {title}" / "Potret {nama}, {jawatan}"; `alt=""` only inside a
+  link whose text already names the person (the corporate home's band).
+- Each card is an anchor (`#board-…`, `#management-…`) with room under the sticky header.
+
+### 19.3 The biography sheet
+
+"Read biography" opens a modal `<dialog>` named by the person: at the right of the screen, 34 rem
+wide and the full height, on a desktop; across a phone. It holds the person's name and title, the
+biography summarised in two to four paragraphs at body size, then "Summarised from the biography on
+the corporate website. Photograph: Malaysia Airports Holdings Berhad", the Official tag, the
+retrieval date and the source. Focus moves to "Close biography" ("Tutup biodata"); Escape, Close or a
+click outside closes it and returns focus to the button. The text is server-rendered inside the
+closed sheet, so it is in the HTML; nothing on the page moves and nothing animates. Without
+JavaScript the sheets stay closed (the lead cards' first paragraph is in the page).
+
+### 19.4 Rules
+
+- **Exactly as published.** Names keep the published spelling and honorifics (written with ’; names
+  the site prints in capitals as the person's own biography writes them). Titles stay as published
+  even where the biography words them differently (Adam Nicholas Wilson, Hani Ezra Hussin); no
+  appointment date is shown then.
+- **Always dated.** Every group carries its source line and retrieval date, and the page never implies
+  the list is current: the official pages are the record.
+- **Client material.** The portraits are Malaysia Airports' photographs, credited in each biography and
+  on `/credits`, kept outside the Commons library and never used as heroes or cards elsewhere.
+- **Malay**: MAHB's Malay pages carry English titles and biographies, so every Malay title and summary
+  is ours and waits for the native-speaking editor.
+
+### 19.5 Measured results and open items
+
+Measured (verification R11-11, MAHB's pages fetched again on 5 December 2026 with a generic
+User-Agent): 11 directors and 18 managers, **29 of 29 names and titles** as published; 28 of 29 cards
+show the image their page publishes (the Managing Director's management card reuses his Board
+portrait; the Management Team page publishes another photograph of him); 29 portraits with alt text;
+29 biography sheets closed in the HTML; the keyboard test (Enter opens the named sheet, focus on
+Close, Escape returns it) and axe with a sheet open pass in both projects; first-load JavaScript
+169.9 KB gzip, under the 170 KB content-page line; CLS 0, once 0.0036 in Malay on a desktop.
+
+Open, judgement (critique 11-1, corporate 8.5 of 10, issue 6): the page opens on text; at 1440 x 900
+the first portrait starts below the first screen. The critique's direction: a shorter header, the
+Chairman's and Managing Director's cards in the first screen, and a four-column grid of portrait-led
+cards with the source lines as smaller notes under each heading. The portrait frame's two colours are
+written as raw hex values in `leader-card.tsx`, an exception to section 2's rule that should become
+tokens.

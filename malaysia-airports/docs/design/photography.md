@@ -4,7 +4,10 @@ The photo library for the visual redesign: what it should contain, the licence r
 
 Code: `src/content/images.ts` (the library and its helpers), `src/content/images.test.ts` (the checks), `public/images/` (the files), `/[lang]/credits` (`src/app/[lang]/credits/page.tsx`, copy in `src/lib/i18n/features/credits.ts`).
 
-## Status: 46 photographs (round 10, 5 December 2026)
+## Status: 46 photographs (round 10, 5 December 2026; unchanged in round 11)
+
+**Round 11 (5 and 6 December 2026) added no photograph and re-encoded none.** It added two kinds of media outside this library: **three video clips** from Wikimedia Commons for the key pages' moving heroes, with their posters (`public/video/`, "Video (round 11)" below), and **28 leadership portraits**, Malaysia Airports' own published photographs used as client material (`public/images/corporate/`, "Leadership portraits" below). Measured in verification round eleven (`docs/qa/verification.md`, R11-3 and R11-6): `public/images` photographs 46 files, 14,648,617 bytes (unchanged, 31 KB under the 14 MiB test); `public/images/corporate` 28 files, 158,171 bytes; `public/video` 15 files, 9,043,205 bytes. The server HTML of 844 pages references 77 image files (46 photographs, 28 portraits, 3 clip posters) through 1,344 distinct image URLs, each answering 200 as AVIF; `/en/credits` and `/ms/credits` credit all 46 photographs, the 3 clips and the 28 portraits.
+
 
 The library holds **46 photographs from Wikimedia Commons by 33 photographers**. Round ten added 16 to the 30 below, for the coming-soon pages (client request 4): 14 regional photographs in polish 0 and two shore photographs in polish 3, each with its author, licence and reason in the two sections of those names further down. The 16 are by 16 photographers, one of whom (Angah hfz) already had a photograph in the first 30, so the round brought 15 new names.
 
@@ -174,6 +177,9 @@ No file was added or changed; the choices are in `src/components/coming-soon/com
 - **"Where this page is ready" cards** (`elsewhereCardImage`, `CARD_TURNS`): each ready airport's card takes that airport's own photographs in turn across the pages, chosen once in network order, so every build gives the same pages, and a page never shows one photograph twice (its hero and up to three cards). KLIA: `aircraft-terminal-1`, `klia-t1-canopy`, `klia-t1-aerial`, `klia-t1-airfield`, `klia-t1-roof`, `klia2-terminal`, `aircraft-malaysia-airlines`, `klia-tower`, and `klia-ekspres` on transport and parking only (`apron-night` is left out: the card frames are the bright ones). Penang: `penang-bridge`, `pen-terminal`, `khoo-kongsi`, `george-town-blue-mansion`, and `george-town-street` (the coconut stall) on shops and food only, as polish 3 decided. Kota Kinabalu: `mount-kinabalu`, `bki-terminal`, `bki-airfield` (it is the nearest ready airport for most of Borneo, about 170 pages, so it needs all three). Langkawi and Kuching: their four and two photographs. Before: `aircraft-terminal-1` on 251 pages (92.6 %), `mount-kinabalu` on 169 (62.4 %). After: the most used card photograph is on 57 pages (21.0 %); KLIA's most used is on 32 (11.8 %). The network pages keep their curated frames (`cardImageFor`).
 - **Sarawak interior heroes** (`sarawakTurns`): an airport in Sarawak whose only near place is another airport's own place now takes it in turn with the nearest other place within 250 km on its side, else with the aviation photograph. Mukah alternates the Kapit wharf with the Niah Caves; Sibu alternates it with `wing-window`; Kapit keeps its own wharf. `kapit-wharf` opens 21 pages (7.7 %, was 27, 10.0 %); Sibu shows it on 3 of 7 pages (was 6). `wing-window` opens 17 (6.3 %, was 14), `niah-cave` 17 (was 14).
 - **Pangkor and Labuan** still open on the aviation photograph. Freeing room in the 14 MiB folder means re-encoding shared hero photographs while the same round adds the leadership portraits and moving heroes to the site's media; no photograph was re-encoded or added in this pass. They remain the next two photographs to add, each with its own licence, credit and alt in both languages as above.
+- **Polish 0 (critique 11-0, issue 6): section-aware turns** (`CARD_TURNS.only`, `cardTurns`). KLIA's shops-and-food cards turn through the terminal buildings (canopy, roof, aerial), its parking and transport cards through `klia-ekspres`, the kerbside roof and the aerial view; Penang's parking and transport cards through the bridge road and the terminal, its shops and food through the street stall and the Blue Mansion. `coming-soon-photos.test.ts` keeps every card photograph under 25 % of the pages and checks that it fits the section.
+- **Measured at the end of the round** (verification R11-11, the 269 English coming-soon pages): the most used card photograph is `khoo-kongsi` on 60 pages (22.3 %), then the Blue Mansion 58, Mount Kinabalu 57, the Kota Kinabalu terminal and airfield 56 each; KLIA's most used is `klia-t1-aerial` on 55 (20.4 %); 0 pages repeat a photograph; `kapit-wharf` opens 21 pages (7.8 %); `wing-window` opens Pangkor's 8, Labuan's 6 and Sibu's 3 pages.
+- **Still wanted** (critique 11-1, issue 7): licensed photographs of Labuan's waterfront and Pangkor's jetty; a photograph of KLIA's shops or restaurants, for KLIA's shops-and-food cards; Penang's map, lounges and facilities cards on terminal photographs rather than heritage ones. Each needs room in the folder first: re-encoding two library photographs would free about 300 KB (critique's estimate, not measured).
 
 ## Contract for pages that show photos
 
@@ -183,7 +189,7 @@ No file was added or changed; the choices are in `src/components/coming-soon/com
 - **Crop with the focal point**: `style={{ objectPosition: objectPosition(image) }}`.
 - **Alt text**: `image.alt[lang]`. Use `alt=""` only where the same words are visible next to the photo (as on the credits page) or the photo is purely decorative behind a heading that says the same.
 - **Loading**: the largest above-the-fold photo gets `preload` (Next 16 replaces `priority`), everything else stays lazy. Give `sizes` that match the layout.
-- **Motion**: no Ken Burns pans or zooms unless they stop under `prefers-reduced-motion` and the site's own motion setting.
+- **Motion**: no Ken Burns pans or zooms except the key pages' hero drift (round 11, `docs/design/design-system.md` 7.8), which never runs under `prefers-reduced-motion` or the site's own motion setting, pauses out of view and always has a Pause button. A clip's poster is a frame of the clip, not a library photograph.
 - **Import from Server Components** and pass the one `SiteImage` to a Client Component as a prop: the blur placeholders make the module about 1 KB per photo.
 - AVIF: `next/image` serves WebP only by default; `images: { formats: ['image/avif', 'image/webp'], qualities: IMAGE_QUALITIES }` in `next.config.ts` adds AVIF. The qualities (50, 55, 60, 65, 75) live in `src/components/ui/image-config.ts`: heroes 65 (55 on a phone), cards and the place band 60 (the band's phone strip 50), 75 the default.
 
@@ -415,11 +421,13 @@ key pages drift their photograph.
 
 ### The clips
 
-| Clip | Part of the original | Used on |
-|---|---|---|
-| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | 1:38.5 to 1:42 (polish 0: played forward and back, 8.1 s loop; was 1:34 to 1:43, cross-faded) | Home |
-| `langkawi-cenang`: Pantai Cenang, the beach beside the airport's runway, and its resorts | 2:06.7 to 2:09.7 (polish 0: forward and back, 7.1 s loop; was 2:04 to 2:11, cross-faded) | Langkawi overview |
-| `klia-approach`: plantations, a solar farm and a river below the wing and engine on the approach to KLIA | 0:32 to 0:41 (8 s loop) | KLIA overview, Flights network page |
+| Clip | Original, author and licence | Part of the original | Used on |
+|---|---|---|---|
+| `langkawi-coast`: the bay at Kuah, its beach, the town and the hills, from a drone | "DJI Phantom 3 Pro - Langkawi ,Malaysia.webm", Tommy Creation, CC BY 3.0 | 1:38.5 to 1:42 (polish 0: played forward and back, 8.1 s loop; was 1:34 to 1:43, cross-faded) | Home |
+| `langkawi-cenang`: Pantai Cenang, the beach beside the airport's runway, and its resorts | The same film, Tommy Creation, CC BY 3.0 | 2:06.7 to 2:09.7 (polish 0: forward and back, 7.1 s loop; was 2:04 to 2:11, cross-faded) | Langkawi overview |
+| `klia-approach`: plantations, a solar farm and a river below the wing and engine on the approach to KLIA | "Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv", Meandkancil2020, CC BY-SA 4.0 (own work, 2020) | 0:32 to 0:41 (8 s loop) | KLIA overview, Flights network page (as "Illustrative video") |
+
+Both licences are in the accepted set ("Licence rules"); `videos.test.ts` fails a clip whose credit is incomplete or whose licence is not. Under CC BY-SA 4.0 an edited `klia-approach` must be shared under the same licence; the credits page's reuse note ("Under a ShareAlike licence, share your version under the same licence") sits with the photographs, and the Video section names each clip's licence and links its deed. Each hero carries "Video: author, licence"; the "Video" section of `/credits` gives the author ("Filmed by"), the licence and its deed, the Commons page, the part used ("… of the original, looped", or "played forward and back" for the two drone loops) and the changes ("Trimmed, colour-graded and re-encoded", or "Trimmed, cropped, …"), with the poster.
 
 Processing (ffmpeg 6.1, script in the session scratch folder): trim one second longer than the loop; that last second
 is cross-faded into the first, so the loop has no jump (the frame difference across the seam is at or under the clip's
@@ -427,9 +435,10 @@ median); the photo library's grade, approximated with ffmpeg filters (highlight 
 contrast, +7 % saturation); the Langkawi film's letterbox removed and the frame cut to 16:9; 1280 × 720 for screens from
 768 px, and a 720 × 540 crop around the clip's focal point for phones; each as VP9 WebM (two-pass, constant quality) and
 H.264 MP4 (High profile, `faststart`), no audio track. Poster: the loop's first frame through the photo library's export
-settings (sharp, mozjpeg quality 80, progressive, sRGB, no metadata) and its 16 px blur placeholder. Sizes: 0.81 to 1.74
-MB per desktop file, 0.42 to 0.78 MB per phone file, posters 71 to 135 KB; `public/video` 10.99 MB in all (budget 15 MB,
-checked by `videos.test.ts`).
+settings (sharp, mozjpeg quality 80, progressive, sRGB, no metadata) and its 16 px blur placeholder. Sizes as first
+delivered: 0.81 to 1.74 MB per desktop file, 0.42 to 0.78 MB per phone file, posters 71 to 135 KB; `public/video` 10.99 MB
+in all (budget 15 MB, checked by `videos.test.ts`). Polish 0 replaced the drone loops and every phone rendition (below);
+the figures that stand are under "Files at the end of round 11".
 
 **Polish 0 (critique 11-0, issues 2, 3 and 5).**
 - *Seams.* The cross-fade blended two viewpoints about 60 degrees apart, so the two Langkawi loops showed the bay and
@@ -450,16 +459,37 @@ checked by `videos.test.ts`).
   720p original when Commons serves it, and ask Malaysia Airports for its own KLIA, Penang, Kuching and Kota Kinabalu
   footage (airline-neutral, and sharper).
 
+**Files at the end of round 11** (verification R11-11, ffprobe): 12 video files, one video stream each (VP9 or H.264),
+no audio stream, the MP4s `faststart`; with the three posters `public/video` holds 15 files, **9,043,205 bytes**, under the
+15 MB budget.
+
+| Clip | Desktop WebM / MP4 (1280 × 720) | Phone WebM / MP4 (480 × 360) | Poster (JPEG) |
+|---|---|---|---|
+| `langkawi-coast` | 1,446,307 / 1,416,351 bytes | 343,109 / 350,054 | 126,660 |
+| `langkawi-cenang` | 881,971 / 1,039,040 | 299,669 / 291,987 | 95,633 |
+| `klia-approach` | 808,627 / 1,196,431 | 339,836 / 336,605 | 70,925 |
+
+The page loads one of the four files, after `load` (design system 7.8): Lighthouse's phone run of the home moves 982 KiB,
+343 KB of it the phone clip. The posters are served through the image optimizer like the photographs (750 px AVIF, 9 to
+15 KB at Lighthouse's phone size).
+
+**Open** (critique 11-1, issues 2, 5 and 10): the home clip accelerates into a yaw just before its turn and visibly
+rewinds every 8 s (the critique measured the largest frame step 3.0 times the median; it proposes the stretch from 98.5 to
+100.8 s of the original, or a slower or longer turn, accepting at most 1.5 times the median within 1 s of a turn);
+`klia-approach` is soft at 1440 px and shows the winglet's tip on a desktop until it is re-encoded from the 720p original;
+the Flights network page's phone band plays the 808 KB desktop file (`HeroMedia phoneBand` has no phone crop of its own).
+
 To replace a clip with Malaysia Airports' own footage, process it the same way, keep the id or add one, and update its
 entry and `HERO_MOTION`; to give a drifting key page a clip, add the clip and point its `HERO_MOTION` key at it.
 
 ## Leadership portraits (round 11, client request 1)
 
-**Client-supplied material, not Creative Commons.** The 28 portraits on `/corporate/leadership` (and the Chairman's and Managing Director's on `/corporate` and `/corporate/about`) are Malaysia Airports' own photographs as published on its corporate website, used in this private prototype with a credit, like the logo. They are outside the Commons library above: they are not in `src/content/images.ts`, carry no CC licence, are not colour-graded, and never appear as page heroes.
+**Client-supplied material, not Creative Commons.** The 28 portraits on `/corporate/leadership` (and the Chairman's and Managing Director's on `/corporate` and `/corporate/about`) are Malaysia Airports' own photographs as published on its corporate website, used in this private prototype with a source line, a retrieval date and a credit, like the logo, at the client's request (round 11, request 1: "take from mahb corporate site for details about the leadership team"). Any use beyond this private presentation needs Malaysia Airports' written approval. They are outside the Commons library above: they are not in `src/content/images.ts`, carry no CC licence, are not colour-graded, and never appear as page heroes.
 
 - **Source**: the Board of Directors and Management Team pages of `corporate.malaysiaairports.com.my`, read on **5 December 2026**. Each portrait's published image address is in `src/content/leadership.ts` (`portrait.sourceUrl`, on `mahbseadrmprodsa.blob.core.windows.net`) and on `/credits` ("Leadership portraits").
 - **Credit**: "Photograph: Malaysia Airports Holdings Berhad" (Malay "Gambar: Malaysia Airports Holdings Berhad"), in each biography and on `/credits` with the published image link and the retrieval date.
-- **Files**: `public/images/corporate/<name>.avif`, 360 × 360 px (the published files are square, 362 to 3,375 px), centre crop, AVIF quality 52 with `sharp` from the project's `node_modules` (`flatten` on white for the one PNG with transparency). 28 files, 158,171 bytes in all (4.3 to 8.4 KB each). The Managing Director appears in both groups with one file (his Board portrait).
+- **Files**: `public/images/corporate/<name>.avif`, 360 × 360 px (the published files are square, 362 to 3,375 px), centre crop, AVIF quality 52 with `sharp` from the project's `node_modules` (`flatten` on white for the one PNG with transparency). 28 files, 158,171 bytes in all (4.3 to 8.4 KB each). The Managing Director appears in both groups with one file (his Board portrait); the Management Team page publishes a different photograph of him (`Dato Izani_new_2025.jpg`), so his management card shows the Board page's photograph, not the one its own page shows (verification R11-11).
 - **Budget**: the photographs' 14 MiB budget (`images.test.ts`) does not count `public/images/corporate`; that folder has its own list and budget in `leadership.test.ts` (only the listed AVIF files, each under 12 KB, under 256 KB in all). Reason: the photograph folder had about 31 KB of headroom, and these files are client material with different rules.
-- **Shown** as plain `<img>` at 80 to 160 CSS px (`LeaderCard`), lazy, with width and height, so no layout shift; alt "Portrait of <name>, <title>" (Malay "Potret <nama>, <jawatan>"); decorative (`alt=""`) only inside a link whose text already names the person (the corporate home).
+- **Shown** as plain `<img>` (not through the image optimizer: each file is already AVIF at about its display size) in a 3:4 frame since Polish 0: 180 × 240 CSS px on the lead cards and on every card from 640 px, 96 × 128 on a phone (`LeaderCard`, `object-cover` at 50 % 30 %, the studio white blended into a light frame; `docs/design/design-system.md` section 19); lazy, with width and height, so no layout shift; alt "Portrait of <name>, <title>" (Malay "Potret <nama>, <jawatan>"); decorative (`alt=""`) only inside a link whose text already names the person (the corporate home).
+- **Checked** (verification R11-6 and R11-11): every file in `public/images/corporate` belongs to a credited portrait and none is missing; 28 of 29 cards show the image their page publishes (the Managing Director's management card as above).
 - **If a portrait is withdrawn**: remove `portrait` from the person's entry; `LeaderCard` shows a monogram instead, and the test asks for the file list to match.

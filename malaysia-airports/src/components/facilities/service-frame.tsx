@@ -78,12 +78,10 @@ export interface ServiceIntroProps {
  * high), drawn by `Photo` without next/image's client code, and a phone's 140 px strip asks for
  * quality 50.
  */
-function PlaceBand({ image, motion, className }: { image: MediaImage; motion?: ReactNode; className?: string }) {
+function PlaceBand({ image, motion, answerOver = false, className }: { image: MediaImage; motion?: ReactNode; answerOver?: boolean; className?: string }) {
   const photo = <Photo image={image} sizes="100vw" quality={60} phoneQuality={50} priority className={cn('hero-settle object-cover', !motion && '-z-10')} />;
-  return (
-    <div data-place-band="" data-hero-motion={motion ? 'drift' : undefined} className={cn('relative isolate h-[8.75rem] overflow-hidden bg-midnight sm:h-44 lg:h-[13.75rem]', className)}>
-      {motion ? <HeroDrift className="-z-10">{photo}</HeroDrift> : photo}
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-[color-mix(in_srgb,var(--color-scrim)_38%,transparent)] to-transparent" />
+  const corner = (
+    <>
       {image.credit ? (
         // Polish 0 (critique 11-0, issue 10): with a Pause/Play button, both sit in the bottom right
         // corner, the button last (`placeMotion`), as on every hero.
@@ -92,6 +90,17 @@ function PlaceBand({ image, motion, className }: { image: MediaImage; motion?: R
         </p>
       ) : null}
       {motion}
+    </>
+  );
+  return (
+    <div data-place-band="" data-hero-motion={motion ? 'drift' : undefined} className={cn('relative isolate h-[8.75rem] overflow-hidden bg-midnight sm:h-44 lg:h-[13.75rem]', className)}>
+      {motion ? <HeroDrift className="-z-10">{photo}</HeroDrift> : photo}
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-[color-mix(in_srgb,var(--color-scrim)_38%,transparent)] to-transparent" />
+      {/* Round 11 verification: from `lg` the answer rises 4.25rem over the band's lower edge
+          (`ServiceIntro`), and at 1024 to 1440 px it covered the credit and part of the Pause button
+          moved to the bottom right corner (KLIA transport). Where an answer rises, that corner is
+          measured from the answer's top edge instead. */}
+      {motion && answerOver ? <div className="pointer-events-none absolute inset-0 lg:bottom-[4.25rem] [&>*]:pointer-events-auto">{corner}</div> : corner}
     </div>
   );
 }
@@ -131,7 +140,7 @@ export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadc
       {/* From 640 px the band opens the page; on a phone it follows the title (A-01: a section page
           starts with its own heading on the first phone screen), full bleed, before the answer. One
           image URL for both, so the phone downloads it once. */}
-      {place ? <PlaceBand image={place} motion={placeMotion} className="max-sm:hidden" /> : null}
+      {place ? <PlaceBand image={place} motion={placeMotion} answerOver={Boolean(answer)} className="max-sm:hidden" /> : null}
       <Container className={cn('pb-8 sm:pb-12', breadcrumbs ? 'pt-3 sm:pt-4' : 'pt-8 sm:pt-12', place && 'pt-4 sm:pt-5')}>
         {/* With a place band the breadcrumbs open the words' column, so the answer can rise over
             the photograph's lower edge (the help centre's "rises into the band" move). */}

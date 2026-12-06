@@ -4357,3 +4357,585 @@ labels and codes drawn at 13 px and scaled about their anchors, R10-11 item 1), 
 `scripts/qa/search-index.mjs` (the gap templates filled for each airport, R10-11 item 3), `docs/qa/lighthouse-round10/`
 (new: twelve page summaries and one `_summary-*.json`) and this section. `.next` holds build 2
 (`BeITRI65XRuMfqh-GxKur`). No git command was run.
+
+# Round eleven: maps, defects, corporate leadership, hero motion, logo, floor plans and speed
+
+Owner: release and verification. Date: 5 to 6 December 2026 (checks 23:00 to 01:10 UTC, 07:00 to 09:10 Kuala Lumpur
+time on 6 December, a Sunday morning). Scope: everything `docs/qa/fixes/round11.md` logs for the short round eleven the
+client approved and the three requests added to it: **the five open points** (the Malay board preview, the network
+map's size and faint codes, KLIA's card on every coming-soon page, Borneo on phones, photo-led LCP: "Map and network
+pages", "Page defects", "Speed"), **request 1** the corporate leadership from MAHB's own site ("Corporate pages"),
+**request 2** moving heroes on the key pages ("Hero motion"), **request 3** the logo always in full colour ("Full-colour
+logo"), **the added request** detailed floor plans ("Floor plans: data" and "interface"), and **Polish 0** after
+critique 11-0, read with critique 11-1 (8.0 of 10, no blockers). Compared with Round ten (R10-1 to R10-15). Checked on
+production builds of the current tree (`NEXT_PUBLIC_SITE_URL=http://localhost:3100 npx next build` into `.next`, served
+by `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3100`), and, for like-for-like speed and size figures,
+on round ten's tree built on this machine in this session. Methods and scripts as R10-15 and `scripts/qa/README.md`;
+this round numbers its items **R11-1** onwards. All flight, queue and status data is demonstration data.
+
+**Result.** The round's work is delivered as logged and **accepted**, after three defects found here were fixed in
+product code, none of them in a test (R11-12): the moving heroes gave the guides hub a second status region (the
+`guides` test failed in both projects), keyboard zoom on the floor plan lost part of each quickly pressed step (its
+test failed 20 of 20 with four workers), and Polish 0's move of KLIA transport's photo credit put it, and part of the
+Pause button at 1024 px, under the fares card (the credit measured 1.38:1). On the final build (build 3): **872 of 946
+tests pass, 73 skipped by design, 1 failed**, the home's "Try again" resilience test, intermittent under four workers
+since this round (4 of 40 repeated, 0 of 20 with one worker; each time the saved flight had arrived and the button the
+test clicked had gone). Round ten's two intermittent tests are gone (the map test **40 of 40**, round ten 28 of 40; the
+hub line 40 of 40). **axe 0** on 536 loads of 67 page types; text over photographs and over the moving heroes **0
+under 4.5:1** after the fix (lowest 5.87); **0 broken links** in both crawls; **702 of 702** airport x section URLs
+answer 200 and "Ready now" agrees with them; capital airport codes redirect; CLS 0.1 or less on all 168 throttled loads;
+every page complete under reduced motion, in print and without scroll-driven animations, and no clip, drift or Pause
+button under reduced motion. The leadership names and titles match MAHB's own pages **29 of 29**, ten floor-plan points
+match MAHB's listing **10 of 10**, and every clip and portrait is credited. Against round ten rebuilt and measured on
+this machine, the directory's TBT fell from 465 to 108 ms, but **the client's 2.5 s LCP target for photo-led pages is
+not met** (3.06 to 3.62 s simulated, against 2.80 to 3.77; the poster or photograph is the LCP element and paints at
+first paint). Open, ranked in R11-14: that target, the floor plan still a small schematic panel (critique 11-1's next
+step), the intermittent test, the home clip's turn and the Flights page's phone clip, faces on the leadership page,
+three photographs, and thin first-load JS margins.
+
+## R11-1. Results against Round ten
+
+| Check | Round ten (R10-1) | Round eleven (final) |
+|---|---|---|
+| tsc, eslint | 0, 0 | **0, 0** |
+| vitest | 49 files, 662 passed | **54 files, 748 passed**, 0 skipped |
+| `npm audit --omit=dev` / with development packages | 0 / 1 critical, 1 low | **0 / 1 critical, 1 low** (unchanged) |
+| `next build` | 925 static pages; 48 s cold, 29 s warm | **928 static pages**, 0 warnings; **51 s** cold, 32 s warm |
+| Static HTML in `.next` | 907 files, 224.2 MB | **910 files, 228.9 MB** |
+| Playwright (4 workers, `--trace off`) | 764 tests: 716 passed, 47 skipped, 1 failed | **946 tests: 872 passed, 73 skipped, 1 failed** (the intermittent "Try again" of R11-14 item 4); build 1 had 4 failures: 3 from two product defects fixed here (R11-12 items 1 and 2) and the same intermittent |
+| `map.spec` "search a place", 40 repeats, 4 workers | 28 of 40 | **40 of 40** |
+| `polish-round10` hub line, 40 runs, 4 workers | 39 of 40 | **40 of 40** |
+| axe sweep | 464 loads (58 page types), 0 violations | **536 loads (67 page types), 0 violations** (and 12 more on KLIA transport, build 3) |
+| Text over photographs, settled | 6,494 runs, 0 under 4.5:1, lowest 5.23 | **2,046 runs** on R10-5's 48 pages (light and dark, 390 and 1440): **2 under 4.5:1 on build 2**, KLIA transport's credit hidden under the fares card (fixed, R11-12 item 3), **0 on build 3**; lowest otherwise **5.96** |
+| Text over moving pictures | mid-animation 3,828 runs, lowest 5.29 | **6,864 run-frames** over the 15 moving heroes (8 frames each) and **924** runs mid-animation: 0 under 4.5:1 apart from the covered credit (fixed), lowest **5.87** |
+| CLS, 4x CPU | 168 loads on 7 pages, 0 over 0.1, largest 0.034 | **168 loads on 7 pages, 0 over 0.1, largest 0.032** (KLIA in Malay at 1440, as before); the directory 0.0106 → 0.0045 |
+| Static link crawl | 292 sitemap URLs, 1,028 pages, 3,482 links, 0 broken | **306 sitemap URLs, 1,034 pages, 3,530 links, 0 broken**, 0 missing anchors |
+| Rendered crawl | 301 pages, 1,791 links, 0 broken | **315 pages, 1,948 links, 0 broken**, 0 missing anchors |
+| Airport x section URLs | 702 of 702 answer 200 (538 coming soon) | **702 of 702** (538 coming soon); "Ready now" equals the content pages on every airport |
+| Capital airport codes (`/en/KUL`) | 404 | **308** to the lower-case URL, path and query kept |
+| Search index | 470 documents, 0 broken | **940 documents** (the plans' places), **0 broken**; 780 template links, 0 broken |
+| Canonical and hreflang | 292 of 292 | **306 of 306** |
+| `$RC` | `h1` hidden 0 of 292 and 0 of 538 | **0 of 306** and **0 of 538** |
+| Credits | 46 files; Natural Earth and the logo | the same, plus **3 clips and 28 portraits** in both languages |
+| Lighthouse (12 pages, median of 3; round ten **rebuilt and measured on this machine in this session**) | performance 95+ on 5 of 12, LCP 2.5 s or less on 5 of 12 (photo-led 2.80 to 3.77 s), TBT 200 ms or less on 11 of 12 (the directory **465 ms**) | performance 95+ on **5 of 12**, LCP 2.5 s or less on **5 of 12** (photo-led **3.06 to 3.62 s**), TBT 200 ms or less on **12 of 12** (the directory **108 ms**); accessibility 100 in all 36 runs |
+| First-load JS, home | 197.4 KB gzip | **199.5** (+2.1); every route at most +2.1 except the map (+6.8, the floor plan) |
+| Routes at 170 KB or less | 22 of 47 | **21 of 48** |
+| First-load CSS (same script) | 37.1 KB gzip | **39.4** |
+| Leadership against MAHB's pages (new) | | **29 of 29** names and titles |
+| Floor-plan points against MAHB's listing (new) | | **10 of 10** (spot-check) |
+
+## R11-2. Clean-up before the checks
+
+- No process listened on ports 3380 to 3530 or 3100 (`/proc/net/tcp` listed only 2024 and two high loopback ports
+  outside this checkout), and no `next`, Playwright, Chromium or Lighthouse process was running, so no process group
+  needed stopping. Leftover `server.pid` files in the round's scratch folders named processes that no longer existed.
+- No `.next-*` folder, no `.data/`, no `test-results/` and no `__pycache__` existed in the repository. `tsconfig.json`
+  and `next-env.d.ts` named only `.next` and matched the SHA-256 of R10-2 (`bd034e40…`, `1862ac4b…`); copies were kept
+  in the session scratch folder and compared after each build and at the end: identical. `.next` held round ten's
+  build 2 (`BeITRI65XRuMfqh-GxKur`) and was rebuilt.
+- `npx next typegen` refreshed the route types (the leadership page and the plan route are new); `tsc` reported 0
+  before and after it.
+- Lighthouse 13.6.0 is installed outside the repository (`~/.cache/qa-lighthouse`), as `scripts/qa/README.md` says.
+  Playwright wrote to the session scratch folder. Nothing was added to `package.json`.
+- **No git command was run, except one read-only `git status`** typed by mistake at 00:11 UTC while listing a folder
+  (its output discarded; it changes no tracked file). The comparisons with round ten (tests, the same-machine baseline
+  build) read round ten's last commit (`580aa3d`, "Round ten: prototype gallery refreshed") and the round-eleven
+  work-in-progress commits straight from the object store, read-only (`gitlib.py`, `testdiff.py`, `gitextract.py` in the
+  session scratch folder).
+
+## R11-3. Static checks, unit tests and build
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit --incremental false` | **0 errors**, on the tree as found (before and after `next typegen`), after each change and at the end |
+| `npx eslint .` | **0 problems**, at the start and at the end |
+| `npx vitest run` | **54 files, 748 passed, 0 skipped** (R10-3: 49 files, 662; the round added five files and 86 tests, and changed ten files, R11-13), at the start and at the end |
+| `npm audit --omit=dev` | **0 vulnerabilities** |
+| `npm audit` (with development packages) | **1 critical, 1 low**, development only, unchanged from round ten (`cross-spawn` under `eslint`; `minimatch` under `@typescript-eslint/typescript-estree`) |
+| `NEXT_PUBLIC_SITE_URL=http://localhost:3100 npx next build` | Succeeds, **0 warnings**, **928 static pages** (R10-3: 925; the leadership page in both languages and the plan route's file). Build 1 from no `.next` (`FNpJi4XqK_TvN7SvCYUgq`): **51 s** (compile 8.8 s, TypeScript 17.8 s, 928 pages in 21.9 s). Build 2, warm (`zdSArSbjoVdE19Ko9IYP8`, R11-12): **32 s** (pages 20.3 s). Static HTML **910 files, 228.9 MB** (R10-3: 907 files, 224.2 MB) |
+| Media | `public/images` photographs **46 files, 14,648,617 bytes** (unchanged; 31 KB under the 14 MiB test); `public/images/corporate` **28 portraits, 158,171 bytes** (4.3 to 8.4 KB each); `public/video` **15 files, 9,043,205 bytes** |
+
+The machine: 4 vCPUs, load average 10 to 14 while the full suite ran with four workers (higher than round ten's 2
+to 3, the hero clips decoding in every browser), under 1 for Lighthouse and the layout-shift runs (R11-7, R11-9).
+
+## R11-4. End-to-end and accessibility (production builds, desktop 1440 x 900 and phone Pixel 7 390 x 844, `--trace off`, 4 workers)
+
+| Run | Build | Tests | Passed | Failed | Skipped | Notes |
+|---|---|---|---|---|---|---|
+| Full suite | 1 | 946 | 869 | **4** | 73 | 23:04 to 23:19 UTC, 14.6 min, load average 10 to 14. `guides` hub (both projects; R11-12 item 1), `floor-plan-round11` keyboard zoom (desktop; item 2), `access-round6` "Try again" on the Malay home (desktop; R11-14 item 4) |
+| `floor-plan-round11` keyboard test, `--repeat-each=20` | 1 | 20 | **0** | **20** | 0 | the defect of R11-12 item 2 (one worker: 3 of 3 passed) |
+| `access-round6` "the home keeps its content…", `--repeat-each=10` (en and ms, both projects) | 1 | 40 | 38 | **2** | 0 | both the Malay home on the desktop |
+| `floor-plan-round11` keyboard test, `--repeat-each=20` | 2 | 20 | **20** | 0 | 0 | after the fix |
+| `guides` and `motion-round11`, whole specs | 2 | 78 | **78** | 0 | 0 | after the fix |
+| `map.spec` "search a place, read its details and get written directions to it", desktop, `--repeat-each=40` | 2 | 40 | **40** | **0** | 0 | round ten: 28 of 40 (the `target-size` flake; page defects item 10) |
+| `polish-round10` "every hub line is drawn to its end" (`/en`, `/en/airports`, both projects), `--repeat-each=10` | 2 | 40 | **40** | **0** | 0 | round ten: 39 of 40 |
+| `access-round6` "the home keeps its content…", `--repeat-each=10` | 3 | 40 | 36 | **4** | 0 | all four the Malay home (3 desktop, 1 phone); the same mechanism (R11-14 item 4) |
+| The same, **one worker**, `--repeat-each=5` | 3 | 20 | **20** | 0 | 0 | |
+| **Full suite, final** | 3 | 946 | **872** | **1** | 73 | 00:49 to 01:03 UTC, 13.5 min, nothing else running. The 1: `access-round6` "Try again" on the English home (desktop), the intermittent of R11-14 item 4 (the saved flight had arrived; the button the test clicked had gone). Every round-eleven spec passed, and every other spec. The same 73 skips as build 1 (by spec and project) |
+
+- **946 tests** (R10-4: 764): per project the round added `floor-plan-round11` (13), `logo-round11` (8), `map-round11`
+  (32), `motion-round11` (24), `pages-round11` (11) and three `corporate` tests: 91 tests in each of the two projects.
+  The **73 skips** are round ten's 47 (compared by spec and project) plus 26 project conditions of the new specs, by
+  design (`floor-plan-round11` 3, `logo-round11` 2, `map-round11` 19, `pages-round11` 2: phone-only or desktop-only
+  tests).
+- **axe on every page type** (`axe-sweep.mjs` of R10-4 with nine round-eleven page types: the leadership page, the
+  governance library, Langkawi's video overview, Penang's drift overview, Kuching's transit page, KLIA Terminal 2's
+  plan (`?t=T2&level=L2`, the fetched plan), a published shop's card on the plan (`?poi=starbucks-cpi-4-a03`),
+  Penang's plan and a search for "starbucks"; the flight page AK 6336 of 6 December), after a scroll pass back to the
+  top (`SCROLL=top`): **67 page types x English and Malay x light and dark x 390 and 1440 px = 536 loads**, build 2,
+  23:38 to 23:59 UTC: **0 violations**, 0 px sideways scroll, exactly one `h1` on every load; 528 answered 200 and the
+  8 deliberate 404s (`/kul/zzz`) 404. Console errors only on the 404 loads. KLIA transport's two pages again on build 3
+  after R11-12 item 3: 12 loads (390, 1024 and 1440, both languages and themes), **0 violations**.
+- **axe in the suite**: every spec's own axe scans pass in the final run (the floor plans in both languages and
+  themes, the leadership page with a biography open, the moving heroes on nine pages, the map figures, the logo pages).
+
+## R11-5. Text over photographs and moving heroes (pixel check of R10-5; builds 2 and 3)
+
+The method of R10-5 (`photo-contrast-r10.mjs`: each text run's area captured with the text made transparent, its
+colour blended over each pixel, the 1st percentile of the per-pixel ratios; 4.5:1, or 3:1 for large text), and for the
+moving heroes the motion log's per-frame version (`clip-contrast.mjs`: the clip paused at evenly spaced frames and the
+drift set to the same fraction of its cycle; 8 frames here).
+
+| Set | Loads | Runs | Under 4.5:1 | Lowest (where) |
+|---|---|---|---|---|
+| R10-5's 48 pages, light, 390 and 1440, settled (build 2) | 96 | 933 | **2**, both KLIA transport's photo credit under the fares card (1.38:1, English and Malay at 1440; R11-12 item 3) | otherwise **5.96** at 1440 (the home's gold headline line), **6.86** at 390 (the arriving guide; R10-5: 6.86) |
+| The same 48 pages, dark, 390 and 1440, settled (12 on build 2, 36 on build 3) | 96 | 1,113 | **0** | **6.01** at 1440 (the home), **6.86** at 390 (the arriving guide) |
+| KLIA transport after the fix (R11-12 item 3), English and Malay, light, 390 and 1440 settled, and light and dark at 1440 over 8 drift positions (build 3) | 8 | 6 settled runs, 64 run-frames | **0** | the credit **10.72** (was 1.38), the fares line 18.4 |
+| The 15 moving heroes (video: the home and KLIA in both languages, Langkawi, Flights in both languages; drift: Penang, Kuching, Kota Kinabalu, KLIA transport, the corporate home in both languages, parking, the guides hub), light and dark, 390 and 1440, **8 frames each** (build 2) | 60 | **6,864** run-frames | **8**, all KLIA transport's covered credit at 1440 light (as above) | otherwise **5.87** at 1440 (the home's headline line, frame 0; the motion log 5.69, R10-5 5.23), **6.45** at 390 (the corporate menu in Malay, dark; the motion log 6.45) |
+| R10-5's twelve motion pages, every animation restarted and paused halfway (`ANIM=0.5 ANIM_RESTART=1`), light and dark, 390 and 1440 (build 3) | 48 | 924 | **0** | **6.15** at 1440 (the home), 7.07 at 390 |
+
+- **0 runs under 4.5:1 on build 3**: the only failures were the covered credit, a layout defect rather than a
+  colour one (in the dark theme the card is dark, so the same hidden text "passed"; hit-testing found it, R11-12 item
+  3). Every caption pill and every line over a moving picture is 5.87:1 or more; no scrim needed strengthening, as the
+  motion log found.
+- axe 0 and console errors 0 on every load of the settled sets (the script runs axe on each load).
+
+## R11-6. Links, section URLs, redirects, search index, canonicals, `$RC`, images and credits (build 2; a fresh client address per request)
+
+| Check | Result |
+|---|---|
+| Static HTML, both languages (`crawl-static.py`) | **306 sitemap URLs** (R10-6: 292; new: the leadership page and five transit pages per language, and Penang's map), **1,034 pages** reached, **3,530 unique links, 0 broken, 0 missing anchors, 0 redirected, 0 pages not 200** (R10-6: 1,028 pages, 3,482 links) |
+| Rendered in Chromium after hydration (`crawl-rendered.mjs`, clock 6 December 09:00 Kuala Lumpur, AK 6336 of 6 December saved) | **315 pages, 1,948 unique links, 1,368 targets, 292 fragment links, 0 broken, 0 missing anchors, 0 redirected** (R10-6: 301 pages, 1,791 links) |
+| Every airport x section URL (`sections-check.py`, extended: 39 airports x the overview and eight sections x English and Malay, redirects not followed) | **702 of 702 answer 200**, one `h1` each, none titled "Page not found". **538 coming-soon pages** (269 per language), each titled "…: coming soon" / "…: akan datang". Content per section (English): overview 39, flights 21, map, facilities, transport, parking and lounges 3 each, shops and food 1, **transit 6** (KLIA, Penang, Kota Kinabalu, Langkawi, Kuching, Subang: as round ten counted them, but the five outside KLIA are now sections, in the sitemap and site search, where round ten served some of them as empty states; the whole prototype stays `noindex` by design) |
+| "Ready now" against the pages (new: page defects item 4) | On every coming-soon page of the 38 airports that have one, "Ready now" lists exactly the overview and the airport's content pages, in both languages (74 of 76 airport-language pairs exactly; the other 2 are Kota Kinabalu, whose `/map` answers the "No map for Kota Kinabalu yet" page: not a coming-soon page, marked "coming soon" in the section bar, correctly not in "Ready now"). KLIA has no coming-soon page. Transit is content for the six airports above and is listed under "Ready now" and in the section bar for each (also `pages-round11` and `section-agreement.test.ts`, all 39 airports) |
+| The seven network pages per language | **14 of 14 answer 200**, one `h1` each |
+| Upper-case airport codes (new: page defects item 7) | **308** to the lower-case URL, path and query kept: `/en/KUL` to `/en/kul`, `/en/KUL/parking?t=T1`, `/ms/Kch/transit?x=1`, `/en/kUl/flights`, `/ms/PEN/map`, `/en/MZV`. Unknown codes stay 404 (`/en/ZZZ`, `/en/ZZZ/parking`). Round ten: `/en/KUL` 404 |
+| The retired "not published" URL and the typed-address shortcuts | As round ten: the 7 `308`s and the 3 `307`s |
+| Deliberate 404s | `/en/zzz/parking`, `/ms/zzz/transport`, `/en/zzz`, `/en/kul/zzz`: **404** |
+| Search index (`search-index.mjs`) | **940 documents** (R10-6: 470; the floor plans' published places, one per brand or facility per terminal, 237 per language, less the retired gaps), the 20 gap templates filled for the 39 airports (780 links), **1,152 pages, 172 anchors, 0 broken, 0 missing** |
+| Canonical and hreflang (`canonical.py`; plus AK 6336 of 6 December in both languages, `/en/kul/zzz`, `/ms/kul/zzz`, `/en/credits`, `/en/kch/parking`, `/ms/kch/parking`, `/en/bbn/shop-dine`, `/ms/mzv/transport`, both leadership pages, `/en/kch/transit`, the T2 plan file) | **306 of 306** self-canonical with `en` and `ms`; exactly one canonical in the head, in the document and in the `Link` header; the extra paths the same (the 404s answer 404) |
+| `$RC` (`rc-scan.py`; `rc-soon.py` for the coming-soon pages) | **`h1` in a hidden segment: 0 of 306** and **0 of 538** coming-soon pages; the `h1` before the first hidden segment on every coming-soon page; reveals 1,656 on the sitemap pages (R10-6: 1,578 on 292) |
+| Images in the server HTML (`img-scan.py`, the coming-soon pages added) | **844 pages**, every one with an `<img>` and an image preload; **4,774** `<img>` elements; **1,344 distinct image URLs, every one 200 and `image/avif`**; **77 files** referenced (46 photographs, 28 portraits, 3 clip posters) |
+| Credits (`credits-check.mts` and `credits-r11.mts`) | Photographs as round ten: **46 files, 14,648,617 bytes**, 46 entries, 46 thumbnails per language, every item complete; Natural Earth and the logo credited, the footer's trademark line in both languages. New: **the 3 clips** (author, licence and its link, Commons source, poster) and **the 28 portraits** (each name, "Photograph: Malaysia Airports Holdings Berhad", the published image link, retrieved 5 December 2026) on `/en/credits` and `/ms/credits`; every file in `public/video` (15) and `public/images/corporate` (28) belongs to a credited clip or portrait and none is missing |
+
+## R11-7. Lighthouse mobile (`scripts/qa/lighthouse.mjs --diagnostics`, Lighthouse 13.6, Moto G Power, simulated slow 4G, 4x CPU; 3 runs, median)
+
+Build 3, 00:29 to 00:39 UTC, then **round ten's tree built on this machine** (`r10tree`, served on 3110) 00:39 to 00:49,
+the same twelve pages and keys as R10-7 (the flight page AK 6336 of 6 December on both), nothing else running, the
+optimizer warmed first on each (`warm.mjs`). Results in **`docs/qa/lighthouse-round11/`** (twelve page summaries and
+one `_summary-*.json`; every page 3 valid runs). **Lighthouse's CPU benchmark index: round eleven 2,847 to 3,381,
+median 3,063; round ten here 2,110 to 3,361, median 3,034; round ten's committed runs (R10-7) 2,482 to 3,408, median
+3,131**: the three sets ran on a machine of about the same speed, so the columns compare. LCP is simulated from the
+network and moves little; TBT moves by 60 to 100 ms between runs (`scripts/qa/README.md`).
+
+| Page | Performance R10 here → R11 (runs) | LCP R10 here → R11 (runs); LCP element | TBT R10 here → R11 (runs) | CLS | KiB / requests R10 here → R11 |
+|---|---|---|---|---|---|
+| `/en` | 91 → **90** (92/88/90) | 3.33 → **3.62 s** (3.32/3.77/3.62); the clip's poster | 107 → **68** | 0 → 0 | 634 / 54 → **982** / 56 (the 343 KB phone clip, loaded after `load`) |
+| `/en/kul` | 93 → **91** (92/91/88) | 3.12 → **3.32 s** (3.32/3.32/3.62); the clip's poster | 83 → **107** | 0 → 0.003 | 619 / 49 → **943** / 49 (the clip) |
+| `/en/kul/map` | 100 → **100** (100/100/92) | 1.37 → **1.52 s** (1.52/1.51/3.33); the honesty chip (text) | 56 → 47 | 0.003 → 0.003 | 593 / 42 → 619 / 40 |
+| `/en/kul/transport` | 91 → **93** (93/91/93) | 3.40 → **3.06 s** (3.06/3.40/3.06); the place band's photograph | 79 → 94 | 0.003 → 0.003 | 622 / 46 → 615 / 44 |
+| `/en/kul/parking` | 93 → **92** (92/92/92) | 3.11 → **3.32 s** (3.33/3.32/3.32); the place band's photograph | 47 → 63 | 0 → 0.003 | 604 / 47 → 597 / 45 |
+| `/en/guides` | 95 → **93** (95/93/92) | 2.80 → **3.17 s** (2.79/3.17/3.32); the hero photograph | 52 → 48 | 0 → 0 | 580 / 46 → 581 / 46 |
+| `/en/concierge` | 100 → **100** | 1.36 → **1.36 s**; the privacy line | 53 → 43 | 0 → 0 | 539 / 39 → 538 / 39 |
+| `/en/help` | 99 → **100** | 1.37 → **1.36 s**; the lead paragraph | 91 → 44 | 0 → 0 | 531 / 38 → 531 / 38 |
+| `/en/kul/flights` (board) | 99 → **99** | 1.22 → **1.21 s**; the first paint (text) | 134 → 112 | 0 → 0 | 554 / 41 → 547 / 39 |
+| Flight page (AK 6336 of 6 December) | 99 → **98** | 1.51 → **1.67 s**; the `h1` | 119 → 110 | 0 → 0.001 | 670 / 50 → 663 / 49 |
+| `/en/airports` | 77 → **93** (90/93/93) | 3.77 → **3.10 s** (3.47/3.10/3.10); the lead card's photograph | **465 → 108** | 0 → 0 | 625 / 49 → 626 / 49 |
+| `/en/kch/parking`, coming soon | 91 → **91** (89/94/91) | 3.40 → **3.48 s** (3.70/3.04/3.48); the hero photograph | 52 → 47 | 0 → 0 | 631 / 50 → 620 / 48 |
+
+- **Against the brief, round eleven**: LCP 2.5 s or less on **5 of 12** (map, concierge, help, board, flight page: the
+  same five as round ten); the seven photo-led pages **3.06 to 3.62 s** (round ten here: 2.80 to 3.77). Performance 95
+  or more on **5 of 12** (round ten here 5 of 12). TBT 200 ms or less on **12 of 12** (round ten here 11 of 12: the
+  directory's 465). CLS 0.1 or less on 12 of 12 (largest 0.003). **Accessibility 100 in all 36 runs**; best practices
+  96 and SEO 69 (`noindex`, by design) on every page, as round ten.
+- **The directory is fixed** (the speed log's hydration change): TBT **465 → 108 ms**, performance 77 → 93, LCP 3.77
+  → 3.10 s, against round ten built here; round ten's committed figures were 355 ms and 80.
+- **The client's 2.5 s target for photo-led pages is not met** (R11-14 item 1). Run for run the photo-led pages move
+  within their spread (the home's runs 3.32 to 3.77 now, 3.32 to 3.63 for round ten here; KLIA transport 3.06 to 3.40
+  in both; the guides hub 2.79 to 3.32 now against 2.80 to 2.82). The medians of the home (+0.29 s), KLIA (+0.20),
+  KLIA parking (+0.21), the guides hub (+0.37) and Kuching parking (+0.08) are higher, transport's lower (−0.34); the
+  LCP element is the poster or hero photograph on every one, painted at first paint in the observed trace (the home:
+  FCP = LCP = 265 ms), as the speed log analysed. The home and KLIA now move **943 to 982 KiB** in Lighthouse's
+  phone load because their clip (the 343 KB phone rendition) loads after `load` while the hero is in view; it is not
+  in the LCP path.
+- **Text-led pages**: the map page's LCP is now the honesty chip at **1.52 s** (round ten 1.37, the `h1`): its document
+  carries Terminal 1's plan, **86.4 KB gzip against round ten's 57.7 KB** (served by both builds here). The flight
+  page's 1.51 → **1.67 s** is not its document (102.8 KB gzip against 102.5); the stylesheet, the other render-blocking
+  resource of a text paint, grew by 2.3 KB gzip (R11-8), the likely cause. Both remain well under 2.5 s; the map
+  page's third run measured 3.33 s (performance 92), which Lighthouse attributed to the same chip.
+
+## R11-8. First-load JavaScript and CSS (`scripts/qa/first-load-js.mjs`, gzip KB; 48 page routes; framework 128.7)
+
+Measured on builds 2 and 3 (identical to the 0.1 KB) and, with the same script, on round ten's tree built on this
+machine in this session (`r10tree`, build `4ANqZjVU4Bpzb_-_UNqXc`, from commit `580aa3d`): that build gives round ten's
+published figures to the 0.1 KB (home 197.4, map 199.9, airports 180.8, network pages 165.0), so the deltas below are
+like for like.
+
+| Route | Round ten | Round eleven | Change | Why (fix log) |
+|---|---|---|---|---|
+| `/[lang]/[airport]/map` | 199.9 | **206.7** | **+6.8** | the floor-plan interface (+4.8 logged), Polish 0's badges and view rules (+0.9), the shared hero toggle chunk (+0.9), this round's zoom fix (+0.1) |
+| `/[lang]` (home) | 197.4 | **199.5** | +2.1 | the hero toggle (+0.9) and the round's other home changes (board preview, network band, offline notice, header), +0.1 this verification |
+| `/[lang]/corporate/about` | 168.6 | **170.2** | +1.6 | the shared toggle and the leaders' cards with the biography sheet |
+| `/[lang]/corporate/leadership` (new) | | **169.9** | | the biography sheet (`BioToggle`, Polish 0 +0.3) |
+| Airport pages (overview, board, flight page, transport, parking, shops and food, facilities, transit, lounges, outlet) | 181.3 to 203.7 | 182.4 to 204.8 | **+1.0 to +1.1** each | the shared toggle module (logged: 0.86 to 0.95 KB) |
+| Corporate pages, guides, help, notices, offline, accessibility, search, privacy, the seven network pages, terms, about this prototype | | | **+0.9 to +1.1** each | the same |
+| `/[lang]/airports` | 180.8 | **181.6** | +0.8 | the per-band codes and pointer cells (logged 0.8) and the `?then=` leaf (+0.06) |
+| My journey, concierge, credits, design system, "not published", catch-all | | | −0.3 to +0.1 | |
+
+- **Over 250: 0.** The largest is still My journey (**224.4**). Home **199.5 against E-03's 250**: met.
+- **21 of 48 routes at 170 KB or less** (round ten 22 of 47): the guides hub (169.8 → **170.8**) and corporate About
+  (168.6 → **170.2**) crossed the content-page line; the new leadership page is under it (169.9); help (171.2) and
+  credits (170.3) were already over. E-03 for content pages: **partly met**, as in round ten.
+- **CSS in the first load 37.1 → 39.4 KB gzip** on the same script (+2.3: the floor plan, hero motion, logo, leadership
+  and network-map rules).
+- The toggle's 0.9 KB ships on every route that renders `PageHero` or `HeroMedia`, motion or not (the motion log's open
+  item); this round's fix adds 0.1 KB to it.
+
+## R11-9. Layout shift with a 4x slower CPU (`cls5.mjs` of R10-9; build 3)
+
+R10-9's method and pages, unchanged: every shift without recent input from the start of the load until 4 s after
+`load`, CDP CPU throttling 4x, a fresh client address per load, Desktop Chrome at 1440 x 900 and Pixel 7 at 390 x 844,
+the browser clock fixed by day (6 December 12:00) and by night (23:40) Kuala Lumpur time, English and Malay, three
+loads each, the browser in the container's time zone (UTC): **seven pages, 24 loads each, 168 in all**, 00:21 to 00:28
+UTC, nothing else running.
+
+| Page | 1440 x 900: English / Malay | 390 x 844: English / Malay | Over 0.1 | R10-9 (1440; 390) |
+|---|---|---|---|---|
+| Home | 0 to 0.0035 / 0 to 0.0032 | **0 / 0** | 0 of 24 | 0 / 0; 0 / 0 |
+| KLIA overview | 0.0023 / **0.0309 to 0.0321** | 0 to 0.0023 / 0 | 0 of 24 | 0.0023 / 0.0307 to 0.0342; 0 / 0 |
+| KLIA transport | 0.0004 to 0.0028 / 0.0006 | 0 / 0 to 0.0043 (5 of 6 at 0) | 0 of 24 | 0.0004 / 0 to 0.0006; 0 / 0 to 0.0043 |
+| Map with a route (`?from=l5-kerb&to=g-gates-c`) | 0.0004 to 0.0011 / 0.0006 to 0.0019 | 0 / 0 to 0.0043 (5 of 6 at 0) | 0 of 24 | 0.0004 / 0.0006; 0 / 0 |
+| Airports directory | **0 / 0 to 0.0045** (5 of 6 at 0) | 0 / 0 | 0 of 24 | 0 / 0 to 0.0106; 0 / 0 |
+| Kuching parking, coming soon | 0 to 0.0003 / 0.0006 | 0 / 0 | 0 of 24 | 0 to 0.0017 / 0.0006; 0 / 0 |
+| Parking network page | **0 / 0** | 0 / 0 | 0 of 24 | 0 to 0.0016 / 0; 0 / 0 |
+
+- **All 168 loads at 0.1 or less** (E-02); 6 over 0.01, all KLIA's overview in Malay at 1440 (0.0309 to 0.0321), as
+  rounds nine and ten and for the same reason (N6 item 4, R11-14 item 9): at about 2.3 s the hero's clock adds its
+  zone label because the browser is not in Malaysia's time zone, the row wraps in Malay and the hero grows 40 px
+  (`div.relative.overflow-hidden` 461 → 501). FCP 152 to 700 ms with the slower CPU. The largest, 0.0321, is under
+  round ten's 0.0342.
+- **Better than round ten**: the directory in Malay (its worst 0.0106 → 0.0045, the speed log's hydration change), the
+  parking network page (0.0016 → 0) and Kuching parking (0.0017 → 0.0003).
+- **New, small**: the home at 1440 by night, **0.0021 + 0.0014** in 3 of 6 loads per language: at 2.3 to 2.9 s the
+  board preview's rows move down one row (64 px, `li.flex.h-16` 189 → 253) as the night board fills in
+  (`arrive-flip`). Round ten measured 0 on the home in all 24 loads. Under the brief's limit by a factor of thirty;
+  recorded (R11-14 item 9).
+- The moving heroes add no shift: the clips fade in over their posters (`motion-round11` asserts CLS 0.01 or less
+  while the clip arrives), and no shift above traces to a hero.
+
+## R11-10. Motion: reduced motion, no scroll-driven animations, print (`motion-states.mjs` of R10-10 with the heroes added; build 3)
+
+R10-10's eighteen pages (the flight page now AK 6336 of 6 December) and four round-eleven pages (the leadership page,
+Langkawi's video overview, Penang's drift overview and KLIA Terminal 2's plan), at 1440 x 900 and 390 x 844, each in
+R10-10's five states (reduce-system, reduce-site, print, nosupport with every `@supports (animation-timeline: …)` made
+false in the served CSS, and motion at rest and after a scroll pass), one fresh browser context per load: **220 loads**.
+The script now also records, per load, the hero's drift animations, its clip (`src`, shown, playing) and its Pause
+button. A state is complete when it has nothing out of place or faded that the settled state (motion, after the scroll
+pass) does not have (`motion-diff.py`).
+
+| State | Loads | Complete (as the settled state) | `h1` not final | Hero: clip attached / drift running / Pause shown |
+|---|---|---|---|---|
+| reduce-system | 44 | **44** | 0 | **0 / 0 / 0** |
+| reduce-site | 44 | **44** | 0 | **0 / 0 / 0** |
+| print | 44 | **44** | 0 | 0 / 0 / 0 |
+| nosupport, at rest and after a scroll pass | 44 | **44** | 0 | 10 / 10 / 20 (as motion) |
+| motion, at rest (no scroll) | 44 | (by design: content below the fold waits) | **0** | 10 / 10 / 20 |
+
+- **Every page renders complete without motion**, from either preference source and in print, and nothing waits for a
+  scroll where scroll-driven animations are not supported (the rewritten CSS: 2 conditions per page made false), on
+  all 22 pages at both widths, the four new ones included: 43 of 44 page-width pairs have nothing extra in any state;
+  the 44th is round ten's KLIA facilities in Malay at 390, whose 6 colour transitions of 0.01 ms are still listed
+  under reduced motion (the page complete, as R10-10).
+- **The heroes follow the rules in every state.** Under reduced motion (system or Display setting) and in print: **no
+  clip attached, no drift running and no Pause button** on any of the 132 loads. With motion allowed (and in the
+  nosupport state, where motion is allowed too) the five video pages of the set (`/en`, `/ms`, `/en/kul`, `/en/lgk`,
+  `/ms/flights`) attach and show their clip at both widths (10 of 10) and stop drifting once it plays, the five drift
+  pages (`/en/parking`, `/en/guides`, `/en/corporate`, `/en/kul/transport`, `/en/pen`) drift (10 of 10), and all ten
+  show their Pause button (20 of 20).
+- **No text fades and the `h1` is never animated**: 0 opacity animations on an element with text and 0 animations on
+  the `h1` or an ancestor on all 220 loads; the `h1` at opacity 1, untransformed and visible from the first
+  measurement. With `$RC` it is never in a hidden segment (R11-6).
+- With motion allowed and no scrolling, what waits for its reveal is only below the fold (0 to 106 elements per page:
+  the Malay Flights network page 106, the home 96, the parking network page 80, KLIA 22): it waits in place, and no
+  animation fades text (above).
+
+## R11-11. The round-eleven claims, checked against the builds (2 and 3)
+
+### Map and network pages (critique 10-4 issues 1, 3, 6, 15)
+
+| Claim | Measured here (`r11-probe.mjs` maps block: six pages x 1440, 1280, 1024, 390, 360) | Verdict |
+|---|---|---|
+| Network pages and the home draw the map at the directory's size: panels 362 x 446 and 678 x 446 at 1280 to 1920 (were 228 and 431 on the network pages, 208 and 392 on the home); 291 x 359 and 547 x 359 at 1024 | `/en/parking`, `/en/flights`, `/ms/parking`, `/en`: **362 x 446 and 678 x 446** at 1440 and 1280, **291 x 359 and 547 x 359** at 1024; the directory 367 x 452 and 689 x 453 (1024: 297 x 366, 557 x 366) | **Accepted** |
+| Every code that fits: 39 names at 1280 and up, 38 at 1024, 33 or 34 at 390 (was 5 outside the directory) | **39 / 39 / 38 / 33 / 33** names (1440, 1280, 1024, 390, 360) on the network pages and the home; the directory **39 / 39 / 38 / 34 / 33** | **Accepted** |
+| No faded name; every name 19.4:1 (LGK and KCH were 4.49:1 against their halo, about 2:1 against the land) | **0 faded** texts on all 30 loads; the faintest name **19.36:1** against the midnight behind its halo, on every page and width | **Accepted** |
+| Not ready is a dashed outline, the key matches | **36** dashed markers on `/en/parking` and `/ms/parking` (36 airports without a parking page), **18** on `/en/flights` (18 without a board), none on the home or the directory; `map-round11` asserts dashed outlines for exactly the not-ready airports and the key (passed) | **Accepted** |
+| Borneo the larger panel on phones: 310 x 204 against 155 x 191 at 390 (was 318 x 209 against 288 x 355) | **310 x 204 against 155 x 191** at 390 on the network pages and the home; **280 x 184 against 140 x 173** at 360; the directory 318 x 209 against 159 x 196 | **Accepted** |
+| No two directory click targets overlap (6 pairs at 390 before) | `polish2-round10` pixel hit-test and `map-round11` pass in the final run | **Accepted** |
+| "Semenanjung" whole at 360 px and 125 % (Polish 0 blocker 3) | `layout-round4` "Malay at 360 px and 125% text" passes in both projects in the final run | **Accepted** |
+| `/[lang]/airports` first-load JS 181.6 KB | **181.6** (R11-8) | **Accepted** |
+
+### Page defects
+
+| Item and claim | Measured here | Verdict |
+|---|---|---|
+| 1. Malay home board preview: table 1,142 in 1,142 at 1280, 1440 and 1920, 940 in 940 at 1024; no chip cut | `/ms` with the board at 09:10 Kuala Lumpur time: **1,142 in 1,142** at 1920, 1440 and 1280, **940 in 940** at 1024, **0 chips cut**, labels "Menaiki pesawat", "Panggilan terakhir", "Daftar masuk ditutup"; at 390 the stacked rows fit, 0 px sideways; English the same; `pages-round11` (longest Malay labels too) passes | **Accepted** |
+| 2. Card photographs: most used 21 to 22 %, KLIA's most used about 12 to 20 %, no page repeating a photograph; Kapit's wharf 21 pages; Pangkor and Labuan still on the aviation photograph | Over the 269 English coming-soon pages (`soon-cards.py`): most used card **Khoo Kongsi 60 pages (22.3 %)**, then the Blue Mansion 58, Mount Kinabalu 57, Kota Kinabalu terminal and airfield 56 each, **KLIA's most used `terminal-1-aerial` 55 (20.4 %)** (round ten: KLIA's jets on 251, 92.6 %); **0 pages repeat a photograph**; hero `kapit-wharf` **21** pages (7.8 %); the wing photograph opens **Pangkor 8, Labuan 6 and Sibu 3** pages | **Accepted**; Pangkor, Labuan and Sibu open (R11-14) |
+| 3. Island and remote transport promises | `/en/lbu/transport` "To and from the island", `/ms/mzv/transport` "Melalui udara, sungai dan jalan raya", no "Bus, taxi, e-hailing" (`pages-round11`, passed) | **Accepted** |
+| 4. Transit agrees everywhere; five transit pages now indexed | R11-6: "Ready now" equals the content pages for every airport; transit is content for KLIA, Penang, Kota Kinabalu, Langkawi, Kuching and Subang; the five outside KLIA are in the sitemap, self-canonical and 200 | **Accepted** (the side effects are as the log says) |
+| 5. "Ready now" for overview-only airports is a panel beside the cards | `pages-round11` item 5 passes (the panel has a background, left of and level with the cards on a desktop) | **Accepted** |
+| 6. KLIA fare "from RM 55 per person" before and after hydration | `pages-round11` item 6 (JavaScript off and on, same text) passes | **Accepted** (round ten's open item 3 closed) |
+| 7. Capital airport codes 308 | R11-6: 6 of 6 | **Accepted** (round ten's open item 6 closed) |
+| 8. Offline notice leaves the end of the page clear | `pages-round11` item 8 passes | **Accepted** |
+| 9. About this prototype tables fit a phone; the chooser lists "sabah" without cutting | `pages-round11` item 9 (both) passes | **Accepted** |
+| 10. Map flake (axe `target-size` on the breadcrumbs' Home link) fixed | `map.spec` "search a place…" **40 of 40** with four workers on build 2 (round ten: 28 of 40; the log's own before could not reproduce it) | **Accepted** (round ten's open item 2a closed) |
+| 11. Skip links keep their padding | `pages-round11` item 11 passes (padding at least 16 px, height at least 44) | **Accepted** (round ten's open item 11, first part, closed) |
+| "Ready now" column widened to 24rem after build 2, not built | In this build; item 5's test passes | **Accepted** |
+
+### Corporate pages (client request 1)
+
+| Claim | Measured here | Verdict |
+|---|---|---|
+| 11 directors and 18 managers, every name and title as published, 28 portrait addresses match | MAHB's Board of Directors and Management Team pages fetched once more at 23:05 UTC with a generic browser User-Agent (no project name, no contact details; two requests 4 s apart), the names, designations and image addresses read from the data each page ships (`corp-parse.py`), compared with `src/content/leadership.ts` (`leaders-compare.py`): **11 and 18 published, 11 and 18 here; 29 of 29 names** (spelling identical, capitals and the apostrophe form aside, as the content file says) **and 29 of 29 titles match**, including Adam Nicholas Wilson's "Chief Operating Officer, KL International Airport" and Hani Ezra Hussin's "Deputy Chief Commercial Officer"; nobody published is missing. **28 of 29 cards show the image the page publishes**; the Managing Director's management card reuses his Board portrait (the Management Team page publishes a different photograph of him, `Dato Izani_new_2025.jpg`): his card is correct, the image source is the other page's | **Accepted**, one note (R11-14) |
+| Sources and retrieval dates shown; biographies open by keyboard | Each group's source line "…retrieved 5 December 2026. The list may have changed since…" in the static HTML (English and Malay, "diambil pada 5 Disember 2026"); 29 portraits with "Portrait of …" / "Potret …" alt text; 29 biography dialogs in the HTML, closed; `corporate` "leadership … keyboard biographies" (Enter opens the named sheet, focus on Close, Escape returns focus to the button, axe with it open) passes in both projects in the final run | **Accepted** |
+| Governance: report library 2014 to 2023, 37 PDF links; integrity pages linked | **37** PDF links in "Reports by year", all on MAHB's storage; each answered **200** to a HEAD request (generic User-Agent, 1.5 s apart: 37 of 37); the whistleblowing and anti-bribery links present | **Accepted** |
+| Leadership `○`, first-load JS 169.9 KB | `○` for `/en` and `/ms`; **169.9** (R11-8) | **Accepted** |
+| Corporate navigation one row from 1280 (changed after the corporate agent's last build) | `corporate` 28 tests pass in the final run on this build, axe on every corporate page | **Accepted** |
+
+### Full-colour logo (client request 3)
+
+| Claim | Measured here | Verdict |
+|---|---|---|
+| Only the full-colour logo, no reversed version anywhere | The build's static media hold two logo files, `mahb-logo` and `mahb-symbol`; their fills are exactly `#f26d24`, `#1664a8`, `#231f20` (the symbol: the first two): no white. Across all 910 static HTML files, **5,164 references to `mahb-logo` and 1,728 to `mahb-symbol`, 0 to any other logo file**; the reversed files are gone from the source; the only "reversed" in any page is the design-system note saying it is never used. The Open Graph card (looked at) carries the full-colour logo on a white plate | **Accepted** |
+| Header: white bar with navy ink in light, midnight bar with the logo on a white tab in dark | Looked at `/en` at 1440 in light and dark (the dark tab white, full height, the logo in colour over the moving hero) and `/ms/help` dark at 390; `logo-round11` (no reversed file on nine pages in both themes, every logo on solid white, the header logo's pixels, header words 4.5:1 or more over the worst backdrop) passes in the final run; axe 0 on every page type in both themes (R11-4) | **Accepted** |
+
+### Floor plans (client's added request)
+
+| Claim | Measured here | Verdict |
+|---|---|---|
+| Counts per terminal and category (data log) | From the registered maps (`plans-dump.mts`): **KLIA T1 160 drawn** (shop 59, dine 51, money changer 11, SIM 5, car rental 5, rest 4, sensory walls 4, ATM 3, baggage 3, taxi 3, clinic 2, lounge 2, 1 each of calm room, lost and found, parking, porter, prayer room, shower, smoking, other) and **13 listed** (ATM 5, car rental 2, nursing 2, 1 each of lounge, prayer, rest, smoking); **klia2 133 drawn** (shop 55, dine 43, money changer 7, sensory walls 4, rest 4, baggage 3, 2 each of ATM, clinic, lounge, SIM, 1 each of bus, calm room, lost and found, other, pharmacy, porter, shower, smoking, taxi) and **21 listed**; hours on **146** and **119** points; candidates Penang **10 / 20** (registered, as the interface log says), Langkawi **5 / 22**, Kota Kinabalu **20 / 3**, Kuching **7 / 15**: **every figure as logged** | **Accepted** |
+| Every point has a source; positions say how precise they are | **0** published points without a source on any plan; precision `zone` or `landmark` on every published point (T1 153 zone, 7 landmark; klia2 129 and 4), none `exact`; each plan has its basis line | **Accepted** |
+| Points match MAHB's published listing | Spot-check of **10 points** not in the critiques' 18 (MAHB's Shop, Dine & Services pages for T1 and klia2, loaded in Chromium with a generic browser User-Agent, "Load More" clicked like a visitor at 2.5 s intervals; 161 and 125 records came through): T1 Burger King MTB-4-L01, Kepler LB-2-L01, Food Garden MTB-2-L03, Travelex CPD-3-A03, Menara Clinic SAT-P-A07; klia2 A&W S6-3-A04, Caring Pharmacy S2-3-A42 (07:00 to 23:00), Starbucks S2-3-L01, Napzone S2-3a-L02, Clinic Menara S2-2-L01: **10 of 10 match** on name, lot, level or area, side (MAHB's Public and Passenger) and hours, the category in our words. Two notes: Napzone's level 3A is read from its lot (MAHB's location says "LEVEL 3 - DEPARTURE HALL"), and Clinic Menara is listed twice by MAHB under two categories, merged here as the log says | **Accepted** |
+| Levels, filters, search, deep links, keyboard zoom, route hand-off | `floor-plan-round11` (terminal switching and loading, levels, a filter on plan and list and in the address, search to a card with source and date, deep links, the route hand-off, keyboard zoom and the single marker tab stop, the phone sheet, axe on three plan pages in both languages and themes) passes in the final run, after R11-12 item 2 | **Accepted** after the fix |
+| `/en/kul/map` carries Terminal 1 only, 681 KB raw, 86 KB gzip; first-load JS 206.6 | **688 KB raw, 86.4 KB gzip**, Terminal 2's places not in it (the T2 plan is the 118 KB static `/[lang]/kul/map/plan/T2`, 200); first-load JS **206.7** (+0.1, R11-12 item 2) | **Accepted** |
+| Site search agrees with the plans (Polish 0 blocker 1) | The search index's 940 documents check clean (R11-6); `search.test.ts`, `ask-round4` and `ask-round6` pass | **Accepted** |
+
+### Hero motion (client request 2)
+
+| Claim | Measured here (`r11-probe.mjs` heroes and blocked blocks; ffprobe) | Verdict |
+|---|---|---|
+| Video on the home, KLIA, Langkawi and the Flights network page; a slow drift of the photograph on Penang, Kota Kinabalu, Kuching, KLIA transport, the six other network pages and the corporate home (and the guides hub) | On 20 loads per width: `data-hero-motion="video"` on `/en`, `/ms`, `/en/kul`, `/ms/kul`, `/en/lgk`, `/en/flights`, `/ms/flights`; `"drift"` on `/en/pen`, `/en/bki`, `/en/kch`, `/en/kul/transport`, the six network pages, `/en/corporate`, `/ms/corporate` and `/en/guides`; the drift animation running where motion is allowed | **Accepted** |
+| The clip is attached only after `load` and while in view; one rendition; muted, looped, hidden from assistive technology | Each video page requested **exactly one file** (the 1280 px WebM at 1440, the 480 px phone WebM at 390 on the home, KLIA and Langkawi); `src` empty in the static HTML (`preload="none"`); `muted`, `loop`, `aria-hidden="true"` on every clip; `motion-round11` (the clip requested only after `load`, paused out of view and in a hidden tab, CLS 0.01 or less while the clip arrives) passes in the final run; R11-10: no clip under reduced motion or in print on 132 loads | **Accepted** |
+| Never under reduced motion (system or the site's Display setting), Save-Data, 2G, or a phone on 3G | 24 loads (`/en`, `/en/kul`, `/en/lgk`, `/en/flights` x six modes): **no clip requested** under the system setting, the site setting, Save-Data, 2G and a phone on 3G; one under neither. Under reduced motion (either source) no Pause button and no drift; under Save-Data, 2G and phone 3G the poster drifts and the button shows | **Accepted** |
+| A Pause control on every moving hero, named in both languages, keyboard operable, 40 px (44 on touch), in one place | On all 20 key pages at 1440 the button sits at **x 1388, 40 x 40, 8 px above the hero's foot** (on KLIA transport, since R11-12 item 3, 8 px above the rising answer's edge); at 390 at the top right of the band, **44 x 44** (KLIA transport's band at 390 has its own, the desktop band's hidden); names "Pause the background video" / "Jeda video latar" and "Pause the background motion" / "Jeda gerakan latar"; `motion-round11` (Pause by keyboard, its name and status, the next key page paused, Play resumes) passes | **Accepted** |
+| No audio track; total public/video size | **12 video files, 1 stream each, all video (VP9 or H.264), no audio stream**; MP4s `faststart` (the `moov` box first); `public/video` **9,043,205 bytes** with the posters (15 files; the motion log's 10.99 MB was before Polish 0 re-encoded the phone renditions to 0.29 to 0.35 MB), under the 15 MB budget | **Accepted** |
+| Credit for every clip | `/en/credits` and `/ms/credits` credit all three clips; each video hero carries "Video: author, licence" (`/en` and `/en/lgk` "Tommy Creation, CC BY 3.0", `/en/kul` and `/en/flights` "Meandkancil2020, CC BY-SA 4.0") | **Accepted** |
+| The poster is the LCP element; LCP no worse than round ten | R11-7 | see R11-7 |
+| Contrast over sampled frames | R11-5 | see R11-5 |
+| Phone renditions; the Flights page on a phone | At 390 the Flights network page requests **the desktop `klia-approach.webm` (808,627 bytes)** for its 1.6:1 band (critique 11-1 issue 5, as `HeroClip phoneCrop={false}` documents) | **Open** (R11-14) |
+
+### Speed and Polish 0
+
+| Claim | Measured here | Verdict |
+|---|---|---|
+| Speed: the directory hydrates instead of being rebuilt; TBT 377 → 139 ms, performance 80 → 92, LCP 3.77 → 3.10 s | Lighthouse, same machine (R11-7): TBT **465 → 108 ms**, performance **77 → 93**, LCP **3.77 → 3.10 s** (round ten built here → build 3); the lead card's photograph is the LCP element; CLS 0 to 0.0045 in Malay at 1440 (R11-9, round ten 0.0106) | **Accepted** |
+| Speed: the six other photo-led pages unchanged at about 3.0 to 3.4 s simulated; the poster or photograph is the LCP element | R11-7 | **Accepted** as a description; the target is not met (R11-14 item 1) |
+| Polish 0 blocker 1: search agrees with the plans (one result per brand per terminal; gaps retired only where a plan draws the kind) | R11-6 (940 documents, 0 broken); `search.test.ts`, `ask-round4`, `ask-round6` pass | **Accepted** |
+| Polish 0 blocker 2: sparse levels open as a named row in the middle | `map-logic.test.ts` "sparse levels open on their places" (5 tests) passes; `floor-plan-round11` passes | **Accepted** (not re-measured on screen here; critique 11-1 looked) |
+| Polish 0 issue 2: the drone loops are boomerangs | `videos.test.ts` (a boomerang lasts twice its segment plus 1.2 s) passes; durations here 8.14 s and 7.14 s (ffprobe) | **Accepted**; the home clip's turn is critique 11-1 issue 2 (R11-14 item 5) |
+| Polish 0 issue 5: phone renditions 0.29 to 0.35 MB; a phone on 3G keeps the poster | The three phone WebMs 299,669 to 343,109 bytes, MP4s 291,987 to 350,054; no clip requested for a phone on 3G (R11-11, hero motion) | **Accepted** |
+| Polish 0 issue 10: Pause in one place, x 1388 at 1440, covering nothing | x 1388, 8 px above the hero foot on all 20 key pages; covering nothing on ten key pages at 768 to 1920 px, **except KLIA transport, where the answer covered the credit and part of the button** (R11-12 item 3, fixed) | **Accepted after the fix** |
+| Polish 0 issue 11: klia2 S6 lots' "Published location" verbatim | A&W S6-3-A04 reads "Level 3, international departure level, lot S6-3-A04" against MAHB's "LEVEL 3 – INTERNATIONAL DEPARTURE LEVEL" (spot-check) | **Accepted** for klia2; Terminal 1 still paraphrased (R11-14 item 3) |
+| Polish 0 issue 12: one spelling of the Chairman's name | `corporate` asserts no heading with "Tan Sri Dr." and the published form in the timeline; passes | **Accepted** |
+
+## R11-12. Regressions and defects found, and what was done
+
+1. **The moving heroes broke the guides hub's status line (regression from "Hero motion"), fixed in product code.**
+   Build 1's full run failed `guides` "hub lists guides and filters by who they apply to" in both projects:
+   `getByRole('main').getByRole('status')` found **two** status regions, the hub's "11 guides" count and an empty
+   `<span role="status">` inside the hero, which `HeroMotionToggle` renders to confirm Pause/Play. Every large
+   `PageHero` with a photograph drifts since round eleven, the guides hub's included, so the hub gained a second
+   status region in `<main>`. Reported by "Floor plans: interface" and Polish 0 as a failure outside their work
+   ("the guides hub's two status regions") and left open; the motion log's e2e set did not include `guides`. Fix
+   (`src/components/ui/hero-motion-toggle.tsx`): the confirmation stays a polite `role="status"` line, but is a
+   page-level announcement rendered at the end of `<body>` through a portal from hydration on (`useHydrated`,
+   `createPortal`); it is empty until the button is pressed, so nothing is announced on load and the static HTML no
+   longer has it. Checked on build 2: `guides` and `motion-round11` **78 of 78** (motion's "Pause stops the clip, is
+   named and announced" still finds exactly one status "Background video paused"); the static HTML of `/en/guides`
+   has no hero status span; axe 0 on every page type (R11-4); first-load JS +0.1 KB on the routes with a hero.
+2. **Keyboard zoom on the floor plan lost part of each step when keys were pressed quickly (product defect), fixed.**
+   Build 1's full run failed `floor-plan-round11` "keyboard: the plan zooms with plus and minus…" (desktop), and
+   repeated with four workers it failed **20 of 20** (one worker: 3 of 3 passed). A probe of the test's steps
+   (`kb-probe4.mjs`) showed why: each zoom (`+`, `-`, the buttons) started from the frame being drawn, and a new step
+   cancels the running 280 ms animation, so `+ + +` pressed faster than the animation ended short of three steps (in two
+   of four parallel runs of the probe); at that zoom the place nearest the middle of Gates is still a dot, not a named
+   marker. Fix (`src/components/map/map-canvas.tsx`): a pan or zoom step starts from where the previous step is heading
+   while its animation runs (`stepFrom`, within 320 ms of it), so three presses are always three steps; drag, pinch and
+   wheel are unchanged. Checked on build 2: the test **20 of 20** with four workers; `map.spec` "search a place…" 40 of
+   40 and the rest of the floor-plan spec in the final run (R11-4).
+3. **KLIA transport's photo credit hidden under the fares card, and its Pause button partly covered at 1024 px
+   (regression from Polish 0 issue 10), fixed in product code.** The settled pixel check (R11-5) measured "Photo:
+   Pangalau, CC BY-SA 4.0" on `/en/kul/transport` and `/ms/kul/transport` at **1.38:1** in the light theme at 1440, and
+   the clip check on every frame. Hit-testing the corner at five widths (`toggle-cover.mjs`): at 1024, 1280 and 1440 the
+   credit was under "Published fares to KL Sentral" (15, 15 and 9 of 15 points covered; only "CC BY-SA 4.0" showed), and
+   at 1024 the Pause button too (3 of 15 points). Polish 0 moved the place band's credit from the top right to the
+   bottom right beside the new Pause button, the corner that the answer panel covers from `lg` up as it rises 4.25rem
+   over the band (`ServiceIntro`, `answer-rise lg:-mt-[4.25rem]`; the component's own comment says so). Round ten's
+   build, served here, has the credit at the top right, uncovered. It hid an attribution the CC BY-SA licence requires
+   and part of the motion control (WCAG 2.2.2). No other page was affected: of ten key pages at 768 to 1920 px only KLIA
+   transport's credit or button was covered. Fix (`src/components/facilities/service-frame.tsx`): where an answer rises
+   over the band, the credit and the Pause button are placed in the band's corner above the answer's top edge from `lg`
+   (`answerOver`); below `lg` and on every other hero nothing moves. Checked on build 3: the credit and the button
+   covered at **0 of 15** points at 768, 1024, 1280, 1440 and 1920 in both languages (screenshot at 1024 looked at: the
+   pill and the button sit above the card); the credit **10.72:1** or more settled and over 8 drift positions in both
+   themes; axe 0 on KLIA transport at 390, 1024 and 1440 in both languages and themes (12 loads); first-load JS
+   unchanged to the 0.1 KB.
+
+No test was changed, skipped or loosened in this round's verification (the test files are byte for byte those of the
+round's last commit, `02fe9f8`). Build 2 differs from build 1 by items 1 and 2, build 3 from build 2 by item 3.
+
+## R11-13. Tests changed in round eleven, checked against the fix log
+
+Every e2e spec, unit test and `scripts/qa/` file was compared with round ten's last commit (`580aa3d`), read from the
+object store without running git (`testdiff.py`): **17 changed, 10 new, 0 deleted**; `scripts/qa/` unchanged. Each
+change of an asserted behaviour is listed in `docs/qa/fixes/round11.md`, and each follows a client request of this
+round or a critique item the round took on:
+
+| Test | Change | Fix-log section | Matches the request? |
+|---|---|---|---|
+| `e2e/corporate.spec.ts` | About: "Board not published" and "Tan Sri Dr. Azmil Khalid" become the published name, the network fact and the link to the new page; leadership in the page lists; new leadership (11 and 18 cards, sources, 29 portraits with alt text, the biography sheet by keyboard: Enter opens, focus to Close, Escape returns), Malay and governance tests | Corporate pages; Polish 0 issues 8 and 12 | Yes (request 1). Stricter: more assertions; the inline biography became a named dialog |
+| `e2e/map.spec.ts` | Honesty chip "Schematic floor plan, not to scale"; filters open the phone sheet and read `category=`; "an airport without a map" moves from Penang to Kota Kinabalu; the phone-bar test leaves out the drawing (one tab stop) and adds the card-fits-the-screen assertion | Floor plans: interface | Yes (the floor plans). The one exclusion is offset by a new, stricter assertion |
+| `e2e/layout-round4.spec.ts` | The chip's words; the shared-tag test opens the phone sheet | Floor plans: interface | Yes |
+| `e2e/polish2-round10.spec.ts` | Hub chip precondition: the ring hidden (codes are drawn now); directory overlap by pixel hit-testing (Voronoi cells) | Map and network pages | Yes (the map items); equally strict |
+| `e2e/ask-round4.spec.ts`, `e2e/ask-round6.spec.ts` | "smoking", "pharmacy", "farmasi", "charging", "money changer" lead with the published places, no "not published" line | Polish 0 blocker 1 | Yes (the floor plans; search agrees with them) |
+| `e2e/guides.spec.ts` | KLIA gaps note "Checked … on 5 December 2026" | Floor plans: data | Yes |
+| `src/components/airport/network-map-codes.test.ts` | Rewritten for per-band placement; stricter coverage (every band, title discs, pointer cells) | Map and network pages | Yes |
+| `src/components/coming-soon/coming-soon-model.test.ts` | "Ready now" equals the airport's sections (was: allowed a separate transit item); island and remote promises | Page defects items 3 and 4 | Yes; stricter |
+| `src/components/coming-soon/coming-soon-photos.test.ts` | Additions: card spread (no photograph over 25 %), section fit | Page defects item 2; Polish 0 issue 6 | Yes |
+| `src/components/corporate/corporate-content.test.ts` | Sources read from `LEADERS`; report library test | Corporate pages | Yes |
+| `src/components/map/map-logic.test.ts` | Level order and food count; zoom limit 8 (was 6); first view frames the places on a wide frame too; labels from zoom 1; 19 new floor-plan tests | Floor plans: data, interface; Polish 0 | Yes |
+| `src/content/content.test.ts` | One schematic T1 map with 25 to 40 points becomes the T1 and T2 plans (198 and 135 places) | Floor plans: data | Yes |
+| `src/content/images.test.ts` | `public/images/corporate` left out of the 14 MB photograph budget (its own list and budget in `leadership.test.ts`) | Corporate pages | Yes; the photographs' budget unchanged |
+| `src/lib/i18n/i18n.test.ts` | `heroMotion: []` in the scoped-namespace map | Hero motion | Yes; no assertion weakened |
+| `src/lib/map/map.test.ts` | Nearest smoking room from Row B is the published Satellite lounge (was none) | Floor plans: data | Yes |
+| `src/lib/search/search.test.ts` | Money changer, pharmacy, smoking, charging gaps retired where a plan draws them; new floor-plan search tests (no gap covers a drawn kind) | Polish 0 blocker 1 | Yes; the new rule is stricter |
+
+New: `e2e/floor-plan-round11.spec.ts`, `e2e/logo-round11.spec.ts`, `e2e/map-round11.spec.ts`,
+`e2e/motion-round11.spec.ts`, `e2e/pages-round11.spec.ts`, `src/components/shell/section-agreement.test.ts`,
+`src/components/ui/hero-motion-rules.test.ts`, `src/content/floor-plans.test.ts`, `src/content/leadership.test.ts` and
+`src/content/videos.test.ts`. No test was skipped (the new skips are project conditions of the new specs, by design:
+26, R11-4), deleted or loosened.
+
+## R11-14. Open issues, ranked
+
+"Team" = fixable by the delivery team. "Owner" = needs the owner's decision.
+
+1. **LCP on the photo-led first screens is still over 2.5 s in Lighthouse's simulation** (R10-14 item 1, the client's
+   round-eleven point). Owner, then team. R11-7: LCP **3.06 to 3.62 s** on the seven photo-led pages (home 3.62, KLIA
+   3.32, transport 3.06, parking 3.32, guides hub 3.17, Kuching parking 3.48, the directory 3.10), against 2.80 to 3.77
+   for round ten built here; 1.21 to 1.67 s on the other five. The speed log's analysis stands and was not contradicted
+   here:
+   the poster or hero photograph is the LCP element on every photo-led page, preloaded, 9 to 15 KB; Lantern charges the
+   route's head scripts, so the simulated floor is about 3.0 s however small the picture. The client's target is
+   **not met in this method and not proven on devices**: record real-device filmstrips (critique 11-1 issue 11) before
+   calling it either way.
+2. **The floor plan is still a small schematic panel, not "a detailed map of the floorplan"** (critique 11-1 issues
+   1, 3 and 4). Owner and team. At 1440 the drawing is 726 x 419 beside a 24 rem column; on a 390 phone it starts about
+   550 px down; the satellite levels name a quarter to a half of their places at the first view and are fields of
+   identical icons; the walk graph's dotted corridors cross the halls. The data under it is exact (R11-11) and the
+   honesty labels are right; this is the next piece of work the critique sizes at about two days.
+3. **Smaller floor-plan items** (critique 11-1 issues 8 and 9). Team, an hour each. "Published location" on Terminal 1
+   is our paraphrase of MAHB's zone and location strings, not the strings (klia2's S6 lots were fixed in Polish 0);
+   the phone list sheet closes on Escape only from its header bar (`map-explorer.tsx`, the `onKeyDown` on the header
+   `div`), not from the list that receives focus when it opens.
+4. **The intermittent "Try again" test on the home** (`access-round6` item 1). Team. Failed **once in each full run**
+   (build 1: Malay, desktop; build 3: English, desktop), **4 of 40** repeated with four workers on build 3 (all Malay, 3
+   desktop and 1 phone) and 2 of 40 on build 1, **0 of 20** with one worker. Not a product failure: in every failure the
+   saved flight did arrive (the screenshot shows MH 2626), but the import's own 5-second retry fired between the test
+   setting the connection back and its click, so the button it was clicking had gone (once Playwright also reported
+   `<html>` intercepting the click while the slot re-rendered). New this round: round ten passed it in every run. A
+   likely cause is the extra main-thread work of the hero clip, which plays during the test since the home moves; not
+   proven, and the test was not changed. The fix belongs in the test (accept the card arriving by itself as well as by
+   the click), which only its owner may change through a fix log.
+5. **The moving heroes' remaining critique items** (critique 11-1 issues 2, 5, 10 and 12). Owner and team. The home
+   clip whips into a turn and rewinds every 8 s (critique 11-1 measured the largest frame step at 3.0x the median
+   before the turn; not re-measured here); the Flights
+   network page sends a phone the 808 KB desktop clip; KLIA's desktop clip is soft (upscaled from 854 px) and shows the
+   airline's winglet tip; the home hero is crowded, the clip visible only in a strip at 1440. Penang, Kuching, Kota
+   Kinabalu, KLIA transport and six network pages drift a photograph until Malaysia Airports' own footage exists.
+6. **Leadership opens on text, not faces** (critique 11-1 issue 6). Team. At 1440 the first screen ends before the
+   first portrait. One data note from this check: the Managing Director's management card uses his Board portrait,
+   while the Management Team page publishes a different photograph of him; both are his published photographs.
+7. **Photographs** (critique 11-1 issue 7; round ten's item 4). Owner. Pangkor (8 pages), Labuan (6) and Sibu (3)
+   still open on the wing photograph; Penang's heritage photographs sit on its terminal-map, lounges and facilities
+   cards; no photograph of KLIA's shops or restaurants for KLIA's shops-and-food cards. `public/images` is 31 KB under
+   its 14 MiB test, so new photographs need room first.
+8. **Thin margins.** Team. First-load JS: the guides hub (170.8) and corporate About (170.2) crossed the 170 KB
+   content-page line, every route with a hero carries the toggle's 0.9 KB, and the map route grew 6.8 KB (still 43 KB
+   under 250); CSS 39.4 KB (+2.3). Static HTML **910 files, 228.9 MB** (round ten 224.2 MB).
+9. **CLS on KLIA's overview outside Malaysia's time zone** (N6 item 4, R10-14 item 7). Team. R11-9: KLIA's overview in
+   Malay at 1440 **0.0309 to 0.0321** with the browser outside Malaysia's zone (the zone label added after hydration,
+   the row wrapping; N6 item 4's options stand). New and small: the home at 1440 by night, 0.0021 + 0.0014 as the board
+   preview's rows fill in (3 of 6 loads per language).
+10. **`npm audit` (with development packages): 1 critical, 1 low** (R10-14 item 9, unchanged). Team. `cross-spawn`
+    under `eslint` and `minimatch` under `@typescript-eslint/typescript-estree`; `--omit=dev` 0.
+11. **Carried:** the Malay corporate titles and biography summaries are ours (MAHB's Malay pages carry English) and,
+    like all Malay copy, wait for the native-speaking editor; phone heights other than 844 (N6 item 8); the brief's
+    task-success targets cannot be measured in a prototype.
+
+Closed in this round (each checked above): round ten's open items 2 (the map test's `target-size`: 40 of 40; the hub
+line: 40 of 40), 3 (the fare text), 5 (faded codes), 6 (`/en/KUL`), 11's skip links, and from item 4 the hub map band,
+KLIA's card on most coming-soon pages, Borneo on phones and the generic transport promise on island and remote
+airports; the directory's TBT of item 1 (R11-7).
+
+## R11-15. How to reproduce, and the files changed
+
+```bash
+npx next typegen && npx tsc --noEmit --incremental false && npx eslint . && npx vitest run && npm audit --omit=dev
+rm -rf .next && NEXT_PUBLIC_SITE_URL=http://localhost:3100 npx next build
+TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip npx next start -p 3100 &   # in its own process group; stop it by the group
+npx playwright test --trace off --workers=4 --output=<folder outside the repository>
+npx playwright test e2e/map.spec.ts -g "search a place, read its details" --project=desktop --repeat-each=40 --workers=4 --trace off
+npx playwright test e2e/polish-round10.spec.ts -g "every hub line is drawn to its end" --repeat-each=10 --workers=4 --trace off
+npx playwright test e2e/floor-plan-round11.spec.ts -g "keyboard: the plan zooms" --project=desktop --repeat-each=20 --workers=4 --trace off
+python3 scripts/qa/crawl-static.py http://localhost:3100 out/crawl-static.json && node scripts/qa/search-index.mjs
+node scripts/qa/crawl-rendered.mjs --out=out/crawl-rendered.json --clock=2026-12-06T09:00:00+08:00 --flight=ak6336-20261206-d
+python3 scripts/qa/canonical.py http://localhost:3100 out/canonical.json /en/corporate/leadership /ms/corporate/leadership …
+python3 scripts/qa/rc-scan.py http://localhost:3100 out/rc-scan.json && node scripts/qa/first-load-js.mjs .next out/fljs.json
+B=http://localhost:3100; LIGHTHOUSE_CLI=<separate install>/node_modules/lighthouse/cli/index.js node scripts/qa/lighthouse.mjs \
+  docs/qa/lighthouse-round11 3 --diagnostics en=$B/en en-kul=$B/en/kul en-kul-map=$B/en/kul/map \
+  en-kul-transport=$B/en/kul/transport en-kul-parking=$B/en/kul/parking en-guides=$B/en/guides \
+  en-concierge=$B/en/concierge en-help=$B/en/help en-kul-flights=$B/en/kul/flights \
+  flight-page=$B/en/kul/flights/ak6336-20261206-d en-airports=$B/en/airports en-kch-parking=$B/en/kch/parking
+# session scratch (r11-verify/scripts): round ten's scripts, extended for this round
+python3 -I sections-check.py $B out.json          # 702 section URLs, "Ready now" against the pages, redirects (capitals), 404s
+SCROLL=top node axe-sweep.mjs $B out.json <390|1440> light,dark en,ms      # 67 page types
+node photo-contrast-r10.mjs $B out.json <390|1440> light,dark <paths>      # ANIM=0.5 ANIM_RESTART=1 for mid-animation
+FRAMES=8 node clip-contrast.mjs $B out.json <390|1440> light,dark <the 15 moving heroes>
+DATE=2026-12-06 CPU=4 PAGES='/,/kul,/kul/transport,/kul/map?from=l5-kerb&to=g-gates-c,/airports,/kch/parking,/parking' \
+  node cls5.mjs $B out.json 3 <1440|390> day,night en,ms
+node motion-states.mjs $B out.json <1440|390> reduce-system,reduce-site,print,nosupport,motion <22 paths>
+node r11-probe.mjs $B out.json maps,board,heroes,blocked && node toggle-cover.mjs $B <paths>
+python3 -I corp-parse.py … && python3 -I leaders-compare.py …   # leadership against MAHB's pages (generic User-Agent)
+node mahb-listing.mjs <MAHB Shop, Dine & Services URL> <dir> 16 && python3 -I spot-compare.py …   # floor-plan spot-check
+python3 -I gitextract.py <repo root> 580aa3d <dir>   # round ten's tree, read-only from the object store, built on 3110
+```
+
+The section, axe, pixel, motion, probe, leadership, floor-plan and git-reading scripts are in the session scratch folder
+(`r11-verify/scripts/`); they are not part of `scripts/qa/`. Nothing fetched from MAHB was written into the repository.
+
+Files changed in this round's verification: `src/components/ui/hero-motion-toggle.tsx` (the Pause/Play confirmation
+as a page-level status line, R11-12 item 1), `src/components/map/map-canvas.tsx` (pan and zoom steps from the step in
+progress, R11-12 item 2), `src/components/facilities/service-frame.tsx` (the place band's credit and Pause button
+above a rising answer, R11-12 item 3), `docs/qa/lighthouse-round11/` (new: twelve page summaries and one
+`_summary-*.json`) and this section. `.next` holds build 3 (`RiwQtkK-XruwaBN91DyS0`). No git command was run apart
+from the one read-only `git status` of R11-2.

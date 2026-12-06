@@ -1,0 +1,269 @@
+{
+ "key": "flight-page",
+ "url": "http://localhost:3100/en/kul/flights/ak6336-20261206-d",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-06T00:37:12.706Z",
+ "median": {
+  "performance": 98,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1666,
+  "lcp_ms": 1666,
+  "tbt_ms": 110,
+  "cls": 0.001,
+  "si_ms": 1666,
+  "totalBytes": 678841,
+  "requests": 49
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/kul/flights/ak6336-20261206-d",
+   "runtimeError": null,
+   "performance": 98,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1667,
+   "lcp_ms": 1667,
+   "tbt_ms": 110,
+   "cls": 0,
+   "si_ms": 1667,
+   "totalBytes": 678840,
+   "requests": 49,
+   "benchmarkIndex": 2949.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/flights/ak6336-20261206-d",
+   "runtimeError": null,
+   "performance": 99,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1663,
+   "lcp_ms": 1663,
+   "tbt_ms": 89,
+   "cls": 0.001,
+   "si_ms": 1663,
+   "totalBytes": 678843,
+   "requests": 49,
+   "benchmarkIndex": 3155.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/flights/ak6336-20261206-d",
+   "runtimeError": null,
+   "performance": 98,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1666,
+   "lcp_ms": 1666,
+   "tbt_ms": 116,
+   "cls": 0.001,
+   "si_ms": 1666,
+   "totalBytes": 678841,
+   "requests": 49,
+   "benchmarkIndex": 3016,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 2,
+ "diagnostics": {
+  "observed": {
+   "fcp": 237,
+   "lcp": 237,
+   "dcl": 312,
+   "load": 312
+  },
+  "lcpElement": {
+   "selector": "div.on-media > div.mx-auto > div.min-w-0 > h1.type-display-md",
+   "label": "AK 6336 to Penang"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 12,
+   "elementRenderDelay": 225
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/3t5f6lb0ug8d5.css",
+    "bytes": 42038,
+    "ms": 458
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 158
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4374,
+    "dur": 190
+   },
+   {
+    "url": "Unattributable",
+    "start": 1208,
+    "dur": 117
+   },
+   {
+    "url": "/en/kul/flights/ak6336-20261206-d",
+    "start": 1378,
+    "dur": 110
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4673,
+    "dur": 88
+   },
+   {
+    "url": "/en/kul/flights/ak6336-20261206-d",
+    "start": 1561,
+    "dur": 60
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4770,
+    "dur": 58
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 818,
+    "scripting": 680
+   },
+   {
+    "url": "/en/kul/flights/ak6336-20261206-d",
+    "total": 728,
+    "scripting": 23
+   },
+   {
+    "url": "Unattributable",
+    "total": 388,
+    "scripting": 7
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 75,
+    "scripting": 51
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 868,
+   "other": 697,
+   "styleLayout": 304,
+   "scriptParseCompile": 158,
+   "parseHTML": 90,
+   "paintCompositeRender": 80,
+   "garbageCollection": 29
+  },
+  "resources": {
+   "total": {
+    "n": 48,
+    "bytes": 678841
+   },
+   "script": {
+    "n": 32,
+    "bytes": 413391
+   },
+   "document": {
+    "n": 1,
+    "bytes": 105160
+   },
+   "other": {
+    "n": 10,
+    "bytes": 56075
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 44515
+   },
+   "image": {
+    "n": 1,
+    "bytes": 6978
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/en/kul/flights/ak6336-20261206-d",
+    "type": "Document",
+    "transfer": 105160
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/3t5f6lb0ug8d5.css",
+    "type": "Stylesheet",
+    "transfer": 42038
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/341tf1fw8s9zj.js",
+    "type": "Script",
+    "transfer": 33335
+   },
+   {
+    "url": "/_next/static/chunks/07dtyk4r7cq_m.js",
+    "type": "Script",
+    "transfer": 19274
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   },
+   {
+    "url": "/_next/static/chunks/0-e1u36i7-0xx.js",
+    "type": "Script",
+    "transfer": 15829
+   },
+   {
+    "url": "/_next/static/chunks/102smbl3676lw.js",
+    "type": "Script",
+    "transfer": 14057
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

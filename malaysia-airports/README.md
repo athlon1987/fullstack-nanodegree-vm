@@ -2,16 +2,20 @@
 
 A working concept redesign of the Malaysia Airports (MAHB) passenger and corporate websites, built with Next.js
 16.4.6, React 19.3 and Tailwind CSS 4.3. This file is the handover README and the index of the project's
-deliverables. Handover date: 5 December 2026 (Kuala Lumpur time), after the visual redesign, the final verification
-(round nine), the fourth panel review and round ten, which answered four further client requests and was verified the
-same day ([Round ten](#round-ten)).
+deliverables. Handover date: 6 December 2026 (Kuala Lumpur time), after the visual redesign, the final verification
+(round nine), the fourth panel review, round ten, which answered four further client requests, and round eleven,
+which closed round ten's open points and answered four more (the leadership team, moving heroes, the logo in full
+colour and detailed floor plans), each verified on a production build ([Round ten](#round-ten),
+[Round eleven](#round-eleven)).
 
 > **Not an official Malaysia Airports website.** This is an independent concept prototype. It is not made, endorsed
 > or operated by Malaysia Airports Holdings Berhad. Flight information is simulated, maps are schematic, the
-> photographs are licensed Wikimedia Commons images rather than MAHB's own, and the site tells search engines not to
-> index it unless its owner switches that off (`SITE_INDEXING`, below). Since round ten it shows the Malaysia Airports
-> logo, MAHB's trademark, at the client's request for this private concept presentation; the "Concept prototype, not
-> an official Malaysia Airports website" banner stays on every page. Do not use it to plan real travel.
+> photographs and video clips are licensed Wikimedia Commons material rather than MAHB's own, and the site tells search
+> engines not to index it unless its owner switches that off (`SITE_INDEXING`, below). At the client's request for this
+> private concept presentation it shows the Malaysia Airports logo, MAHB's trademark (since round ten), and the
+> leadership team's names, biographies and portraits as MAHB's corporate website published them on 5 December 2026
+> (since round eleven); the "Concept prototype, not an official Malaysia Airports website" banner stays on every page.
+> Do not use it to plan real travel.
 
 **Status in one line.** The fourth panel review judges it ready now for stakeholder demonstrations (as a labelled
 concept on demonstration data) and for a moderated usability study on phones in English and Malay, not yet ready for
@@ -33,17 +37,19 @@ a benchmark of ten airport websites, strategy and information architecture, thre
 system, the build, five QA evaluations (performance, accessibility, usability, content integrity, security), a review
 panel, five fix rounds with a second and third panel review between them, a sixth fix round on the third review's
 team pilot conditions, a full visual redesign at the client's request (below) with its own polish and fix passes,
-three further verification rounds (seven to nine), a fourth panel review and round ten (a smoother map, motion, the
-Malaysia Airports logo and a page for every missing section). Each fix round and each redesign stage was verified on a
+three further verification rounds (seven to nine), a fourth panel review, round ten (a smoother map, motion, the
+Malaysia Airports logo and a page for every missing section) and round eleven (round ten's open points, the leadership
+team, moving heroes, the logo in full colour and floor plans). Each fix round and each redesign stage was verified on a
 production build; round six's code was first verified in round seven.
 
 What is real, what is simulated and what does not exist:
 
 | Kind | What it covers | How it is shown |
 |---|---|---|
-| **Sourced facts** | Airports, terminals, facilities, transport, parking, guides, help, notices and corporate pages | Each record cites its sources (with the date retrieved) and carries a provenance tag. Most facts come from web search results of 16 and 17 November 2026 and have not been confirmed with MAHB ([`docs/research/content-provenance.md`](docs/research/content-provenance.md)). Anything no source gives is shown as "Not published", never guessed |
-| **Demonstration data** (prototype-only) | Every flight, gate, time, status, check-in row, queue estimate, car-park space figure and alert; terminal maps; e-mail alerts | "Demonstration data" notes and Demo chips. A demo provider generates flights deterministically from the airport, date and time; the official flight provider is a stub that throws by design. There is no official MAHB feed of any kind |
-| **Licensed photographs** (stand-in) | 46 Wikimedia Commons photographs behind heroes, bands and cards (30 until round ten) | Credited on the image where the layout carries a credit line and in full on `/en/credits` and `/ms/credits`, which also says they are not MAHB's photographs ([Credits and licences](#credits-and-licences)) |
+| **Sourced facts** | Airports, terminals, facilities, transport, parking, guides, help, notices and corporate pages | Each record cites its sources (with the date retrieved) and carries a provenance tag. Most facts come from web search results of 16 and 17 November 2026 and have not been confirmed with MAHB ([`docs/research/content-provenance.md`](docs/research/content-provenance.md)). Since round eleven the floor plans' shops, restaurants, facilities, lots and hours and the leadership team were read first hand from MAHB's own pages on 5 December 2026. Anything no source gives is shown as "Not published", never guessed |
+| **Demonstration data** (prototype-only) | Every flight, gate, time, status, check-in row, queue estimate, car-park space figure and alert; e-mail alerts; the drawings of the terminal maps and the few illustrative points on them | "Demonstration data" notes and Demo chips. A demo provider generates flights deterministically from the airport, date and time; the official flight provider is a stub that throws by design. There is no official MAHB feed of any kind. The floor plans are drawn by this prototype ("Schematic floor plan, not to scale"); each published place on them says its position is approximate within its published area |
+| **Licensed photographs and clips** (stand-in) | 46 Wikimedia Commons photographs behind heroes, bands and cards (30 until round ten); since round eleven three Commons video clips behind four key pages' heroes | Credited on the image where the layout carries a credit line and in full on `/en/credits` and `/ms/credits`, which also says they are not MAHB's photographs ([Credits and licences](#credits-and-licences)) |
+| **Malaysia Airports' own material** (client's, used with credit) | The logo (round ten); the leadership team's names, titles, biographies and 28 portraits (round eleven) | Used at the client's request in this private presentation, each with its source; the leadership page dates every group "retrieved 5 December 2026" and says the official page is the record |
 | **Kept on the device** | My journey (saved flights and places), the parked-car note, display settings, recent searches, saved offline pages, concierge consent and conversation | Browser storage only; nothing personal is stored on the server |
 | **Coming soon** (round ten) | 269 airport sections per language that have no content yet (538 pages) | Each URL answers with a coming-soon page: what the finished page will show, what is ready now at that airport, where the same page is ready and where to check today. It states no facts about the airport and is kept out of search engines |
 | **Not built** | Accounts, booking, payment, a push server (demonstration flight notifications appear only while a page is open) | Links go to the official or partner sites |
@@ -58,7 +64,7 @@ a Hamad and Dubai premium feel, Apple and Airbnb-clean polish and a modern trave
 (Direction v2, [`docs/design/direction.md`](docs/design/direction.md)) kept every structural, data, honesty and
 accessibility rule of design system 1.0 and replaced the visual language: midnight navy and gold, white and cool-grey
 surfaces, photography behind scrims, glass panels, large Hanken Grotesk headings, generous radii and pill controls
-([`docs/design/design-system.md`](docs/design/design-system.md), version 2.0, now 2.1; the living style guide at
+([`docs/design/design-system.md`](docs/design/design-system.md), version 2.0, now 2.2; the living style guide at
 `/en/design-system`). Component props and behaviour were kept; new primitives were added (`HeroMedia`, `MediaCard`,
 `GlassPanel`, `StatusPill` and a server-rendered `Photo`).
 
@@ -101,6 +107,34 @@ R10-1 to R10-15) accepted all four requests on a production build; its figures a
 The design rules are in [`design-system.md`](docs/design/design-system.md), version 2.1 (sections 7, 8.1, 10.4, 16 and
 17), and the architecture in [`architecture.md`](docs/engineering/architecture.md), section 2.6.
 
+### Round eleven
+
+The client approved one short round to fix round ten's open points (the Malay board preview cut off its status
+labels; the network pages' map was small and its not-ready codes faint; KLIA's card showed one photograph on nearly
+every coming-soon page; Borneo was the smaller map panel on phones; photo-led pages took 3.0 to 3.8 s to show their
+main photograph), then added three requests, and then one more:
+
+| Request (the client's words) | What was built | Fix log section |
+|---|---|---|
+| 1. "Corporate pages look very incomplete, take from mahb corporate site for details about the leadership team" | A leadership page (`/en/corporate/leadership`) with the 11-member Board, its seven committees and the 18-member management team: each person's published portrait, name and title as published, appointment date where the biography gives one and the biography summarised in English and Malay in a sheet. Every group says "retrieved 5 December 2026" and that the official page is the record. About, Governance (a report library, 2014 to 2023) and Business were filled in from MAHB's own pages | [Corporate pages](docs/qa/fixes/round11.md#corporate-pages) |
+| 2. "The homepage, main image need to be a motion rather than a still frame. In fact do so for all key sites pages" | The home, KLIA, Langkawi and the Flights network page play a short, silent, looping Commons clip over a poster from the same frame, fetched only after the page has loaded and never under reduced motion, Save-Data or a slow connection; Penang, Kota Kinabalu, Kuching, KLIA transport, six network pages and the corporate home slowly drift their photograph, because no suitable licensed footage exists. Every moving hero has a Pause button | [Hero motion](docs/qa/fixes/round11.md#hero-motion) |
+| 3. "Some strapline that shows mahb logo is white, make it consistently the dark blue color" | The logo appears only in its official full colour, always on solid white: a white header bar in the light theme, a white tab on the midnight bar in the dark theme, white plates in the footer, menu and share image. The reversed files are deleted | [Full-colour logo](docs/qa/fixes/round11.md#full-colour-logo) |
+| Added: "a detailed map of the floorplan showing all the shops, amenities, info etc." | Floor plans drawn by this prototype for KLIA Terminal 1 (7 levels) and Terminal 2 (5 levels) and for Penang, placing every shop, restaurant, amenity and information point MAHB publishes (KLIA: 160 and 133 places, with lots and hours), each with its source and labelled "approximate position within" its published area, because MAHB publishes no floor-plan drawing; category icons, zoom, a synchronised list, a details card, search and deep links. Langkawi, Kota Kinabalu and Kuching are built but not switched on | [Floor plans: data](docs/qa/fixes/round11.md#floor-plans-data), [Floor plans: interface](docs/qa/fixes/round11.md#floor-plans-interface) |
+
+The open points are in [Map and network pages](docs/qa/fixes/round11.md#map-and-network-pages), [Page
+defects](docs/qa/fixes/round11.md#page-defects) and [Speed](docs/qa/fixes/round11.md#speed); a creative director's
+critique ([`critique-round11-0.md`](docs/design/critique-round11-0.md), 7.5 of 10, three blockers) led to a polish pass
+([Polish 0](docs/qa/fixes/round11.md#polish-0)), after which the second critique
+([`critique-round11-1.md`](docs/design/critique-round11-1.md)) scored it **8.0, no blockers** (map 9.0, logo 9.0,
+corporate 8.5, network pages 8.5, coming soon 8.5, home 8.0, hero motion 8.0, floor plans 7.0, speed feel 7.0). These
+are one expert's scores, not measurements; the review panel has not scored rounds ten or eleven. Verification
+([`verification.md`](docs/qa/verification.md), "Round eleven", R11-1 to R11-15) accepted every claim in the fix log
+after fixing three defects it found in product code; its figures are under [Key results](#key-results). The design
+rules are in [`design-system.md`](docs/design/design-system.md), version 2.2 (sections 7.8, 10.4, 16 to 19; floor
+plans in section 18, leadership in 19), the media in [`photography.md`](docs/design/photography.md) ("Video (round
+11)", "Leadership portraits") and the architecture in [`architecture.md`](docs/engineering/architecture.md), section
+2.7.
+
 ## Live preview
 
 A private preview runs at **https://mahb-concept.vercel.app**, behind Vercel Authentication: only people signed in to
@@ -135,23 +169,23 @@ for as long as the prototype carries MAHB's name.
 
 ## Product tour
 
-The [prototype gallery](docs/prototype/README.md) shows 27 critical journeys in 99 screenshots, on desktop and phone,
-all retaken on round nine's final build after the redesign; they were not retaken after round ten, so they show the
-old mark and map and no coming-soon pages. Routes below are in English; each also exists under `/ms`.
+The [prototype gallery](docs/prototype/README.md) shows the critical journeys in screenshots on desktop and phone;
+its README names the build they were taken on and what each shows. Routes below are in English; each also exists
+under `/ms`.
 
 | Area | Example route | What it does |
 |---|---|---|
-| Home | `/en` | Photograph hero with flight search and inline results, a "Departing now" card, airport chooser, board preview, saved-flight card |
+| Home | `/en` | Moving hero (a silent clip with a Pause button) with flight search and inline results, a "Departing now" card, airport chooser, board preview, saved-flight card |
 | Airports | `/en/airports`, `/en/kul` | Directory of 39 airports, led by photo cards of the five international airports; per-airport overview with terminal choice |
 | Flights | `/en/kul/flights`, `/en/kul/flights/<id>` | Departures and arrivals board; flight page with a boarding-pass summary and a journey timeline; save and follow |
 | My journey | `/en/journey` | Saved flights, timeline and parked-car note, held in the browser |
-| In the terminal | `/en/kul/map`, `/en/kul/facilities`, `/en/kul/lounges`, `/en/kul/shop-dine` | Schematic map with routes to gates; facilities with filters; lounges; shop and dine |
+| In the terminal | `/en/kul/map`, `/en/kul/map?t=T2`, `/en/pen/map`, `/en/kul/facilities`, `/en/kul/lounges`, `/en/kul/shop-dine` | Floor plans (round eleven) of KLIA's two terminals and Penang with every published shop, restaurant, amenity and counter, by level, with filters, search, a details card with the source, and routes to gates; facilities with filters; lounges; shop and dine |
 | Getting there | `/en/kul/transport`, `/en/kul/parking`, `/en/kul/transit` | Transport planner, parking calculator, transfer planner between terminals |
 | Network pages (round ten) | `/en/flights`, `/en/transport`, `/en/parking` and four more | One page per section across the network: where it is ready, an airport picker that continues to the section, the network map, and the airports where it is coming soon |
 | Coming soon (round ten) | `/en/kch/parking`, `/en/bbn/shop-dine` | A section without content at that airport: what the page will show, what is ready now, where it is ready, where to check today |
 | Help | `/en/guides`, `/en/help`, `/en/notices`, `/en/search`, `/en/concierge` | Guides, help centre, travel notices, site search and the concierge |
 | Inclusion | `/en/accessibility` | Accessibility hub. Display settings (theme, text size, contrast, motion) are in the site header on every page |
-| Corporate | `/en/corporate` | About, business, careers, contact, governance, network, news, sustainability |
+| Corporate | `/en/corporate`, `/en/corporate/leadership` | About, leadership (round eleven: the Board, its committees and the management team, with portraits and biographies), business, careers, contact, governance (with a report library), network, news, sustainability |
 | About | `/en/about-this-prototype`, `/en/design-system`, `/en/credits` | Method and data notes; the living style guide; the photo credits |
 | Offline | `/en/offline` | In production builds a service worker keeps guidance pages for offline reading; the offline page lists what is saved |
 
@@ -285,17 +319,21 @@ malaysia-airports/
 │   │                         design-system, ui (primitives, including Photo, HeroMedia, MediaCard and
 │   │                         image-config.ts), art (the vignettes and, in art/mahb/, the logo files), common
 │   ├── content/              The typed content layer: zod schemas (types.ts), sources, airports/ (one file per
-│   │                         airport with content), guides, FAQs, notices, corporate, images.ts (the photo library
-│   │                         and its credits); content.test.ts and images.test.ts validate it
+│   │                         airport with content), floorplans/ (the floor plans' places, sources and layout rule),
+│   │                         guides, FAQs, notices, corporate, leadership.ts (the Board and management team),
+│   │                         images.ts (the photo library and its credits), videos.ts (the hero clips and which
+│   │                         key pages move); content.test.ts and its siblings validate it
 │   ├── lib/                  Logic: providers (flight feed, demo and official stub), flights, journey, map, search,
 │   │                         concierge (engine, rate limits, fact guard, optional rewording), i18n, seo (with the
 │   │                         typed-address shortcuts, shortcut-redirects.ts), storage, retrying-import.ts
 │   ├── fonts/                Self-hosted Hanken Grotesk, Fraunces and Geist Mono (woff2) and their definitions
-│   ├── proxy.ts              Locale redirects, per-route request limits, flight-id checks and the retired
-│   │                         "not published" URL (308 to the section's real URL)
+│   ├── proxy.ts              Locale redirects, per-route request limits, flight-id checks, the retired
+│   │                         "not published" URL and upper-case airport codes (308 to the real URL)
 │   └── instrumentation.ts    Start-up warning when no trusted client-address source is configured
-├── public/images/            The 46 photographs (JPEG sources; the optimizer serves AVIF or WebP)
-├── e2e/                      Playwright specs (24) and the shared axe helper (support/axe.ts)
+├── public/images/            The 46 photographs (JPEG sources; the optimizer serves AVIF or WebP) and, in
+│                             corporate/, the 28 leadership portraits (AVIF, MAHB's own, round eleven)
+├── public/video/             The three hero clips (WebM and MP4, desktop and phone) and their posters (round eleven)
+├── e2e/                      Playwright specs (29) and the shared axe helper (support/axe.ts)
 ├── scripts/design-tokens.mjs Contrast audit of the colour tokens
 ├── scripts/art/              build-network-map.mjs: the map's coastlines from Natural Earth (round ten)
 ├── scripts/qa/               Verification's measurement scripts (crawls, canonical, $RC, first-load JS,
@@ -312,14 +350,16 @@ Engineering rules for anyone changing the code: [`docs/engineering/build-spec.md
 per-area hand-off notes in [`docs/engineering/handoffs/`](docs/engineering/handoffs/) (written before the redesign;
 for the visual layer [`docs/design/design-system.md`](docs/design/design-system.md) and
 [`docs/design/photography.md`](docs/design/photography.md) take precedence) and the architecture's account of the
-redesign and of round ten ([`docs/engineering/architecture.md`](docs/engineering/architecture.md), sections 2.5 and 2.6).
+redesign and of rounds ten and eleven ([`docs/engineering/architecture.md`](docs/engineering/architecture.md), sections
+2.5 to 2.7).
 
 ## Content and provenance model
 
 - **Content is code.** Every fact lives in a TypeScript module under `src/content/`, validated by zod schemas and
   cross-reference checks at test time. There is no CMS or database. At handover the registry holds 39 airports (six
-  with a content file: KUL, PEN, BKI, KCH, LGK and SZB; the rest have an overview or a directory listing), 254
-  sources, 11 guides, 11 help topics, 28 FAQs and 46 photographs, and `validateAllContent()` reports 0 issues.
+  with a content file: KUL, PEN, BKI, KCH, LGK and SZB; the rest have an overview or a directory listing), 270
+  sources, 11 guides, 11 help topics, 28 FAQs, 46 photographs, 3 video clips, three floor plans (KLIA Terminal 1 and
+  Terminal 2, Penang) and 29 leadership entries, and `validateAllContent()` reports 0 issues.
 - **Every published item cites at least one source** by id. Each source records its publisher, URL, retrieval date,
   its own date (or `undated`) and its kind: `official`, `government`, `operator`, `news`, `aggregator` or `other`.
 - **Every piece of guidance carries one of four provenance tags**, shown on screen: `official` (an authoritative
@@ -328,6 +368,13 @@ redesign and of round ten ([`docs/engineering/architecture.md`](docs/engineering
   "Official" needs an authoritative source and that social-media posts are never Official.
 - **Unknown values stay empty** and the interface prints "Not published". A whole section with no content is a
   coming-soon page (round ten), which says what the page will show and states no fact the content layer does not hold.
+- **Floor-plan places say how precise they are** (round eleven). Every published place on a plan carries its source
+  and a precision: `zone` ("Approximate position within {area}"), `landmark` ("near {landmark} as published") or
+  `exact` (none today: MAHB publishes no floor-plan drawing). Validation rejects a published place outside its
+  published area; places too vague to draw are listed with their published location instead.
+- **The leadership team is a dated snapshot** (round eleven): names and titles exactly as MAHB's corporate pages
+  published them on 5 December 2026, biographies summarised from them, portraits as published; the page says the
+  list may have changed and links the official pages.
 - **Publishing rule for research facts:** only facts from search evidence with high or medium confidence were
   published; background knowledge and low-confidence facts were withheld. Counts per airport are in
   [`docs/research/content-provenance.md`](docs/research/content-provenance.md).
@@ -352,10 +399,10 @@ documents themselves; the placement of 4, 6, 7 and Phase 10 follows the project'
 | 1 | Global benchmarking report and audit of the current MAHB sites | [`docs/strategy/benchmark-report.md`](docs/strategy/benchmark-report.md); [`docs/research/audit/mahb-audit.md`](docs/research/audit/mahb-audit.md) | Ten benchmark reports and the scoring matrix in [`docs/research/benchmarks/`](docs/research/benchmarks/) ([`matrix.json`](docs/research/benchmarks/matrix.json)); [`a-passenger-klia.md`](docs/research/audit/a-passenger-klia.md); [`firsthand-observations.md`](docs/research/audit/firsthand-observations.md); raw captures in [`docs/research/direct/`](docs/research/direct/) and [`docs/research/screenshots/`](docs/research/screenshots/) |
 | 2 | Product strategy | [`docs/strategy/product-strategy.md`](docs/strategy/product-strategy.md) | |
 | 3 | Sitemap and information architecture | [`docs/strategy/sitemap.md`](docs/strategy/sitemap.md) | The generated sitemap, `src/app/sitemap.ts` |
-| 4 | Design system, direction and concepts | [`docs/design/design-system.md`](docs/design/design-system.md) (version 2.1: 2.0 with round ten's logo, motion, coming-soon and network page patterns and map); [`docs/design/direction.md`](docs/design/direction.md) (Direction v2) | Photography: [`docs/design/photography.md`](docs/design/photography.md) and the credits page `/en/credits`. Creative-director critiques of the redesign: [`critique-redesign1.md`](docs/design/critique-redesign1.md) (5.8), [`critique-redesign1b.md`](docs/design/critique-redesign1b.md) (6.4), [`critique-redesign2.md`](docs/design/critique-redesign2.md) (6.9); of round ten, [`critique-round10-0.md`](docs/design/critique-round10-0.md) (6.5) to [`critique-round10-4.md`](docs/design/critique-round10-4.md) (8.5). Stage screens: [`docs/design/redesign-preview/`](docs/design/redesign-preview/). Version 1.0's three homepage concepts, each an `index.html` with screenshots: [`a-tenun`](docs/design/concepts/a-tenun/), [`b-rimba`](docs/design/concepts/b-rimba/), [`c-laluan`](docs/design/concepts/c-laluan/), and the panel's [`evaluation.md`](docs/design/concepts/evaluation.md). The living style guide at `/en/design-system`; [`handoffs/design-system.md`](docs/engineering/handoffs/design-system.md) (version 1.0) |
-| 5 | Prototype of the critical journeys | [`docs/prototype/README.md`](docs/prototype/README.md) (27 journeys, 99 screenshots, retaken on the round-nine build) | [`docs/prototype/screenshots/`](docs/prototype/screenshots/) |
+| 4 | Design system, direction and concepts | [`docs/design/design-system.md`](docs/design/design-system.md) (version 2.2: 2.0 with round ten's logo, motion, coming-soon and network page patterns and map, and round eleven's moving heroes, full-colour logo, floor plans and leadership pages); [`docs/design/direction.md`](docs/design/direction.md) (Direction v2) | Photography: [`docs/design/photography.md`](docs/design/photography.md) and the credits page `/en/credits`. Creative-director critiques of the redesign: [`critique-redesign1.md`](docs/design/critique-redesign1.md) (5.8), [`critique-redesign1b.md`](docs/design/critique-redesign1b.md) (6.4), [`critique-redesign2.md`](docs/design/critique-redesign2.md) (6.9); of round ten, [`critique-round10-0.md`](docs/design/critique-round10-0.md) (6.5) to [`critique-round10-4.md`](docs/design/critique-round10-4.md) (8.5); of round eleven, [`critique-round11-0.md`](docs/design/critique-round11-0.md) (7.5) and [`critique-round11-1.md`](docs/design/critique-round11-1.md) (8.0). Stage screens: [`docs/design/redesign-preview/`](docs/design/redesign-preview/). Version 1.0's three homepage concepts, each an `index.html` with screenshots: [`a-tenun`](docs/design/concepts/a-tenun/), [`b-rimba`](docs/design/concepts/b-rimba/), [`c-laluan`](docs/design/concepts/c-laluan/), and the panel's [`evaluation.md`](docs/design/concepts/evaluation.md). The living style guide at `/en/design-system`; [`handoffs/design-system.md`](docs/engineering/handoffs/design-system.md) (version 1.0) |
+| 5 | Prototype of the critical journeys | [`docs/prototype/README.md`](docs/prototype/README.md) (the journeys on desktop and phone; it names the build they were taken on) | [`docs/prototype/screenshots/`](docs/prototype/screenshots/) |
 | 6 | Working implementation | This folder: `src/`, `public/`, `e2e/`, the configuration and this README; the private preview ([Live preview](#live-preview)) | [`build-spec.md`](docs/engineering/build-spec.md), [`next16-notes.md`](docs/engineering/next16-notes.md), [`handoffs/`](docs/engineering/handoffs/) (integration log: [`integration.md`](docs/engineering/handoffs/integration.md)) |
-| 7 | Quality assurance report | [`docs/qa/qa-report.md`](docs/qa/qa-report.md) (the evaluations of 18 November) and [`docs/qa/verification.md`](docs/qa/verification.md) (every round since; the state against the brief is the summary table of "Round nine", updated by "Round ten") | Audits: [`accessibility.md`](docs/qa/accessibility.md), [`performance.md`](docs/qa/performance.md), [`usability.md`](docs/qa/usability.md), [`content-integrity.md`](docs/qa/content-integrity.md), [`security.md`](docs/qa/security.md) (each with a `.json` of findings). Backlog: [`fix-backlog.md`](docs/qa/fix-backlog.md). Fix logs in [`docs/qa/fixes/`](docs/qa/fixes/): rounds one to five, round six ([`round6-access.md`](docs/qa/fixes/round6-access.md), [`round6-ask.md`](docs/qa/fixes/round6-ask.md)), the redesign (`redesign*.md`, listed under [The visual redesign](#the-visual-redesign)), [`closing-fix.md`](docs/qa/fixes/closing-fix.md) and round ten ([`round10-brand-map.md`](docs/qa/fixes/round10-brand-map.md), [`round10-motion.md`](docs/qa/fixes/round10-motion.md), [`round10-pages.md`](docs/qa/fixes/round10-pages.md)). Verification: rounds one to five, then round seven (which also verified round six's code) with two addenda, round eight with its addendum, round nine and round ten, all in [`verification.md`](docs/qa/verification.md). Panel: [`panel-summary.md`](docs/qa/panel/panel-summary.md) (round one), [`re-review.md`](docs/qa/panel/re-review.md) (second), [`review-3.md`](docs/qa/panel/review-3.md) and [`review-3.json`](docs/qa/panel/review-3.json) (third, after round five), [`review-4.md`](docs/qa/panel/review-4.md) and [`review-4.json`](docs/qa/panel/review-4.json) (fourth, after the redesign and round nine) with its lens reports [`review-4-business.md`](docs/qa/panel/review-4-business.md), [`review-4-design.md`](docs/qa/panel/review-4-design.md) and [`review-4-inclusion.md`](docs/qa/panel/review-4-inclusion.md), and the earlier lens reports in [`docs/qa/panel/`](docs/qa/panel/). Moderated usability study plan (not yet run): [`usability-study-plan.md`](docs/qa/usability-study-plan.md). Lighthouse summaries: [`lighthouse/`](docs/qa/lighthouse/), [`lighthouse-after/`](docs/qa/lighthouse-after/), [`lighthouse-round2/`](docs/qa/lighthouse-round2/) to [`lighthouse-round5/`](docs/qa/lighthouse-round5/), the redesign's [`lighthouse-redesign1/`](docs/qa/lighthouse-redesign1/), [`lighthouse-redesign1b/`](docs/qa/lighthouse-redesign1b/), [`lighthouse-redesign1c/`](docs/qa/lighthouse-redesign1c/), [`lighthouse-redesign2/`](docs/qa/lighthouse-redesign2/), [`lighthouse-redesign3/`](docs/qa/lighthouse-redesign3/), round nine's [`lighthouse-final/`](docs/qa/lighthouse-final/) and round ten's [`lighthouse-round10/`](docs/qa/lighthouse-round10/). Measurement scripts: [`scripts/qa/README.md`](scripts/qa/README.md) |
+| 7 | Quality assurance report | [`docs/qa/qa-report.md`](docs/qa/qa-report.md) (the evaluations of 18 November) and [`docs/qa/verification.md`](docs/qa/verification.md) (every round since; the state against the brief is the summary table of "Round nine", updated by "Round ten" and "Round eleven") | Audits: [`accessibility.md`](docs/qa/accessibility.md), [`performance.md`](docs/qa/performance.md), [`usability.md`](docs/qa/usability.md), [`content-integrity.md`](docs/qa/content-integrity.md), [`security.md`](docs/qa/security.md) (each with a `.json` of findings). Backlog: [`fix-backlog.md`](docs/qa/fix-backlog.md). Fix logs in [`docs/qa/fixes/`](docs/qa/fixes/): rounds one to five, round six ([`round6-access.md`](docs/qa/fixes/round6-access.md), [`round6-ask.md`](docs/qa/fixes/round6-ask.md)), the redesign (`redesign*.md`, listed under [The visual redesign](#the-visual-redesign)), [`closing-fix.md`](docs/qa/fixes/closing-fix.md), round ten ([`round10-brand-map.md`](docs/qa/fixes/round10-brand-map.md), [`round10-motion.md`](docs/qa/fixes/round10-motion.md), [`round10-pages.md`](docs/qa/fixes/round10-pages.md)) and round eleven ([`round11.md`](docs/qa/fixes/round11.md)). Verification: rounds one to five, then round seven (which also verified round six's code) with two addenda, round eight with its addendum, rounds nine, ten and eleven, all in [`verification.md`](docs/qa/verification.md). Panel: [`panel-summary.md`](docs/qa/panel/panel-summary.md) (round one), [`re-review.md`](docs/qa/panel/re-review.md) (second), [`review-3.md`](docs/qa/panel/review-3.md) and [`review-3.json`](docs/qa/panel/review-3.json) (third, after round five), [`review-4.md`](docs/qa/panel/review-4.md) and [`review-4.json`](docs/qa/panel/review-4.json) (fourth, after the redesign and round nine) with its lens reports [`review-4-business.md`](docs/qa/panel/review-4-business.md), [`review-4-design.md`](docs/qa/panel/review-4-design.md) and [`review-4-inclusion.md`](docs/qa/panel/review-4-inclusion.md), and the earlier lens reports in [`docs/qa/panel/`](docs/qa/panel/). Moderated usability study plan (not yet run): [`usability-study-plan.md`](docs/qa/usability-study-plan.md). Lighthouse summaries: [`lighthouse/`](docs/qa/lighthouse/), [`lighthouse-after/`](docs/qa/lighthouse-after/), [`lighthouse-round2/`](docs/qa/lighthouse-round2/) to [`lighthouse-round5/`](docs/qa/lighthouse-round5/), the redesign's [`lighthouse-redesign1/`](docs/qa/lighthouse-redesign1/), [`lighthouse-redesign1b/`](docs/qa/lighthouse-redesign1b/), [`lighthouse-redesign1c/`](docs/qa/lighthouse-redesign1c/), [`lighthouse-redesign2/`](docs/qa/lighthouse-redesign2/), [`lighthouse-redesign3/`](docs/qa/lighthouse-redesign3/), round nine's [`lighthouse-final/`](docs/qa/lighthouse-final/), round ten's [`lighthouse-round10/`](docs/qa/lighthouse-round10/) and round eleven's [`lighthouse-round11/`](docs/qa/lighthouse-round11/). Measurement scripts: [`scripts/qa/README.md`](scripts/qa/README.md) |
 | 8 | Implementation roadmap | [`docs/strategy/roadmap.md`](docs/strategy/roadmap.md) | |
 | Phase 7 | Technical architecture and integration | [`docs/engineering/architecture.md`](docs/engineering/architecture.md) | |
 | Phase 10 | Security, privacy and resilience | [`docs/engineering/security.md`](docs/engineering/security.md) | Edge rules in [`docs/engineering/edge/`](docs/engineering/edge/); the independent review [`docs/qa/security.md`](docs/qa/security.md); the [CI workflow](../.github/workflows/malaysia-airports-ci.yml) |
@@ -367,7 +414,7 @@ Research inputs behind the content: fact files in [`docs/research/facts/`](docs/
 
 The main table's figures are copied from [`docs/qa/verification.md`](docs/qa/verification.md), "Round nine" (measured
 4 and 5 December 2026, Kuala Lumpur time, on two production builds of the tree after the redesign; build 2 was
-`z7n3XEhNmKBMP1J5FiHO5`). Round ten's figures follow it in their own table. "Before" is the QA evaluations of
+`z7n3XEhNmKBMP1J5FiHO5`). Round ten's and round eleven's figures follow it, each in its own table. "Before" is the QA evaluations of
 18 November (tests: integration, 17 November); "Round five" is the last state before the redesign (22 November,
 build `b4AW-Kxsx1vSRiJq7KWD0`). All browser figures are lab results in Chromium on a production build in a shared
 container: no field data, no real devices, no Safari. The round-nine machine was slower than round eight's (Lighthouse
@@ -419,6 +466,28 @@ the table above.
 | First-load JavaScript (gzip) | Every route within +1.4 KB of round nine; home 197.4 KB; 22 of 47 routes at 170 KB or less (the seven network pages 165.0); 0 over 250; CSS 37.5 KB | Home 250, content pages 170 | Home yes; content pages partly |
 | Known vulnerabilities (`npm audit`) | 0 in production dependencies; with development packages 1 critical and 1 low (`cross-spawn` and `minimatch`, both in linting tools) | 0 | Yes for the app |
 
+**Measured in round eleven** ([`verification.md`](docs/qa/verification.md), "Round eleven", R11-1 to R11-11; 5 and
+6 December 2026, final build 3, `RiwQtkK-XruwaBN91DyS0`, the one in `.next`). For the speed and size figures round
+ten's tree was rebuilt and measured on the same machine in the same session (Lighthouse benchmark index median 3,063
+against 3,034), so those columns compare like for like.
+
+| Check | Round eleven | Target | Met? |
+|---|---|---|---|
+| Types, lint, build | 0 and 0; 928 static pages, 0 warnings | Clean | Yes |
+| Unit tests (Vitest) | **748 in 54 files**, 0 failed, 0 skipped | All pass | Yes |
+| End-to-end tests (Playwright, desktop and phone) | 946 tests: **872 passed, 1 failed, 73 skipped** by design. The 1 is the home's "Try again" test, intermittent under four workers (4 of 40 repeats; 0 of 20 with one worker; the saved flight arrives by the import's own retry before the test clicks). Round ten's two intermittent tests now pass 40 of 40. Verification fixed three product defects it found (the guides hub's second status region, lost keyboard zoom steps on the floor plan, a photo credit hidden under KLIA transport's fares card); no test was changed | All pass | Yes, with one intermittent test |
+| axe-core | **0** on 536 loads (67 page types, the leadership page, the floor plans and the moving heroes included, English and Malay, light and dark, 390 and 1440 px) | 0 | Yes (automated) |
+| Text over photographs and moving pictures (pixel check) | **0 under 4.5:1** on 2,046 settled runs and 6,864 run-frames over the 15 moving heroes after the credit fix; lowest 5.87:1 | 4.5:1 | Yes |
+| Motion | Complete under either reduced-motion setting, in print and without scroll-driven animations on all **220** loads; no clip, drift or Pause button under reduced motion; no animation on the opacity of text | Nothing hidden | Yes |
+| Links and pages | **0 broken**: 3,530 links on 1,034 static pages, 1,948 after hydration on 315 pages, 940 search documents; **702 of 702** airport and section URLs answer 200; "Ready now" equals each airport's content pages; capital codes (`/en/KUL`) answer 308; 306 sitemap URLs self-canonical | None | Yes |
+| Facts against MAHB's own pages | Leadership **29 of 29** names and titles; floor-plan places **10 of 10** in a spot-check against the Shop, Dine & Services listing | Match | Yes |
+| LCP, Lighthouse mobile, simulated slow 4G | **5 of 12** at 2.5 s or less (the text-led pages 1.21 to 1.67 s); the seven photo-led pages **3.06 to 3.62 s** (round ten on the same machine 2.80 to 3.77 s), the poster or photograph the LCP element on each | 2.5 s or less | No |
+| Total blocking time | **12 of 12** at 200 ms or less (the airports directory 465 → 108 ms) | 200 ms or less | Yes |
+| CLS | Lighthouse 12 of 12 (largest 0.003); 168 loads with a 4x slower CPU, none over 0.1, largest 0.032 | 0.1 or less | Yes (lab) |
+| First-load JavaScript (gzip) | Home 199.5 KB (+2.1); the map route 206.7 KB (+6.8, the floor plan); every route with a hero component +0.9 to 1.1 KB; 21 of 48 routes at 170 KB or less; 0 over 250; CSS 39.4 KB | Home 250, content pages 170 | Home yes; content pages partly |
+| Media | `public/images` 46 photographs, 14,648,617 bytes (unchanged); `public/video` 15 files, 9,043,205 bytes (budget 15 MB); 28 portraits, 158,171 bytes; every clip and portrait credited in both languages | Within budgets | Yes |
+| Known vulnerabilities (`npm audit`) | 0 in production dependencies; with development packages 1 critical and 1 low, unchanged | 0 | Yes for the app |
+
 **Judgement**
 
 - The review panel's weighted score rose from 70.8% (round one) to 74.5% (second review, median), 75.5% (third
@@ -444,32 +513,40 @@ the table above.
   labelled demonstration or estimated data. Every photograph's credit is complete on the credits page (30 of 30 in round
   nine, 46 of 46 in round ten).
 - Round ten: the creative director's last critique scored it 8.5 of 10 with no blockers
-  ([`critique-round10-4.md`](docs/design/critique-round10-4.md)); what keeps it from a 9 is composition and repetition
+  ([`critique-round10-4.md`](docs/design/critique-round10-4.md)); what kept it from a 9 was composition and repetition
   (the network pages' small map, one KLIA photograph on most coming-soon pages, Borneo small on a phone), not defects.
+  Round eleven fixed all three.
+- Round eleven: the creative director's second critique scored it 8.0 of 10 with no blockers
+  ([`critique-round11-1.md`](docs/design/critique-round11-1.md)), below round ten's 8.5 because the round added a new
+  and very visible piece: the floor plans (7.0) are exact in their data but still "a small schematic widget rather than
+  the detailed map of the floorplan the client asked for". The critique sizes the next step at about two days of work
+  on the plan's layout and labels, the home clip's turn and the leadership page's first screen.
 
 ## Known limitations
 
-Ranked with owners in [`docs/qa/verification.md`](docs/qa/verification.md), sections N6 (round nine) and R10-14
-(round ten), and in [`docs/qa/panel/review-4.md`](docs/qa/panel/review-4.md), sections 7 and 9; the QA report's original ranking is in
+Ranked with owners in [`docs/qa/verification.md`](docs/qa/verification.md), sections N6 (round nine), R10-14
+(round ten) and R11-14 (round eleven), and in [`docs/qa/panel/review-4.md`](docs/qa/panel/review-4.md), sections 7 and 9; the QA report's original ranking is in
 [`docs/qa/qa-report.md`](docs/qa/qa-report.md), section 11. In brief:
 
 1. **No live operational data** (prototype-only; MAHB, pilot conditions P6 and P7). There is no flight or operations
    feed: `/api/flights` answers `"mode":"demo"`. Status lines say "Status not available" and give the date of the
    latest notice instead of a checked time (KLIA's rests on notices published up to 7 October 2026). Notices are a
    file in the code; there is no named notices owner. Alerts fire only while a page is open.
-2. **Lab speed regressed with the redesign** (owner decision, then team; part of P1). In round ten the seven
-   photo-led pages measured paint at 3.03 to 3.77 s in Lighthouse's simulation, and the airports directory's TBT is
-   355 ms (R10-7). In round nine the five photo-led first screens painted at 2.89 to 3.35 s (round five: every measured
+2. **Lab speed regressed with the redesign** (owner decision, then team; part of P1). The client asked in round
+   eleven for photo-led pages to show their main photograph within 2.5 s; in Lighthouse's simulation they measure
+   **3.06 to 3.62 s** (R11-7; round ten on the same machine 2.80 to 3.77 s), the poster or photograph being the LCP
+   element and painting at first paint. The speed log traces the simulated floor of about 3.0 s to the framework's head
+   scripts (`docs/qa/fixes/round11.md`, "Speed"); real-device filmstrips are needed before deciding either way. The
+   airports directory's TBT is fixed (465 → 108 ms). In round ten the seven photo-led pages measured 3.03 to 3.77 s. In round nine the five photo-led first screens painted at 2.89 to 3.35 s (round five: every measured
    page at 2.5 s or less), because the
    simulation charges these pages for every byte before their first paint; with applied slow-4G throttling they
    painted at 1.9 to 2.1 s in round eight. Interaction latency at 4x CPU is over 200 ms in 31 of 45 runs, TBT is 200 ms
    or less on 2 of 10 pages, and the flight page's TBT is 466 to 500 ms. Options are in
    [`docs/qa/fixes/redesign3-perf.md`](docs/qa/fixes/redesign3-perf.md), section 2, and verification N6 items 1 and 2.
 3. **CI has never run on a runner, and WebKit has never run** (team; P1). The Lighthouse CI budgets were last run
-   locally in round five (10 failures). The map test "search a place…" is not reliably green on a loaded machine (12 of
-   40 repeats with four workers failed on axe `target-size` in round ten, 4 of 40 in round nine, because the page's
-   scroll position after "Route here" varies; N6 item 3), and round ten's "every hub line is drawn to its end" failed
-   once in 40 repeats (R10-14 item 2).
+   locally in round five (10 failures). Round ten's two intermittent tests are fixed (40 of 40 each in round eleven);
+   a new one, the home's "Try again" test, fails in 4 of 40 repeats with four workers because the saved flight arrives
+   by the import's own retry before the test clicks; the fix belongs in the test (R11-14 item 4).
 4. **Labels that are not yet honest everywhere** (team; P11, added by the fourth review). The map's place list leaves its
    demonstration lifts without an "illustrative position" marker, and its From and To lists name 7 demonstration
    places (three lifts, two toilets, a prayer room and ATMs) without one; the notices filter counts the 2027 KLIA
@@ -485,32 +562,35 @@ Ranked with owners in [`docs/qa/verification.md`](docs/qa/verification.md), sect
 7. **Facts for assisted travellers are missing**: located accessible toilets, lifts, step-free routes per mode, airline
    assistance rules (only Malaysia Airlines' 48-hour notice is sourced). These need MAHB, airlines and government
    sources. The map's lifts are demonstration points.
-8. **Photography is a stand-in** (MAHB decision, OOS-08). The 46 photographs are licensed Commons images, not MAHB's;
-   CC BY-SA images need attribution and share-alike for edited versions, which the credits provide. One KLIA
-   Terminal 1 aerial heads four surfaces, the lounges page reuses the guides hub's photograph, and the overviews of
-   directory-only airports share a generic wing-window photograph. Round ten's coming-soon pages open mostly on
-   photographs of a place near the airport, captioned as illustrative, but Pangkor's and Labuan's still open on the
-   aviation photograph, one KLIA photograph stands behind KLIA's card on 251 of 269 pages, and Kapit's wharf is at the
-   10 % ceiling (critique 10-4). The image folder has 31 KB left under its 14 MiB test limit. The Langkawi (2014) and
+8. **Photography and video are stand-ins** (MAHB decision, OOS-08). The 46 photographs and the three clips are
+   licensed Commons material, not MAHB's; CC BY-SA items need attribution and share-alike for edited versions, which
+   the credits provide. One KLIA Terminal 1 aerial heads four surfaces, the lounges page reuses the guides hub's
+   photograph, and the overviews of directory-only airports share a generic wing-window photograph. Coming-soon pages
+   open mostly on photographs of a place near the airport, captioned as illustrative; since round eleven their cards
+   turn through each airport's photographs (no card photograph on more than 22.3 % of pages), but Pangkor's, Labuan's
+   and Sibu's pages still open on the aviation photograph and there is no photograph of KLIA's shops. Eleven of the
+   fifteen key pages drift a photograph because no suitable licensed footage exists; the home's clip whips into its
+   turn every 8 s, KLIA's is soft at 1440 px, and the Flights page sends a phone its 808 KB desktop clip (R11-14
+   item 5). The image folder has 31 KB left under its 14 MiB test limit. The Langkawi (2014) and
    Kota Kinabalu (2015) terminal photographs should be compared with the buildings today before any public use.
 9. **Content depth**: six of 39 airports have a content file and three have service sections. Since round ten a
    section without content (Kuching's and Langkawi's transport and parking, for example) is a coming-soon page at its
    real URL instead of a 404; **coming-soon pages hold no facts yet**: they say what the page will show and where to
-   check today, and only content from MAHB and its partners can fill them. Upper-case codes (`/en/KUL`) still answer
-   404. 8 outlets are listed at KLIA; no parking price is verified;
+   check today, and only content from MAHB and its partners can fill them. KLIA's shops-and-food page lists 8 outlets,
+   while its floor plans carry every outlet MAHB lists (round eleven); no parking price is verified;
    the operating airline and the airport's own phone line are not published for 33 airports; the Malay text is a
    draft.
 10. **Concierge and search** are rule-based and untested with real passengers' questions. Most of the third review's
     misses were fixed in round six; the fourth review found residuals: a lift-near-gate-C question is answered with the
     Aerotrain, a Malay question on the English page gets an English answer, and a question about bringing a cat on the
     plane is sent to MAHB's support line rather than the airline.
-11. **Layout residuals** (team, low): the KLIA overview shifts after hydration at 1024 to 1440 px (the "MYT (UTC+8)"
-    label and a wrapping section tab; N6 item 4); KLIA's fares card rises while its text changes from "from RM 55" to
-    "RM 55" as the page hydrates (R10-14 item 3); the network pages draw the codes of airports where a section is not
-    ready at 45 % opacity, against the design system's own rule that text never fades (R10-14 item 5); both skip links
-    lose their padding when shown (the ended notice in the home's HTML, N6 item 5, was closed in round ten); at 412 x 915 the map's "To Gates" button is
-    crossed by the phone bar at load; the home hero carries seven blocks over its photograph at 1440 px; on the desktop
-    KLIA overview "Services now" starts at 1,043 px, below the first screen.
+11. **Layout residuals** (team, low): the KLIA overview shifts after hydration at 1440 px in Malay when the browser
+    is outside Malaysia's time zone (0.031 to 0.032 with a 4x slower CPU; the zone label wraps the row; N6 item 4,
+    R11-14 item 9); the home's board preview shifts its rows by 0.0035 at night as the board fills in; the home hero
+    carries a lot of interface over a clip seen only in a strip at 1440 px; on the desktop KLIA overview "Services
+    now" starts below the first screen; round ten found the map's "To Gates" button crossed by the phone bar at
+    412 x 915 (not re-checked since round eleven rebuilt the map page). Round eleven closed the fares card's changing
+    text, the faded map codes and the skip links' padding.
 12. **No commerce or accounts**; the enforced CSP still allows `'unsafe-inline'`. Per-route headers for a future checkout
     exist as an unused mechanism; how to use them is a documented plan
     ([`security.md`](docs/engineering/security.md), section 3).
@@ -526,14 +606,31 @@ Ranked with owners in [`docs/qa/verification.md`](docs/qa/verification.md), sect
     round four on almost every re-measured number matched, and the redesign's and round ten's logs were checked claim by
     claim in rounds seven to ten. Treat verification as the record.
 16. **The Malaysia Airports logo is MAHB's trademark** (MAHB decision). Since round ten it replaces the project's own
-    mark at the client's request, in a private concept presentation only: Malaysia Airports' name and the "Concept
+    mark at the client's request, in a private concept presentation only, and since round eleven it appears only in
+    its official full colour on solid white: Malaysia Airports' name and the "Concept
     prototype, not an official Malaysia Airports website" banner are kept on every page, the footer says whose
     trademark the logo is, and `/en/credits` names its owner and source file. Its use has not been checked against
     MAHB's brand guidelines, and any use beyond this presentation needs MAHB's written approval (design system,
     section 10.4).
 17. **Static output** (team): the 538 coming-soon pages took the build's HTML from 72.6 MB to 224.2 MB (907 files),
-    because each carries the shared shell; visitors download 48 KB gzip per page, but builds and uploads take longer
-    (R10-14 item 8).
+    and round eleven to 228.9 MB (910 files), because each carries the shared shell; visitors download 48 KB gzip per
+    page, but builds and uploads take longer (R10-14 item 8, R11-14 item 8).
+18. **The floor plans are schematic, and still a panel rather than the page** (owner and team; R11-14 items 2 and 3).
+    Malaysia Airports publishes no terminal floor-plan drawing, so the drawings are ours and every published place is
+    placed "approximately within" its published area (none at an exact position); toilets, lifts, escalators, gates'
+    positions, most check-in rows and step-free routes are not published and not drawn. At 1440 px the drawing is
+    726 x 419 px beside a column of search and directions, on a 390 px phone it starts about 550 px down, and the dense
+    satellite levels name a quarter to a half of their places at the first view (critique 11-1, about two days of
+    work). Terminal 1's "Published location" lines paraphrase MAHB's wording. Langkawi, Kota Kinabalu and Kuching have
+    plans built but not switched on; MAHB publishes shop listings for KLIA only.
+19. **The leadership details and portraits are Malaysia Airports' own published material** (MAHB decision). The names,
+    titles, biographies (summarised) and 28 portraits were read from MAHB's corporate website on **5 December 2026**
+    and are used at the client's request in this private presentation, credited "Photograph: Malaysia Airports
+    Holdings Berhad" and dated on the page, which says the list may have changed and links the official pages. They are
+    a snapshot: nothing keeps them current. The Malay titles and summaries are ours (MAHB's Malay pages carry English)
+    and wait for the native-speaking editor; the Managing Director's management card uses his Board portrait, where
+    the Management Team page publishes another photograph of him. Any use beyond this presentation needs MAHB's
+    written approval. The page opens on text, with the first portrait below the first screen at 1440 px (critique 11-1).
 
 ## Credits and licences
 
@@ -541,8 +638,18 @@ Third-party names, including Malaysia Airports, MAHB, KLIA and the benchmarked a
 are used only to describe and compare. **The Malaysia Airports name and logo are trademarks of Malaysia Airports
 Holdings Berhad.** Since round ten the logo replaces the project's own mark at the client's request, in this private
 concept presentation only; it is a vector trace of the file on malaysiaairports.com.my
-(`src/components/art/mahb/`), and the footer and `/en/credits` say whose it is. The line illustrations and woven
-motifs are the project's own.
+(`src/components/art/mahb/`, since round eleven the full-colour logo and symbol only), and the footer and
+`/en/credits` say whose it is. The line illustrations and woven motifs are the project's own.
+
+**Leadership portraits and biographies** (round eleven). The 28 portraits and the leadership team's names, titles and
+biographies are Malaysia Airports Holdings Berhad's, as published on its corporate website
+(corporate.malaysiaairports.com.my, Board of Directors and Management Team pages) and read on 5 December 2026. They
+are used at the client's request in this private concept presentation, with a source line and that date on every
+group, "Photograph: Malaysia Airports Holdings Berhad" in each biography, and each portrait's published image link
+on `/en/credits` ("Leadership portraits"). They carry no Creative Commons licence and are not covered by the reuse
+note for the photographs. Files: `public/images/corporate/` (28 AVIF files, 158,171 bytes); records:
+`src/content/leadership.ts`; details: [`docs/design/photography.md`](docs/design/photography.md), "Leadership
+portraits".
 
 **Map data.** The network map's coastlines are Natural Earth 1:10m (Admin 0 countries, through the `world-atlas`
 package, and minor islands), which is in the public domain; `/en/credits` and the map's caption name it.
@@ -556,6 +663,20 @@ resized (some cropped), colour-graded as one set and compressed; ShareAlike file
 to the original file and what was changed, and say that these are not Malaysia Airports' photographs. The records are
 in `src/content/images.ts`; the files are in `public/images/` (46 JPEG files, 14,648,617 bytes). A public site would
 normally use MAHB-owned photography; replacing the set changes the records, not the pages.
+
+**Video** (round eleven). Three clips cut from two Wikimedia Commons files: `DJI Phantom 3 Pro - Langkawi ,Malaysia.webm`
+by Tommy Creation (CC BY 3.0; the home and the Langkawi overview) and
+`Air-Asia-X-Airbus-A330-300-Smooth-Landing-at-Kuala-Lumpur-Airport.ogv` by Meandkancil2020 (CC BY-SA 4.0; the KLIA
+overview and the Flights network page). Each was
+trimmed, colour-graded and re-encoded without sound (the Langkawi clips also cropped and played forward and back);
+each hero carries "Video: author, licence", and `/en/credits` and `/ms/credits` list the author, licence, Commons
+page, the part used and the changes. Records: `src/content/videos.ts`; files: `public/video/` (15 files with the
+posters, 9,043,205 bytes); details: [`docs/design/photography.md`](docs/design/photography.md), "Video (round 11)".
+
+**Floor-plan facts** (round eleven). The shops, restaurants, facilities, lot numbers and opening hours on the floor
+plans are Malaysia Airports' published listings (its Shop, Dine & Services, Facilities, Lost & Found, Public transport
+and Rental services pages, read on 5 December 2026), each cited by its source record; the drawings are the
+project's own.
 
 **Fonts** (self-hosted woff2, latin subsets; copyright and licence read from each file's name table):
 

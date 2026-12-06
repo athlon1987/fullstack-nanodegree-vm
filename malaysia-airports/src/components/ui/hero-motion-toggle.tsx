@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { useHydrated } from '@/lib/hooks/use-store';
 import { PHONE_QUERY, pickVideoSource, readMotionEnvironment, shouldPlay, videoBlocked, type VideoFiles } from './hero-motion-rules';
 import { getPaused, getServerPaused, setPaused, subscribePaused } from './hero-motion-store';
 
@@ -21,6 +23,10 @@ export type HeroMotionLabels = readonly [pause: string, play: string, paused: st
  *   as out of view, so it pauses.
  * - The choice holds for the session (`hero-motion-store.ts`); its name says what pressing does,
  *   and a polite status line confirms it.
+ * - Round 11 verification: that status line is a page-level announcement, so it lives at the end of
+ *   `<body>` (a portal, from hydration on: it is empty until the button is pressed), not inside the
+ *   hero. Inside `<main>` it made a second status region next to a page's own (the guides hub's
+ *   "11 guides" count, `e2e/guides.spec.ts`).
  *
  * Kept small (it ships with every key page): its look is in globals.css, not in class strings.
  */
@@ -28,6 +34,7 @@ export function HeroMotionToggle({ labels, className }: { labels: HeroMotionLabe
   const paused = useSyncExternalStore(subscribePaused, getPaused, getServerPaused);
   const [offscreen, setOffscreen] = useState(false);
   const [said, setSaid] = useState('');
+  const hydrated = useHydrated();
   const ref = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -87,9 +94,14 @@ export function HeroMotionToggle({ labels, className }: { labels: HeroMotionLabe
           <path d={paused ? 'M4.5 2.6v10.8L13.2 8z' : 'M3.75 2.5h3v11h-3zm5.5 0h3v11h-3z'} />
         </svg>
       </button>
-      <span role="status" className="sr-only">
-        {said}
-      </span>
+      {hydrated
+        ? createPortal(
+            <span role="status" className="sr-only">
+              {said}
+            </span>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

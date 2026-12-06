@@ -369,9 +369,25 @@ export function MapCanvas({
 
   const zones = map.zones.filter((zone) => zone.level === level.id);
 
-  const pan = (dx: number, dy: number) => onViewChange(panByPixels(view, dx, dy, box.scale, bounds), true);
-  const zoom = (factor: number) => onViewChange(zoomAround(view, factor, { x: view.cx, y: view.cy }, bounds), true);
-  const reset = () => onViewChange(fitView(bounds, frame), true);
+  // Round 11 verification: a pan or zoom step (keys and buttons) starts from where the previous step
+  // is heading while its 280 ms animation runs, not from the frame being shown, so pressing + three
+  // times quickly zooms three whole steps (it lost part of each step, `floor-plan-round11.spec.ts`
+  // "keyboard: the plan zooms...").
+  const aim = useRef<{ view: ViewState; at: number } | null>(null);
+  const stepFrom = () => (aim.current && performance.now() - aim.current.at < 320 ? aim.current.view : view);
+  const step = (next: ViewState) => {
+    aim.current = { view: next, at: performance.now() };
+    onViewChange(next, true);
+  };
+  const pan = (dx: number, dy: number) => {
+    const from = stepFrom();
+    step(panByPixels(from, dx, dy, box.scale * (from.k / view.k), bounds));
+  };
+  const zoom = (factor: number) => {
+    const from = stepFrom();
+    step(zoomAround(from, factor, { x: from.cx, y: from.cy }, bounds));
+  };
+  const reset = () => step(fitView(bounds, frame));
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
