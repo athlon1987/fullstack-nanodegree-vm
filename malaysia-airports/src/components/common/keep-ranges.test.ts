@@ -13,6 +13,14 @@ describe('keepRanges', () => {
     expect(nowrap(keepRanges('Boeing 737-800'))).toEqual(['737-800']);
   });
 
+  it('with withWord, keeps the word before a range with it, and the text is unchanged', () => {
+    expect(nowrap(keepRanges('Check in: Row X, counters 2-7', { withWord: true }))).toEqual(['counters 2-7']);
+    expect(nowrap(keepRanges('Daftar masuk: Baris X, kaunter 2-7', { withWord: true }))).toEqual(['kaunter 2-7']);
+    // A range with no space before it ("S2-3-A42") keeps only the range.
+    expect(nowrap(keepRanges('lot S2-3-A42', { withWord: true }))).toEqual(['2-3']);
+    expect(keepRanges('Gate: L15', { withWord: true })).toBe('Gate: L15');
+  });
+
   it('returns text without a range unchanged', () => {
     expect(keepRanges('Check-in closes 06:40')).toBe('Check-in closes 06:40');
   });

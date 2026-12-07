@@ -46,42 +46,91 @@ const FRAME =
   // two from 640 px (clamped; the "See this step" link leads to the whole step), the link row is
   // as tall as the link, and the Fast Track row is there from the first paint. The panel grew from
   // 174 to 237 px when a delayed flight's answer arrived (CLS 0.106 at 1440, 0.081 at 390).
+  // Review (December 2026): that fixed room is now held by the panel's unseen twin
+  // (`Reserve`), so the visible panel fits its words; see `SENTENCE`.
   'glass-dark flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5';
-/** The sentence: a fixed number of lines (`lh`: the paragraph's own line height, so it follows text size). */
+/** The sentence: at most a fixed number of lines (`lh`: the paragraph's own line height, so it follows text size). */
 // Polish (critique-redesign2 item 22): from 1024 px, beside the title, the sentence takes the
 // panel's whole width (about 500 px a line instead of 380), the link under it, so "Check-in: Row X,…"
 // is no longer cut. Two lines, not three: a reserved third line stood empty above the breadcrumbs
 // for most flights (a departed flight's answer is one line).
 // Round 13: the step and its labelled facts ("Check-in closes: 11:00"), each fact kept whole, need
 // five lines on phones and three from 640 px (Malay at 390 px: five; English: four).
-const SENTENCE = 'type-body min-w-0 flex-1 basis-64 text-ink line-clamp-5 h-[5lh] sm:line-clamp-3 sm:h-[3lh] lg:basis-full';
+// Review (December 2026): the sentence no longer has a fixed height. A fixed five lines left a
+// blank band of up to two lines inside the panel, between an English answer and "See this step".
+// The room is now held outside the panel, by its unseen twin (`Reserve`), so the panel fits its words
+// and nothing below it moves when the answer arrives.
+const SENTENCE = 'type-body min-w-0 flex-1 basis-64 text-ink line-clamp-5 sm:line-clamp-3 lg:basis-full';
+/** The most room the sentence may take: as many lines as the clamp allows. */
+const SENTENCE_ROOM = 'type-body min-w-0 flex-1 basis-64 h-[5lh] sm:h-[3lh] lg:basis-full';
 /** The link's row: as tall as `link-action` (44 px on phones and touch screens, 32 px otherwise). */
 const LINK_ROW = 'flex min-h-8 items-center gap-3 max-md:min-h-11 touch:min-h-11';
 
-/** "Fast Track at Terminal 1 · Fast Track · Book Fast Track": content only, the same before and after the feed. */
-function FastTrackRow({ service, hidden }: { service: JourneyService; hidden?: boolean }) {
+/**
+ * "Fast Track at Terminal 1 · Fast Track · Book Fast Track": content only. With `ghost`, the same
+ * words and boxes without links or data attributes, for the panel's unseen twin (`Reserve`).
+ */
+function FastTrackRow({ service, ghost }: { service: JourneyService; ghost?: boolean }) {
   const t = useT();
   const lang = useLang();
   return (
     <p
-      data-summary-fast-track=""
-      // A departed or cancelled flight keeps the row's room (no shift) but not its words.
-      className={cn('type-body-sm flex basis-full flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2 text-ink-2', hidden && 'invisible')}
+      data-summary-fast-track={ghost ? undefined : ''}
+      className="type-body-sm flex basis-full flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2 text-ink-2"
     >
       <span>{pick(service.title, lang)}</span>
       {service.href ? (
-        <LocaleLink href={service.href} className="link-action text-ink">
-          {t('flightPages.timeline.viewFastTrack')}
-        </LocaleLink>
+        ghost ? (
+          <span className="link-action text-ink">{t('flightPages.timeline.viewFastTrack')}</span>
+        ) : (
+          <LocaleLink href={service.href} className="link-action text-ink">
+            {t('flightPages.timeline.viewFastTrack')}
+          </LocaleLink>
+        )
       ) : null}
       {service.bookingUrl ? (
-        <ExternalLink href={service.bookingUrl} variant="action" className="text-ink" data-handoff="fast-track-booking">
-          {t('airportPage.fastTrackBook')}
-        </ExternalLink>
+        ghost ? (
+          <span className="link-action text-ink">
+            {t('airportPage.fastTrackBook')}
+            <Icon name="arrow-up-right" size="xs" strokeWidth={2} className="ml-0.5 inline-block align-[-0.1em]" />
+          </span>
+        ) : (
+          <ExternalLink href={service.bookingUrl} variant="action" className="text-ink" data-handoff="fast-track-booking">
+            {t('airportPage.fastTrackBook')}
+          </ExternalLink>
+        )
       ) : null}
     </p>
   );
 }
+
+const hasFastTrackRow = (service?: JourneyService): service is JourneyService => Boolean(service && (service.href || service.bookingUrl));
+
+/**
+ * The panel's unseen twin (review, December 2026): the frame with the sentence's full room,
+ * the link row and the Fast Track row, invisible and out of the accessibility tree. It shares a grid
+ * cell with the panel, so the cell is as tall as the longest answer from the first paint (nothing
+ * below moves when the answer arrives, as since polish 1b), while the visible panel fits its words.
+ * The panel's own link and Fast Track rows are added with the answer: new boxes, not moved ones.
+ */
+function Reserve({ fastTrack }: { fastTrack?: JourneyService }) {
+  const t = useT();
+  return (
+    <div aria-hidden="true" inert className={cn(FRAME, 'invisible col-start-1 row-start-1')}>
+      <span className={SENTENCE_ROOM} />
+      <span className={LINK_ROW}>
+        <span className="link-action type-body-sm">
+          {t('flightPages.summary.seeStep')}
+          <Icon name="arrow-down" size="sm" strokeWidth={1.75} />
+        </span>
+      </span>
+      {hasFastTrackRow(fastTrack) ? <FastTrackRow service={fastTrack} ghost /> : null}
+    </div>
+  );
+}
+
+/** The panel, in the grid cell its twin holds open. */
+const PANEL = cn(FRAME, 'col-start-1 row-start-1 self-start');
 
 export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryProps) {
   const t = useT();
@@ -89,22 +138,17 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
   // Both branches return the same root element and paragraph, so React fills them in place.
   if (!flight || !steps) {
     return (
-      <div data-flight-summary="" data-pending="" className={FRAME}>
-        <p className={SENTENCE}>
-          <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
-          <span role="status">
-            <Skeleton className="inline-block h-4 w-48 max-w-full align-middle" />
-            <span className="sr-only">{t('flightPages.summary.loading')}</span>
-          </span>
-        </p>
-        {/* Where the "See this step" link goes: the same words, unseen, so the row is as wide and tall. */}
-        <span aria-hidden="true" className={LINK_ROW}>
-          <span className="link-action type-body-sm invisible">
-            {t('flightPages.summary.seeStep')}
-            <Icon name="arrow-down" size="sm" strokeWidth={1.75} />
-          </span>
-        </span>
-        {fastTrack && (fastTrack.href || fastTrack.bookingUrl) ? <FastTrackRow service={fastTrack} /> : null}
+      <div className="grid">
+        <Reserve fastTrack={fastTrack} />
+        <div data-flight-summary="" data-pending="" className={PANEL}>
+          <p className={SENTENCE}>
+            <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
+            <span role="status">
+              <Skeleton className="inline-block h-4 w-48 max-w-full align-middle" />
+              <span className="sr-only">{t('flightPages.summary.loading')}</span>
+            </span>
+          </p>
+        </div>
       </div>
     );
   }
@@ -168,40 +212,45 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
   // Round 6 (review-3 9.1 item 7): an international departure with a Fast Track record says it is
   // there, as an option, with its details and its booking site as a measured hand-off. Polish 1b:
   // the record comes from the timetable and the content (`fastTrack`), so the row is already there
-  // before the feed answers; a departed or cancelled flight keeps its room without the words.
+  // before the feed answers (December 2026 review: its room, in the twin; the row itself with the answer);
+  // a departed or cancelled flight keeps the room without the row.
   const fastTrackHidden = Boolean(terminal) || flight.direction !== 'd';
   return (
-    <div data-flight-summary="" className={FRAME}>
-      <p className={SENTENCE}>
-        <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
-        <strong className="mr-4 font-semibold">
-          {keepRanges(lead)}
-          {estimate ? <span className="font-normal text-ink-2"> ({t('flightPages.summary.estimate')})</span> : null}
-        </strong>{' '}
-        {/* Each fact is "label: value", kept whole (`inline-block`); the status comes first. */}
-        {delayed ? (
-          <span data-summary-delayed="" className="mr-4 inline-block text-ink">
-            <Icon name="clock-alert" size="sm" className="mr-1 inline-block align-[-0.15em]" />
-            <span className="text-ink-2">{t('flightPages.summary.facts.status')}:</span> <span className="font-semibold">{delayed}</span>
-          </span>
-        ) : null}{' '}
-        {parts.map((part) => (
-          <Fragment key={part.label}>
-            <span className="mr-4 inline-block">
-              <span className="text-ink-2">{part.label}:</span> <span className="font-semibold">{keepRanges(part.value)}</span>
-            </span>{' '}
-          </Fragment>
-        ))}
-      </p>
-      {/* Round 5 (A-14): no Demo label of its own; the demonstration banner that caps the status
-          card directly below is in the same view on every screen size. */}
-      <span className={LINK_ROW}>
-        <a href={`#${stepAnchor(anchor)}`} className="link-action type-body-sm text-ink">
-          {t('flightPages.summary.seeStep')}
-          <Icon name="arrow-down" size="sm" strokeWidth={1.75} />
-        </a>
-      </span>
-      {fastTrack && (fastTrack.href || fastTrack.bookingUrl) ? <FastTrackRow service={fastTrack} hidden={fastTrackHidden} /> : null}
+    <div className="grid">
+      <Reserve fastTrack={fastTrack} />
+      <div data-flight-summary="" className={PANEL}>
+        <p className={SENTENCE}>
+          <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
+          <strong className="mr-4 font-semibold">
+            {keepRanges(lead, { withWord: true })}
+            {estimate ? <span className="font-normal text-ink-2"> ({t('flightPages.summary.estimate')})</span> : null}
+          </strong>{' '}
+          {/* Each fact is "label: value", kept whole (`inline-block`); the status comes first. */}
+          {delayed ? (
+            <span data-summary-delayed="" className="mr-4 inline-block text-ink">
+              <Icon name="clock-alert" size="sm" className="mr-1 inline-block align-[-0.15em]" />
+              <span className="text-ink-2">{t('flightPages.summary.facts.status')}:</span> <span className="font-semibold">{delayed}</span>
+            </span>
+          ) : null}{' '}
+          {parts.map((part) => (
+            <Fragment key={part.label}>
+              <span className="mr-4 inline-block">
+                <span className="text-ink-2">{part.label}:</span> <span className="font-semibold">{keepRanges(part.value, { withWord: true })}</span>
+              </span>{' '}
+            </Fragment>
+          ))}
+        </p>
+        {/* Round 5 (A-14): no Demo label of its own; the demonstration banner that caps the status
+            card directly below is in the same view on every screen size. */}
+        <span className={LINK_ROW}>
+          <a href={`#${stepAnchor(anchor)}`} className="link-action type-body-sm text-ink">
+            {t('flightPages.summary.seeStep')}
+            <Icon name="arrow-down" size="sm" strokeWidth={1.75} />
+          </a>
+        </span>
+        {/* A departed or cancelled flight leaves the row out; its room stays held by the twin. */}
+        {hasFastTrackRow(fastTrack) && !fastTrackHidden ? <FastTrackRow service={fastTrack} /> : null}
+      </div>
     </div>
   );
 }

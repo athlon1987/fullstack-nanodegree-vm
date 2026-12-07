@@ -698,3 +698,31 @@ Fixed in `src/lib/concierge/understand.ts` and checked on build 2 (`MZfEH8zJn5Sm
 
 Tests: `src/lib/concierge/questions.test.ts`, block "follow-up check" (9 tests). `npx vitest run`: 57 files, 893
 passed.
+
+## Next-step card on phones (review, 6 December 2026)
+
+A screen-recording review of the flight page at 390 px found two faults in the "Your next step" card on
+`/en/kul/flights/mh2626-20261118-d`:
+
+1. **"counters" ended one line and "1-18" began the next.** `keepRanges` kept the range itself on one line, but not
+   the word before it. Fix: `keepRanges(text, { withWord: true })` keeps the word before a range with it ("counters
+   1-18", "kaunter 1-18"); the text and what screen readers hear are unchanged. A range with no space before it
+   ("S2-3-A42") keeps only the range.
+2. **A blank band inside the card.** The sentence had a fixed height of five lines on phones (three from 640 px) so
+   nothing below moved when the answer arrived (polish 1b, CLS). An English answer needs four lines, so the card
+   showed an empty line or two above "See this step". Fix: the fixed room now belongs to an unseen twin of the card
+   (`Reserve`: the same frame, link row and Fast Track row, `aria-hidden` and `inert`) that shares a grid cell with
+   the visible card. The cell is as tall as the longest answer from the first paint, and the visible card fits its
+   words. The "See this step" and Fast Track rows now arrive with the answer as new boxes; a departed or cancelled
+   flight leaves the Fast Track row out instead of hiding it.
+
+After, at 390 px with the clock at 09:40 on 18 November 2026: the English card is 286 px tall (311 before, with the
+blank band); the Malay card fills the cell (311 px); the demo status card below starts 12 px higher than before and
+does not move when the answer arrives.
+
+Checks: `tsc --noEmit` clean; `eslint` on the three files clean; `npx vitest run` 57 files, 894 passed (one new
+test in `keep-ranges.test.ts`). Production build in `.next-n3chk`, then `trust`, `flight-round5`, `screens-round13`,
+`access-round6` and `flights` specs on desktop and phone: 198 passed, 9 skipped, 1 failed. The failure is
+`access-round6.spec.ts:54` (the home's saved flight after "Try again"), which this change does not touch. Repeated
+five times per language on both builds, run alternately: this build 3 and 2 failures in 20, the build of `b51c549`
+2 and 3 in 20. The test is flaky under load on both and is left open with the transport-page shift test.
