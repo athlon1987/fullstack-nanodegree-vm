@@ -47,7 +47,7 @@ export const creditsPagesEn = {
   // Round 10: the Malaysia Airports logo (client request 3) and the map's coastlines (request 1).
   sources: {
     brandHeading: 'The Malaysia Airports name and logo',
-    brandBody: 'The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad. At the client’s request they are used in this private concept presentation, which is still not an official Malaysia Airports website.',
+    brandBody: 'The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad. This concept prototype uses them only to illustrate the idea, and is not an official Malaysia Airports website.',
     brandFile: 'The logo on this site is a vector trace of the official file, in its own colours:',
     brandFileLink: 'Logo.png on malaysiaairports.com.my',
     mapHeading: 'Map data',
@@ -116,7 +116,7 @@ export const creditsPagesMs: typeof creditsPagesEn = {
   // Pusingan 10: logo Malaysia Airports (permintaan pelanggan 3) dan garis pantai peta (permintaan 1).
   sources: {
     brandHeading: 'Nama dan logo Malaysia Airports',
-    brandBody: 'Nama dan logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad. Atas permintaan pelanggan, ia digunakan dalam persembahan konsep peribadi ini, yang tetap bukan laman web rasmi Malaysia Airports.',
+    brandBody: 'Nama dan logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad. Prototaip konsep ini, yang bukan laman web rasmi Malaysia Airports, menggunakannya hanya untuk menggambarkan idea.',
     brandFile: 'Logo di laman ini dikesan semula sebagai vektor daripada fail rasmi, dalam warnanya sendiri:',
     brandFileLink: 'Logo.png di malaysiaairports.com.my',
     mapHeading: 'Data peta',

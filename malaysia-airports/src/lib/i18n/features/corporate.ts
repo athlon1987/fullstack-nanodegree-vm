@@ -349,7 +349,7 @@ export const corporatePagesEn = {
         s3: 'A place to make bookings, payments or applications.',
       },
       markTitle: 'Names and marks',
-      markBody: 'Malaysia Airports and airport names belong to their owners. The logo-like mark on this site is an original drawing, not the official logo.',
+      markBody: 'Malaysia Airports and airport names belong to their owners. The Malaysia Airports logo is a trademark of Malaysia Airports Holdings Berhad, used here only to illustrate the idea.',
     },
     data: {
       title: 'Real and demonstration data',
@@ -600,7 +600,7 @@ export const corporatePagesEn = {
       },
       s5: {
         title: 'Names and marks',
-        body: 'Malaysia Airports, airport names, airline names and other marks belong to their owners and are used only to describe them. The mark on this site is an original drawing, not an official logo.',
+        body: 'Malaysia Airports, airport names, airline names and other marks belong to their owners and are used only to describe them. The Malaysia Airports logo is a trademark of Malaysia Airports Holdings Berhad, used here only to illustrate the idea.',
       },
       s6: {
         title: 'Links to other sites',
@@ -658,7 +658,7 @@ export const corporatePagesEn = {
     managementPage: 'Management Team',
     alsoOnBoard: 'Also on the Board',
     creditsTitle: 'Leadership portraits',
-    creditsBody: 'The {count} portraits on the leadership page are Malaysia Airports’ own photographs, published on its corporate website. They are client material used in this private prototype with this credit, not Creative Commons, and are re-encoded at 360 pixels.',
+    creditsBody: 'The {count} portraits on the leadership page are Malaysia Airports’ own photographs from its corporate website, not Creative Commons, re-encoded at 360 pixels. They are shown only to illustrate the idea, and this is not an official Malaysia Airports website.',
     creditsRetrieved: 'Retrieved {date}',
     creditsOriginal: 'Published image',
   },
@@ -1011,7 +1011,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
         s3: 'Tempat membuat tempahan, bayaran atau permohonan.',
       },
       markTitle: 'Nama dan tanda',
-      markBody: 'Malaysia Airports dan nama lapangan terbang adalah milik pemiliknya. Tanda seperti logo di laman ini ialah lukisan asli, bukan logo rasmi.',
+      markBody: 'Malaysia Airports dan nama lapangan terbang adalah milik pemiliknya. Logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad, digunakan di sini hanya untuk menggambarkan idea.',
     },
     data: {
       title: 'Data sebenar dan demonstrasi',
@@ -1262,7 +1262,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
       },
       s5: {
         title: 'Nama dan tanda',
-        body: 'Malaysia Airports, nama lapangan terbang, nama syarikat penerbangan dan tanda lain adalah milik pemiliknya dan digunakan hanya untuk menerangkannya. Tanda di laman ini ialah lukisan asli, bukan logo rasmi.',
+        body: 'Malaysia Airports, nama lapangan terbang, nama syarikat penerbangan dan tanda lain adalah milik pemiliknya dan digunakan hanya untuk menerangkannya. Logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad, digunakan di sini hanya untuk menggambarkan idea.',
       },
       s6: {
         title: 'Pautan ke laman lain',
@@ -1319,7 +1319,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
     managementPage: 'Management Team',
     alsoOnBoard: 'Juga ahli Lembaga',
     creditsTitle: 'Potret kepimpinan',
-    creditsBody: '{count} potret di halaman kepimpinan ialah gambar Malaysia Airports sendiri, yang diterbitkan di laman web korporatnya. Ia bahan pelanggan yang digunakan dalam prototaip peribadi ini dengan kredit ini, bukan Creative Commons, dan dikodkan semula pada 360 piksel.',
+    creditsBody: '{count} potret di halaman kepimpinan ialah gambar Malaysia Airports sendiri dari laman web korporatnya, bukan Creative Commons, dan dikodkan semula pada 360 piksel. Ia dipaparkan hanya untuk menggambarkan idea, dan laman ini bukan laman web rasmi Malaysia Airports.',
     creditsRetrieved: 'Diambil pada {date}',
     creditsOriginal: 'Imej yang diterbitkan',
   },

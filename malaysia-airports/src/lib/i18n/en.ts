@@ -695,9 +695,9 @@ export const en = {
       boardSample: 'Sample rows from the demonstration provider at a fixed time.',
       motifs: 'Pucuk rebung (bamboo shoot), bunga tabur (scattered flowers) and a mengkuang weave. Keep them small, in one colour and clear of text.',
       vignettes: 'One family of line drawings in the current text colour, so each works in both themes.',
-      mark: 'An original mark for this prototype. It is not the official Malaysia Airports logo.',
+      mark: 'The Malaysia Airports logo, a trademark of Malaysia Airports Holdings Berhad, used only to illustrate the idea.',
       // Round 10: the client asked for MAHB's own logo in place of the prototype's mark.
-      logo: 'The Malaysia Airports logo, used at the client’s request in this private concept. Always in its official full colour (never a white reversed version), always on white: on midnight, photographs and the dark theme it sits on a white plate or tab; the symbol alone at small sizes. Keep clear space of a quarter of its height, and never recolour, stretch or redraw it.',
+      logo: 'The Malaysia Airports logo, a trademark of Malaysia Airports Holdings Berhad, used only to illustrate the idea. Always in its official full colour (never a white reversed version), always on white: on midnight, photographs and the dark theme it sits on a white plate or tab; the symbol alone at small sizes. Keep clear space of a quarter of its height, and never recolour, stretch or redraw it.',
       display: 'Display type is for editorial headings only.',
       mono: 'Mono figures are for times, gates, codes and amounts.',
     },

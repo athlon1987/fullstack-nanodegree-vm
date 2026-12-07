@@ -692,9 +692,9 @@ export const ms: Dictionary = {
       boardSample: 'Baris contoh daripada pembekal demonstrasi pada waktu yang ditetapkan.',
       motifs: 'Pucuk rebung, bunga tabur dan anyaman mengkuang. Kekalkan kecil, satu warna dan jauh daripada teks.',
       vignettes: 'Satu keluarga lukisan garisan dalam warna teks semasa, supaya setiap satu sesuai dalam kedua-dua tema.',
-      mark: 'Tanda asli untuk prototaip ini. Ia bukan logo rasmi Malaysia Airports.',
+      mark: 'Logo Malaysia Airports, tanda dagangan Malaysia Airports Holdings Berhad, digunakan hanya untuk menggambarkan idea.',
       // Pusingan 10: pelanggan meminta logo MAHB sendiri menggantikan tanda prototaip.
-      logo: 'Logo Malaysia Airports, digunakan atas permintaan pelanggan dalam konsep peribadi ini. Sentiasa dalam warna penuh rasminya (tiada versi songsang putih), sentiasa di atas putih: pada latar tengah malam, gambar dan tema gelap, logo diletakkan pada plat atau tab putih; simbol sahaja pada saiz kecil. Kekalkan ruang kosong sekurang-kurangnya suku daripada tingginya, dan jangan sekali-kali menukar warna, meregang atau melukis semula logo ini.',
+      logo: 'Logo Malaysia Airports, tanda dagangan Malaysia Airports Holdings Berhad, digunakan hanya untuk menggambarkan idea. Sentiasa dalam warna penuh rasminya (tiada versi songsang putih), sentiasa di atas putih: pada latar tengah malam, gambar dan tema gelap, logo diletakkan pada plat atau tab putih; simbol sahaja pada saiz kecil. Kekalkan ruang kosong sekurang-kurangnya suku daripada tingginya, dan jangan sekali-kali menukar warna, meregang atau melukis semula logo ini.',
       display: 'Taip paparan hanya untuk tajuk editorial.',
       mono: 'Angka mono untuk waktu, pintu, kod dan jumlah.',
     },

@@ -61,6 +61,64 @@ describe('i18n dictionaries', () => {
   });
 });
 
+/**
+ * Round 13 (7 December 2026): Malaysia Airports has not commissioned this prototype, so no page
+ * may call it a client, say its material was used at its request, or claim its permission.
+ * Code words ("Client Components", "client-side") and passengers' "khidmat pelanggan" are fine.
+ */
+function clientClaims(text: string): string[] {
+  const plain = text.replace(/\bClient Components?\b|\bclient-side\b|\buse client\b/gi, '').replace(/\bkhidmat pelanggan\b/gi, '');
+  const rules: [string, RegExp][] = [
+    ['the old wording', /client['’]?s request|client material|permintaan pelanggan|bahan pelanggan/i],
+    ['"client" in English', /\bclients?\b/i],
+    ['"klien" or "pelanggan" in Malay', /\bklien\b|\bpelanggan\b/i],
+    ['a commission, request or permission', /\bcommissioned (?:by|for)\b|\bat the request of\b|\bon behalf of Malaysia Airports\b|\b(?:with|by) (?:the )?(?:kind )?permission of\b|\bditauliahkan\b|\batas permintaan\b|\bbagi pihak Malaysia Airports\b|\bdengan (?:izin|kebenaran) (?:daripada )?Malaysia Airports\b/i],
+  ];
+  return rules.filter(([, rule]) => rule.test(plain)).map(([name]) => name);
+}
+
+describe('no page calls Malaysia Airports a client (round 13)', () => {
+  it('finds no client, commission or permission claim in either dictionary, feature pages included', () => {
+    const offenders: string[] = [];
+    for (const [lang, dictionary] of [['en', en], ['ms', ms]] as const) {
+      const strings = leaves(dictionary);
+      // The walk reaches the feature dictionaries (credits, corporate, design system and the rest).
+      for (const key of ['creditsPages.sources.brandBody', 'corporatePages.leadership.creditsBody', 'designSystem.notes.logo']) expect(strings.has(key), `${lang} ${key}`).toBe(true);
+      for (const [key, text] of strings) for (const claim of clientClaims(text)) offenders.push(`${lang} ${key}: ${claim}`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('never calls the logo an original drawing: the site shows Malaysia Airports’ own logo', () => {
+    const drawing = /original (?:drawing|mark)|logo-like mark|lukisan asli|tanda asli|tanda seperti logo/i;
+    const offenders: string[] = [];
+    for (const [lang, dictionary] of [['en', en], ['ms', ms]] as const) {
+      for (const [key, text] of leaves(dictionary)) if (drawing.test(text)) offenders.push(`${lang} ${key}`);
+    }
+    expect(offenders).toEqual([]);
+    expect(drawing.test('The logo-like mark on this site is an original drawing, not the official logo.')).toBe(true);
+    expect(drawing.test('Tanda di laman ini ialah lukisan asli, bukan logo rasmi.')).toBe(true);
+  });
+
+  it('catches the wording it replaced, and leaves code words and customer service alone', () => {
+    const replaced = [
+      'The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad. At the client’s request they are used in this private concept presentation, which is still not an official Malaysia Airports website.',
+      'Nama dan logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad. Atas permintaan pelanggan, ia digunakan dalam persembahan konsep peribadi ini, yang tetap bukan laman web rasmi Malaysia Airports.',
+      'The Malaysia Airports logo, used at the client’s request in this private concept.',
+      'Logo Malaysia Airports, digunakan atas permintaan pelanggan dalam konsep peribadi ini.',
+      'They are client material used in this private prototype with this credit, not Creative Commons.',
+      'Ia bahan pelanggan yang digunakan dalam prototaip peribadi ini dengan kredit ini, bukan Creative Commons.',
+      'A concept made for our client, Malaysia Airports.',
+      'Used with the permission of Malaysia Airports Holdings Berhad.',
+      'Prototaip yang ditauliahkan oleh Malaysia Airports.',
+    ];
+    for (const text of replaced) expect(clientClaims(text), text).not.toEqual([]);
+    for (const text of ['Khidmat pelanggan Malaysia Airports: {value}.', 'Prototaip ini tiada khidmat pelanggan.', 'Shown by Client Components, rendered client-side.', 'Prototaip ini tidak boleh menjawab bagi pihak lapangan terbang.']) {
+      expect(clientClaims(text), text).toEqual([]);
+    }
+  });
+});
+
 describe('translator', () => {
   it('translates in both languages and falls back to English for unknown languages', () => {
     expect(getT('en')('nav.flights')).toBe('Flights');

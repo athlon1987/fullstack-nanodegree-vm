@@ -726,3 +726,171 @@ test in `keep-ranges.test.ts`). Production build in `.next-n3chk`, then `trust`,
 `access-round6.spec.ts:54` (the home's saved flight after "Try again"), which this change does not touch. Repeated
 five times per language on both builds, run alternately: this build 3 and 2 failures in 20, the build of `b51c549`
 2 and 3 in 20. The test is flaky under load on both and is left open with the transport-page shift test.
+
+## No page calls Malaysia Airports a client (7 December 2026)
+
+This prototype was built by one person, unasked, to show to Malaysia Airports. Malaysia Airports has not
+commissioned it. Three places on the site still said its material was used "at the client's request" or was "client
+material", in both languages. That is not true and would mislead the people it is shown to, so each one now says what
+is true: whose the material is, that the prototype uses it only to illustrate the idea, and that this is not an
+official Malaysia Airports website. No new string claims permission.
+
+### What changed (`src/lib/i18n`)
+
+1. **Credits, "The Malaysia Airports name and logo"** (`creditsPages.sources.brandBody`, `/en/credits`, `/ms/credits`).
+   - Before (en): "The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad. At the
+     client's request they are used in this private concept presentation, which is still not an official Malaysia
+     Airports website."
+   - After (en): "The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad. This concept
+     prototype uses them only to illustrate the idea, and is not an official Malaysia Airports website."
+   - Before (ms): "Nama dan logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad. Atas permintaan
+     pelanggan, ia digunakan dalam persembahan konsep peribadi ini, yang tetap bukan laman web rasmi Malaysia
+     Airports."
+   - After (ms): "Nama dan logo Malaysia Airports ialah tanda dagangan Malaysia Airports Holdings Berhad. Prototaip konsep
+     ini, yang bukan laman web rasmi Malaysia Airports, menggunakannya hanya untuk menggambarkan idea." (Changed in
+     the check below.)
+2. **Design system, "Brand mark" note** (`designSystem.notes.logo`, first sentence only, `/en/design-system`,
+   `/ms/design-system`).
+   - Before (en): "The Malaysia Airports logo, used at the client's request in this private concept."
+   - After (en): "The Malaysia Airports logo, a trademark of Malaysia Airports Holdings Berhad, used only to illustrate the
+     idea."
+   - Before (ms): "Logo Malaysia Airports, digunakan atas permintaan pelanggan dalam konsep peribadi ini."
+   - After (ms): "Logo Malaysia Airports, tanda dagangan Malaysia Airports Holdings Berhad, digunakan hanya untuk
+     menggambarkan idea."
+   - The rest of the note (full colour, white plate, clear space) is unchanged. The page already carries the "Concept
+     prototype, not an official Malaysia Airports website" marker.
+3. **Credits, "Leadership portraits"** (`corporatePages.leadership.creditsBody`, `/en/credits`, `/ms/credits`). The
+   source is the one the leadership page names in its source line, the Malaysia Airports corporate website, and every
+   portrait in the list below keeps its "Published image" link to the file there.
+   - Before (en): "The 28 portraits on the leadership page are Malaysia Airports' own photographs, published on its
+     corporate website. They are client material used in this private prototype with this credit, not Creative
+     Commons, and are re-encoded at 360 pixels."
+   - After (en): "The 28 portraits on the leadership page are Malaysia Airports' own photographs from its corporate
+     website, not Creative Commons, re-encoded at 360 pixels. They are shown only to illustrate the idea, and this is
+     not an official Malaysia Airports website."
+   - Before (ms): "28 potret di halaman kepimpinan ialah gambar Malaysia Airports sendiri, yang diterbitkan di laman web
+     korporatnya. Ia bahan pelanggan yang digunakan dalam prototaip peribadi ini dengan kredit ini, bukan Creative
+     Commons, dan dikodkan semula pada 360 piksel."
+   - After (ms): "28 potret di halaman kepimpinan ialah gambar Malaysia Airports sendiri dari laman web korporatnya,
+     bukan Creative Commons, dan dikodkan semula pada 360 piksel. Ia dipaparkan hanya untuk menggambarkan idea, dan
+     laman ini bukan laman web rasmi Malaysia Airports." (Changed in the check below.)
+
+The Malay reuses the phrases these files already use ("prototaip konsep", "bukan laman web rasmi Malaysia Airports",
+"dari Wikimedia Commons" for a website as a source). Lengths were checked in the browser, not guessed: a first
+wording of items 2 and 3 added a line to the Malay portraits paragraph (390 and 1440 px) and to both design-system
+notes at 390 px, so it was shortened until every changed paragraph has no more lines than before (table below).
+
+### The sweep
+
+`grep -rn -i -E "client|pelanggan|klien|commission|ditauliahkan|on behalf of|bagi pihak"` over `src/lib/i18n`,
+`src/content`, `src/components`, `src/app` and `public`, every hit read, then a second pass for anything implying
+approval or a request ("commissioned", "endorse", "approved by", "at the request", "permission", "on behalf",
+"atas permintaan", "kebenaran", "persetujuan", "disokong", "made for", "partner", "licensed"). A small test also walked
+all 3,509 leaf strings of each dictionary for the same words. Only the six strings above were claims. Left as they
+are, and why:
+
+- **Code words and comments**: `'use client'`, Client Components, `clientDictionary`, `clientX`, `TRUSTED_CLIENT_IP_HEADER`,
+  the rate limiter's client keys, and comments such as "Round 11 (client request 2)" and the `leadership.ts` header.
+  None reaches a page.
+- **Passengers' customer service**: "Khidmat pelanggan Malaysia Airports" (`ms.ts`, and the footer's "Khidmat pelanggan
+  Malaysia Airports (talian kumpulan)" from `src/content/airports.ts`), "Prototaip ini tiada khidmat
+  pelanggan" (terms), "talian pelanggan kumpulan" (BKI, PEN content), the FAQ's "Talian khidmat pelanggan kumpulan",
+  and "pengalaman pelanggan" (customer experience) in a published biography.
+- **Other true statements**: "Malaysian Aviation Commission (Mavcom)" (a regulator); "Prototaip ini tidak boleh
+  menjawab bagi pihak lapangan terbang" (the prototype cannot answer for the airport); "not operated or endorsed by
+  Malaysia Airports" and "It is not ... endorsed by Malaysia Airports" (terms and about pages, both denials); scam
+  warnings about fake "requests" / "permintaan"; "Demonstration flight alerts use your browser's permission prompt".
+- **The footer's trademark line** on every page ("... trademarks of Malaysia Airports Holdings Berhad, used in this
+  private concept presentation. The logo is traced from the file on malaysiaairports.com.my."): it makes no client,
+  request or permission claim, and the line before it says the site is an independent concept prototype, not an
+  official Malaysia Airports website.
+- **`public/`** holds only images and video (no manifest, text, JSON or SVG files); the manifest (`src/app/manifest.ts`)
+  takes its words from the dictionaries, and the share image's alt text says "Concept prototype".
+
+### The new test
+
+`src/lib/i18n/i18n.test.ts`, block "no page calls Malaysia Airports a client (round 13)", 2 tests:
+
+1. Walks every string of the English and Malay dictionaries, feature dictionaries included (it checks the three
+   changed keys are reached), and fails on any of: the old wording (`client's request`, `client material`,
+   `permintaan pelanggan`, `bahan pelanggan`); the word "client" in English; "klien" or "pelanggan" in Malay; or
+   "commissioned by/for", "at the request of", "on behalf of Malaysia Airports", "with/by (the) permission of",
+   "ditauliahkan", "atas permintaan", "bagi pihak Malaysia Airports", "dengan izin/kebenaran (daripada) Malaysia
+   Airports". "Client Components", "client-side", "use client" and "khidmat pelanggan" are removed before the check.
+2. Fixtures: each of the six replaced sentences and three invented claims must be caught; "Khidmat pelanggan Malaysia
+   Airports: {value}.", "Prototaip ini tiada khidmat pelanggan.", a Client Components sentence and the "bagi pihak
+   lapangan terbang" sentence must not be.
+
+Proved against the real files as well: with one Malay string put back the first test failed on
+`ms corporatePages.leadership.creditsBody`; with all six put back it listed 14 findings across the six keys; with the
+new text both pass.
+
+### Checks
+
+- `npx tsc --noEmit`: clean. `npx eslint` (whole tree, after `.next-cw` was deleted): clean. `npx vitest run`: 57
+  files, 896 passed (894 before, plus the 2 new tests).
+- Production build in `.next-cw` (928 pages), served on port 3647. Each changed paragraph measured at 390 and 1440 px
+  with the new text, then with the old text put back in the same element:
+
+  | Page | Paragraph | 390 px lines, before → after | 1440 px lines, before → after |
+  |---|---|---|---|
+  | `/en/credits` | name and logo | 9 → 8 | 5 → 4 |
+  | `/en/credits` | leadership portraits | 6 → 6 | 3 → 3 |
+  | `/ms/credits` | name and logo | 10 → 9 | 5 → 4 |
+  | `/ms/credits` | leadership portraits | 6 → 6 | 3 → 3 |
+  | `/en/design-system` | brand mark note | 7 → 7 | 4 → 4 |
+  | `/ms/design-system` | brand mark note | 9 → 9 | 5 → 5 |
+
+  Screenshots of each area at both widths were looked at: the text sits where the old text did, beside the logo
+  plate on the credits page and above the logo samples on the design system.
+- The served HTML of the four pages (curl): the old wording 0 times each; "client" 0 times each, scripts included;
+  "pelanggan" 0 times on the English pages and 2 on each Malay page, both "Khidmat pelanggan Malaysia Airports
+  (talian kumpulan)", the support line's label in the site footer (once in the markup, once in its React data).
+- Playwright, the specs that open these pages (`logo-round11`, `motion-round11`, `screens-round13`), desktop and phone,
+  3 workers: 98 passed, 2 skipped (the phone-menu logo test skips on desktop by design).
+- axe (`@axe-core/playwright`, the WCAG 2.2 AA tags of `e2e/support/axe.ts`) on the four pages at 390 and 1440 px: 0
+  violations on each.
+
+### Open
+
+- **The terms and "About this prototype" pages still say the site's mark is "an original drawing, not an official
+  logo"** (`corporatePages.terms.sections.s5.body`, `corporatePages.prototype.what.markBody`, both languages), and
+  the design system's `designSystem.notes.mark` describes the retired mark. Since round ten the header, footer and
+  credits show Malaysia Airports' own logo, so these lines are now wrong. Not a client claim, so not changed here.
+- **README.md and several documents still say "at the client's request"** (`README.md`, `docs/design/design-system.md`,
+  `docs/design/direction.md`, `docs/design/photography.md`, `docs/engineering/architecture.md`,
+  `docs/prototype/README.md`, `docs/strategy/roadmap.md`, `docs/qa/fixes/round10-*.md`). Not page text, so outside
+  this change, but anyone given the repository would read them.
+
+### Check
+
+A second engineer checked this change independently. The six new strings are true: none claims a client, a request,
+permission, approval or endorsement, and both credits keep the trademark credit. The new test exists and works: with
+the HEAD text put back in all four files it failed with the same 14 findings, and it passed again once the files were
+restored. Two Malay sentences were reworded. In the name-and-logo credit, "..., dan bukan laman web rasmi Malaysia
+Airports" could be read as "to illustrate the idea, and not the official website", so the denial is now a relative
+clause, as the old text had it ("Prototaip konsep ini, yang bukan laman web rasmi Malaysia Airports, menggunakannya
+hanya untuk menggambarkan idea."). In the portraits credit, the list now ends with "dan dikodkan semula" (a Malay list
+needs "dan" before its last item, and the old text had it), and the bare "dan ini bukan laman web rasmi" became "dan
+laman ini bukan ...", the phrase the file already uses for this site. English and the design-system notes are
+unchanged. Built into `.next-cw2` (928 pages) and served on port 3648. Lines measured as before, with the HEAD text, the
+engineer's text and the new text put in turn into the same paragraph: the Malay name-and-logo credit is 10, 9 and 9
+lines at 390 px, and 5, 4 and 4 at 1440 px; the Malay portraits credit is 6 lines at 390 px and 3 at 1440 px with
+each text. Screenshots at 390 px looked at. A second sweep over `src` (also "atas permintaan", "kebenaran",
+"persetujuan", "approved by", "endorsed", "partner", "consent", "made for", "on request") and over all 910
+prerendered HTML pages of the build found no other claim. The About this prototype pages in both languages say only
+that the site is independent, not official and not endorsed. `npx tsc --noEmit` clean, `npx eslint` clean (after
+`.next-cw2` was deleted), `npx vitest run` 57 files, 896 passed. Playwright `logo-round11`, `screens-round13`,
+`pages-round11` and `corporate`, desktop and phone, against port 3648: 94 passed, 4 skipped. axe (WCAG 2.2 AA tags)
+on the four pages at 390 and 1440 px: 0 violations.
+
+### The logo is not "an original drawing"
+
+The check also found that the About this prototype and Terms pages still said the site's mark was "an original
+drawing, not the official logo" (`corporatePages.prototype.what.markBody` and `corporatePages.terms.sections.s5.body`,
+both languages). Since round 10 the header, footer and Credits page show Malaysia Airports' own logo, so the pages
+contradicted what a reader sees. Both now say: "The Malaysia Airports logo is a trademark of Malaysia Airports Holdings
+Berhad, used here only to illustrate the idea." (Malay: "Logo Malaysia Airports ialah tanda dagangan Malaysia Airports
+Holdings Berhad, digunakan di sini hanya untuk menggambarkan idea."). The unused `designSystem.notes.mark` in both
+dictionaries says the same. A third test in the same block fails if any dictionary string calls the logo an original
+drawing or mark ("original drawing", "logo-like mark", "lukisan asli", "tanda asli", "tanda seperti logo").
