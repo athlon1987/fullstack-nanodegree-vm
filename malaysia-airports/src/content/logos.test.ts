@@ -207,6 +207,8 @@ describe('logo credits (spec 8.3)', () => {
         expect(line, logo.id).toContain(`File:${logo.commonsTitle}`);
         expect(line, logo.id).toContain(`(${logo.licence})`);
         expect(line, logo.id).not.toMatch(/registered|berdaftar/i);
+        // An owner ending in a full stop ("Japan Airlines Co., Ltd.") does not double it (round 14 B8).
+        expect(line, logo.id).not.toMatch(/\.\.(\s|$)/);
       }
       expect(en, logo.id).toContain('Public domain in the United States');
       expect(en, logo.id).toContain('Retrieved 8 December 2026');

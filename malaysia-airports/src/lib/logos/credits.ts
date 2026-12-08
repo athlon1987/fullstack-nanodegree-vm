@@ -40,8 +40,27 @@ export function logoCreditValues(logo: LogoRecord, lang: Lang): LogoCreditValues
   };
 }
 
+/**
+ * The line's sentences end with a full stop after `{owner}` and `{title}`; an owner that ends in
+ * one already ("Japan Airlines Co., Ltd.") would give two. One stop is kept.
+ */
+const fill = (template: string, values: LogoCreditValues) => interpolate(template, { ...values }).replace(/\.\.(?=\s|$)/g, '.');
+
 /** The credit line as plain text (the link as its text). */
 export function logoCreditLine(logo: LogoRecord, lang: Lang): string {
+  return fill(STRINGS[lang].line, logoCreditValues(logo, lang));
+}
+
+/** The credit line around its link, for the credits page: `before`, the link (`link` to `url`), `after`. */
+export interface LogoCreditParts {
+  before: string;
+  link: string;
+  url: string;
+  after: string;
+}
+
+export function logoCreditParts(logo: LogoRecord, lang: Lang): LogoCreditParts {
   const values = logoCreditValues(logo, lang);
-  return interpolate(STRINGS[lang].line, { ...values });
+  const [before, after = ''] = STRINGS[lang].line.split('{link}');
+  return { before: fill(before, values), link: values.link, url: values.url, after: fill(after, values) };
 }

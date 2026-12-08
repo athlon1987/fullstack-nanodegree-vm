@@ -825,3 +825,245 @@ distinguishing part of each name visible.
    `commercePages`); B3/B4's list stands.
 5. **Expected failures in A's files**: none new from B5/B6; `polish2-round10:93` stays on the
    replacement list (B4 request 1).
+
+## B7 + B8 + B9: outlet page, credits, tests and measurements (8 December 2026)
+
+Spec sections 6.5 (outlet page), 8.3 (credits, L-T2, L-T5), 2.7 (font-mono and the serif monogram
+out of B's files) and 10 (the tests and measurements for Stream B's routes). Build `.next-r14b9`,
+served on port 3674 (`next start`, `METRICS_STORE=memory`, `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`).
+B5/B6's unfinished items were all handed to the integrator or the owner (TBT and F-T12 after A's
+`:has()` rules, budget crossings under D-13); the one B could act on, the logo downloads, got one
+more bounded attempt (below).
+
+### Files
+
+| Path | What |
+|---|---|
+| `src/app/[lang]/[airport]/shop-dine/[outlet]/page.tsx` | Rewritten (spec 6.5). Own intro instead of `ServiceIntro`: breadcrumbs; the `h1` (`type-display-lg`), "Cafe · KLIA Terminal 1 · After security", the open status (the tile's line at 17 px); the 3:2 plate (`LogoPlate`, `outletPage` box, the name in type at 24 px where there is no mark, the halal chip in its corner), 20rem on the left from `md`, full width after the `h1` block on phones; the provenance tag, the description, "Show on floor plan" (primary, when the floor plan draws the place) and "Save". Then the fact list beside the sources, then "More in {category}" (`Reveal as="ul" stagger`, up to four `OutletTile`s, 2 × 2 on phones, 4 columns from `md`). The outlet is read through `directoryViews`, so page and tile agree |
+| `src/components/commerce/outlet-details.tsx` | Rewritten as Server Components: `OutletFacts` (one `dl`, six rows always in the order Where, Level, Hours, Halal, Price, Side of security, "Not published" in a row whose fact is missing; the Where row carries the listing's own wording and, for a place the plan does not draw, "Not on the floor plan yet." and "Open the terminal map"; lot codes kept on one line) and `OutletSources` (the sources card and "check the official directory", as before) |
+| `src/components/commerce/outlet-mark.ts` (new) | `markForName` and `tileCategory`, moved out of the tile (a `'use client'` module) so the server page can call them |
+| `src/components/commerce/outlet-tile.tsx` | `StatusLine` exported (was `TileStatus`), with `size="body"` for the outlet page |
+| `src/components/commerce/commerce-view.ts` | `moreInCategory` (replaces `relatedOutlets`): same category, same terminal first, then places with a page, then A to Z; one tile per name (lot codes ignored); `completeness` removed (unused) |
+| `src/components/commerce/kind-icons.ts` (new) | `KIND_ICONS`, the shops page's glance-panel icons |
+| `src/components/commerce/category-art.tsx`, `outlet-card.tsx` | Deleted: the serif monogram (`type-serif-xl`/`-lg`, spec 2.7), the medallion and round 13's card, used only by the old outlet page |
+| `src/components/commerce/fact-rows.tsx` | `FactRows` removed (unused); `HoursText` and `AsOfText` stay |
+| `src/app/[lang]/credits/page.tsx` | "Airline and shop logos" after the photographs (intro, count, Airlines and Shops and restaurants as `h3`, one line per mark from `getLogos()` with a thumbnail as the site shows it and the Commons file page linked), then "Typeface" with the Inter line, the licence linked |
+| `src/lib/logos/credits.ts` | `logoCreditParts` (the line around its link); a full stop is not doubled after an owner that ends in one ("Japan Airlines Co., Ltd..") |
+| `src/lib/i18n/features/credits.ts` | `typefaceHeading`, `typefaceLicence` (en, ms draft) |
+| `src/lib/i18n/features/commerce.ts` | Outlet page: `where`, `levelInWhere`, `side`, `showOnPlan`, `moreTitle`; `notOnMap` now names the floor plan (en, ms draft). Removed 21 keys no code reads any more, in both languages: the old outlet page's `outlet.whereTitle`, `aboutTitle`, `terminal`, `security`, `location`, `category`, `cuisine`, `type`, `relatedTitle`, `relatedSameTerminal`, and leftovers of earlier rounds `title`, `filters.type`, `filters.terminal`, `filters.dietary`, `filters.hours`, `card.details`, `card.detailsFor`, `card.via`, `card.viaMore`, `gate.notSupported`, `lounges.level` (checked with a scan of every static and template key in `src/`) |
+| `src/components/flights/flight-status-hero.tsx` | `font-mono` removed (the time is `tabular-nums` in the sans family; spec 2.7) |
+| `src/components/flights/flight-summary.tsx`, `journey-empty.tsx`, `saved-flight-card.tsx`, `src/app/[lang]/[airport]/flights/[flightId]/page.tsx` | Gold labels out (spec 2.5, T-9 guard): five eyebrows and three caption kickers on midnight now `on-midnight-dim`; the next-step strip's gold hairline is a white one at 12 % |
+| `e2e/round14-logos.spec.ts` (new) | L-T1 (the served files), L-T2 and L-T5 (en, ms), L-T3 (en, ms), L-T4 |
+| `e2e/commerce.spec.ts` | Outlet page tests rewritten for 6.5 (below); PAUL's floor-plan link is "Show on floor plan" |
+| `src/components/commerce/commerce-view.test.ts`, `src/content/logos.test.ts` | `moreInCategory` (order, one tile per name); credit lines never double a full stop |
+
+### Decisions
+
+1. **Own intro, not `ServiceIntro`.** The shared intro puts its "answer" beside the title only from
+   `lg`, at 27rem on the right; spec 6.5 wants the plate beside the `h1` from `md`, 20rem. The outlet
+   page's intro is a two-column grid from `md` (plate left, words right); on phones the `h1` comes
+   first (A-01) and the plate follows at full width (358 × 239 px at 390). The plate's text is
+   `aria-hidden` and a mark's `<img>` has `alt=""`, so its screen position may differ from its DOM place.
+2. **The outlet page reads the directory's record** (`directoryViews`, not `outletViews`): a curated
+   outlet that Malaysia Airports' listing also has takes the listing's level and published hours, so
+   PAUL Le Cafe's page now says "Open 24 hours" as its tile does (round 13's page said hours were not
+   published while the tile said 24 hours). Kapten Batik likewise: "Daily, 06:00 to 00:00".
+3. **All six facts, always** (spec 6.5), each "Not published" when missing (round 13 gathered the
+   missing ones in one line). The level row says "Given in the location above" when the location note
+   names the floor (7-Eleven CAFe, gateway@klia2), as review six asked. The type and category rows
+   went: the line under the `h1` carries them.
+4. **Actions in the intro.** "Show on floor plan" (primary) and "Save" sit under the description, in
+   the first screen at 1440 and right after the plate on a phone, rather than under the fact list. Six of the eight outlets have no
+   point on the plan: they show "Save" alone and the Where row says "Not on the floor plan yet." with
+   "Open the terminal map".
+5. **"More in {category}"**: other places sharing the outlet's category (a listing place's every
+   category counts), same terminal first, then places with a page, then A to Z; one tile per name (the
+   T2 Eraman Duty-Free Mall beside the T1 one, or "Heinemann Duty Free" and "Heinemann Duty Free
+   (S5-1a-01a)", read as one place twice). The heading names the category as the directory's filter
+   does ("More in Cafes"). gateway@klia2, the only shopping mall, has no row; "All shops and
+   restaurants" stands alone. The grid keeps four columns from `md` whatever the count, so three tiles
+   are the size four would be.
+6. **Lot codes on one line**: "SAT-M-A17" broke after "SAT-" at 1024 px; codes of capitals and digits
+   joined by hyphens are `white-space: nowrap` in the Where row (location and listed wording).
+7. **Credits thumbnails** as the site shows each mark: airlines in colour on the white `logo-plate`,
+   shop marks in one ink (`logo-ink`, the current text colour) or in colour where `mono` is false, sized
+   by the tile's `fitLogo` box (a mark too wide for a tile at 78 %). Lazy-loaded; `aria-hidden`.
+8. **The typeface** gets its own short section with the spec's line verbatim, the licence name linked
+   to openfontlicense.org.
+9. **Gold labels in B's files** (found by running A's T-9 guard from A's branch on B's paths, the file
+   not committed here): `type-eyebrow text-gold-bright/-ink` in `flight-summary.tsx:145, 223`,
+   `journey-empty.tsx:78`, `saved-flight-card.tsx:200, 207`, plus three `type-caption text-gold-bright`
+   kickers above headings (saved card ×2, flight page) that the guard does not match but spec 2.5
+   names ("eyebrows … are never gold"). All on midnight, so `on-midnight-dim`. Run again on the final
+   tree, the guard passes on B's files (6 of 6 tests).
+
+### Logo downloads (B5/B6's unfinished item 3)
+
+One bounded attempt, 18:31 to 18:48 UTC (`NODE_USE_ENV_PROXY=1 node scripts/logos/fetch.mjs
+--reuse-checks --deadline-minutes=15`, the same plain client name as B0 to B6): the 16 local files
+still match their SHA-1; the first download got HTTP 429 with a 900 s wait, and the deadline ended
+the attempt there. Nothing new (no file changed). Still pending: 30 brands and MY, BA, KE, EY, BI, CI;
+the six `current: 'check'` marks are unchecked. Of the eight curated outlets only Charlotte Tilbury
+and 7-Eleven CAFe have a brand in the list, and neither file has arrived, so every outlet page shows
+its name on the plate; the page draws a mark (`outletPage` box) as soon as `build.mjs` writes one.
+
+### Measurements (build `.next-r14b9`, final)
+
+First-load JS (gzip -9, KB of 1,024 B, `scripts/qa/first-load-js.mjs`); "base" is the merged base
+B2 measured (round 13 plus A0 to A4), the reference for spec 7.3:
+
+| Route | Base | B6 | B9 | Budget (7.3) | |
+|---|---|---|---|---|---|
+| `/[lang]/[airport]/shop-dine/[outlet]` | 183.2 | 183.6 | **199.6** | 189.2 (+6) | **over by 10.4** |
+| `/[lang]/[airport]/shop-dine` | 202.0 | 230.5 | 229.5 | 218.0 (+16) | over by 11.5 (B6: 12.5) |
+| `/[lang]/[airport]/lounges` | 182.8 | 195.2 | 194.5 | 188.8 (+6) | over by 5.7 (B6: 6.4) |
+| `/[lang]/[airport]/flights` | 204.6 | 232.8 | 232.8 | 220.6 (+16) | over by 12.2 (accepted 17:30) |
+| `/[lang]/[airport]/flights/[flightId]` | 205.3 | 208.9 | 208.9 | 211.3 | within |
+| `/[lang]/credits` | 170.4 | 170.4 | 170.4 | 176.4 | within (no client code added: the credits are server HTML) |
+| `/[lang]`, `/[lang]/[airport]`, `/[lang]/journey`, `/[lang]/search` | 199.6, 200.1, 224.7, 193.9 | 203.3, 203.3, 229.9, 197.3 | 203.4, 203.5, 229.9, 197.3 | +6 | within |
+
+- **The outlet page's +16.0 KB on B6** are, by chunk: `Reveal` and `motion/react-mini` (10.4 KB,
+  shared with the four other routes that reveal), the directory tile and its mark lookup (10.3 KB, of
+  which the brand-name table, manifest flags and `fitLogo` about 2.2 KB), against round 13's card,
+  category art and client `OutletDetails`, which went (the facts and sources are Server Components
+  now). Listed under D-13 (the reveal is spec 7.4's "More in {category}" motion). If the 10.4 KB
+  over must go: render "More in" without `Reveal` (−10.4, the row then simply appears), or resolve
+  each tile's mark on the server and pass it in (−2.2 here and on shop-dine).
+- CSS: 43,141 B gzip on every route (unchanged from B6).
+
+| Check | Result |
+|---|---|
+| CLS at load, 4× CPU (`scripts/qa/layout-shift.mjs`, 2 runs, 390 × 844 and 1440 × 900) | `/en/kul/flights` 0 / 0.0055; `/en/kul/shop-dine` 0 / 0.0004; `/en/kul/shop-dine/paul-le-cafe` 0 / 0.0004; `/ms/kul/shop-dine/kapten-batik` 0.0002 / 0.0007; `/en/kul/lounges` 0.0023 / 0.0004; `/en/credits` 0 / 0. Worst **0.0055** (≤ 0.01) |
+| F-T12, 4× CPU, desktop (`round14-board.spec.ts:600`) | INP **56 and 88 ms** for "Show 30 more" and the Delayed chip (≤ 200 ✓). Long tasks while a page is added: **not met**, 98 to 119 ms on the final build (52, 54, 178 and 115 ms on the run before). Unchanged cause (B4's unfinished item 1: A's page-wide `:has()` rules); the lead's decision of 17:30 hands it to the integrator |
+| Board INP, 4× CPU, Pixel 7 (`scripts/qa/interaction-latency.mjs`, 3 runs) | typing "MH" in the search 48, 64, 72 ms (median **64**); Departures → Arrivals 120, 72, 96 ms (median **96**) |
+| S-T7, 4× CPU, desktop (`round14-directory.spec.ts:333`) | four filter changes: 128, 80, 48, 88 ms (full run); final build 208, 88, 64, 112 ms (**failed once**, the kind segment by 8 ms), then 3 of 3 repeats passed: 168/96/56/96, 128/96/64/128, 112/96/48/192 ms. CLS **0.0011** every time |
+| S-T11 idle | no long task in the 4 s after hydration (every run) |
+| S-T11, Lighthouse mobile TBT, `/en/kul/shop-dine` (3 runs) | 308, 259, 248 ms, median **259** (target ≤ 200: **not met**; B6: medians 518 and 758). LCP 3.9, 3.6, 3.6 s; performance 81 to 85; CLS 0 |
+| Lighthouse mobile, `/en/kul/shop-dine/paul-le-cafe` | 2 valid runs of 3 (one Lighthouse runtime error): TBT 74 and 110 ms, LCP 1.5 s, performance 99, CLS 0 and 0.003 |
+| Lighthouse mobile, `/en/credits` (3 runs) | TBT 77, 80, 61 ms; LCP 1.7 s; performance 99; CLS 0 |
+| axe (WCAG 2.2 A, AA), 9 pages × 390/1440 × light/dark × two modes (72 runs): `/en` and `/ms/kul/flights`, `/en` and `/ms/kul/shop-dine`, PAUL Le Cafe (en), Kapten Batik (ms), `/en/kul/lounges`, `/en` and `/ms/credits` | **reduced motion: 0 violations in 36 runs.** Motion allowed, scrolled to the end, 1.5 s: 0 except **8 runs with one `target-size`** hit, all the same element on Malay pages at 390: the footer's "Notis perjalanan" link (A's `site-footer`) sitting at the top edge of the window under the fixed header when the page is scrolled to its very end, which axe counts as "partially obscured" (106 × 16 px left visible). Not B's; at rest the link passes |
+| Type sizes (the A-14 method, `main`, 390 and 1440) | outlet pages (4, en and ms) **6** sizes: 12, 14, 17, 19, 24 and 34/48; credits **4**: 14, 17, 19, 34/48 (≤ 8; nothing below 12 px) |
+
+### Screenshots, looked at
+
+`b9/shots/` in scratch: PAUL Le Cafe at 1440 (light), 1024 and 390; Eraman Chocolate and Liquor at
+1440 dark and light; Kapten Batik at 320; 7-Eleven CAFe (ms) at 390; gateway@klia2 (ms) at 390; the
+credits' logo section at 1440 (light) and 390 (ms, dark); a flight page at 1440. Changed after looking:
+"More in Duty free" showed Eraman Duty-Free Mall twice (T1 and T2) and two Heinemann records (one tile
+per name now); "lot SAT-" broke from "M-A17" at 1024 (codes kept whole); "Japan Airlines Co., Ltd.."
+in the credits (one stop). Final look: the plate and the `h1` side by side from `md`, the plate under
+the `h1` block on phones; six even rows of facts with "Not published" where the sources say nothing;
+equal tiles in "More in"; credits thumbnails in colour on white for airlines and in one ink for shops
+(white ink in the dark theme). The credits' fullPage captures at 390 show blank thumbnails below the
+first screen: they are `loading="lazy"` and a full-page capture does not scroll; L-T4 scrolls and finds
+every image loaded.
+
+### Tests run
+
+| Run | Result |
+|---|---|
+| `npx tsc --noEmit` (route types from `next typegen` into `.next-r14b9`; `tsconfig.json` and `next-env.d.ts` restored) | clean |
+| `npx eslint` on every changed file and both specs | clean |
+| `npx vitest run` | **1,007 passed** (66 files) |
+| A's T-9 guard (`design-guards.test.ts` from A's branch, run with `DESIGN_GUARDS=` B's paths, not committed) | before: 5 gold eyebrows; after: 6 of 6 passed |
+| All of B's specs (`flights`, `flight-round5`, `commerce`, `round14-board`, `round14-directory`, `round14-logos`), both projects, 2 workers, on the build before the last dictionary clean-up | **197 passed, 32 skipped, 5 failed**: F-T12 (long tasks, above) and L-T3 ×4 (en, ms, both projects: the footer line is A3's, on A's branch, not merged into r14-b; it fails here until the merge). `flight-round5.spec.ts:239` (type sizes) passes. The skips are desktop-only size and performance tests on the phone project |
+| Final build: `commerce` + `round14-logos`, both projects | **34 passed, 4 failed** (L-T3 ×4, as above) |
+| Final build: F-T12, S-T7/S-T11 (desktop) | F-T12 failed (long tasks); S-T7 failed once at 208 ms, then passed 3 of 3 |
+| A's specs that open pages B changed (`services-redesign2`, `logo-round11`, `screens-round13`, `motion-round11`), both projects, final build | **102 passed, 2 skipped, 2 failed**: `screens-round13:155` (Malay bottom-bar labels at 125 %, both projects), failing on the merged base already (B2). The axe tests of `/en` and `/ms/credits` (light, dark, hero moving) pass |
+
+New and changed tests:
+
+- `e2e/round14-logos.spec.ts` (new, 6 tests per project): L-T1 on the served files (every shipped
+  mark reaches the credits page, is the shipped file byte for byte, within its size limit, free of the
+  reject list, PD-textlogo or PD-shape); L-T2 and L-T5 in each language (every mark in the pipeline's
+  order, with "trademark of {owner}", "File:{title}", "({tag})", "Public domain in the United States",
+  "Retrieved 8 December 2026", one link to its Commons file page; the intro's wording; no "registered";
+  the Inter line verbatim with its licence linked; axe); L-T3 in each language (A's footer line);
+  L-T4 (on the board, the directory and the credits, every logo response comes from
+  `/_next/static/media/` with `public, max-age=31536000, immutable` and `image/svg+xml`, nothing from
+  `/logos/`, `img-src 'self'` in the policy, all 16 marks requested, no broken image). The marks are
+  read from `scripts/logos/sources.json`, `fetched.json` and the files in `src/assets/logos/`, not from
+  the app's code. It caught the doubled full stop before the fix.
+- `e2e/commerce.spec.ts`, "outlet page" (intended change, spec 6.5): the three round-13 tests ("Where
+  to find it", "Also at KLIA", the Malay heading) became: PAUL Le Cafe (meta line, "Open 24 hours" as
+  on its tile, the plate 3:2 with the name in type and the halal chip, 320 px on the left of the `h1`
+  on desktop and full width under it on phones, the six facts in order with their values, sources,
+  "More in Cafes" with four equal tiles in one row or two by two, their link names, never PAUL itself,
+  save, no sideways scroll, axe once the reveal has ended); 7-Eleven CAFe (not drawn on the plan: no
+  "Show on floor plan", the Where row's note and plan link, the level row pointing to the location,
+  four "Not published"); gateway@klia2 in Malay (the six labels, values, no "More in", the way back,
+  axe). PAUL's floor-plan link in "shop and dine" is now "Show on floor plan" (exact name: the tiles'
+  names end "show on floor plan").
+- `commerce-view.test.ts`: `moreInCategory` (order, other terminal last, one tile per name with lot
+  codes ignored, empty when alone); `logos.test.ts`: no doubled full stop in any credit line.
+
+### Unfinished
+
+1. **L-T3 fails on this branch** (4 cases): the footer's logo trademark line is A3's
+   (the `logoTrademarks` string in A's main dictionaries, on A's branch). The test is written to the
+   spec's words and should pass on the integration build; nothing for B to change.
+2. **F-T12 long tasks** (98 to 178 ms while a page is added) and **S-T11 TBT** (median 259 ms): still
+   over, both waiting for the integrator's work on A's page-wide `:has()` rules (lead decision of
+   17:30; B4 request 2, B5/B6 request 1). Better than B6 on TBT (518 and 758 → 259).
+3. **S-T7 at the margin**: one of five runs on the final build measured 208 ms for the first filter
+   change (≤ 200); four passed (max 192). The same shared machine (load average 1.4 to 2.6).
+4. **Budget crossings (D-13)**: the outlet page +16.4 KB on base, 10.4 over its +6 (above, with the two
+   ways to cut it); shop-dine, lounges and the board as in B5/B6 (slightly smaller now).
+5. **Logo downloads**: 30 brands and six airlines still pending (HTTP 429 at 18:32 UTC); the six
+   `current: 'check'` marks unchecked. The integrator retries with the same command; the credits,
+   the outlet page and the tiles pick new marks up from the manifest without code changes, and
+   `round14-logos.spec.ts` checks them from the pipeline's records.
+6. **`flightPages` leftovers**: the key scan also lists `flightPages.title`, `board.filtersLabel`,
+   `board.terminalLabel`, `board.allTerminals`, `detail.lead`, `detail.checkInOpens`,
+   `detail.checkInCloses`, `timeline.unavailable`, `timeline.journeyOver` and `alerts.body` as unread
+   by any static or template key in `src/`; not removed in this step (they predate round 14 and a
+   template key built another way would not show in the scan). For B's next pass or A7.
+
+### For A7 (integration)
+
+**Old tests in A's files to delete or rewrite** (the replacements are in B's specs):
+
+| Old test | Why | Replacement |
+|---|---|---|
+| `access-round6.spec.ts:159` (en, ms), `:171` (390, 1440), `:291` | the board's table and its headers are gone (one list row per flight, spec 5.1, D-12) | `round14-board.spec.ts` (B2: F-T1 to F-T4, the row link names) |
+| `trust.spec.ts:132` | the same table | `round14-board.spec.ts` |
+| `smoke.spec.ts:102` | the board's 40-row cap and table | `round14-board.spec.ts` F-T5, `flights.spec.ts` pages of 30 |
+| `polish2-round10.spec.ts:93` | `arrive-flip` rows (spec 7.6) | `round14-board.spec.ts` "an appended row animates once and never replays after a layout switch" (F-T14) |
+| `services-redesign2.spec.ts:44` (still passes) | it says outlet pages show "category art only"; the outlet page has no category art now, only the plate (the test still passes: no `article` and no image in one). Its comment and the third path's purpose need a rewrite | `commerce.spec.ts` "outlet page" (the plate, 3:2, name in type, `alt=""`) |
+
+**Main-dictionary keys B no longer uses** (`src/lib/i18n/en.ts`, `ms.ts`): `flights.board.origin`;
+`flights.board.earlier`, `flights.board.earlierShort`, `flights.board.later` (B3); `flights.board.destination`
+is left only in `design-system/board-sample.tsx` (A's round-13 table specimen, which no longer matches
+the board). Nothing new in B7 to B9: the outlet page and the credits read only feature dictionaries
+(`commercePages`, `creditsPages`) and `nav.shopDine`, `errors.notFoundTitle`, `freshness.asOf`, which
+other pages use too.
+
+**CSS B no longer uses** (`src/app/globals.css`):
+
+- `type-serif-xl` and `type-serif-lg`: their last B use was the outlet monogram (`category-art.tsx`,
+  deleted). `type-serif-xl` and `type-serif-md` have no user left on this branch; `type-serif-lg` is
+  still used by A's `corporate/brand-statement.tsx` and `design-system/foundations.tsx` here (A2
+  retires both on A's branch).
+- `.arrive-flip[data-arrived]` (about line 2041) and the `data-arrived` attribute: nothing sets
+  `data-arrived` since B2 removed `useArrivedRows`. `arrive-flip` itself is still used by A's
+  `home/departing-now.tsx:104` (spec 7.6 removes it).
+- `row-h-narrow`: the board sets `[--row-h:8.625rem]` itself for the narrow layout (B2 request 1:
+  the token says 7.125rem); either set `--spacing-row-board-narrow: 8.625rem` and B switches back to
+  the utility, or delete it.
+- `pattern-tabur-fade`: B's last use (the category art) is gone; A's guide hero, guide cards and the
+  404 still use it.
+
+### Requests to Stream A
+
+1. **A7 list** (above): old tests to delete or rewrite, main-dictionary keys, CSS.
+2. **Footer link under the header at the page's end** (axe `target-size`, Malay, 390 px, 8 runs): when
+   a page is scrolled to its very end, "Notis perjalanan" in the footer sits half under the fixed
+   header; axe counts it as obscured. A `scroll-margin` will not help (nothing scrolls to it); it is
+   axe reading one scroll position. For A's judgement in W-T2's "motion allowed, scrolled to the end"
+   pass.
+3. **`ServiceIntro` for a page with a plate**: the outlet page has its own intro because the shared
+   one puts its answer on the right from `lg` only (27rem). If A wants every service page on one
+   frame, an `aside` slot on the left from `md` (20rem) would let the outlet page use it.
+4. **`services-redesign2.spec.ts:44`**: its comment says outlet pages show "category art only"; there
+   is no category art any more (the plate, spec 6.2). The test still passes; the wording is A's to
+   update in A7.

@@ -100,7 +100,7 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
           {!live ? (
             waiting('h-11 w-28')
           ) : (
-            <span className={cn('type-display-md font-mono tabular-nums tracking-tight', cancelled ? 'text-ink-2 line-through' : moved ? 'text-board-accent' : 'text-ink')}>{time(shownTime)}</span>
+            <span className={cn('type-display-md tabular-nums', cancelled ? 'text-ink-2 line-through' : moved ? 'text-board-accent' : 'text-ink')}>{time(shownTime)}</span>
           )}
           <span className="type-caption mt-1 text-ink-2">
             {!live ? (

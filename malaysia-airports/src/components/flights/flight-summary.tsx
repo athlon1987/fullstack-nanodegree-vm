@@ -142,7 +142,7 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
         <Reserve fastTrack={fastTrack} />
         <div data-flight-summary="" data-pending="" className={PANEL}>
           <p className={SENTENCE}>
-            <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
+            <span className="type-eyebrow mr-2 text-on-midnight-dim">{t('flightPages.summary.label')}</span>
             <span role="status">
               <Skeleton className="inline-block h-4 w-48 max-w-full align-middle" />
               <span className="sr-only">{t('flightPages.summary.loading')}</span>
@@ -220,7 +220,7 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
       <Reserve fastTrack={fastTrack} />
       <div data-flight-summary="" className={PANEL}>
         <p className={SENTENCE}>
-          <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
+          <span className="type-eyebrow mr-2 text-on-midnight-dim">{t('flightPages.summary.label')}</span>
           <strong className="mr-4 font-semibold">
             {keepRanges(lead, { withWord: true })}
             {estimate ? <span className="font-normal text-ink-2"> ({t('flightPages.summary.estimate')})</span> : null}

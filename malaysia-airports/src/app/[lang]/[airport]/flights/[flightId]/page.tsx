@@ -138,7 +138,7 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
             <div data-flight-page="" className="mb-2 sm:mb-4">
               <Breadcrumbs items={[...crumbs, { label: formatFlightNumber(flight) }]} />
             </div>
-            <p className="type-caption font-semibold text-gold-bright">{airlineLabel}</p>
+            <p className="type-caption font-semibold text-on-midnight-dim">{airlineLabel}</p>
             {/* Lining, tabular figures for the flight number in the display face (ux-frequent-20). */}
             <h1 className="type-display-md mt-2 text-balance text-ink">
               <span className="lining-nums tabular-nums">{title}</span>

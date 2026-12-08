@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
 import { servicePlace } from '@/components/facilities/service-place';
 import { GlancePanel } from '@/components/commerce/glance-panel';
-import { KIND_ICONS } from '@/components/commerce/category-art';
+import { KIND_ICONS } from '@/components/commerce/kind-icons';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
 /** Airports with content for this section: they get the page below. */

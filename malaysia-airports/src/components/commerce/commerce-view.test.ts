@@ -22,7 +22,7 @@ import {
   outletStatus,
   parseOutletFilters,
   placeFromNote,
-  relatedOutlets,
+  moreInCategory,
   sortOutlets,
   withoutUnavailable,
   writeOutletFilters,
@@ -32,7 +32,7 @@ import { directoryViews, officialDirectory, outletProvenance, outletViews, restV
 import { BRAND_NAMES, brandIdForName } from '@/content/brand-marks';
 import { BRAND_LOGO_FILES } from '@/content/logos.generated';
 import { BOXES, fitLogo } from '@/lib/logos/fit';
-import { markForName, tileCategory } from './outlet-tile';
+import { markForName, tileCategory } from './outlet-mark';
 
 function outlet(overrides: Partial<OutletView> & Pick<OutletView, 'id' | 'name'>): OutletView {
   return {
@@ -160,9 +160,24 @@ describe('filters', () => {
     expect(sorted.map((item) => item.id)).toEqual(['s', 'm']);
   });
 
-  it('suggests related outlets in the same terminal first', () => {
-    const current = items[1];
-    expect(relatedOutlets(items, current, 2).map((item) => item.id)).toEqual(['cafe', 'prose']);
+  // Round 14 (spec 6.5): "More in {category}" replaces round 13's related outlets.
+  it('offers more places in the same category: same terminal first, then pages, then A to Z, one tile per name', () => {
+    const current = outlet({ id: 'here', name: 'Eraman Duty-Free Mall' });
+    const others = [
+      outlet({ id: 'other-terminal', name: 'Aardvark Duty Free', terminal: 'T2' }),
+      outlet({ id: 'listing-b', name: 'Bravo Duty Free', href: undefined }),
+      outlet({ id: 'listing-a', name: 'Alpha Duty Free', href: undefined }),
+      outlet({ id: 'curated-z', name: 'Zulu Duty Free' }),
+      outlet({ id: 'same-name', name: 'Eraman Duty-Free Mall', terminal: 'T2' }),
+      outlet({ id: 'cafe', name: 'A Cafe', categoryKey: 'cafes', categoryLabel: 'Cafes' }),
+      outlet({ id: 'two-categories', name: 'Charlie Gifts', categoryKey: 'gifts', categoryKeys: ['gifts', 'duty-free'], href: undefined }),
+    ];
+    expect(moreInCategory([current, ...others], current).map((item) => item.id)).toEqual(['curated-z', 'listing-a', 'listing-b', 'two-categories']);
+    expect(moreInCategory([current, ...others], current, { limit: 6 }).map((item) => item.id)).toEqual(['curated-z', 'listing-a', 'listing-b', 'two-categories', 'other-terminal']);
+    expect(moreInCategory([current], current)).toEqual([]);
+    // A store listed twice, once with its lot code, shows once (the outlet's own terminal wins).
+    const twice = [outlet({ id: 'h-t2', name: 'Heinemann Duty Free', terminal: 'T2' }), outlet({ id: 'h-t1', name: 'Heinemann Duty Free (S5-1a-01a)', href: undefined })];
+    expect(moreInCategory([current, ...twice], current).map((item) => item.id)).toEqual(['h-t1']);
   });
 });
 

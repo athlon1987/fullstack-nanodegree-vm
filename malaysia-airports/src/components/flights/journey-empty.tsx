@@ -75,7 +75,7 @@ export function JourneyEmpty({ photo }: { photo?: MediaImage }) {
         ) : null}
         {/* Beside the window, at least as tall as it, so the steps start below it. */}
         <div className={cn(photo && 'sm:min-h-[13rem] sm:pr-48 lg:min-h-[14rem] lg:pr-56')}>
-          <p className="type-eyebrow text-gold-bright">{t('flightPages.look.emptyKicker')}</p>
+          <p className="type-eyebrow text-on-midnight-dim">{t('flightPages.look.emptyKicker')}</p>
           <h2 id={JOURNEY_EMPTY_HEADING_ID} tabIndex={-1} className="type-display-md mt-2 max-w-[34rem] text-balance text-ink">
             {t('flightPages.journey.empty.title')}
           </h2>

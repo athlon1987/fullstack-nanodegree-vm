@@ -1,10 +1,8 @@
 'use client';
 
 import { memo, startTransition, useEffect, useState } from 'react';
-import { brandIdForName } from '@/content/brand-marks';
 import type { Provenance } from '@/content/types';
 import { useT } from '@/lib/i18n/client';
-import { brandMark, type BrandBox, type MarkImage } from '@/lib/logos/marks';
 import { cn } from '@/lib/cn';
 import { getTicker } from '@/lib/time-store';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -12,19 +10,7 @@ import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { Icon } from '@/components/ui/icon';
 import { outletStatus, type HoursView, type OutletView } from './commerce-view';
 import { LogoPlate } from './logo-plate';
-
-const MARKS = new Map<string, MarkImage<BrandBox> | undefined>();
-
-/** The brand mark a place shows (by its name, `brand-marks.ts`), looked up once per name. */
-export function markForName(name: string): MarkImage<BrandBox> | undefined {
-  if (!MARKS.has(name)) MARKS.set(name, brandMark(brandIdForName(name)));
-  return MARKS.get(name);
-}
-
-/** The first of a place's categories ("Restaurants · Cafes" gives "Restaurants"): the tile names one. */
-export function tileCategory(outlet: Pick<OutletView, 'categoryLabel' | 'cuisine'>): string {
-  return outlet.cuisine ?? outlet.categoryLabel.split(' · ')[0];
-}
+import { markForName, tileCategory } from './outlet-mark';
 
 export interface OutletTileProps {
   outlet: OutletView;
@@ -103,7 +89,7 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
         </span>
         {href ? <Icon name={outlet.href ? 'arrow-right' : 'map-pin'} size="sm" className="shrink-0 text-ink-2" /> : null}
       </p>
-      <TileStatus hours={outlet.hours} />
+      <StatusLine hours={outlet.hours} />
     </div>
   );
 });
@@ -136,8 +122,10 @@ function useTileClock(): number | null {
  * place with daily hours shows them ("06:00–23:00"), so the line keeps its height when the client
  * fills it in. Re-rendered by the minute on its own, not with the whole directory. The dot is always
  * in the DOM (hidden when there is no state to show), so filling in the time inserts no element.
+ *
+ * `size="body"`: the outlet page's line under its `h1` (17 px, the same words and dot).
  */
-function TileStatus({ hours }: { hours: HoursView | undefined }) {
+export function StatusLine({ hours, size = 'sm', className }: { hours: HoursView | undefined; size?: 'sm' | 'body'; className?: string }) {
   const t = useT();
   const now = useTileClock();
   const status = outletStatus(hours, now);
@@ -151,11 +139,18 @@ function TileStatus({ hours }: { hours: HoursView | undefined }) {
           : t(`commercePages.directory.status.${status.kind}`);
   const open = status.kind === 'open' || status.kind === 'allDay';
   return (
-    <p data-tile-status={status.kind} className={cn('type-body-sm slot-1 mt-0.5 flex items-center gap-1', open || status.kind === 'closed' ? 'text-ink' : 'text-ink-2')}>
+    <p
+      data-tile-status={status.kind}
+      className={cn(
+        size === 'body' ? 'type-body slot-1 flex items-center gap-1.5' : 'type-body-sm slot-1 mt-0.5 flex items-center gap-1',
+        open || status.kind === 'closed' ? 'text-ink' : 'text-ink-2',
+        className,
+      )}
+    >
       <span
         aria-hidden="true"
         className={cn(
-          'size-1.5 shrink-0 rounded-full',
+          size === 'body' ? 'size-2 shrink-0 rounded-full' : 'size-1.5 shrink-0 rounded-full',
           open ? 'bg-positive-fg forced-colors:bg-[CanvasText]' : status.kind === 'closed' ? 'border-[1.5px] border-ink-3 forced-colors:border-[CanvasText]' : 'hidden',
         )}
       />

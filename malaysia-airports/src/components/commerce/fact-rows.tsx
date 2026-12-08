@@ -1,52 +1,15 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { formatList } from '@/lib/format';
 import { useLang, useT } from '@/lib/i18n/client';
 import { formatDate } from '@/lib/time';
-import { NotPublished } from '@/components/common/not-published';
 import type { HoursView } from './commerce-view';
 
-export interface FactRow {
-  label: string;
-  /** Undefined when the source does not publish it. */
-  value?: ReactNode;
-}
-
-/**
- * Published facts as label and value rows, then ONE row naming everything that is not
- * published, so a sparse record reads as one honest line instead of a column of gaps.
+/*
+ * Small fact pieces of the outlet page (round 14, spec 6.5): opening hours in words and the
+ * "as of" date of a record. Round 13's `FactRows` (published facts, then one "not published" row)
+ * gave way to the outlet page's six fixed rows (`outlet-details.tsx`).
  */
-export function FactRows({ facts, className, wide = false }: { facts: readonly FactRow[]; className?: string; wide?: boolean }) {
-  const lang = useLang();
-  const present = facts.filter((fact) => fact.value !== undefined && fact.value !== null && fact.value !== '');
-  const missing = facts
-    .filter((fact) => !present.includes(fact))
-    // Labels read as one sentence: "Level, opening hours and who may use it".
-    .map((fact, index) => (index === 0 ? fact.label : fact.label.charAt(0).toLocaleLowerCase(lang) + fact.label.slice(1)));
-  const row = cn('grid gap-x-4 gap-y-0.5 py-2.5', wide ? '@md:grid-cols-[10rem_minmax(0,1fr)]' : '@sm:grid-cols-[7.5rem_minmax(0,1fr)]');
-  return (
-    <div className={cn('@container', className)}>
-      <dl className="divide-y divide-line border-y border-line">
-        {present.map((fact) => (
-          <div key={fact.label} className={row}>
-            <dt className="type-body-sm text-ink-2">{fact.label}</dt>
-            <dd className="type-body-sm min-w-0 font-medium text-ink">{fact.value}</dd>
-          </div>
-        ))}
-        {missing.length > 0 ? (
-          <div className={row}>
-            <dt>
-              <NotPublished />
-            </dt>
-            <dd className="type-body-sm min-w-0 text-ink-2">{formatList(missing, lang)}</dd>
-          </div>
-        ) : null}
-      </dl>
-    </div>
-  );
-}
 
 /** Opening hours in words. Prose hours are shown as published. */
 export function HoursText({ hours }: { hours: HoursView }) {

@@ -38,12 +38,13 @@ export interface SavedFlightCardProps {
 }
 
 /**
- * The next-step strip: a midnight band with a gold hairline (redesign round one). Polish 1b: it
+ * The next-step strip: a midnight band under a white hairline at 12 % (redesign round one; round 14,
+ * spec 2.6: the gold hairline went). Polish 1b: it
  * keeps the room of its two lines (the deadline and the next step) even when there is only one,
  * so the card is the same height before and after the feed answers.
  */
 const STRIP =
-  'on-media surface-midnight flex min-h-[5.25rem] flex-col justify-center gap-1.5 border-b border-line px-4 py-3.5 shadow-[inset_0_1px_0_0_var(--color-gold)] sm:px-5';
+  'on-media surface-midnight flex min-h-[5.25rem] flex-col justify-center gap-1.5 border-b border-line px-4 py-3.5 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.12)] sm:px-5';
 
 /** A saved flight in My journey: demo status, time, where to go, the next step, and controls. */
 export function SavedFlightCard({ saved, flight, now, next, deadline, selected, alertsOn, onSelect, onRemove }: SavedFlightCardProps) {
@@ -66,7 +67,7 @@ export function SavedFlightCard({ saved, flight, now, next, deadline, selected, 
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 gap-3">
               <div className="min-w-0">
-                <p className="type-caption font-semibold text-gold-bright">{airport?.shortName ?? saved.airport.toUpperCase()}</p>
+                <p className="type-caption font-semibold text-on-midnight-dim">{airport?.shortName ?? saved.airport.toUpperCase()}</p>
                 <h3 className="type-title-md mt-0.5 text-ink">{number}</h3>
                 {/* Round 14 (spec 5.3): the airline's plate opens the airline line, as on the board. */}
                 <p className="type-body-sm mt-1 flex items-center gap-2.5 text-ink-2">
@@ -143,7 +144,7 @@ export function SavedFlightCard({ saved, flight, now, next, deadline, selected, 
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 gap-3">
             <div className="min-w-0">
-              <p className="type-caption font-semibold text-gold-bright">
+              <p className="type-caption font-semibold text-on-midnight-dim">
                 {day} <span aria-hidden="true">·</span> {airport?.shortName ?? saved.airport.toUpperCase()}
               </p>
               <h3 className="type-title-md mt-0.5 text-ink">
@@ -193,18 +194,18 @@ export function SavedFlightCard({ saved, flight, now, next, deadline, selected, 
       </div>
 
       {deadline || next ? (
-        // Redesign round one (critique item 10): a midnight strip with a gold hairline, not the retired ivory band.
+        // Redesign round one (critique item 10): a midnight strip, not the retired ivory band.
         <div className={STRIP}>
           {deadline ? (
             <p data-deadline={deadline.kind} className="type-body-sm flex flex-wrap items-center gap-x-2 gap-y-1 text-ink">
-              <span className="type-eyebrow text-gold-ink">{t(DEADLINE_KEYS[deadline.kind])}</span>
+              <span className="type-eyebrow text-on-midnight-dim">{t(DEADLINE_KEYS[deadline.kind])}</span>
               <span className="type-data-lg font-semibold">{formatTime(deadline.time, zone)}</span>
               {deadline.provenance === 'estimated' ? <ProvenanceTag provenance="estimated" length="short" /> : null}
             </p>
           ) : null}
           {next ? (
             <p data-next-step={next.when} className="type-body-sm flex flex-wrap items-baseline gap-x-2 text-ink">
-              <span className="type-eyebrow text-gold-ink">{next.when === 'now' ? t('flightPages.journey.now') : t('flightPages.journey.next')}</span>
+              <span className="type-eyebrow text-on-midnight-dim">{next.when === 'now' ? t('flightPages.journey.now') : t('flightPages.journey.next')}</span>
               <span className="min-w-0 font-medium">
                 <StepLine summary={next} hideTime={Boolean(deadline && next.time === deadline.time)} />
               </span>

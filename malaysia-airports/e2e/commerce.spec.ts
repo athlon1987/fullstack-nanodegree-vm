@@ -197,7 +197,8 @@ test.describe('shop and dine', () => {
     await expect(outlet).toContainText('Satellite Building, mezzanine, lot SAT-M-A17');
     await expect(outlet).toContainText('SATELLITE BUILDING MEZZANINE, SAT-M-A17');
     await expect(outlet).toContainText('Malaysia Airports’ shop and dine listing');
-    const link = outlet.getByRole('link', { name: 'Show on map' }).first();
+    // Round 14 (spec 6.5): the page's primary action, "Show on floor plan", opens the plan on the place.
+    const link = outlet.getByRole('link', { name: 'Show on floor plan', exact: true });
     await expect(link).toHaveAttribute('href', '/en/kul/map?t=T1&level=SATM&poi=paul-le-cafe-sat-m-a17');
     await link.click();
     await expect(page).toHaveURL(/\/en\/kul\/map\?t=T1&level=SATM&poi=paul-le-cafe-sat-m-a17$/, { timeout: 30_000 });
@@ -208,34 +209,117 @@ test.describe('shop and dine', () => {
   });
 });
 
+/**
+ * Round 14 (spec 6.5): an outlet's page. The plate (3:2, the brand's mark or its name in type)
+ * beside the h1 from `md` (20rem wide), under it on phones at full width; category · terminal ·
+ * side of security and the open status under the h1; six facts in a fixed order, each "Not
+ * published" when missing; the sources; "More in {category}", one row of up to four directory
+ * tiles of one size.
+ */
 test.describe('outlet page', () => {
-  test('shows where, hours or "not published", sources and related outlets, and saves to my journey', async ({ page }) => {
+  test('shows the plate beside the h1, six facts in order, sources and more in its category, and saves to my journey', async ({ page, isMobile }) => {
     await page.goto('/en/kul/shop-dine/paul-le-cafe', { timeout: 90_000 });
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'PAUL Le Cafe' })).toBeVisible();
+    const h1 = main.getByRole('heading', { level: 1, name: 'PAUL Le Cafe' });
+    await expect(h1).toBeVisible();
     await expect(page).toHaveTitle(/PAUL Le Cafe, KLIA Terminal 1/);
     // Round 2: phones keep an outlet's "< Shops and food" back link; only the one-item trail of a
     // section page gives way to the compact airport bar (package A, A-01).
     await expect(main.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Shops and food' })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'Where to find it' })).toBeVisible();
-    await expect(main.getByText('Not published').first()).toBeVisible();
-    await expect(main.getByText('Halal certified').first()).toBeVisible();
+    const intro = main.locator('[data-outlet-intro]');
+    await expect(intro.getByText('Cafe · KLIA Terminal 1 · After security', { exact: true })).toBeVisible();
+    // The listing's hours, as on PAUL's directory tile (the page reads the same merged record).
+    await expect(intro.locator('[data-tile-status]')).toHaveText('Open 24 hours');
+    await expect(intro.locator('[data-provenance="official"]')).toBeVisible();
+
+    // The plate: 3:2, the name in type (aria-hidden: the h1 is the name), the halal chip in its corner.
+    const plate = intro.locator('[data-logo-plate]');
+    await expect(plate).toHaveAttribute('data-logo-plate', 'type');
+    await expect(plate.locator('[aria-hidden="true"]')).toHaveText('PAUL Le Cafe');
+    await expect(plate).toContainText('Halal');
+    const plateBox = (await plate.boundingBox())!;
+    const h1Box = (await h1.boundingBox())!;
+    expect(Math.abs(plateBox.width / plateBox.height - 1.5), 'plate 3:2').toBeLessThan(0.02);
+    if (isMobile) {
+      // Phones: the h1 first, then the plate across the column.
+      expect(plateBox.y).toBeGreaterThan(h1Box.y + h1Box.height);
+      expect(Math.abs(plateBox.width - (390 - 32)), 'full width at 390').toBeLessThanOrEqual(1);
+    } else {
+      expect(Math.abs(plateBox.width - 320), '20rem wide').toBeLessThanOrEqual(1);
+      expect(plateBox.x + plateBox.width, 'beside the h1, on its left').toBeLessThan(h1Box.x);
+      expect(Math.abs(plateBox.y - h1Box.y), 'level with the h1').toBeLessThan(24);
+    }
+
+    // Six facts, always in this order; one not published.
+    const facts = main.locator('[data-outlet-facts]');
+    await expect(facts.locator('dt')).toHaveText(['Where', 'Level', 'Opening hours', 'Halal status', 'Price', 'Side of security']);
+    await expect(facts.locator('[data-fact="where"] dd')).toContainText('Satellite Building, mezzanine, lot SAT-M-A17');
+    await expect(facts.locator('[data-fact="level"] dd')).toHaveText('Satellite mezzanine: restaurants and lounges');
+    await expect(facts.locator('[data-fact="hours"] dd')).toHaveText('Open 24 hours');
+    await expect(facts.locator('[data-fact="halal"] dd')).toHaveText('Halal certified');
+    await expect(facts.locator('[data-fact="price"] dd')).toHaveText('Not published');
+    await expect(facts.locator('[data-fact="side"] dd')).toHaveText('After security');
+
     await expect(main.getByRole('heading', { level: 2, name: 'Sources' })).toBeVisible();
     await expect(main.getByRole('link', { name: /KLIA Terminal 1 homepage/ })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'Also at KLIA' })).toBeVisible();
+
+    // More in Cafes: four other places (never PAUL), one row of equal tiles (two by two on phones).
+    const more = main.getByRole('region', { name: 'More in Cafes' });
+    const tiles = more.locator('[data-outlet-tile]');
+    await expect(tiles).toHaveCount(4);
+    await more.scrollIntoViewIfNeeded();
+    const boxes = await tiles.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ x, y, width, height }) => ({ x, y, width, height })));
+    for (const box of boxes) {
+      expect(Math.abs(box.width - boxes[0].width), 'equal widths').toBeLessThanOrEqual(1);
+      expect(Math.abs(box.height - boxes[0].height), 'equal heights').toBeLessThanOrEqual(1);
+    }
+    expect(new Set(boxes.map((box) => Math.round(box.y))).size, 'rows').toBe(isMobile ? 2 : 1);
+    const names = await more.locator('[data-tile-link]').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label') ?? ''));
+    for (const name of names) expect(name).toMatch(/^.+, .+, Terminal [12](, show on floor plan)?$/);
+    expect(names.some((name) => name.startsWith('PAUL'))).toBe(false);
+    await expect(more.getByRole('link', { name: 'All shops and restaurants' })).toHaveAttribute('href', '/en/kul/shop-dine');
 
     const save = main.getByRole('button', { name: 'Save to my journey' });
     await expect(save).toBeEnabled();
     await save.click();
     await expect(main.getByRole('button', { name: 'Saved to my journey' })).toHaveAttribute('aria-pressed', 'true');
+    await expectNoHorizontalOverflow(page);
+    // The row was revealed as it scrolled in (spec 7.4): axe reads contrast once the fade has ended.
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
+    await expect(more.locator('[data-reveal]')).toHaveCSS('opacity', '1');
     await expectNoAxeViolations(page);
+  });
+
+  test('says where facts are not published, and points to the plan when the place is not drawn', async ({ page }) => {
+    await page.goto('/en/kul/shop-dine/7-eleven-cafe', { timeout: 90_000 });
+    const main = page.getByRole('main');
+    const intro = main.locator('[data-outlet-intro]');
+    await expect(intro.getByText('Convenience · KLIA Terminal 1', { exact: true })).toBeVisible();
+    await expect(intro.locator('[data-tile-status]')).toHaveText('Hours not published');
+    // No point on the floor plan: no "Show on floor plan"; the Where row says so and links the plan.
+    await expect(main.getByRole('link', { name: 'Show on floor plan', exact: true })).toHaveCount(0);
+    const facts = main.locator('[data-outlet-facts]');
+    await expect(facts.locator('[data-fact="where"] dd')).toContainText('Not on the floor plan yet.');
+    await expect(facts.locator('[data-fact="where"]').getByRole('link', { name: 'Open the terminal map' })).toHaveAttribute('href', '/en/kul/map?t=T1');
+    // The location names the floors itself, so the level row points to it (review six).
+    await expect(facts.locator('[data-fact="level"] dd')).toHaveText('Given in the location above');
+    for (const key of ['hours', 'halal', 'price', 'side']) await expect(facts.locator(`[data-fact="${key}"] dd`)).toHaveText('Not published');
+    // A mark the pipeline has not built yet: the name in type (the 7-Eleven file is still pending).
+    await expect(intro.locator('[data-logo-plate]')).toHaveAttribute('data-logo-plate', /^(type|mark)$/);
   });
 
   test('is published in Bahasa Malaysia too', async ({ page }) => {
     await page.goto('/ms/kul/shop-dine/gateway-klia2', { timeout: 90_000 });
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'gateway@klia2' })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'Di mana untuk mencarinya' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: 'Butiran' })).toBeVisible();
+    await expect(main.locator('[data-outlet-facts] dt')).toHaveText(['Lokasi', 'Aras', 'Waktu operasi', 'Status halal', 'Harga', 'Kedudukan pemeriksaan keselamatan']);
+    await expect(main.locator('[data-fact="side"] dd')).toHaveText('Sebelum pemeriksaan keselamatan');
+    await expect(main.locator('[data-fact="price"] dd')).toHaveText('Tidak diterbitkan');
+    // The only shopping mall: no "More in" row, the way back to the directory instead.
+    await expect(main.locator('[data-outlet-more]')).toHaveCount(0);
+    await expect(main.getByRole('link', { name: 'Semua kedai dan restoran' })).toHaveAttribute('href', '/ms/kul/shop-dine');
+    await expectNoAxeViolations(page);
   });
 });
 

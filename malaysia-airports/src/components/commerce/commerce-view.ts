@@ -358,23 +358,6 @@ export function filterOutlets(items: readonly OutletView[], filters: OutletFilte
   });
 }
 
-/**
- * How much an outlet publishes: used to put the most useful records first. Round 13: an outlet with
- * its own page (the curated outlets, with descriptions and sources) leads the listing's places.
- */
-export function completeness(item: OutletView): number {
-  return (
-    (item.href ? 4 : 0) +
-    (item.locationNote ? 2 : 0) +
-    (item.zone !== 'unknown' ? 1 : 0) +
-    (item.levelName ? 1 : 0) +
-    (item.hours ? 2 : 0) +
-    (item.halal ? 1 : 0) +
-    (item.priceBand ? 1 : 0) +
-    (item.provenance === 'official' ? 1 : 0)
-  );
-}
-
 /*
  * One collator per language, made once. `localeCompare(b, lang, options)` builds one on every call:
  * sorting the 214 KLIA places took about 7 ms that way and 0.2 ms with a cached collator (Node,
@@ -636,16 +619,37 @@ export function gateContextFor(airport: string, value: string | undefined): Gate
   return contextForGate(airport, match[1] as TerminalId, match[2]);
 }
 
-/** Related outlets for an outlet page: same terminal and kind first, then same terminal, then the rest. */
-export function relatedOutlets(items: readonly OutletView[], current: OutletView, limit = 3): OutletView[] {
-  const score = (item: OutletView) =>
-    (item.terminal === current.terminal ? 4 : 0) + (item.kind === current.kind ? 2 : 0) + (item.categoryKey === current.categoryKey ? 1 : 0);
-  return items
-    .filter((item) => item.id !== current.id)
-    .map((item, index) => ({ item, index, score: score(item) }))
-    .sort((a, b) => b.score - a.score || completeness(b.item) - completeness(a.item) || a.index - b.index)
-    .slice(0, limit)
-    .map(({ item }) => item);
+/** A name without a trailing lot code ("Heinemann Duty Free (S5-1a-01a)" → "heinemann duty free"), for spotting the same brand twice. */
+const baseName = (name: string) => normalise(name.replace(/\s*\([^)]*\)\s*$/, ''));
+
+/**
+ * Round 14 (spec 6.5): "More in {category}" on an outlet's page, one row of up to `limit` tiles:
+ * other places that share the outlet's category (any of a listing place's categories), those in
+ * the outlet's terminal first, then those with a page of their own, then A to Z in the page
+ * language. One tile per name: a second record of a name already in the row (Eraman Duty-Free
+ * Mall in the other terminal, a Heinemann store listed with its lot code) or of the outlet's own
+ * name would read as the same place twice.
+ */
+export function moreInCategory(items: readonly OutletView[], current: OutletView, options: { limit?: number; lang?: string } = {}): OutletView[] {
+  const { limit = 4, lang } = options;
+  const seen = new Set([baseName(current.name)]);
+  const row: OutletView[] = [];
+  const candidates = items
+    .filter((item) => item.id !== current.id && categoryKeysOf(item).includes(current.categoryKey))
+    .sort(
+      (a, b) =>
+        Number(b.terminal === current.terminal) - Number(a.terminal === current.terminal) ||
+        Number(Boolean(b.href)) - Number(Boolean(a.href)) ||
+        compareNames(a, b, lang),
+    );
+  for (const item of candidates) {
+    if (row.length >= limit) break;
+    const name = baseName(item.name);
+    if (seen.has(name)) continue;
+    seen.add(name);
+    row.push(item);
+  }
+  return row;
 }
 
 /** Stable key for a free-form category: "Duty free" gives `duty-free`. */

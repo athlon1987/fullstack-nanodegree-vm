@@ -91,6 +91,8 @@ export const creditsPagesEn = {
       oneInk: 'Trimmed and resized, shown in one ink',
     },
     typeface: 'Typeface: Inter, © The Inter Project Authors, SIL Open Font License 1.1. Apple devices show their own system font, San Francisco, which this site does not supply.',
+    typefaceHeading: 'Typeface',
+    typefaceLicence: 'SIL Open Font License 1.1',
   },
 };
 
@@ -173,5 +175,7 @@ export const creditsPagesMs: typeof creditsPagesEn = {
       oneInk: 'Dipangkas dan diubah saiz, dipaparkan dalam satu warna dakwat',
     },
     typeface: 'Fon: Inter, © The Inter Project Authors, Lesen Fon Terbuka SIL 1.1. Peranti Apple memaparkan fon sistemnya sendiri, San Francisco, yang tidak dibekalkan oleh laman ini.',
+    typefaceHeading: 'Fon',
+    typefaceLicence: 'Lesen Fon Terbuka SIL 1.1',
   },
 };
