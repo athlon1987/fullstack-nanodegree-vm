@@ -143,7 +143,6 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
           />
         ) : null}
         <span className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-scrim)_62%,transparent)]" />
-        <span className="absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--color-gold)_55%,transparent)_30%,color-mix(in_srgb,var(--color-gold)_55%,transparent)_70%,transparent)]" />
       </div>
     );
   }
@@ -160,8 +159,7 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
           className="absolute -right-6 bottom-0 w-[min(44rem,92%)] bg-transparent text-on-midnight-dim opacity-30 sm:opacity-35 md:w-[min(44rem,55%)] lg:opacity-45"
         />
       ) : null}
-      {/* A fine gold horizon under the band. */}
-      <span className="absolute inset-x-0 bottom-0 h-px bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--color-gold)_55%,transparent)_30%,color-mix(in_srgb,var(--color-gold)_55%,transparent)_70%,transparent)]" />
+      {/* Round 14 (spec 2.6): no gold horizon under the band; its edge is the page. */}
     </div>
   );
 }

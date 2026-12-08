@@ -38,7 +38,7 @@ export function ConnectionStatus() {
         <Icon name={!known || online ? 'wifi' : 'wifi-off'} size="lg" />
       </span>
       <div className="min-w-0">
-        <h2 className="type-eyebrow text-gold-ink">{t('platformPages.status.heading')}</h2>
+        <h2 className="type-eyebrow text-ink-2">{t('platformPages.status.heading')}</h2>
         <p className="type-title-lg mt-1 text-ink">{known ? t(online ? 'platformPages.status.online' : 'platformPages.status.offline') : ' '}</p>
         <p data-saving={savingState(status, online)} className="type-body mt-1 text-ink-2">
           {status === 'unsupported' ? t('platformPages.status.unsupported') : t(SAVING_KEY[savingState(status, online)])}

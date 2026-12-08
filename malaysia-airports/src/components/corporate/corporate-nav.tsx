@@ -13,6 +13,11 @@ const LINK = `${LINK_BASE} type-body-sm aria-[current=page]:font-semibold`;
  * The corporate register's own band under the site header: the section links (a disclosure on
  * phones, a row from `lg`), the current page marked with `aria-current` and an underline, and a
  * way back to the passenger site. Server-rendered: the current page comes from the caller.
+ *
+ * Round 14 (spec 2.6): no gold. The band's lower edge is a neutral `line` hairline; in the phone
+ * list the current page is the system's selected pill (`fill`, `ink`, 600); in the desktop row it
+ * keeps a 2 px underline in the band's own ink (`on-inverse`: the spec's `ink` would be navy on
+ * navy here), drawn in CanvasText in forced colours.
  */
 export function CorporateNav({ current, t }: { current: CorporateNavId; t: Translator }) {
   const items = [
@@ -30,7 +35,7 @@ export function CorporateNav({ current, t }: { current: CorporateNavId; t: Trans
 
   return (
     <nav aria-label={t('corporatePages.nav.label')} className="relative bg-inverse text-on-inverse">
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-gold/60" />
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-line" />
       <Container>
         {/* Phones, tablets and small laptops: register name, way back, and a disclosure with the sections.
             Round 11: up to 1280 px, since the tenth section (Leadership) no longer fits one row at 1024. */}
@@ -56,8 +61,7 @@ export function CorporateNav({ current, t }: { current: CorporateNavId; t: Trans
             <ul className="grid gap-x-4 pb-2 sm:grid-cols-2">
               {items.map((item) => (
                 <li key={item.id}>
-                  <LocaleLink href={item.href} aria-current={item.id === current ? 'page' : undefined} className={cn(LINK, 'flex w-full')}>
-                    {item.id === current ? <span aria-hidden="true" className="h-4 w-0.5 rounded-pill bg-gold" /> : null}
+                  <LocaleLink href={item.href} aria-current={item.id === current ? 'page' : undefined} className={cn(LINK, 'flex w-full rounded-pill aria-[current=page]:bg-fill aria-[current=page]:text-ink')}>
                     {item.label}
                   </LocaleLink>
                 </li>
@@ -76,7 +80,7 @@ export function CorporateNav({ current, t }: { current: CorporateNavId; t: Trans
                   aria-current={item.id === current ? 'page' : undefined}
                   className={cn(
                     item.id === 'overview' ? cn(LINK_BASE, 'type-eyebrow mr-3 text-on-inverse') : LINK,
-                    'relative after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-pill after:bg-gold after:opacity-0 aria-[current=page]:after:opacity-100',
+                    'relative after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-pill after:bg-on-inverse after:opacity-0 after:forced-color-adjust-none aria-[current=page]:after:opacity-100 forced-colors:after:bg-[CanvasText]',
                   )}
                 >
                   {item.label}

@@ -636,7 +636,7 @@ export function NetworkMap({ titles, alt, highlight, dim: dimStyle = 'filter', d
                           data-anchor={label.anchor}
                           // Round 11: scaled about the edge of its capitals next to the marker.
                           style={{ transformOrigin: `${label.origin.x}px ${Math.round(label.origin.y * 10) / 10}px` }}
-                          className="network-label fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
+                          className="network-label fill-ink font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                           strokeWidth={3}
                         >
                           {label.text}
@@ -658,7 +658,7 @@ export function NetworkMap({ titles, alt, highlight, dim: dimStyle = 'filter', d
                               '--dy': Math.round((code.y - cy) * 10) / 10,
                             } as CSSProperties
                           }
-                          className="network-code fill-ink font-mono font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
+                          className="network-code fill-ink font-semibold [paint-order:stroke] stroke-midnight [stroke-linejoin:round]"
                           strokeWidth={2.6}
                         >
                           {airport.code}
@@ -697,7 +697,7 @@ export function NetworkMap({ titles, alt, highlight, dim: dimStyle = 'filter', d
                         )}
                         style={{ left, top }}
                       >
-                        <span className="font-mono text-gold-bright">{airport.code}</span> {nameOf(airport) ?? airport.name}
+                        <span className="text-gold-bright">{airport.code}</span> {nameOf(airport) ?? airport.name}
                       </span>,
                     ];
                   })}

@@ -154,10 +154,8 @@ export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadc
           <div className={cn('min-w-0 lg:max-w-[46rem] lg:flex-1', place && 'lg:pt-1')}>
             {place ? crumbs : null}
             {eyebrow ? (
-              <p className="type-eyebrow mb-3 flex items-center gap-2.5 text-gold-ink">
-                <span aria-hidden="true" className="h-px w-7 bg-gold" />
-                {eyebrow}
-              </p>
+              // Round 14 (spec 2.5, 2.6): `ink-2`, never gold, no rule before it, 8 px above the `h1`.
+              <p className="type-eyebrow mb-2 text-ink-2">{eyebrow}</p>
             ) : null}
             <h1 className="type-display-lg text-balance text-ink">{title}</h1>
             {summary ? <p className={cn('type-lead mt-3 max-w-[40rem] text-ink-2 sm:mt-4', summaryClassName)}>{summary}</p> : null}

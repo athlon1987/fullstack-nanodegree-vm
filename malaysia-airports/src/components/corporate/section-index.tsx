@@ -20,7 +20,7 @@ export function SectionIndex({ t }: { t: Translator }) {
             <div className="min-w-0 flex-1">
               {/* Round 6 (A-14, third review 9.1 item 7): title-md, so the hub keeps to 8 type sizes. */}
               <h3 className="type-title-md text-ink">
-                <LocaleLink href={section.href} className="outline-none after:absolute after:inset-0 after:rounded-2xl group-hover:underline group-hover:decoration-gold group-hover:decoration-1 group-hover:underline-offset-4">
+                <LocaleLink href={section.href} className="outline-none after:absolute after:inset-0 after:rounded-2xl group-hover:underline group-hover:decoration-current group-hover:decoration-1 group-hover:underline-offset-4">
                   {t(section.label)}
                 </LocaleLink>
               </h3>

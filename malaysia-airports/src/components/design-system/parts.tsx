@@ -17,10 +17,7 @@ export function DsSection({ id, number, title, intro, tone = 'page', children }:
     <Section tone={tone} aria-labelledby={`${id}-h`} id={id} className="scroll-mt-4">
       <div className="mb-10 grid gap-x-12 gap-y-4 sm:mb-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-end">
         <div className="min-w-0">
-          <p className="type-overline mb-4 flex items-center gap-3 text-gold-ink">
-            <span aria-hidden="true" className="h-px w-8 bg-gold" />
-            <span className="tabular">{String(number).padStart(2, '0')}</span>
-          </p>
+          <p className="type-eyebrow tabular mb-2 text-ink-2">{String(number).padStart(2, '0')}</p>
           <h2 id={`${id}-h`} className="type-display-lg text-ink">
             {title}
           </h2>

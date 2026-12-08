@@ -459,3 +459,201 @@ Nothing of A4. Carried: the `map.spec.ts:69` regression from A1 (above), for A2/
    (A can add a `useEntry` helper to the library on request); the directory's glide needs `domMax` or a WAAPI FLIP
    like the transport planner's. That is a decision for the owner, not taken here.
 4. Need an `m` element that is not in the list? Ask A (one line in two files).
+
+## A2: ornaments, eyebrows, Fraunces and font-mono (spec 2.5, 2.6, 2.7)
+
+Build `.next-r14a2` of this working copy (three builds; every number below is from the last, which has every change),
+served by `next start -p 3663`. Carried in from A4 and finished here: `map.spec.ts:69` (475.8 px of the floor plan on the first screen at 1440
+x 900, the test asks for 480), item 9 below.
+
+### What changed
+
+1. **Every ornament in spec 2.6, the revised rows included** (file: what went, what replaced it):
+   - Short gold dashes before eyebrows, all 15 rows of the table: `airport-header`, `section-heading` (`reveal-rule`),
+     `page-header`, `panels`, `airport-switcher-dialog`, `service-frame`, `home-sections` (`draw-in`), `guides/page-hero`
+     (`draw-in`), `section-hub` (three), `coming-soon-page` (two), `brand-statement`, `design-system/parts`, the
+     design-system page. Nothing replaces them: the eyebrow sits 8 px (`mb-2` / `mt-2` on the heading) above its heading.
+   - Gold `after:` underlines under key figures (`corporate/fact-list`, `about-this-prototype`): gone; the figure is
+     `type-display-sm` (the second about-page card already was), so the two cards now match.
+   - Gold lozenges: the concept banner ends with a Lucide `chevron-right` (xs, `aria-hidden`, nudges 2 px on hover where
+     motion is allowed) after its unchanged words; the footer statement's lozenge is gone.
+   - Left-edge gold bars: the corporate phone menu's current item is the system's selected pill (`fill`, `ink`, 600,
+     `aria-current`); the guide's "On this page" list has no rail and no hover bar, only `ink-2` to `ink` on hover.
+   - `rule-gold` hairlines (footer, home network band, hub map band, coming-soon plan, guide hero band, the 404,
+     `ui/separator`): the footer has a white 12 % hairline (a border, so forced colours draw it), the guide hero band a
+     neutral `line` hairline (visible in the dark theme only, where band and page are close), the rest space.
+     `Separator` loses its `gold` variant (no caller used it).
+   - Current-item underlines (revised row): the header navigation's is `after:bg-ink` with `forced-color-adjust: none`
+     and CanvasText in forced colours. The corporate tabs' is `after:bg-on-inverse`: **deviation from the row's
+     `after:bg-ink`**, because the corporate row sits on the inverse (midnight) band, where `ink` is navy on navy (about
+     1.1:1); `on-inverse` is the band's own ink, the same idea. CanvasText in forced colours there too.
+   - Gold hairlines not drawn with `rule-gold` (revised row): `corporate-nav` (`h-px bg-gold/60` to `bg-line`) and the
+     ivory section's `border-gold/35` (to `border-line`).
+   - Gold dot bullets on the offline page (revised row): a plain `list-disc`, markers in `ink-3`.
+   - Footer links' gold hover underline (revised row): `hover:decoration-current`. Also `decoration-gold` in
+     `language-switch` (plain variant), `airport-bar` (name hover) and `corporate/section-index` (card hover), which the
+     T-9 guard names and the table did not list.
+   - Not in the table, same family, removed: the airport header backdrop's "fine gold horizon" (two gradient hairlines,
+     photo and midnight variants) and the board demo banner's inset gold top line (`common/demo-data-banner`).
+   - Kept on purpose (last row): the guide hero's gold ring art, gold-soft badges and chips, the gold button, airport code
+     pills, count badges; also gold data on midnight (home and explore counts, the home board's times, the network map's
+     markers), which mark things, not labels.
+2. **No gold labels; eyebrows (2.5).** Every eyebrow listed in 2.5 and every other `type-eyebrow` with gold text in A's
+   files (`journey-modes`, `arrival-checklist`, `map/place-details`, `corporate/network` twice, the hub and coming-soon
+   bands) is `ink-2`; inside `.on-media` scopes `ink-2` resolves to the light secondary ink (#e3e7f2, and the
+   high-contrast value there), which I used instead of `on-midnight-dim` (#d6dbe9) so high contrast keeps working. The
+   footer's column titles are `ink` (white on midnight): they head lists of `ink-2` links and need the step up.
+   The capitalised, tracked kickers (`type-caption … tracking-[0.12–0.16em] uppercase`) on the airport hero, the home
+   hero, the hub and coming-soon heroes and their photo cards are `type-eyebrow`, sentence case. The arrival checklist's
+   heading lost the icon before it ("no rule, dash or icon before them"). One eyebrow removed outright: the airport
+   page's "Explore" over "Explore KLIA" said the heading twice. The rest stay: each names a group the heading does not.
+   Other gold labels made plain: the 404 code (`ink-2`, both 404 pages), the coming-soon plan's "01–04" (`ink-2`, and no
+   `font-mono`), the terms page's section numbers (`ink-2`), the milestone years (`ink`), the home headline's gold second
+   half (headings are never gold: the line is one colour now).
+3. **Action links (2.5).** `link-action` itself changed in A1. Here: the fast-track "Book" link on the airport page lost
+   its `text-gold-bright` override (it now matches "Details" beside it), and the photo cards' "Open →" cues on the hubs
+   and coming-soon pages are `primary-ink`, weight 500, instead of gold 600.
+4. **Fraunces (2.7).** The 404's Malay line is `type-display-sm` (no `font-display`, no italic: Inter is shipped upright
+   only, so the italic was synthesised); the brand quotes are `type-display-md`, 600, 8 px under their label (the
+   `!important` size override that kept the serif at the section size is gone: it is the section size now); the
+   design-system page shows a sans pull-quote specimen instead of the serif one ("Pull quote" / "Petikan utama", note in
+   both languages, Malay marked draft as the rest of that file) and the scale list has no serif row. Left for B:
+   `commerce/category-art.tsx:72` (spec: B's typographic tile). The Fraunces file, export and `type-serif-*` utilities
+   stay until A7 because of that call site.
+5. **`font-mono` in A's files (2.7):** `airport/network-map` (three, SVG labels and the tooltip code), `ui/input` (`mono`
+   prop now only `tabular-nums`), `home/departing-now`, `coming-soon/section-hub` (two), `coming-soon-page`; the airport
+   chip's inline CSS in `shell/route-airport-chip` reads `var(--font-sans)` with tabular figures instead of
+   `var(--font-mono)`, so A7 can delete the token. Visually nothing moves: `--font-mono` already pointed at the sans
+   stack (A1).
+6. **`type-overline`** call sites (design-system ×3, guide hero, reading TOC, concierge chat, help topic) are
+   `type-eyebrow`; the utility is deleted.
+7. **globals.css:** deleted `rule-gold`, `type-overline`, the `reveal-rule` keyframes, the `draw-in` and `reveal-rule`
+   animation rules, and their entries in the print list and the paused-trigger selector. First-load CSS 41,364 → **41,111
+   B** gzip (−253 B), under the 40.3 KB end-of-round budget (41,267 B) already.
+8. **`src/design-guards.test.ts` (T-9, new).** Parses every `src/**/*.{ts,tsx}` with the TypeScript compiler, takes each
+   string and template literal (comments never count), splits it into class tokens and each token into variants and
+   utility, and applies the 2.7 rules: `font-mono`, `font-serif`, `font-display`, `type-serif-*`, `type-overline`,
+   `rule-gold`, `reveal-rule`, `draw-in`, `after:bg-gold*`, `decoration-gold*`, and in one string `rotate-45` + gold
+   background, `h-px` + gold background (covers `h-px w-[5-8]` and `h-px bg-gold`, gold arbitrary gradients too),
+   `type-eyebrow` + `text-gold*`, `border-t|b|y` + `border-gold*`, `border-l|s-*` + a gold border. Every hit is reported
+   as `file:line rule (tokens)`.
+   - **Skipped by flag until A7**: `ENFORCED = false` at the top of the file (A7 sets it to `true`); the scan runs on
+     demand with `DESIGN_GUARDS`: `stream-a` (src minus spec 9.1's Stream B paths, `flights/my-journey.tsx` kept), `all`,
+     or a list of path prefixes (`!` excludes, the last match wins). The five rule tests always run (each round-13
+     ornament as written is caught; the kept gold things, the replacements, a CSS custom property, `route-draw` and a
+     comment are not; template literals and line numbers; variant parsing; the stream filter keeps and drops the right
+     files).
+   - `DESIGN_GUARDS=stream-a npx vitest run src/design-guards.test.ts`: **0 hits** in Stream A's 512 files.
+   - Control, the same test against this branch's HEAD before A2 (`git archive HEAD`, scratch folder): **80 hits in 39 of
+     A's files** (19 gold dashes or hairlines, 15 gold eyebrows, 8 `font-mono`, 7 `type-overline`, 7 `rule-gold`, 5
+     `decoration-gold`, 4 `reveal-rule`, 4 `after:bg-gold`, 3 `type-serif`, 2 `rotate-45` lozenges, 2 `draw-in`, 1
+     `font-serif`, 1 `font-display`, 1 gold section border, 1 gold left bar).
+   - `DESIGN_GUARDS=all`: 14 hits, all in Stream B's files (listed under requests).
+9. **`map.spec.ts:69` (carried from A4).** At 1440 x 900 KLIA's terminal switch broke "5 levels · 135 places" before
+   "places", which made the switch, and so the page's title row, 63 px tall. The switch's hint keeps to one line from
+   `lg` (`map-explorer.tsx`); the title row is 52 px and the plan starts at 413 px: **487 px** of plan on the first screen
+   (was 475.8; the test asks for 480). The visible "135 / places" break is gone too.
+10. **`e2e/round14-type.spec.ts` (new, A's).** T-T7 on the rendered pages: no element of at most 40 x 2 px with a gold
+    background, no rotated gold square (the `rotate` property and `transform`), no gold left bar (left border gold, right
+    not), no eyebrow or footer column title with a gold computed colour, no gold `::after` on a current navigation item;
+    "gold" is any of the element's own resolved gold tokens (light, dark, media), colours normalised on a canvas so
+    `oklab()` mixes (`bg-gold/60`) count. Pages: the 12 of spec 10's listed pages that A owns (A7 adds B's board,
+    directory, lounges, outlet and credits pages). A control injects the four round-13 ornaments and expects exactly the
+    four rules. Also: the header and corporate current items keep a 2 px mark in their own ink, CanvasText in forced
+    colours (S-T9's header half); the concept banner's text equals the dictionary strings exactly in both languages,
+    then the `aria-hidden` chevron, at 14 px.
+
+### Measurements
+
+| Check | A4 | A2 |
+|---|---|---|
+| Route table (A-T12) | 184 route lines | identical markers (both A2 builds) |
+| First-load CSS, gzip -9 | 41,364 B | **41,111 B** (40,522 + 589) |
+| First-load JS per route | | −23 to +29 B per route (class-string changes in client components). **One E-03 crossing** (D-13 asks for each to be listed): `/[lang]/corporate/leadership` 174,056 → 174,085 B against the 174,080 B (170 KB) budget, 5 B over; 28 of 50 page routes over 170 KB (27 before), none over 250 KB |
+| `map.spec.ts:69`, plan on the first screen at 1440 x 900 | 475.8 px (fail) | **487 px** (pass) |
+| Design guard, Stream A's files | (control on HEAD: 80 hits) | **0 hits** |
+| `scripts/qa/type-sizes.mjs` (A-14), 310 pages, 390 | 0 over 8 (A1) | **0 over 8** (4: 2, 5: 3, 6: 159, 7: 116, 8: 30) |
+| the same at 1440 | 0 over 8 (A1) | **0 over 8** (4: 2, 5: 16, 6: 125, 7: 112, 8: 54); `/ms/lgk/flights` timed out once while both streams loaded the machine and measured 6 sizes on its own |
+
+Against A1's type-size run, `/en/corporate/network` and `/ms/corporate/network` gained one size (24 px: the key-figure cards are
+`type-display-sm` now): 6 to 7 at 390 and 7 to 8 at 1440, at the limit and not over it. Twelve lost one: the corporate
+hub and about page in both languages at 390 (the serif quote's own 26 px clamp size is gone: the quote is the section's
+28 px now), and eight airport overview pages at 1440 (a 13 px size; not traced, as A4's changes also sit between the two
+runs).
+
+**By eye** (`r14/build/a/a2/shots/` in the scratch folder: `a2-{390,1440}-*` for `/en`, `/en/kul`,
+`/en/corporate/leadership`, `/en/about-this-prototype`, `/en/guides`, the `/en/parking` hub and `/en/corporate`; `d-*`
+for the footer light and dark, the corporate phone menu light and dark, the `/en/lgk/parking` coming-soon page, a guide's
+reading layout and dark hero, the 404, the offline page, the brand quotes and the design-system hero; `a2map-*` for the
+floor plan): every heading stands on its own, its eyebrow (where there is one) a quiet grey line 8 px above it, and no
+gap is left where a dash was (the eyebrows no longer carry `flex gap` for one). The concept banner reads "Concept
+prototype, not an official Malaysia Airports website ›". The header's current section has a short ink rule; the
+corporate row's a white one; the corporate phone menu's current item is a light pill (navy in the dark theme). The footer
+reads as Apple's does: white column titles over grey links, no gold rule (a faint white line shows where the footer
+meets a dark page). The brand quotes are large semibold sans in quotation marks, calmer than the light serif. The hub's
+and coming-soon page's photo cards read "International airport KUL", sentence case, with a light-periwinkle "Open →".
+Still gold, as intended: the gold buttons, the airport code pills, the "Coming soon" badge, counts on dark cards. Still
+to come in other steps: the leadership grid's unequal card heights and the "Read / biography" wrap at six columns (A6).
+
+### Tests run
+
+- `npx tsc --noEmit`: 0 errors. `npx eslint`: 0 problems. `npx vitest run`: **64 files, 954 passed, 1 skipped** (A4: 63
+  files, 949 passed; the new guard file adds 5 rule tests and the skipped scan).
+- `DESIGN_GUARDS=stream-a npx vitest run src/design-guards.test.ts`: 6 passed, 0 hits (512 files). `DESIGN_GUARDS=all`: 14
+  hits, all Stream B's. Control on HEAD before A2: 80 hits in A's files (item 8).
+- `e2e/round14-type.spec.ts` (new): 31 passed, 1 skipped (the navigation-mark test is desktop only), both projects.
+- E2e on the final A2 build, 2 workers, both projects, every spec whose pages A2 touched (`shell`, `corporate`, `guides`,
+  `platform`, `pages-round11`, `smoke`, `map`, `map-round11`, `floor-plan-round11`, `polish-round10`, `polish2-round10`,
+  `polish-round5`, `screens-round13`, `access-round6`, `ask-round6`, `layout-round4`, `services-redesign2`,
+  `verify-round6`, `verify-round7`, `trust`, `logo-round11`, `round14-type`, `round14-motion`, `motion-round11`,
+  `concierge`, `transport`, `handoffs`, and `flight-round5.spec.ts:239`): **884 tests: 798 passed, 18 failed, 68
+  skipped** (30.7 min). Of the 18:
+  - `access-round6.spec.ts:54` (en, desktop: "Try again" detached during the click while both streams loaded the
+    machine) passed 12 of 12 on a rerun (`--repeat-each 3`, both projects): flaky, not A2's.
+  - **17 fail identically on the A4 baseline** (this branch's HEAD `319b95c` built from `git archive` in the scratch
+    folder, `.next-r14a2base`, port 3664; same spec files, same received values). They were already failing before A2
+    and A2 neither causes nor fixes them; A1 and A4 did not run these files. See "Pre-existing failures" below.
+- `map.spec.ts:69` (carried from A4): passes on both projects (487 px of plan at 1440 x 900).
+
+### Pre-existing failures (found in A2, identical on the A4 baseline; not fixed here)
+
+All in Stream A's files except where noted; most likely from A1's scale (17 px body, 14 px tabs, larger leads), since
+A1's and A4's own runs did not include these files. Each needs a layout decision of its own, so they are listed for the
+next Stream A step that touches the area (A6 proportion, or A7):
+
+| Test | Received (A2 = A4 baseline) | Limit |
+|---|---|---|
+| `polish2-round10.spec.ts:16`, the Malay section bar on `/ms/bbn/shop-dine`, `/ms/kch/parking`, `/ms/mzv/transport` at 1280, 1440 and 1920 (9 tests, desktop) | scroll width 1245, 1248, 1249 px | client width 1240 px |
+| `layout-round4.spec.ts:59`, the floor plan's top on a phone (`/en/kul/map`, both projects) | y 312.8 / 313.8 px | 300 px |
+| `layout-round4.spec.ts:108`, Malay at 360 px and 125 % text on `/ms/kul` (both projects) | "malaysiaairports" (the contacts' e-mail domain) breaks mid-word twice | no word broken |
+| `screens-round13.spec.ts:155`, Malay bottom-bar labels at 112 and 125 % text (both projects) | a label wider than its item | inside its item |
+| `screens-round13.spec.ts:64`, Malay phone board: four rows above the bottom bar at 390 x 844 (both projects; the board is Stream B's, the test file A's) | fourth row bottom 816.5 px | the bar's top + 1, 786 px |
+
+### Unfinished
+
+Nothing of A2. The 17 pre-existing failures above are not A2's work and are left for the next Stream A step in each
+area (the phone board's four-row rule is F-T13, Stream B's B2/B3). Deliberately left for A7 (spec 9.3): deleting
+`--font-mono`, `--font-serif` / `--font-display`, the `type-serif-*` utilities and the Fraunces file and export (B's
+monogram still uses them), turning `ENFORCED` on in `design-guards.test.ts`, and adding B's listed pages to
+`round14-type.spec.ts`.
+
+### Requests to Stream B
+
+1. Gold eyebrows (spec 2.5; T-9 hits): `commerce/directory-notes.tsx:33, 104`, `commerce/rest-explainer.tsx:30`,
+   `flights/flight-summary.tsx:145, 223`, `flights/journey-empty.tsx:78`, `flights/saved-flight-card.tsx:194, 201`. Use
+   `text-ink-2` (inside an `.on-media` scope it resolves to the light secondary ink).
+2. `font-mono` (T-9 hits): `flights/flight-row.tsx:242`, `flights/flight-status-hero.tsx:101, 193`,
+   `flights/flight-status-pill.tsx:56`. The figures are tabular already (`tabular-nums` or `type-data-*`); drop the class.
+3. Serif monogram (T-9 hits): `commerce/category-art.tsx:72` (`type-serif-xl` / `-lg`), the typographic tile of 6.3.
+4. Gold not caught by the guard's patterns, same family as 2.6: the inset gold top line on
+   `flights/saved-flight-card.tsx:44` (`shadow-[inset_0_1px_0_0_var(--color-gold…)]`), and the airline label above the
+   flight page's heading in `app/[lang]/[airport]/flights/[flightId]/page.tsx:138` (`text-gold-bright`, a label). Please
+   also look at `commerce/lounge-card.tsx:45` (the landside heading in `text-gold-ink`): if gold there means "landside",
+   it is a state and may stay; if it is decoration, `ink`.
+5. `flightPages.look.exploreKicker` ("Explore" / "Terokai", `features/flights.ts:406, 799`) has no user any more: the
+   airport page's eyebrow repeated its heading and is gone. Delete it in your next edit of that file.
+6. `screens-round13.spec.ts:64` (Malay phone board, fourth row bottom 816.5 px against 786) already fails on A4's build;
+   B2's 92 px stacked rows and F-T13 decide it. If B's replacement test supersedes it, list it in `round14-b.md` as
+   spec 9.1 asks, and A removes or rewrites it in A7.
+7. To see what is left at any time: `DESIGN_GUARDS=all npx vitest run src/design-guards.test.ts` (14 hits today, all
+   yours).

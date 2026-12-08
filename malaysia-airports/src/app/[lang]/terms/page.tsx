@@ -25,7 +25,7 @@ export default async function TermsPage() {
         <ol className="max-w-narrow divide-y divide-line rounded-2xl border border-line bg-surface px-5 shadow-sm sm:px-8">
           {sections.map((section, index) => (
             <li key={section.title} className="grid gap-x-8 gap-y-2 py-7 sm:grid-cols-[3rem_minmax(0,1fr)]">
-              <span aria-hidden="true" className="type-display-sm tabular text-gold-ink">
+              <span aria-hidden="true" className="type-display-sm tabular text-ink-2">
                 {index + 1}
               </span>
               <div className="min-w-0">

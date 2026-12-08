@@ -12,7 +12,7 @@ import { Container } from '@/components/ui/container';
  * `ShortSharedCache` keeps 404 responses out of shared caches for more than a minute (security-12).
  *
  * Direction v2: a midnight band with the home's "KLIA at dusk" art behind a scrim (an `on-media`
- * scope: light ink, light focus ring), a big gold "404" and three ways back in. Static, no script.
+ * scope: light ink, light focus ring), a big "404" in the secondary ink and three ways back in. Static, no script.
  */
 export function NotFoundBody({ lang }: { lang: Lang }) {
   const t = getT(lang);
@@ -23,7 +23,7 @@ export function NotFoundBody({ lang }: { lang: Lang }) {
       <Container className="flex flex-1 flex-col justify-center py-16 sm:py-24">
         <ShortSharedCache />
         <div className="max-w-2xl">
-          <p className="type-data-xl text-gold-bright">404</p>
+          <p className="type-data-xl text-ink-2">404</p>
           <h1 className="type-display-xl mt-4 text-ink">{t('errors.notFoundTitle')}</h1>
           <p className="type-body-lg mt-6 max-w-reading text-ink-2">{t('errors.notFoundBody')}</p>
           <div className="mt-9 flex flex-wrap gap-3">

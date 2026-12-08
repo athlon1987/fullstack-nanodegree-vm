@@ -64,7 +64,7 @@ function Links({ variant, pathname, className }: LanguageSwitchProps & { pathnam
                 : variant === 'plain'
                   ? cn(
                       'inline-flex min-h-8 items-center rounded-sm underline underline-offset-4 transition-colors duration-fast touch:min-h-11',
-                      active ? 'font-semibold text-ink decoration-gold' : 'text-ink-2 decoration-transparent hover:text-ink hover:decoration-gold',
+                      active ? 'font-semibold text-ink decoration-current' : 'text-ink-2 decoration-transparent hover:text-ink hover:decoration-current',
                     )
                   : cn(
                       'type-data-xs inline-flex h-7 min-w-8 items-center justify-center rounded-pill px-2 font-bold transition-colors duration-fast',

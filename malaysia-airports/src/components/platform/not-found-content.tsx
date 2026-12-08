@@ -37,14 +37,12 @@ export function NotFoundContent() {
       <main id="main" className="relative flex flex-1 flex-col justify-center overflow-hidden py-16 sm:py-24">
         <span aria-hidden="true" className="pattern-tabur-fade absolute inset-y-0 right-0 hidden w-1/3 text-gold opacity-40 lg:block" />
         <Container size="narrow" className="relative">
-          <p className="type-data-xl text-gold-ink">404</p>
+          <p className="type-data-xl text-ink-2">404</p>
           <h1 className="type-display-xl mt-3 text-ink">{en('errors.notFoundTitle')}</h1>
-          <p lang="ms" className="type-display-sm mt-3 font-display text-ink-2 italic">
+          <p lang="ms" className="type-display-sm mt-3 text-ink-2">
             {ms('errors.notFoundTitle')}
           </p>
-          <span aria-hidden="true" className="rule-gold mt-7 block max-w-40" />
-
-          <div className="mt-7 grid gap-x-10 gap-y-4 md:grid-cols-2">
+          <div className="mt-8 grid gap-x-10 gap-y-4 md:grid-cols-2">
             <p className="type-body-lg text-ink-2">{en('platformPages.notFound.lead')}</p>
             <p lang="ms" className="type-body-lg text-ink-2">
               {ms('platformPages.notFound.lead')}

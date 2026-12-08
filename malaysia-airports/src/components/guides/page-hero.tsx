@@ -55,13 +55,9 @@ export interface PageHeroProps {
   width?: 'page' | 'narrow';
 }
 
+/** Round 14 (spec 2.5, 2.6): a sentence-case eyebrow in the secondary ink, 8 px above the title; no gold dash. */
 function Kicker({ children }: { children: ReactNode }) {
-  return (
-    <p className="type-overline mb-4 flex items-center gap-3 text-gold-ink">
-      <span aria-hidden="true" className="draw-in h-px w-8 bg-gold" />
-      <span className="min-w-0">{children}</span>
-    </p>
-  );
+  return <p className="type-eyebrow mb-2 text-ink-2">{children}</p>;
 }
 
 /** The quiet emblem beside a title without a photograph: concentric rings, one gold, and the topic's icon. */
@@ -85,7 +81,7 @@ function Emblem({ icon, tone }: { icon: IconKey; tone: 'midnight' | 'light' }) {
 /**
  * The top of a content page in Direction v2 (redesign stage two): a photograph where a truthful
  * one exists, otherwise a midnight brand band or a quiet light header with an emblem. Breadcrumbs,
- * one kicker, a big Hanken title and a lead, as on the home and airport heroes.
+ * one eyebrow, a big semibold title and a lead, as on the home and airport heroes.
  *
  * Text over a photograph sits on `HeroMedia`'s scrim (4.5:1 over a white photograph); on the
  * midnight band it is an `on-media` scope (light ink, light focus ring).
@@ -128,7 +124,9 @@ export function PageHero({ title, lead, eyebrow, breadcrumbs, meta, actions, ima
         <>
           {/* Scattered-flower motif in gold, fading out towards the words: quiet decoration only. */}
           <span aria-hidden="true" className="pattern-tabur-fade absolute inset-y-0 right-0 -z-10 w-[min(42rem,60%)] text-gold opacity-[0.09]" />
-          <span aria-hidden="true" className="rule-gold absolute inset-x-0 bottom-0 opacity-50" />
+          {/* Round 14 (spec 2.6): a neutral hairline where the band meets the page (it shows in the
+              dark theme, where the band and the page are close), not a gold rule. */}
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 border-b border-line" />
         </>
       ) : (
         <span aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-full bg-[radial-gradient(60rem_22rem_at_88%_0%,color-mix(in_srgb,var(--color-gold-soft)_70%,transparent),transparent_70%)]" />

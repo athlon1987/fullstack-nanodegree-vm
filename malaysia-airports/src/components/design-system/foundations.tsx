@@ -227,7 +227,6 @@ const TYPE_SCALE = [
   { cls: 'type-display-lg', spec: '34–48 / 1.08 / −0.022em / 600', numeric: false },
   { cls: 'type-display-md', spec: '28–40 / 1.1 / −0.021em / 600', numeric: false },
   { cls: 'type-display-sm', spec: '24 / 1.17 / −0.019em / 600', numeric: false },
-  { cls: 'type-serif-lg', spec: '28–44 / 1.08 / Fraunces 380 (retired in round 14)', numeric: false },
   { cls: 'type-title-lg', spec: '21 / 1.24 / −0.017em / 600', numeric: false },
   { cls: 'type-title-md', spec: '19 / 1.26 / −0.015em / 600', numeric: false },
   { cls: 'type-title-sm', spec: '17 / 1.29 / −0.012em / 600', numeric: false },
@@ -253,11 +252,12 @@ export function TypeSpecimens({ t, c }: { t: Translator; c: DsCopy }) {
             <p className="type-display-lg text-ink">{c.samples.heroTitle}</p>
             <p className="type-caption mt-4 text-ink-2">{c.notes.display}</p>
           </Demo>
-          <Demo name="font-serif · Fraunces (accent)" className="block">
-            <p className="type-serif-lg text-ink">
-              <span className="text-gold-ink">Selamat datang.</span> {tagline}
-            </p>
-            <p className="type-caption mt-4 text-ink-2">{c.notes.serif}</p>
+          <Demo name="Pull quote · type-display-md · 600" className="block">
+            <p className="type-eyebrow text-ink-2">{c.groups.quote}</p>
+            <blockquote className="type-display-md mt-2 text-ink [text-wrap:balance]">
+              <p>“{tagline}”</p>
+            </blockquote>
+            <p className="type-caption mt-4 text-ink-2">{c.notes.quote}</p>
           </Demo>
           <Demo name="type-data-* · the same family, tabular figures" className="block">
             <p className="type-data-xl text-ink">14:05 → 16:20</p>

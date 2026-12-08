@@ -138,7 +138,7 @@ export default async function CorporateNetworkPage() {
               return (
                 <li key={project.id} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
                   <div>
-                    {shown ? <p className="type-eyebrow text-gold-ink">{shown.shortName}</p> : null}
+                    {shown ? <p className="type-eyebrow text-ink-2">{shown.shortName}</p> : null}
                     <h3 className="type-title-md mt-1.5 text-ink">{pick(project.title, lang)}</h3>
                   </div>
                   <FactList facts={factViews(project.facts, lang)} t={t} layout="rows" className="[&>div]:md:grid-cols-1" />
@@ -148,7 +148,7 @@ export default async function CorporateNetworkPage() {
             {kotaBharu ? (
               <li className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
                 <div>
-                  <p className="type-eyebrow text-gold-ink">{getAirport('kbr')?.shortName}</p>
+                  <p className="type-eyebrow text-ink-2">{getAirport('kbr')?.shortName}</p>
                   <h3 className="type-title-md mt-1.5 text-ink">{kotaBharu.title}</h3>
                 </div>
                 <p className="type-body text-ink-2">{kotaBharu.summary}</p>

@@ -241,8 +241,7 @@ export function AirportSwitcherDialog() {
           <OptionGroups groups={groups}>
             {(group) => (
               <section key={group.id} aria-labelledby={`airport-group-${group.id}`}>
-                <h3 id={`airport-group-${group.id}`} className="type-eyebrow mb-1.5 flex items-center gap-2.5 text-ink-2">
-                  <span aria-hidden="true" className="h-px w-5 bg-gold" />
+                <h3 id={`airport-group-${group.id}`} className="type-eyebrow mb-1.5 text-ink-2">
                   {group.title}
                 </h3>
                 <ul className="-mx-2 flex flex-col">

@@ -96,8 +96,9 @@ export function AirportBanner({ airport, lang, sections, search }: AirportHeader
               the feathered scrim. */}
           <div className={cn('max-w-[56rem] lg:max-w-[min(56rem,60vw)]', photo && 'max-lg:scrim-feather max-sm:[--scrim-feather-top:2.5rem]')}>
             <div className="on-media text-ink">
-              <p className="type-caption flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tracking-[0.16em] text-ink-2 uppercase">
-                <span aria-hidden="true" className="h-px w-8 bg-gold-bright" />
+              {/* Round 14 (spec 2.5, 2.6): a sentence-case eyebrow in the secondary ink, 8 px above the
+                  name; no gold dash and no capitals. */}
+              <p className="type-eyebrow flex flex-wrap items-center gap-x-2 text-ink-2">
                 <span>{pick(CLASSIFICATION_LABELS[airport.classification], lang)}</span>
                 <span aria-hidden="true" className="max-sm:hidden">
                   ·
@@ -105,7 +106,7 @@ export function AirportBanner({ airport, lang, sections, search }: AirportHeader
                 {/* On phones the place takes its own line rather than leaving the dot dangling. */}
                 <span className="text-ink-2 max-sm:basis-full">{place}</span>
               </p>
-              <h1 className="type-display-xl mt-3 text-balance text-ink sm:mt-4">{airport.name}</h1>
+              <h1 className="type-display-xl mt-2 text-balance text-ink">{airport.name}</h1>
               <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-7">
                 {/* Redesign round one (critique item 17): identity and time are plain text, the
                     terminals one segmented control, "All airports" a text link. */}

@@ -29,10 +29,7 @@ export function PreferencesPanel() {
 
 function MenuHeading({ children }: { children: ReactNode }) {
   return (
-    <h3 className="type-eyebrow mb-2 flex items-center gap-2.5 text-gold-ink">
-      <span aria-hidden="true" className="h-px w-5 bg-gold" />
-      {children}
-    </h3>
+    <h3 className="type-eyebrow mb-2 text-ink-2">{children}</h3>
   );
 }
 

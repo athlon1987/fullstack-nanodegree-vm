@@ -59,11 +59,8 @@ export default async function DesignSystemPage() {
         <div data-page-breadcrumbs="" className="mb-8">
           <Breadcrumbs items={[{ label: t('footer.designSystem') }]} />
         </div>
-        <p className="type-overline flex items-center gap-3 text-gold-bright">
-          <span aria-hidden="true" className="h-px w-8 bg-gold-bright" />
-          {c.eyebrow}
-        </p>
-        <h1 className="type-display-xl mt-5 text-ink">{c.title}</h1>
+        <p className="type-eyebrow text-ink-2">{c.eyebrow}</p>
+        <h1 className="type-display-xl mt-2 text-ink">{c.title}</h1>
         <p className="type-lead mt-5 text-ink-2">{c.lead}</p>
         <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-line-strong pt-6">
           {[

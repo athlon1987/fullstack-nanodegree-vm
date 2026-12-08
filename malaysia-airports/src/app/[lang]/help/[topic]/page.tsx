@@ -174,7 +174,7 @@ async function HelpTopic({ params }: { params: PageProps<'/[lang]/help/[topic]'>
               </LocaleLink>
             </div>
             <nav aria-labelledby="topic-others-title">
-              <h2 id="topic-others-title" className="type-overline mb-3 text-ink-2">
+              <h2 id="topic-others-title" className="type-eyebrow mb-3 text-ink-2">
                 {t('guidePages.help.topic.otherTopics')}
               </h2>
               <ul className="flex flex-col gap-0.5">

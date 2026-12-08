@@ -24,7 +24,7 @@ export function RouteAirportChip({ airport, lang }: { airport: Airport; lang: La
     // read before hydration (button-name, critical, on airport pages in the e2e suite under load).
     `${chip}>svg:not(:last-child){display:none}` +
     `${chip}>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}` +
-    `${chip}::before{content:${JSON.stringify(airport.code)};font-family:var(--font-mono);font-size:.8125rem;line-height:1.3;letter-spacing:.04em;font-weight:700;text-transform:uppercase}` +
+    `${chip}::before{content:${JSON.stringify(airport.code)};font-family:var(--font-sans);font-variant-numeric:tabular-nums;font-size:.8125rem;line-height:1.3;letter-spacing:.04em;font-weight:700;text-transform:uppercase}` +
     `${chip}::after{content:${JSON.stringify(airport.shortName)};order:1;display:none;line-height:1.25}` +
     `${chip}>:last-child{order:2}` +
     `@container (width>=36rem){${chip}::after{display:inline}}` +

@@ -54,10 +54,8 @@ export function PageHeader({ eyebrow, title, lead, leadClassName, tightOnPhones 
         <div className={cn('grid items-end gap-x-12 gap-y-6', art && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]')}>
           <div className={cn('min-w-0', compactOnDesktop && 'lg:flex lg:items-baseline lg:gap-x-6')}>
             {eyebrow ? (
-              <p className="type-eyebrow mb-3 flex items-center gap-2.5 text-gold-ink">
-                <span aria-hidden="true" className="h-px w-7 bg-gold" />
-                {eyebrow}
-              </p>
+              // Round 14 (spec 2.5, 2.6): `ink-2`, never gold, no rule before it, 8 px above the `h1`.
+              <p className="type-eyebrow mb-2 text-ink-2">{eyebrow}</p>
             ) : null}
             <h1 className={cn('text-ink', size === 'lg' ? 'type-display-xl' : compactOnDesktop ? 'type-display-lg lg:shrink-0 lg:type-display-md' : 'type-display-lg')}>{title}</h1>
             {lead ? <p className={cn('type-body-lg mt-4 max-w-reading text-ink-2', compactOnDesktop && 'lg:mt-0 lg:min-w-0 lg:type-body', leadClassName)}>{lead}</p> : null}

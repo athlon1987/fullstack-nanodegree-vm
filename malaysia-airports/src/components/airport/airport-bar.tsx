@@ -129,7 +129,7 @@ export function AirportBar({ slug, name, fullName, code, timeZone, terminals, se
               size="sm"
               className="inline-flex h-7 items-center rounded-pill bg-gold px-2.5 font-semibold text-on-gold @max-[21rem]:hidden"
             />
-            <span className="type-title-md min-w-0 leading-tight [overflow-wrap:normal] group-hover/name:underline group-hover/name:decoration-gold group-hover/name:underline-offset-4 dark:group-hover/name:decoration-gold-bright">{name}</span>
+            <span className="type-title-md min-w-0 leading-tight [overflow-wrap:normal] group-hover/name:underline group-hover/name:decoration-current group-hover/name:underline-offset-4">{name}</span>
             <span className="sr-only">{t('shellExtras.airportBar.overviewSuffix')}</span>
           </LocaleLink>
           {terminals.length > 0 ? (

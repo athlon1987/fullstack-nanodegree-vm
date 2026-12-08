@@ -23,7 +23,7 @@ export interface DemoDataBannerProps extends Omit<HTMLAttributes<HTMLDivElement>
  *
  * Redesign round one (critique item 3): one quiet line built into the top of the surface it
  * labels, not a butter-yellow box. On a board or midnight panel (`attached`): the board's own
- * midnight with a gold hairline above and a gold flask, the words in the board's dim ink. On a
+ * midnight with a gold flask, the words in the board's dim ink. On a
  * page: the same line on `page-subtle`. Every word of the meaning stays: the title "Demonstration
  * data" (also the note's accessible name), "Simulated, not live", "Do not use this data to plan
  * travel" and the link to "About this prototype". The longer body (or `children`) is shown in wide
@@ -43,8 +43,9 @@ export function DemoDataBanner({ children, compact = false, hideLink = false, at
       className={cn(
         '@container relative min-w-0 overflow-hidden forced-colors:border',
         attached
-          ? // The board's midnight in every theme, a gold hairline on top, a board line under it.
-            'surface-board rounded-t-2xl border border-b-0 border-line bg-board-raised text-ink-2 shadow-[inset_0_1px_0_0_color-mix(in_oklab,var(--color-gold-bright)_70%,transparent)]'
+          ? // The board's midnight in every theme, a board line around it (round 14, spec 2.6: no gold
+            // hairline on top).
+            'surface-board rounded-t-2xl border border-b-0 border-line bg-board-raised text-ink-2'
           : 'rounded-xl bg-page-subtle text-ink-2 ring-1 ring-line ring-inset',
         className,
       )}

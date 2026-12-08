@@ -37,13 +37,14 @@ export function FactList({ facts, t, layout = 'grid', className }: FactListProps
   return (
     <dl className={cn('grid gap-4 sm:grid-cols-2 lg:gap-5', figures ? 'lg:grid-cols-4' : 'lg:grid-cols-3', className)}>
       {facts.map((fact) => (
-        // Redesign stage two: each fact is a card; a key figure is a big Hanken number over a short gold rule.
+        // Redesign stage two: each fact is a card. Round 14 (spec 2.6): a key figure is a `type-display-sm`
+        // number with its label under it, and no gold rule between them.
         <div key={fact.id} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
           <dt className={cn(figures ? 'type-body-sm text-ink-2' : 'type-caption font-semibold text-ink-2')}>{fact.label}</dt>
           <dd
             className={cn(
               'text-ink',
-              figures ? 'type-display-md tabular order-first pb-3 after:mt-3 after:block after:h-0.5 after:w-8 after:rounded-pill after:bg-gold' : 'type-title-md',
+              figures ? 'type-display-sm tabular order-first pb-1' : 'type-title-md',
             )}
           >
             {fact.value}

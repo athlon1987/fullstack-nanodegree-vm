@@ -44,7 +44,7 @@ const en = {
     elevation: 'Elevation',
     motion: 'Motion',
     reveal: 'Scroll reveal',
-    serif: 'Editorial serif',
+    quote: 'Pull quote',
   },
   notes: {
     gold: 'Gold is an accent, never a status: one gold action or rule per view.',
@@ -57,7 +57,7 @@ const en = {
     motion: 'Lifts and image zooms use the motion-ok variant: off with the system setting and with the site’s own reduced-motion setting.',
     reveal: 'Content wholly below the fold fades in and rises as it scrolls into view, once. Text over photographs only rises.',
     display: 'One family for everything: San Francisco on Apple devices (their own system font), Inter everywhere else. Display sizes are semibold 600 with tight tracking: 44 to 80 px for a hero, 40 to 64 px for a page title.',
-    serif: 'Fraunces is for an occasional phrase or quote. Never a whole page of headings.',
+    quote: 'A pull quote is set in the same family at its section’s heading size and weight. There is no serif and no italic.',
     mono: 'Times, gates, codes and amounts use the same family with tabular figures, so columns line up.',
     sample: 'Sample',
   },
@@ -130,7 +130,8 @@ const ms: Copy = {
     motion: 'Gerakan',
     // Round 14: draft Malay pending a native editor, like the rest of this file's Malay (src/lib/i18n/ms.ts).
     reveal: 'Muncul semasa menatal',
-    serif: 'Serif editorial',
+    // Draft (round 14).
+    quote: 'Petikan utama',
   },
   notes: {
     gold: 'Emas ialah aksen, bukan status: satu tindakan atau garis emas bagi setiap paparan.',
@@ -144,7 +145,8 @@ const ms: Copy = {
     // Draft (round 14).
     reveal: 'Kandungan yang sepenuhnya di bawah lipatan muncul perlahan dan naik apabila ditatal ke dalam paparan, sekali sahaja. Teks di atas gambar hanya naik.',
     display: 'Satu keluarga fon untuk semua: San Francisco pada peranti Apple (fon sistemnya sendiri), Inter di tempat lain. Saiz paparan separa tebal 600 dengan jarak huruf yang rapat: 44 hingga 80 px untuk bahagian utama, 40 hingga 64 px untuk tajuk halaman.',
-    serif: 'Fraunces untuk frasa atau petikan sekali-sekala. Bukan untuk semua tajuk halaman.',
+    // Draft (round 14).
+    quote: 'Petikan utama menggunakan keluarga fon yang sama pada saiz dan ketebalan tajuk bahagiannya. Tiada serif dan tiada huruf condong.',
     mono: 'Masa, pintu, kod dan jumlah menggunakan keluarga fon yang sama dengan angka jadual, supaya lajur sejajar.',
     sample: 'Contoh',
   },

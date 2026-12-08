@@ -7,7 +7,7 @@ export interface SectionHeadingProps {
    * that made pages read like a form), so it is accepted for compatibility and not shown.
    */
   number?: number;
-  /** A short label above the heading, on a gold hairline. One per section at most. */
+  /** A short label above the heading (sentence case, `ink-2`, no rule before it). One per section at most. */
   eyebrow?: ReactNode;
   title: ReactNode;
   lead?: ReactNode;
@@ -22,10 +22,11 @@ export interface SectionHeadingProps {
 }
 
 /**
- * Heading for a page section: an optional eyebrow on a gold hairline, the heading in big display
- * type, an optional lead and one action. Round 10 (motion): it rises into place and its hairline
- * draws when it scrolls into view (`reveal-group`, `reveal-rule`; never a fade, and only where
- * motion is allowed). Do not put it directly inside another `reveal-group`.
+ * Heading for a page section: an optional eyebrow 8 px above the heading, the heading in big
+ * display type, an optional lead and one action. Round 14 (spec 2.6): no gold hairline before the
+ * eyebrow; the label stands alone, separated by space. Round 10 (motion): it rises into place when
+ * it scrolls into view (`reveal-group`; never a fade, and only where motion is allowed). Do not put
+ * it directly inside another `reveal-group`.
  *
  * @example <SectionHeading eyebrow={t('nav.notices')} title={...} action={<LocaleLink ...>} />
  */
@@ -35,10 +36,7 @@ export function SectionHeading({ eyebrow, title, lead, action, level = 2, varian
     <div className={cn('reveal-group mb-7 grid items-end gap-x-10 gap-y-4 sm:mb-10 sm:grid-cols-[minmax(0,1fr)_auto]', className)}>
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="type-eyebrow mb-3 flex items-center gap-2.5 text-ink-2">
-            <span aria-hidden="true" className="reveal-rule h-px w-7 bg-gold" />
-            {eyebrow}
-          </p>
+          <p className="type-eyebrow mb-2 text-ink-2">{eyebrow}</p>
         ) : null}
         <Heading id={id} className={cn('text-ink', variant === 'display' ? 'type-display-md' : 'type-title-lg')}>
           {title}

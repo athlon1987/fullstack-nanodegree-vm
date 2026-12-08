@@ -60,7 +60,7 @@ export function PlaceDetails({ poi, level, sources, facilitiesHref, isDestinatio
           <Icon name={poi.kind} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="type-eyebrow text-gold-ink">
+          <p className="type-eyebrow text-ink-2">
             {poi.kindLabel}
             {level && position.level ? <span className="text-ink-3"> · {level.label}</span> : null}
           </p>

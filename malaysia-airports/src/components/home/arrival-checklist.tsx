@@ -35,8 +35,8 @@ export function ArrivalChecklist({ item }: { item: ArrivalChecklistItem }) {
   return (
     <section aria-labelledby="home-arrival-title" className="glass-dark on-media rounded-2xl p-4 text-ink sm:p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id="home-arrival-title" className="type-eyebrow flex items-center gap-2 text-gold-ink">
-          <Icon name="id-card" size="sm" />
+        {/* Round 14 (spec 2.5): a label-sized heading is never gold and has no icon before it. */}
+        <h2 id="home-arrival-title" className="type-eyebrow text-ink-2">
           {item.heading}
         </h2>
         <ProvenanceTag provenance={item.provenance} length="short" />

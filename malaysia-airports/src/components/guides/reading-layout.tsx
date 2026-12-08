@@ -25,17 +25,19 @@ export interface ReadingTocProps {
 export function ReadingToc({ items, title, titleId, className }: ReadingTocProps) {
   return (
     <nav aria-labelledby={titleId} className={cn('min-w-0 lg:sticky lg:top-sticky lg:self-start lg:pt-2', className)}>
-      <p id={titleId} className="type-overline mb-3 text-ink-2">
+      <p id={titleId} className="type-eyebrow mb-3 text-ink-2">
         {title}
       </p>
-      <ol className="flex flex-wrap gap-2 lg:flex-col lg:gap-0 lg:border-l lg:border-line">
+      {/* Round 14 (spec 2.6): no rail and no gold bar on hover; the current colour steps from
+          `ink-2` to `ink`. */}
+      <ol className="flex flex-wrap gap-2 lg:flex-col lg:gap-0">
         {items.map((item) => (
           <li key={item.id} className="min-w-0">
             <a
               href={`#${item.id}`}
               className={cn(
                 'type-body-sm inline-flex min-h-11 items-center gap-2 rounded-pill bg-surface px-4 text-ink shadow-xs ring-1 ring-line transition-colors duration-fast hover:ring-line-strong',
-                'lg:-ml-px lg:flex lg:min-h-10 lg:rounded-none lg:border-l-2 lg:border-transparent lg:bg-transparent lg:px-4 lg:py-1.5 lg:text-ink-2 lg:shadow-none lg:ring-0 lg:hover:border-gold lg:hover:text-ink',
+                'lg:flex lg:min-h-10 lg:rounded-sm lg:bg-transparent lg:px-0 lg:py-1.5 lg:text-ink-2 lg:shadow-none lg:ring-0 lg:hover:text-ink',
               )}
             >
               {item.icon ? <Icon name={item.icon} size="sm" className="text-ink-2 lg:hidden" /> : null}

@@ -67,12 +67,13 @@ export function SiteHeader({ lang }: { lang: Lang }) {
             // Round 14 (spec 1.2): honesty labels never shrink. The caption step fell from 13 to 12 px,
             // so the concept banner is set in `type-body-sm` (14 px, weight 500); the strip keeps its
             // 32 px minimum height.
-            className="type-body-sm group inline-flex min-h-8 min-w-0 items-center gap-2.5 font-medium text-on-midnight-dim transition-colors duration-fast hover:text-on-midnight"
+            // Round 14 (spec 2.6): no gold lozenge before the text; a trailing chevron after it is
+            // the link cue ("›"), and the text itself is unchanged.
+            className="type-body-sm group inline-flex min-h-8 min-w-0 items-center gap-1 font-medium text-on-midnight-dim transition-colors duration-fast hover:text-on-midnight"
           >
-            {/* A small gold lozenge: a quiet marker for the notice. */}
-            <span aria-hidden="true" className="size-1.5 shrink-0 rotate-45 bg-gold-bright" />
             <span className="underline decoration-transparent underline-offset-4 group-hover:decoration-current lg:hidden">{t('shell.prototypeMarkerShort')}</span>
             <span className="underline decoration-transparent underline-offset-4 group-hover:decoration-current max-lg:hidden">{t('shell.prototypeMarker')}</span>
+            <Icon name="chevron-right" size="xs" strokeWidth={2} className="shrink-0 transition-transform duration-fast motion-ok:group-hover:translate-x-0.5" />
           </LocaleLink>
           <div className="flex shrink-0 items-center gap-1 max-md:hidden">
             {/* Assistance, one interaction from any page (A-15, BR-18). */}

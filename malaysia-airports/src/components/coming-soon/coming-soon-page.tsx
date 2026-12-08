@@ -159,8 +159,9 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
           <Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: sectionLabel }]} />
         </div>
         <ComingSoonBadge label={t('comingSoonPages.badge')} />
-        <p className="type-caption mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tracking-[0.14em] text-ink-2 uppercase">
-          <span aria-hidden="true" className="h-px w-8 bg-gold-bright" />
+        {/* Round 14 (spec 2.5, 2.6): eyebrows are sentence case in the secondary ink, 8 px above
+            their heading, with no gold dash before them. */}
+        <p className="type-eyebrow mt-5 flex flex-wrap items-center gap-x-2 text-ink-2">
           <span>{kind}</span>
           {/* Polish 0: on phones the place takes its own line rather than leaving the dot dangling
               (as in the airport header). */}
@@ -169,7 +170,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
           </span>
           <span className="max-sm:basis-full">{place}</span>
         </p>
-        <h1 className="type-display-lg mt-3 text-balance text-ink">{title}</h1>
+        <h1 className="type-display-lg mt-2 text-balance text-ink">{title}</h1>
         <p className="type-lead mt-4 max-w-[36rem] text-ink-2">{t('comingSoonPages.lead', { airport: airport.shortName })}</p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <a href="#ready-now" className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-gold px-5 font-semibold text-on-gold shadow-sm transition-colors duration-fast hover:bg-gold-hover">
@@ -205,7 +206,6 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             gets two promises that fit it (and its own lead) instead of the four of a larger airport
             plus a dashed note. */}
         <section aria-labelledby="coming-soon-plan" className="reveal-scope surface-midnight on-media relative isolate overflow-clip rounded-3xl text-ink shadow-lg">
-          <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_0%_100%,color-mix(in_srgb,var(--color-gold)_12%,transparent),transparent_70%)]" />
           {/* Polish 3 (critique round 10-3, issue 11): a STOLport's two promises sat in the right
               column with half of it empty; they now run under its lead and its own line drawing
@@ -217,12 +217,11 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             )}
           >
             <div className="relative min-w-0">
-              <p className="type-eyebrow flex flex-wrap items-center gap-2.5 text-gold-bright">
-                <span aria-hidden="true" className="h-px w-7 bg-gold-bright" />
+              <p className="type-eyebrow flex flex-wrap items-center gap-2.5 text-ink-2">
                 {t('comingSoonPages.plan.kicker')}
                 {stolport ? <span className="type-caption rounded-pill border border-[rgb(255_255_255/0.3)] px-2.5 py-0.5 tracking-normal text-ink normal-case">{t('comingSoonPages.plan.stolTitle')}</span> : null}
               </p>
-              <h2 id="coming-soon-plan" className="type-display-md mt-3 text-balance">
+              <h2 id="coming-soon-plan" className="type-display-md mt-2 text-balance">
                 {t('comingSoonPages.plan.title')}
               </h2>
               <p className="type-body mt-3 max-w-[34rem] text-ink-2">{stolport ? t(stolLeadKey(slug, section) as TKey, { airport: airport.shortName }) : t('comingSoonPages.plan.lead')}</p>
@@ -237,7 +236,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             <ol className={cn('reveal-group grid min-w-0 gap-x-8 sm:grid-cols-2', stolport ? 'lg:col-start-1' : 'self-center')}>
               {(stolport ? (['a', 'b'] as const) : SECTION_POINTS[section].map((point) => point.id)).map((id, index) => (
                 <li key={id} className="flex min-w-0 gap-4 border-t border-[rgb(255_255_255/0.16)] py-5 sm:py-6">
-                  <span aria-hidden="true" className="type-data-lg w-10 shrink-0 font-mono text-gold-bright tabular-nums">
+                  <span aria-hidden="true" className="type-data-lg w-10 shrink-0 text-ink-2">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="min-w-0">
@@ -340,13 +339,13 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                       </>
                     )}
                     <div className={cn('scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-5 pb-5 [--scrim-behind-fade:2rem]', elsewhere.length === 1 && 'sm:-mx-7 sm:-mb-7 sm:px-7 sm:pb-7')}>
-                      <p className="type-caption font-semibold tracking-[0.12em] text-ink-2 uppercase">{otherIntro?.kind}</p>
+                      <p className="type-eyebrow text-ink-2">{otherIntro?.kind}</p>
                       <h3 className="type-title-lg mt-1 text-ink">
                         <LocaleLink href={sectionPath(other.slug, section)} className="outline-none after:absolute after:inset-0 after:rounded-[inherit]">
                           {comingSoonReadyTitle(lang, other.slug, section)}
                         </LocaleLink>
                       </h3>
-                      <span className="type-body-sm mt-3 inline-flex items-center gap-1.5 font-semibold text-gold-bright">
+                      <span className="type-body-sm mt-3 inline-flex items-center gap-1.5 font-medium text-primary-ink">
                         {t('comingSoonPages.elsewhere.open')}
                         <Icon name="arrow-right" size="sm" strokeWidth={2} className="transition-transform duration-base motion-ok:group-hover/card:translate-x-1" />
                       </span>

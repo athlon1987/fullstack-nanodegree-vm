@@ -141,19 +141,22 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
                   the photograph's band, on a scrim that rises only 4rem above the words. */}
               <div className={cn('flex flex-col justify-end', photo && 'max-md:min-h-[calc(12.5rem-clamp(1rem,3vh,3rem)-clamp(1rem,3.5vh,3.5rem))]')}>
                 <div className={cn('on-media max-w-[60rem] text-ink', photo && 'scrim-feather max-md:[--scrim-feather-top:4rem]')}>
-                  <p className="type-caption mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tracking-[0.16em] text-ink-2 uppercase max-sm:hidden [@media(max-height:46rem)]:hidden">
-                    <span aria-hidden="true" className="draw-in h-px w-8 bg-gold-bright" />
+                  {/* Round 14 (spec 2.5, 2.6): a sentence-case eyebrow 8 px above the headline; no gold
+                      dash and no capitals. */}
+                  <p className="type-eyebrow mb-2 flex flex-wrap items-center gap-x-2 text-ink-2 max-sm:hidden [@media(max-height:46rem)]:hidden">
                     <span lang="ms">{t('home.greeting')}</span>
                     <span aria-hidden="true">·</span>
                     <span>{t('home.eyebrow', { count: AIRPORTS.length })}</span>
                   </p>
                   {/* Round 13: a task, in both languages ("Check your flight, plan your journey."). The
-                      cap (10.5 % of the width) keeps a long Malay word whole at 200 % text. */}
+                      cap (10.5 % of the width) keeps a long Malay word whole at 200 % text. Round 14
+                      (spec 2.5): headings are never gold, so the second half is no longer a gold
+                      accent; the line reads as one. */}
                   <h1
                     id="home-title"
                     className="font-heading text-[min(clamp(1.875rem,min(5vw,6.8vh),4.5rem),10.5cqi)] leading-[1.04] font-semibold tracking-display-2xl text-balance text-ink"
                   >
-                    {t('home.headlineTaskLead')} <span className="text-gold-bright">{t('home.headlineTaskAccent')}</span>
+                    {t('home.headlineTaskLead')} {t('home.headlineTaskAccent')}
                   </h1>
                   <p className="type-body-lg mt-4 max-w-[36rem] text-ink-2 max-lg:hidden [@media(max-height:60rem)]:hidden">{t('home.lead')}</p>
                 </div>
@@ -359,7 +362,6 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
           the band carries the network map itself, drawing out of KUL as it scrolls into view (the
           map is its own reveal scope), with the coastlines drawn here on the server. */}
       <div className="reveal-scope surface-midnight on-media relative mt-12 overflow-clip rounded-3xl text-ink shadow-lg sm:mt-14">
-        <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
         <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
         {/* Round 11 (docs/qa/fixes/round11.md, "Map and network pages"; critique round 10-4, issue
             15): the home's only map was its smallest (panels 208 and 392 px at 1440, gateway codes

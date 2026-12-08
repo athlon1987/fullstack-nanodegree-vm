@@ -155,7 +155,7 @@ export default async function AboutPrototypePage() {
             <dl className="flex flex-col gap-6 self-start">
               <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
                 <dt className="type-body-sm text-ink-2">{t('corporatePages.prototype.sourcing.countLabel')}</dt>
-                <dd className="type-display-md tabular order-first pb-2 text-ink after:mt-3 after:block after:h-0.5 after:w-8 after:rounded-pill after:bg-gold">{sourceCount}</dd>
+                <dd className="type-display-sm tabular order-first text-ink">{sourceCount}</dd>
               </div>
               <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
                 <dt className="type-body-sm text-ink-2">{t('corporatePages.prototype.sourcing.corporateCountLabel')}</dt>

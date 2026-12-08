@@ -111,7 +111,7 @@ function Examples({ keys, onAsk, disabled }: { keys: readonly (typeof EXAMPLE_KE
   const titleId = useId();
   return (
     <section aria-labelledby={titleId}>
-      <h3 id={titleId} className="type-overline mb-3 text-ink-2">
+      <h3 id={titleId} className="type-eyebrow mb-3 text-ink-2">
         {t('conciergePage.examplesTitle')}
       </h3>
       {/* Redesign stage two: suggestion chips. They wrap (never scroll sideways) and grow to two lines. */}

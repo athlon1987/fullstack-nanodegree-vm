@@ -43,10 +43,11 @@ function NavLinks({ variant = 'bar', className, pathname }: PrimaryNavProps & { 
                 variant === 'bar'
                   ? cn(
                       // The header bar (round 11: white in the light theme, midnight in the dark
-                      // theme): the page's ink, a soft pill on hover, a short gold rule under the
-                      // current section (gold-ink: 6.2:1 on white, so the rule reads as a mark).
+                      // theme): the page's ink, a soft pill on hover, and (round 14, spec 2.6) a
+                      // 2 px rule in the page's ink under the current section, drawn in CanvasText
+                      // in forced colours, so the current page keeps a mark that is not gold.
                       'relative inline-flex h-11 items-center rounded-pill px-2.5 text-sm font-medium whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink',
-                      'aria-[current]:text-ink aria-[current]:after:absolute aria-[current]:after:inset-x-3 aria-[current]:after:bottom-1 aria-[current]:after:h-0.5 aria-[current]:after:rounded-pill aria-[current]:after:bg-gold-ink',
+                      'aria-[current]:text-ink aria-[current]:after:absolute aria-[current]:after:inset-x-3 aria-[current]:after:bottom-1 aria-[current]:after:h-0.5 aria-[current]:after:rounded-pill aria-[current]:after:bg-ink aria-[current]:after:forced-color-adjust-none forced-colors:aria-[current]:after:bg-[CanvasText]',
                     )
                   : cn(
                       'group/nav flex min-h-14 items-center gap-4 rounded-2xl px-2 text-lg font-semibold text-ink transition-colors duration-fast hover:bg-fill',

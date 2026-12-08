@@ -194,7 +194,10 @@ export function MapTerminalSwitch({ terminals }: { terminals: (TerminalPlan & { 
       onValueChange={(next) => {
         if (next !== current) writeQuery({ t: next, level: null, poi: null, from: null, to: null, gate: null });
       }}
-      className="[&_label]:px-2 sm:[&_label]:px-4 max-lg:[&_label_.type-caption]:sr-only"
+      // Round 14 (A2): the hint keeps to one line. In the round-14 type, KLIA's "5 levels · 135
+      // places" broke before "places" at 1440 x 900: the switch grew to 63 px, the title row with it,
+      // and only 475.8 px of the plan was left on the first screen (map.spec.ts asks for 480).
+      className="[&_label]:px-2 sm:[&_label]:px-4 max-lg:[&_label_.type-caption]:sr-only lg:[&_label_.type-caption]:whitespace-nowrap"
       options={terminals.map((item) => ({
         value: item.terminal,
         label: (

@@ -215,7 +215,8 @@ async function Overview({ params }: { params: AirportPageParams }) {
       {cards.length > 0 ? (
         <Section tone="subtle" spacing="md" aria-labelledby="airport-explore-title">
           <div className="mb-6 flex flex-col gap-1">
-            <p className="type-caption font-semibold tracking-[0.14em] text-ink-2 uppercase">{t('flightPages.look.exploreKicker')}</p>
+            {/* Round 14 (spec 2.5): the "Explore" kicker repeated the heading ("Explore KLIA"), so it
+                is gone; the heading carries the section. */}
             <h2 id="airport-explore-title" className="type-title-lg text-ink">
               {t('airportPage.exploreTitle', { airport: airport.shortName })}
             </h2>
@@ -306,7 +307,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
                     <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                   </LocaleLink>
                   {facility.bookingUrl ? (
-                    <ExternalLink href={facility.bookingUrl} variant="action" className="type-body-sm text-gold-bright" data-handoff="fast-track-booking">
+                    <ExternalLink href={facility.bookingUrl} variant="action" className="type-body-sm" data-handoff="fast-track-booking">
                       {t('airportPage.fastTrackBook')}
                     </ExternalLink>
                   ) : null}

@@ -146,11 +146,10 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
         <div data-page-breadcrumbs="" className="mb-6 max-md:hidden">
           <Breadcrumbs items={[{ label: title }]} />
         </div>
-        <p className="type-caption flex items-center gap-3 font-semibold tracking-[0.14em] text-ink-2 uppercase">
-          <span aria-hidden="true" className="h-px w-8 bg-gold-bright" />
-          {t('comingSoonPages.hub.kicker')}
-        </p>
-        <h1 className="type-display-lg mt-3 text-balance text-ink">{title}</h1>
+        {/* Round 14 (spec 2.5, 2.6): eyebrows are sentence case in the secondary ink, 8 px above
+            their heading, with no gold dash before them. */}
+        <p className="type-eyebrow text-ink-2">{t('comingSoonPages.hub.kicker')}</p>
+        <h1 className="type-display-lg mt-2 text-balance text-ink">{title}</h1>
         <p className="type-lead mt-4 max-w-[36rem] text-ink-2">{t(`comingSoonPages.hub.${copy}.lead` as TKey)}</p>
         <div className="mt-7 max-w-sm">
           <p className="type-title-sm text-ink">{t('comingSoonPages.hub.pickerTitle')}</p>
@@ -168,11 +167,8 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
         {/* Ready now: photo cards, then the compact list. */}
         {ready.length > 0 ? (
           <section aria-labelledby="hub-ready">
-            <p className="type-eyebrow flex items-center gap-2.5 text-gold-ink">
-              <span aria-hidden="true" className="h-px w-7 bg-gold" />
-              {t('comingSoonPages.hub.readyTitle')}
-            </p>
-            <h2 id="hub-ready" className="type-display-sm mt-3 text-ink">
+            <p className="type-eyebrow text-ink-2">{t('comingSoonPages.hub.readyTitle')}</p>
+            <h2 id="hub-ready" className="type-display-sm mt-2 text-ink">
               {t.count('comingSoonPages.hub.readyLead' as PluralKey, ready.length)}
             </h2>
             {featured.length > 0 ? (
@@ -203,9 +199,9 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                       {/* Polish 1: the scrim stays behind the words (it covered most of the card). */}
                       <div className="scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-5 pb-5 [--scrim-behind-fade:2rem] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
                         {/* Polish 0: the code as a chip, not after a dot that dangled when it wrapped. */}
-                        <p className="type-caption flex flex-wrap items-center gap-2 font-semibold tracking-[0.12em] text-ink-2 uppercase">
+                        <p className="type-eyebrow flex flex-wrap items-center gap-2 text-ink-2">
                           <span>{intro?.kind}</span>
-                          <span className="rounded-sm bg-[rgb(255_255_255/0.14)] px-1.5 font-mono tracking-[0.06em] text-ink">{airport.code}</span>
+                          <span className="type-caption rounded-sm bg-[rgb(255_255_255/0.14)] px-1.5 font-semibold tracking-[0.06em] text-ink">{airport.code}</span>
                         </p>
                         <h3 className="type-title-lg mt-1 text-ink">
                           <LocaleLink href={sectionPath(airport.slug, sections[0])} data-card-main="" className="outline-none after:absolute after:inset-0 after:rounded-[inherit]">
@@ -228,7 +224,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                             ))}
                           </ul>
                         ) : (
-                          <span aria-hidden="true" className="type-body-sm mt-3 inline-flex items-center gap-1.5 font-semibold text-gold-bright">
+                          <span aria-hidden="true" className="type-body-sm mt-3 inline-flex items-center gap-1.5 font-medium text-primary-ink">
                             {t('comingSoonPages.elsewhere.open')}
                             <Icon name="arrow-right" size="sm" strokeWidth={2} className="transition-transform duration-base motion-ok:group-hover/card:translate-x-1" />
                           </span>
@@ -297,18 +293,14 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                 Polish 2 (critique round 10-2, item 5): lit is also a gold ring, a larger mark and
                 the airport's code (`--nm-lit`, `.network-marker` in globals.css). */}
             <style>{soon.map((airport) => `[data-hub-band]:has([data-chip="${airport.slug}"]:is(:hover,:focus-visible)) .network-marker[data-slug="${airport.slug}"]`).join(',') + '{--nm-lit:1}'}</style>
-            <span aria-hidden="true" className="reveal-rule rule-gold absolute inset-x-8 top-0" />
             <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
             <div className="px-6 py-9 sm:px-10 sm:py-11">
               {/* Polish 1: the map runs across the whole band, above the chips, with the heading
                   split into a short heading and a lead line (four display lines in Malay before). */}
               <div className="flex flex-col gap-x-10 gap-y-5 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0 max-w-[40rem]">
-                  <p className="type-eyebrow flex items-center gap-2.5 text-gold-bright">
-                    <span aria-hidden="true" className="h-px w-7 bg-gold-bright" />
-                    {t('comingSoonPages.hub.mapTitle')}
-                  </p>
-                  <h2 id="hub-soon" className="type-display-sm mt-3 text-balance">
+                  <p className="type-eyebrow text-ink-2">{t('comingSoonPages.hub.mapTitle')}</p>
+                  <h2 id="hub-soon" className="type-display-sm mt-2 text-balance">
                     {t.count('comingSoonPages.hub.soonHeading' as PluralKey, soon.length)}
                   </h2>
                   <p className="type-body mt-2 text-ink-2">
@@ -361,7 +353,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                                 data-chip={airport.slug}
                                 className="type-body-sm inline-flex min-h-10 items-center gap-2 rounded-pill border border-dashed border-[rgb(255_255_255/0.34)] px-3.5 font-semibold text-ink transition-colors duration-fast hover:border-ink hover:bg-[rgb(255_255_255/0.1)] lg:min-h-9 lg:px-3"
                               >
-                                <span className="font-mono text-xs tracking-[0.06em] text-gold-bright">{airport.code}</span>
+                                <span className="text-xs tracking-[0.06em] text-gold-bright">{airport.code}</span>
                                 {intro?.airport.shortName ?? airport.shortName}
                                 <span className="sr-only">, {t('comingSoonPages.badge')}</span>
                               </LocaleLink>

@@ -10,8 +10,9 @@ const TONES = {
   /** A white band (cards on it use `raised` or `sunken`). */
   surface: 'bg-surface',
   /** Warm ivory: one editorial band per page at most. */
-  // Polish (critique-redesign2 item 19): a fine gold hairline opens the ivory band (it held the band in dark mode).
-  ivory: 'bg-ivory border-t border-gold/35',
+  // Polish (critique-redesign2 item 19): a fine hairline opens the ivory band (it held the band in
+  // dark mode). Round 14 (spec 2.6): a neutral `line` hairline, not gold.
+  ivory: 'bg-ivory border-t border-line',
   /** Ink band with light text (the "all 39 airports" band, the footer). */
   inverse: 'bg-inverse text-on-inverse',
   /** The brand's midnight with a soft lift of light. Components inside take the light ink. */

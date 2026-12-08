@@ -81,11 +81,11 @@ function Capabilities({ title, icon, items }: { title: string; icon: IconName; i
         <Icon name={icon} className="text-primary-ink" />
         {title}
       </h2>
-      <ul className="mt-3 flex flex-col gap-2.5">
+      {/* Round 14 (spec 2.6): a plain list, its markers in `ink-3`, not gold dots. */}
+      <ul className="mt-3 flex list-disc flex-col gap-2.5 pl-5 marker:text-ink-3">
         {items.map((item) => (
-          <li key={item} className="type-body flex gap-3 text-ink-2">
-            <span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-pill bg-gold" />
-            <span>{item}</span>
+          <li key={item} className="type-body text-ink-2">
+            {item}
           </li>
         ))}
       </ul>

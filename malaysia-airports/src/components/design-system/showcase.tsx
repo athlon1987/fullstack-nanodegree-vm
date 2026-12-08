@@ -516,8 +516,8 @@ export function MediaShowcase({ t, lang, c }: ShowcaseProps) {
       <DsGroup title={c.groups.hero}>
         <Demo name="HeroMedia · inset · scrim left · size medium" bare className="py-5 sm:py-6" frameClassName="bg-page">
           <HeroMedia as="div" image={media.hero} inset size="medium" scrim="left" credit={media.heroIsSample ? c.heroNote : undefined}>
-            <p className="type-overline text-gold-bright">{c.notes.sample}</p>
-            <p className="type-display-lg mt-3 text-ink">{c.samples.heroTitle}</p>
+            <p className="type-eyebrow text-ink-2">{c.notes.sample}</p>
+            <p className="type-display-lg mt-2 text-ink">{c.samples.heroTitle}</p>
             <p className="type-lead mt-3 text-ink-2">{c.samples.heroLead}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button variant="gold" iconEnd="arrow-right">

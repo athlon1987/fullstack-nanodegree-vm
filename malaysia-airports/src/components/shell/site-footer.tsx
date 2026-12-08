@@ -7,12 +7,12 @@ import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
 import { LanguageSwitch } from './language-switch';
 
-const LINK = 'inline-flex min-h-8 items-center rounded-sm text-ink-2 underline decoration-transparent underline-offset-4 transition-colors duration-fast hover:text-ink hover:decoration-gold-bright touch:min-h-11';
+const LINK = 'inline-flex min-h-8 items-center rounded-sm text-ink-2 underline decoration-transparent underline-offset-4 transition-colors duration-fast hover:text-ink hover:decoration-current touch:min-h-11';
 
 function Column({ title, links }: { title: string; links: readonly { href: string; label: string }[] }) {
   return (
     <nav aria-label={title} className="min-w-0">
-      <h2 className="type-eyebrow mb-4 text-gold-ink">{title}</h2>
+      <h2 className="type-eyebrow mb-4 text-ink">{title}</h2>
       <ul className="type-body-sm flex flex-col gap-1">
         {links.map((link) => (
           <li key={link.href}>
@@ -28,9 +28,10 @@ function Column({ title, links }: { title: string; links: readonly { href: strin
 
 /**
  * The site footer (Direction v2): a deep midnight band (an `on-media` scope: light ink, light
- * focus ring) under a gold hairline. What this prototype is, passenger, company and transparency
- * links (with the photo credits), the official contacts that exist in the content layer (nothing
- * else), the not-official note and the language switch as plain links.
+ * focus ring) under a white hairline at 12 % (round 14: no gold rule). What this prototype is,
+ * passenger, company and transparency links (with the photo credits), the official contacts that
+ * exist in the content layer (nothing else), the not-official note and the language switch as
+ * plain links.
  */
 export function SiteFooter({ lang }: { lang: Lang }) {
   const t = getT(lang);
@@ -39,7 +40,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
 
   return (
     <footer data-print="hidden" data-site-footer="" className="on-media relative mt-auto bg-midnight pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
-      <span aria-hidden="true" className="rule-gold absolute inset-x-0 top-0" />
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 border-t border-[rgb(255_255_255/0.12)]" />
       <Container className="py-12 sm:py-16">
         <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
           <div className="min-w-0">
@@ -51,10 +52,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
             </LocaleLink>
             <p className="type-body mt-4 max-w-sm text-ink-2">{t('common.tagline')}</p>
             <div className="mt-8 rounded-2xl bg-[rgb(255_255_255/0.04)] p-5 ring-1 ring-[rgb(255_255_255/0.1)] sm:p-6">
-              <h2 className="type-title-sm flex items-center gap-2.5 text-ink">
-                <span aria-hidden="true" className="size-1.5 shrink-0 rotate-45 bg-gold-bright" />
-                {t('shell.footer.statementTitle')}
-              </h2>
+              <h2 className="type-title-sm text-ink">{t('shell.footer.statementTitle')}</h2>
               <p className="type-body-sm mt-2 text-ink-2">{t('shell.footer.statementBody')}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
                 <LocaleLink href="/about-this-prototype" className="link-action type-body-sm">
@@ -107,7 +105,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
               ]}
             />
             <div className="min-w-0">
-              <h2 className="type-eyebrow mb-4 text-gold-ink">{t('shell.footer.contactsTitle')}</h2>
+              <h2 className="type-eyebrow mb-4 text-ink">{t('shell.footer.contactsTitle')}</h2>
               <ul className="type-body-sm flex flex-col gap-2.5">
                 {contacts.map((contact) => (
                   <li key={contact.value} className="min-w-0">
