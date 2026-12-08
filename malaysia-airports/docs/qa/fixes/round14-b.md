@@ -135,8 +135,8 @@ was dropped for legibility. The 47 pending marks appear as typographic plates an
 ### Unfinished
 
 1. **47 marks pending download.** `upload.wikimedia.org` answered HTTP 429 (`Retry-After: 600`)
-   to every download from this session's shared outbound address from 09:31 to at least 11:43
-   UTC; the API answered (with short 429s) and all 52 licence checks passed. AirAsia and AirAsia X
+   to every download from this session's shared outbound address from 09:31 to 12:12 UTC (a
+   retry every 15 minutes, each refused); the API answered (with short 429s) and all 52 licence checks passed. AirAsia and AirAsia X
    were downloaded at 09:31; Singapore Airlines, Qatar Airways and Air India are the logo study's
    copies from earlier today, accepted because their SHA-1 matches the API's. To finish (B1 first):
    ```sh
