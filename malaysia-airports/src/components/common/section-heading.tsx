@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Reveal } from '@/lib/motion';
 
 export interface SectionHeadingProps {
   /**
@@ -24,16 +25,18 @@ export interface SectionHeadingProps {
 /**
  * Heading for a page section: an optional eyebrow 8 px above the heading, the heading in big
  * display type, an optional lead and one action. Round 14 (spec 2.6): no gold hairline before the
- * eyebrow; the label stands alone, separated by space. Round 10 (motion): it rises into place when
- * it scrolls into view (`reveal-group`; never a fade, and only where motion is allowed). Do not put
- * it directly inside another `reveal-group`.
+ * eyebrow; the label stands alone, separated by space. Round 14 (spec 7.4, D-4): below the fold it
+ * settles into place as it scrolls into view, the words first and the action 60 ms after (`Reveal
+ * stagger`: fade and a 24 px rise on a plain surface, the rise only over a photograph or a midnight
+ * band; nothing where motion is reduced). It is a reveal of its own, so never put it inside another
+ * `Reveal`: reveal the grid beside it instead.
  *
  * @example <SectionHeading eyebrow={t('nav.notices')} title={...} action={<LocaleLink ...>} />
  */
 export function SectionHeading({ eyebrow, title, lead, action, level = 2, variant = 'display', id, className }: SectionHeadingProps) {
   const Heading = `h${level}` as 'h2' | 'h3';
   return (
-    <div className={cn('reveal-group mb-7 grid items-end gap-x-10 gap-y-4 sm:mb-10 sm:grid-cols-[minmax(0,1fr)_auto]', className)}>
+    <Reveal stagger className={cn('mb-7 grid items-end gap-x-10 gap-y-4 sm:mb-10 sm:grid-cols-[minmax(0,1fr)_auto]', className)}>
       <div className="min-w-0">
         {eyebrow ? (
           <p className="type-eyebrow mb-2 text-ink-2">{eyebrow}</p>
@@ -44,6 +47,6 @@ export function SectionHeading({ eyebrow, title, lead, action, level = 2, varian
         {lead ? <p className="type-body mt-4 max-w-reading text-ink-2 sm:text-lg">{lead}</p> : null}
       </div>
       {action ? <div className="flex shrink-0 items-center sm:justify-end">{action}</div> : null}
-    </div>
+    </Reveal>
   );
 }

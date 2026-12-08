@@ -6,6 +6,7 @@ import { getT, toLang } from '@/lib/i18n';
 import type { PluralKey, TKey } from '@/lib/i18n/translate';
 import { pageMetadata } from '@/lib/seo/metadata';
 import { cn } from '@/lib/cn';
+import { Reveal, revealPhoto } from '@/lib/motion';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { LocaleLink } from '@/components/common/locale-link';
 import { AirportSwitcherButton } from '@/components/shell/airport-switcher';
@@ -172,7 +173,9 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
               {t.count('comingSoonPages.hub.readyLead' as PluralKey, ready.length)}
             </h2>
             {featured.length > 0 ? (
-              <ul className="reveal-group mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              // Round 14 (spec 7.4): the photo cards rise in turn as they scroll into view, each
+              // photograph fading up from the card's midnight (the words over it never fade).
+              <Reveal as="ul" stagger photo className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {featured.map(({ airport, sections }, index) => {
                   const intro = airportIntro(airport.slug, lang);
                   const image = cardImageFor(airport.slug, sections[0])!;
@@ -193,7 +196,8 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                           image={toMediaImage(image, lang, { decorative: true })}
                           sizes={wide ? '(min-width: 64rem) 66vw, 100vw' : '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw'}
                           quality={60}
-                          className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
+                          {...revealPhoto}
+                          className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
                         />
                       </span>
                       {/* Polish 1: the scrim stays behind the words (it covered most of the card). */}
@@ -233,7 +237,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                     </li>
                   );
                 })}
-              </ul>
+              </Reveal>
             ) : null}
             {compactList.length > 0 ? (
               <>
@@ -244,9 +248,11 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                     (the site's 125 %, a 200 % device setting) gives fewer, wider columns instead of
                     names split mid-word ("Tereng/ganu", one letter per line at 200 %); in a card
                     still too narrow for the name beside its code, the name takes its own line. */}
-                <ul
+                <Reveal
+                  as="ul"
+                  stagger
                   className={cn(
-                    'reveal-group mt-4 grid gap-(--hub-gap) [--hub-gap:0.5rem] [--hub-max:2] [--hub-min:9.75rem] sm:[--hub-gap:0.75rem] sm:[--hub-min:14rem] lg:[--hub-max:4]',
+                    'mt-4 grid gap-(--hub-gap) [--hub-gap:0.5rem] [--hub-max:2] [--hub-min:9.75rem] sm:[--hub-gap:0.75rem] sm:[--hub-min:14rem] lg:[--hub-max:4]',
                     'grid-cols-[repeat(auto-fill,minmax(min(100%,max(var(--hub-min),(100%_-_(var(--hub-max)_-_1)_*_var(--hub-gap))_/_var(--hub-max))),1fr))]',
                     also.length === 0 && 'sm:hidden',
                   )}
@@ -272,7 +278,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                       </li>
                     );
                   })}
-                </ul>
+                </Reveal>
               </>
             ) : null}
           </section>

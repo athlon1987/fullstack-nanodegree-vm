@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Reveal, revealPhoto } from '@/lib/motion';
 import { AIRPORTS, AIRPORT_CHOICES, CLASSIFICATION_LABELS, localizeAirport } from '@/content/airports';
 import { AIRPORT_CLASSIFICATIONS, pick } from '@/content/values';
 import type { Airport, AirportClassification } from '@/content/types';
@@ -195,12 +196,11 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
               // desktop, so it is preloaded and fetched first instead of waiting for the lazy-load
               // pass after the first layout (Lighthouse: 170 to 310 ms of resource load delay).
               priority={shape === 'lead'}
-              className={cn(
-                // The mosaic is the first thing on the page (its lead photo is the LCP), so it
-                // never fades in; grid cards further down fade in as they scroll into view.
-                !mosaic && 'reveal-photo',
-                'object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.04]',
-              )}
+              // The mosaic is the first thing on the page (its lead photo is the LCP), so it never
+              // fades in; grid cards further down fade up from midnight as they scroll into view
+              // (round 14: `revealPhoto` inside the grid's `Reveal photo`).
+              {...(mosaic ? {} : revealPhoto)}
+              className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/media:scale-[1.04]"
             />
           ) : (
             <>
@@ -283,11 +283,17 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops }: Airpor
           </ul>
         ) : (
           <>
-            {group.some(featured) ? <ul className="reveal-group mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{group.filter(featured).map((airport) => featureCard(airport))}</ul> : null}
+            {/* Round 14 (spec 7.4): the photo cards rise in turn as they scroll into view; the list of
+                the others settles as one block (the search and filters change its rows). */}
+            {group.some(featured) ? (
+              <Reveal as="ul" stagger photo className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {group.filter(featured).map((airport) => featureCard(airport))}
+              </Reveal>
+            ) : null}
             {group.some((airport) => !featured(airport)) ? (
-              <ul className="grid gap-x-6 gap-y-1 rounded-2xl border border-line bg-surface p-2 shadow-sm sm:p-3 lg:grid-cols-2">
+              <Reveal as="ul" className="grid gap-x-6 gap-y-1 rounded-2xl border border-line bg-surface p-2 shadow-sm sm:p-3 lg:grid-cols-2">
                 {group.filter((airport) => !featured(airport)).map(row)}
-              </ul>
+              </Reveal>
             ) : null}
           </>
         )}

@@ -23,6 +23,7 @@ import { sourcesFor } from '@/components/transport/transport-types';
 import { CarParkCard } from './car-park-card';
 import { AvailabilityValue, baysText, walkText, YesNo } from './car-park-values';
 import type { ParkingPageData } from './parking-types';
+import { Reveal } from '@/lib/motion';
 
 export interface CarParkListProps {
   data: ParkingPageData;
@@ -168,7 +169,7 @@ export function CarParkList({ data, terminal, allHref }: CarParkListProps) {
         <>
           {/* Round 2 (A-14): the provenance most car parks share, said once; the others keep their tag. */}
           {listProvenance ? <ProvenanceDefault provenance={listProvenance} className="-mt-1 mb-3" /> : null}
-          <ul className="grid items-start gap-4 lg:grid-cols-2">
+          <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-2">
             {carParks.map((carPark) => (
               <li key={carPark.id} className="min-w-0">
                 <CarParkCard
@@ -183,7 +184,7 @@ export function CarParkList({ data, terminal, allHref }: CarParkListProps) {
                 />
               </li>
             ))}
-          </ul>
+          </Reveal>
         </>
       )}
       <SectionSourceList items={carParks.map((carPark) => ({ name: carPark.name, sources: sourcesFor(carPark.sourceIds, data.sources) }))} />

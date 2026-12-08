@@ -17,6 +17,7 @@ import { SectionIndex } from '@/components/corporate/section-index';
 import { Icon } from '@/components/ui/icon';
 import { Section } from '@/components/ui/section';
 import { Button } from '@/components/ui/button';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -68,7 +69,7 @@ export default async function CorporateHomePage() {
             </LocaleLink>
           }
         />
-        <ul className="grid gap-4 md:grid-cols-2">
+        <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-2">
           {leads.map((leader) => (
             <li key={leader.id}>
               <LocaleLink
@@ -94,7 +95,7 @@ export default async function CorporateHomePage() {
               </LocaleLink>
             </li>
           ))}
-        </ul>
+        </Reveal>
       </Section>
 
       <Section spacing="lg" aria-labelledby="corporate-index">

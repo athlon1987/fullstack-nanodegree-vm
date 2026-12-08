@@ -7,6 +7,7 @@ import type { TerminalId } from '@/content/types';
 import { useNow } from '@/lib/hooks';
 import { useLang, useT } from '@/lib/i18n/client';
 import { dateKey } from '@/lib/time';
+import { Reveal } from '@/lib/motion';
 import { prefersReducedMotion } from '@/components/map/use-reduced-motion';
 import { compareTransport, type TransportPriority } from '@/lib/transport';
 import { ProvenanceDefault, ProvenanceTag } from '@/components/common/provenance-tag';
@@ -98,7 +99,8 @@ export function TransportPlanner({ context, options, state, onStateChange, termi
      places (FLIP: measured before the change, animated from there after it commits), and a card
      that joins the list rises in. The controls change at once; transform and clip only (polish 2:
      no opacity); none of it under reduced motion (the system's or the site's own setting).
-     Polish 2: the list also rises into place on first view (`reveal-group`, CSS only). */
+     Polish 2: the list also rises into place on first view. Round 14 (spec 7.4): a `Reveal stagger
+     photo`, the cards in turn and each photograph fading up from the card's fill. */
   const list = useRef<HTMLOListElement>(null);
   const before = useRef<Map<string, DOMRect> | null>(null);
   const set = (patch: Partial<PlannerState>) => {
@@ -202,13 +204,13 @@ export function TransportPlanner({ context, options, state, onStateChange, termi
         <>
           {/* Round 2 (A-14): the provenance most options share, said once; the others keep their tag. */}
           {listProvenance ? <ProvenanceDefault provenance={listProvenance} className="-mb-2" /> : null}
-          <ol ref={list} className="reveal-group flex flex-col gap-4" aria-label={t('transportPages.planner.tableCaption', { airport: context.airportName, destination: placeLabel, priority: priorityLabel })}>
+          <Reveal as="ol" stagger photo ref={list} className="flex flex-col gap-4" aria-label={t('transportPages.planner.tableCaption', { airport: context.airportName, destination: placeLabel, priority: priorityLabel })}>
             {ranked.map(({ option, rank, highlights }) => (
               <li key={option.id} data-flip={option.id}>
                 <TransportOptionCard option={option} placeKey={key} context={context} day={day} terminal={terminal} rank={rank} highlights={highlights} defaultProvenance={listProvenance} groupedSources />
               </li>
             ))}
-          </ol>
+          </Reveal>
         </>
       )}
 

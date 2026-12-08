@@ -3,6 +3,7 @@ import { getT, toLang, type Lang } from '@/lib/i18n';
 import type { TKey } from '@/lib/i18n/translate';
 import { pageMetadata } from '@/lib/seo/metadata';
 import { cn } from '@/lib/cn';
+import { Reveal, revealPhoto } from '@/lib/motion';
 import { getAirport } from '@/content';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { MissingPage } from '@/components/common/missing-page';
@@ -101,10 +102,10 @@ export const HERO_SETTLE = '';
 export const HERO_TOP = 'justify-start md:[&>.on-media]:justify-start';
 
 /**
- * Round 10 (motion): the tiles below the hero rise into place when their list scrolls into view
- * (`reveal-group` on the list, the site-wide motion system). They no longer fade in on load: a
- * time-based fade played out of sight below a phone's first screen, and text that fades fails its
- * contrast for a moment. Kept as a hook for per-tile classes; the stagger comes from the list.
+ * Round 10 (motion): the tiles below the hero rise into place when their list scrolls into view.
+ * Round 14 (spec 7.4): the list is a `Reveal stagger` (a fade and a 24 px rise on plain surfaces,
+ * the rise only on midnight and photographs), never a time-based fade on load. Kept as a hook for
+ * per-tile classes; the stagger comes from the list.
  */
 export function riseClass(index: number): string {
   void index;
@@ -205,7 +206,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             midnight, with the section's line illustration, instead of four pale tiles; a STOLport
             gets two promises that fit it (and its own lead) instead of the four of a larger airport
             plus a dashed note. */}
-        <section aria-labelledby="coming-soon-plan" className="reveal-scope surface-midnight on-media relative isolate overflow-clip rounded-3xl text-ink shadow-lg">
+        <section aria-labelledby="coming-soon-plan" className="surface-midnight on-media relative isolate overflow-clip rounded-3xl text-ink shadow-lg">
           <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_0%_100%,color-mix(in_srgb,var(--color-gold)_12%,transparent),transparent_70%)]" />
           {/* Polish 3 (critique round 10-3, issue 11): a STOLport's two promises sat in the right
               column with half of it empty; they now run under its lead and its own line drawing
@@ -233,7 +234,8 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                 </span>
               )}
             </div>
-            <ol className={cn('reveal-group grid min-w-0 gap-x-8 sm:grid-cols-2', stolport ? 'lg:col-start-1' : 'self-center')}>
+            {/* Round 14: the promises rise in turn (on midnight: a rise, never a fade). */}
+            <Reveal as="ol" stagger className={cn('grid min-w-0 gap-x-8 sm:grid-cols-2', stolport ? 'lg:col-start-1' : 'self-center')}>
               {(stolport ? (['a', 'b'] as const) : SECTION_POINTS[section].map((point) => point.id)).map((id, index) => (
                 <li key={id} className="flex min-w-0 gap-4 border-t border-[rgb(255_255_255/0.16)] py-5 sm:py-6">
                   <span aria-hidden="true" className="type-data-lg w-10 shrink-0 text-ink-2">
@@ -246,7 +248,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                   </div>
                 </li>
               ))}
-            </ol>
+            </Reveal>
             {/* Polish 3: on a STOLport the drawing takes the right column, large, beside the lead and
                 its two promises (DOM order unchanged: lead, promises, drawing). */}
             {stolport ? (
@@ -266,7 +268,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
           <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.ready.lead')}</p>
           {/* Polish 0 (critique round 10): a lone card (most smaller airports have only the overview)
               is one wide card across the row, not a third-width tile beside two holes. */}
-          <ul className={cn('reveal-group mt-6 grid gap-3', compact ? 'max-lg:sm:grid-cols-2' : [ready.length > 1 && 'sm:grid-cols-2', ready.length > 2 && ready.length !== 4 && 'lg:grid-cols-3'])}>
+          <Reveal as="ul" stagger className={cn('mt-6 grid gap-3', compact ? 'max-lg:sm:grid-cols-2' : [ready.length > 1 && 'sm:grid-cols-2', ready.length > 2 && ready.length !== 4 && 'lg:grid-cols-3'])}>
             {ready.map((item) => (
               <li
                 key={item.id}
@@ -288,7 +290,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                 <Icon name="arrow-right" size="sm" className="mt-1 shrink-0 text-ink-3 transition-transform duration-base motion-ok:group-hover/card:translate-x-0.5" />
               </li>
             ))}
-          </ul>
+          </Reveal>
         </section>
 
         {/* The same page where it is ready, nearest first, as photo cards. */}
@@ -299,9 +301,12 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             </h2>
             <p className="type-body mt-2 text-ink-2">{t('comingSoonPages.elsewhere.lead')}</p>
             {/* Polish 0: a lone card is one wide photograph across the row. */}
-            <ul
+            <Reveal
+              as="ul"
+              stagger
+              photo
               className={cn(
-                'reveal-group mt-6 grid gap-4',
+                'mt-6 grid gap-4',
                 compact
                   ? elsewhere.length > 1 && 'sm:grid-cols-2 xl:grid-cols-3 sm:max-xl:[&>li:nth-child(3):last-child]:col-span-2'
                   : [elsewhere.length > 1 && 'sm:grid-cols-2 lg:grid-cols-3', elsewhere.length === 2 && 'lg:grid-cols-2'],
@@ -327,7 +332,8 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                           image={toMediaImage(image, lang, { decorative: true })}
                           sizes={elsewhere.length === 1 ? (compact ? '(min-width: 64rem) 66vw, 100vw' : '100vw') : compact ? '(min-width: 80rem) 22vw, (min-width: 40rem) 50vw, 100vw' : '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw'}
                           quality={60}
-                          className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
+                          {...revealPhoto}
+                          className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
                         />
                       </span>
                     ) : (
@@ -353,7 +359,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
                   </li>
                 );
               })}
-            </ul>
+            </Reveal>
           </section>
         ) : null}
         </div>

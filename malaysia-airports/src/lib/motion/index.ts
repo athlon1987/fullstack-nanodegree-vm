@@ -7,8 +7,12 @@
  *   `@/lib/motion/client`  Client Components that do not render `Reveal`: everything else. Through this
  *                          barrel a Client Component would also ship `Reveal` (about 5 KB, A4 builds).
  *
+ * A file in a Client Component's graph that needs only a token, and renders no `Reveal` (the cards in
+ * src/components/ui, `revealPhoto`), imports `@/lib/motion/tokens`: a plain module, nothing else.
+ *
  * Site-wide (Server or Client Components):
- *   Reveal               scroll reveal for content below the fold (`motion/react-mini`)
+ *   Reveal               scroll reveal for content below the fold (Motion's WAAPI `animate` of
+ *                        `motion/mini`, loaded once a block hides: ./reveal-animator.ts)
  *   revealPhoto          marks a photograph inside `<Reveal photo>`
  *   tokens               EASE_OUT, EASE_SETTLE, DUR, RISE, RISE_ROW, PHOTO_ZOOM, STAGGER, LIST_STAGGER, SPRING_LAYOUT, ...
  *

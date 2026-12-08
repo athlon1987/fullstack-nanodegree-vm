@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/icon';
 import type { Translator } from '@/lib/i18n';
 import type { MediaView } from './corporate-data.server';
 import { FactMeta } from './fact-meta';
+import { Reveal } from '@/lib/motion';
 
 export interface MediaListProps {
   items: readonly MediaView[];
@@ -26,7 +27,7 @@ export function MediaList({ items, t, variant = 'list', headingLevel = 3 }: Medi
   const Heading = `h${headingLevel}` as 'h2' | 'h3';
   if (variant === 'cards') {
     return (
-      <ul className="grid gap-4 md:grid-cols-3 lg:gap-5">
+      <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-3 lg:gap-5">
         {items.map((item) => (
           <li
             key={item.slug}
@@ -50,7 +51,7 @@ export function MediaList({ items, t, variant = 'list', headingLevel = 3 }: Medi
             </p>
           </li>
         ))}
-      </ul>
+      </Reveal>
     );
   }
   return (

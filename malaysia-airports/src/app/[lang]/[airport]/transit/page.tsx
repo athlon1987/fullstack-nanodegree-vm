@@ -22,6 +22,7 @@ import { airportsWithSection, allAirportParams } from '@/components/shell/sectio
 import { Icon } from '@/components/ui/icon';
 import type { Translator } from '@/lib/i18n/translate';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
+import { Reveal } from '@/lib/motion';
 
 /** KLIA has the planner; the other airports with content get the simpler page. Any other airport is a 404 (C-06). */
 const hasOwnPage = (slug: string) => transitAirports().includes(slug);
@@ -103,7 +104,7 @@ async function Transit({ params }: { params: AirportPageParams }) {
           {notes.length > 0 ? (
             <section aria-labelledby="transit-notes-title">
               <ServiceHeading id="transit-notes-title" title={t('guidePages.transit.simple.notesTitle', { airport: airport.shortName })} />
-              <ul className="grid items-start gap-3 lg:grid-cols-2">
+              <Reveal as="ul" stagger className="grid items-start gap-3 lg:grid-cols-2">
                 {notes.map((note) => (
                   <li key={note.id} className="min-w-0">
                     <FactCard
@@ -117,7 +118,7 @@ async function Transit({ params }: { params: AirportPageParams }) {
                     />
                   </li>
                 ))}
-              </ul>
+              </Reveal>
             </section>
           ) : null}
           <EmptyState
@@ -175,13 +176,13 @@ async function Transit({ params }: { params: AirportPageParams }) {
             <OpsStatusSection airport={airport.slug} services={['inter-terminal-train', 'inter-terminal-shuttle']} headingLevel={3} className="max-w-narrow" />
             {data.interTerminal ? <FactCard fact={data.interTerminal} className="max-w-narrow border-ink" groupedSources /> : null}
             <h3 className="type-title-lg mt-4 text-ink">{t('guidePages.transit.official.optionsTitle')}</h3>
-            <ul className="grid items-start gap-4 lg:grid-cols-2">
+            <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-2">
               {data.options.map((option) => (
                 <li key={option.id} className="min-w-0">
                   <FactCard fact={option} headingLevel={4} groupedSources />
                 </li>
               ))}
-            </ul>
+            </Reveal>
             {/* Round 4 (A-14): one source list for the section. */}
             <SectionSourceList items={[...(data.interTerminal ? [data.interTerminal] : []), ...data.options].map((fact) => ({ name: fact.title, sources: fact.sources }))} />
           </div>
@@ -213,7 +214,7 @@ function Basics({ t }: { t: Translator }) {
        
         action={<ProvenanceTag provenance="estimated" />}
       />
-      <ul className="grid gap-4 md:grid-cols-2">
+      <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-2">
         {items.map((item) => (
           <li key={item.id} className="flex min-w-0 gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
             <span aria-hidden="true" className={SERVICE_ICON}>
@@ -225,7 +226,7 @@ function Basics({ t }: { t: Translator }) {
             </div>
           </li>
         ))}
-      </ul>
+      </Reveal>
     </section>
   );
 }
@@ -277,24 +278,24 @@ function RestSection({ t, data }: { t: Translator; data: TransitData }) {
         }
       />
       {data.rest.length > 0 ? (
-        <ul className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Reveal as="ul" stagger className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.rest.map((item) => (
             <li key={item.id} className="min-w-0">
               <RestCard item={item} t={t} />
             </li>
           ))}
-        </ul>
+        </Reveal>
       ) : null}
       {leaving.length > 0 ? (
         <>
           <h3 className="type-title-lg mt-10 mb-4 text-ink">{t('guidePages.transit.rest.leaveTitle')}</h3>
-          <ul className="grid items-start gap-4 lg:grid-cols-2">
+          <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-2">
             {leaving.map((fact) => (
               <li key={fact.id} className="min-w-0">
                 <FactCard fact={fact} headingLevel={4} groupedSources />
               </li>
             ))}
-          </ul>
+          </Reveal>
         </>
       ) : null}
       {/* Round 4 (A-14): one source list for the rest places and the entry facts. */}
@@ -322,13 +323,13 @@ function LateSection({ t, facts }: { t: Translator; facts: readonly FactView[] }
           </LocaleLink>
         }
       />
-      <ul className="grid items-start gap-4 lg:grid-cols-3">
+      <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-3">
         {facts.map((fact) => (
           <li key={fact.id} className="min-w-0">
             <FactCard fact={fact} groupedSources />
           </li>
         ))}
-      </ul>
+      </Reveal>
       <SectionSourceList className="mt-3" items={facts.map((fact) => ({ name: fact.title, sources: fact.sources }))} />
       <LocaleLink href="/help/flights" className="link-action type-body-sm mt-4">
         {t('guidePages.transit.late.rights')}

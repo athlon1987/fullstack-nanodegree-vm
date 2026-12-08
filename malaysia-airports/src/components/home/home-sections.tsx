@@ -19,6 +19,7 @@ import { DISCOVER_IMAGES, HOME_HERO_IMAGES, IMAGES, objectPosition, type SiteIma
 import { ARRIVAL_TIME_RULE } from '@/content/planning-rules';
 import { getT } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
+import { Reveal, revealPhoto } from '@/lib/motion';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceLegend } from '@/components/common/provenance-legend';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
@@ -141,7 +142,9 @@ export function HomeHero({ lang, notices, shownInStrip }: { lang: Lang; notices:
               {/* Polish 1b (critique-redesign1b item 2): on a phone the headline stands at the foot of
                   the photograph's band, on a scrim that rises only 4rem above the words. */}
               <div className={cn('flex flex-col justify-end', photo && 'max-md:min-h-[calc(12.5rem-clamp(1rem,3vh,3rem)-clamp(1rem,3.5vh,3.5rem))]')}>
-                <div className={cn('on-media max-w-[60rem] text-ink', photo && 'scrim-feather max-md:[--scrim-feather-top:4rem]')}>
+                {/* Round 14 (spec 7.4, M-T13): the words rise 32 px as the hero scrolls out (transform only,
+                    never a fade; `data-hero-words` in globals.css, motion-ok only). */}
+                <div data-hero-words="" className={cn('on-media max-w-[60rem] text-ink', photo && 'scrim-feather max-md:[--scrim-feather-top:4rem]')}>
                   {/* Round 14 (spec 2.5, 2.6): a sentence-case eyebrow 8 px above the headline; no gold
                       dash and no capitals. */}
                   <p className="type-eyebrow mb-2 flex flex-wrap items-center gap-x-2 text-ink-2 max-sm:hidden [@media(max-height:46rem)]:hidden">
@@ -240,10 +243,13 @@ export function HomeBoard({ lang }: { lang: Lang }) {
       {/* Redesign round one (critique items 16 and 9): the heading above a board as wide as the
           container (the table layout from 1024 px, no empty column beside it), five rows on phones. */}
       <SectionHeading id="home-board-title" eyebrow={t('home.board.eyebrow')} title={t('home.v2.boardTitle')} lead={t('home.v2.boardLead')} />
-      {/* Round 10 (motion): the preview's rows flip in when the board scrolls into view. */}
-      <DemoMarkedList className="reveal-scope min-w-0 max-sm:[&_ul>li:nth-child(n+6)]:hidden">
-        <LazyBoardPreview rows={8} headingLevel={3} className="shadow-xl" />
-      </DemoMarkedList>
+      {/* Round 14 (spec 7.4): the preview settles into place as one block when it scrolls into view
+          (it was the rows flipping in, round 10's `arrive-flip`, which is off inside a `Reveal`). */}
+      <Reveal className="min-w-0">
+        <DemoMarkedList className="min-w-0 max-sm:[&_ul>li:nth-child(n+6)]:hidden">
+          <LazyBoardPreview rows={8} headingLevel={3} className="shadow-xl" />
+        </DemoMarkedList>
+      </Reveal>
     </Section>
   );
 }
@@ -330,10 +336,15 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
           </LocaleLink>
         }
       />
-      {/* A swipeable rail on phones (the next card peeks in), four up from `lg`. */}
-      <ul
+      {/* A swipeable rail on phones (the next card peeks in), four up from `lg`. Round 14 (spec 7.4):
+          the cards rise in turn as the rail scrolls into view, each photograph fading up from
+          midnight as it settles (`Reveal stagger photo`; the words over it never fade). */}
+      <Reveal
+        as="ul"
+        stagger
+        photo
         aria-labelledby="home-network-title"
-        className="reveal-group -mx-gutter flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter pt-1 pb-4 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-gutter flex snap-x snap-mandatory scroll-px-gutter gap-4 overflow-x-auto px-gutter pt-1 pb-4 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden"
       >
         {destinations.map((airport) => (
           <DestinationCard
@@ -344,12 +355,12 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
             className="w-[78%] max-w-[22rem] shrink-0 snap-start sm:w-[45%] lg:w-auto lg:max-w-none"
           />
         ))}
-      </ul>
+      </Reveal>
 
       <h3 id="home-gateways-title" className="type-title-lg mt-12 mb-5 text-ink sm:mt-14">
         {t('home.v2.gatewaysTitle')}
       </h3>
-      <ul aria-labelledby="home-gateways-title" className="reveal-group grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-5">
+      <Reveal as="ul" stagger photo aria-labelledby="home-gateways-title" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-5">
         {gateways.flatMap((airport) =>
           isMultiTerminal(airport)
             ? airport.terminals.map((terminal) => (
@@ -357,13 +368,13 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
               ))
             : [<DestinationCard key={airport.slug} airport={airport} lang={lang} shape="landscape" sizes="(min-width: 64rem) 28vw, (min-width: 40rem) 50vw, 100vw" />],
         )}
-      </ul>
+      </Reveal>
 
-      {/* `overflow-clip`, not `hidden`: a clipping box that is not a scroll container, so the reveal
-          inside measures its place in the window (round 10). Polish 0 (critique round 10, item 3):
-          the band carries the network map itself, drawing out of KUL as it scrolls into view (the
-          map is its own reveal scope), with the coastlines drawn here on the server. */}
-      <div className="reveal-scope surface-midnight on-media relative mt-12 overflow-clip rounded-3xl text-ink shadow-lg sm:mt-14">
+      {/* `overflow-clip`, not `hidden`: a clipping box that is not a scroll container, so the map's
+          view timeline inside measures its place in the window (round 10). Polish 0 (critique round
+          10, item 3): the band carries the network map itself, drawing out of KUL as it scrolls into
+          view (the map is its own `reveal-scope`), with the coastlines drawn here on the server. */}
+      <div className="surface-midnight on-media relative mt-12 overflow-clip rounded-3xl text-ink shadow-lg sm:mt-14">
         <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(55%_70%_at_100%_0%,color-mix(in_srgb,var(--color-gold)_14%,transparent),transparent_70%)]" />
         {/* Round 11 (docs/qa/fixes/round11.md, "Map and network pages"; critique round 10-4, issue
             15): the home's only map was its smallest (panels 208 and 392 px at 1440, gateway codes
@@ -376,7 +387,8 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
               <p className="type-body mt-3 max-w-reading text-ink-2">{t('home.network.bandLead')}</p>
             </div>
             <div className="min-w-0">
-              <dl className="reveal-group grid max-w-xl grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-8 gap-y-5">
+              {/* Round 14: the figures rise in turn (on midnight: a rise, never a fade). */}
+              <Reveal as="dl" stagger className="grid max-w-xl grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-x-8 gap-y-5">
                 {stats.map((stat) => (
                   // Polish 2 (critique round 10-2, item 9): column-reverse packs from the bottom, so a
                   // label on two lines pushed its number 18 px above its neighbours'; `justify-end`
@@ -386,7 +398,7 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
                     <dd className="type-data-lg text-gold-bright">{stat.value}</dd>
                   </div>
                 ))}
-              </dl>
+              </Reveal>
               <LocaleLink
                 href="/airports"
                 className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gold px-6 text-base font-semibold text-on-gold shadow-sm transition-[background-color,box-shadow] duration-fast hover:bg-gold-hover hover:shadow-md"
@@ -491,17 +503,19 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
           <SectionHeading id="home-shop-title" eyebrow={t('home.shop.eyebrow')} title={t('home.shop.title')} lead={t('home.shop.lead')} />
           <LazyShopDineStrip outletCounts={outletCounts} usableFilters={usableFilters} />
         </div>
-        <ul className="reveal-group grid gap-3 sm:grid-cols-2">
+        <Reveal as="ul" stagger photo className="grid gap-3 sm:grid-cols-2">
           {showcase.map((item, index) => {
             const photo = SHOP_CARD_PHOTOS[index];
             return (
               <li
                 key={item.slug}
-                className={cn('on-media group/shop relative isolate flex min-h-44 flex-col justify-end overflow-hidden rounded-3xl p-5 text-ink shadow-md sm:p-6', index === 0 && 'sm:row-span-2 sm:min-h-[22rem]', photo && 'min-h-52')}
+                className={cn('on-media group/shop relative isolate flex min-h-44 flex-col justify-end overflow-hidden rounded-3xl p-5 text-ink shadow-md sm:p-6', index === 0 && 'sm:row-span-2 sm:min-h-[22rem]', photo && 'min-h-52 bg-midnight')}
                 style={photo ? undefined : { backgroundImage: SHOP_CARD_GROUNDS[index % SHOP_CARD_GROUNDS.length] }}
               >
                 {photo ? (
-                  <div aria-hidden="true" className="absolute inset-0 -z-10 bg-midnight">
+                  // Round 14: the photograph's layer fades up from the card's midnight as the card is
+                  // revealed (`revealPhoto` on the layer: the image inside is swapped in when near).
+                  <div aria-hidden="true" {...revealPhoto} className="absolute inset-0 -z-10 bg-midnight">
                     <DeferredImage
                       src={photo.src}
                       alt=""
@@ -510,7 +524,7 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
                       quality={60}
                       blurDataURL={photo.blurDataURL}
                       style={{ objectPosition: objectPosition(photo) }}
-                      className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/shop:scale-[1.04]"
+                      className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/shop:scale-[1.04]"
                     />
                   </div>
                 ) : (
@@ -540,7 +554,7 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
               </li>
             );
           })}
-        </ul>
+        </Reveal>
       </div>
     </Section>
   );
@@ -572,7 +586,7 @@ export function HomeConcierge({ lang }: { lang: Lang }) {
               </span>
               <Badge tone="gold">{t('home.concierge.preview')}</Badge>
             </figcaption>
-            <div className="reveal-group flex flex-col gap-4 px-5 py-6 sm:px-6">
+            <Reveal stagger className="flex flex-col gap-4 px-5 py-6 sm:px-6">
               <p className="type-body ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 font-medium text-on-primary">{t('home.concierge.sampleQuestion')}</p>
               <div className="max-w-[92%] rounded-2xl rounded-bl-sm bg-[rgb(255_255_255/0.06)] px-4 py-3.5 ring-1 ring-[rgb(255_255_255/0.12)]">
                 <p className="type-title-sm text-ink">{pick(note.title, lang)}</p>
@@ -583,7 +597,7 @@ export function HomeConcierge({ lang }: { lang: Lang }) {
                 </div>
               </div>
               <p className="type-caption text-ink-2">{t('home.concierge.previewNote')}</p>
-            </div>
+            </Reveal>
           </figure>
         ) : null}
       </div>

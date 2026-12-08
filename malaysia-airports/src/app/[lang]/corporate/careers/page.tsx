@@ -14,6 +14,7 @@ import { PrototypeNote } from '@/components/corporate/prototype-note';
 import { RebungRule } from '@/components/art/patterns';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -56,7 +57,7 @@ export default async function CorporateCareersPage() {
         </section>
         <FactMeta provenance="official" sources={portalSources} className="-mt-6" />
 
-        <div className="grid gap-5 lg:grid-cols-3">
+        <Reveal stagger className="grid gap-5 lg:grid-cols-3">
           <LinkOutCard icon="landmark" title={t('corporatePages.about.leadership.title')} links={[{ href: CORPORATE_LINKS.careersLeaders.url, label: t('corporatePages.careers.leadersAction') }]} sources={resolveCorporateSources(CORPORATE_LINKS.careersLeaders.sources)}>
             {t('corporatePages.careers.leadersBody')}
           </LinkOutCard>
@@ -75,7 +76,7 @@ export default async function CorporateCareersPage() {
             </ExternalLink>
             <FactMeta provenance="official" sources={resolveCorporateSources(CORPORATE_LINKS.scamAlert.sources)} />
           </div>
-        </div>
+        </Reveal>
 
         <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />
       </Container>

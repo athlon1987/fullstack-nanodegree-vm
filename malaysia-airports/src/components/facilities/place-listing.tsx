@@ -5,6 +5,7 @@ import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { Icon } from '@/components/ui/icon';
 import type { PlaceGroupView, PlaceRow } from './facility-places.server';
+import { Reveal } from '@/lib/motion';
 
 export interface PlaceListingProps {
   lang: Lang;
@@ -40,7 +41,7 @@ export function PlaceListing({ lang, id, title, lead, groups, asOf, open = false
         <ProvenanceTag provenance="official" length="short" />
         <span>{asOf ? t('mapPages.places.sourceDated', { date: formatAsOf(asOf, lang) }) : t('mapPages.places.source')}</span>
       </p>
-      <div className="mt-5 divide-y divide-line rounded-2xl border border-line bg-surface shadow-xs">
+      <Reveal stagger className="mt-5 divide-y divide-line rounded-2xl border border-line bg-surface shadow-xs">
         {groups.map((group) => (
           <details key={group.kind} open={open} data-place-kind={group.kind} className="group/place min-w-0">
             <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:focus-ring sm:px-5 [&::-webkit-details-marker]:hidden">
@@ -56,7 +57,7 @@ export function PlaceListing({ lang, id, title, lead, groups, asOf, open = false
             </ul>
           </details>
         ))}
-      </div>
+      </Reveal>
     </section>
   );
 }

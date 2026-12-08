@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { pick, TRANSPORT_MODE_LABELS } from '@/content/values';
 import type { TerminalId, TransportOption } from '@/content/types';
 import { cn } from '@/lib/cn';
+import { revealPhoto } from '@/lib/motion/tokens';
 import { formatList } from '@/lib/format';
 import { useLang, useT } from '@/lib/i18n/client';
 import { MoreOnPhones } from '@/components/common/more-on-phones';
@@ -90,8 +91,9 @@ export function TransportOptionCard({ option, placeKey, context, day, terminal, 
               {...placeholderProps(photo)}
               style={{ objectPosition: objectPosition(photo.focal) }}
               // Polish 3 (critique round 10-3, issue 9): fades up from the card's fill and settles
-              // as the options list comes into view (`.reveal-photo`, transform and opacity).
-              className="reveal-photo -z-10 object-cover"
+              // as the options list comes into view (round 14: `revealPhoto` in the list's `Reveal photo`).
+              {...revealPhoto}
+              className="-z-10 object-cover"
             />
           </div>
         ) : null}

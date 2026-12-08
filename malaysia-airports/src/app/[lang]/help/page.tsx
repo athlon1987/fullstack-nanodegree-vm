@@ -20,6 +20,7 @@ import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
 import { Section } from '@/components/ui/section';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -98,7 +99,7 @@ export default async function HelpPage() {
 
           <section aria-labelledby="help-topics-title">
             <SectionHeading id="help-topics-title" title={t('guidePages.help.topicsTitle')} />
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {topics.map((topic) => (
                 <Card as="li" key={topic.slug} interactive padding="md" className="flex min-w-0 flex-col gap-3">
                   {/* Polish (critique-redesign2 item 21): less chrome, the count after the title in a quiet tone (no pill). */}
@@ -114,7 +115,7 @@ export default async function HelpPage() {
                   <p className="type-body-sm text-ink-2">{topic.summary}</p>
                 </Card>
               ))}
-            </ul>
+            </Reveal>
           </section>
         </Container>
 

@@ -4,6 +4,7 @@ import { AirportFlightSearch } from '@/components/airport/airport-flight-search'
 import { LazyAirportFlightTools } from '@/components/airport/airport-flight-tools-lazy';
 import { opsServicesFor } from '@/lib/providers/demo-operations';
 import { cn } from '@/lib/cn';
+import { Reveal, revealPhoto } from '@/lib/motion';
 import { AirportBanner } from '@/components/airport/airport-header';
 import { MissingPage } from '@/components/common/missing-page';
 import { NoticeList } from '@/components/airport/notice-list';
@@ -170,7 +171,9 @@ async function Overview({ params }: { params: AirportPageParams }) {
             {t('flightPages.look.glanceTitle')}
           </h2>
           {glance.length > 0 ? (
-            <ul className={cn('reveal-group grid gap-3 sm:grid-cols-2', glance.length >= 4 ? 'xl:grid-cols-4' : glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
+            // Round 14 (spec 7.4): every grid below the airport's header settles into place in turn as
+            // it scrolls into view (`Reveal stagger`); one already in the window is left as it is.
+            <Reveal as="ul" stagger className={cn('grid gap-3 sm:grid-cols-2', glance.length >= 4 ? 'xl:grid-cols-4' : glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
               {glance.map((item) => (
                 <Card as="li" key={item.id} interactive className="flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5">
                   <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-midnight text-gold-bright shadow-sm">
@@ -186,7 +189,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
                   <Icon name="arrow-right" size="sm" className="shrink-0 text-ink-2 transition-transform duration-fast motion-ok:group-hover/card:translate-x-0.5" />
                 </Card>
               ))}
-            </ul>
+            </Reveal>
           ) : null}
           {/* Service status tiles with demo queue estimates (B-01 hand-off, round 2), now tiles.
               Renders nothing for an airport without any of the services. */}
@@ -222,7 +225,9 @@ async function Overview({ params }: { params: AirportPageParams }) {
             </h2>
             <p className="type-body-sm text-ink-2">{soon.length > 0 ? t('comingSoonPages.overviewLead') : t('airportPage.exploreLead')}</p>
           </div>
-          <ul className={cn('reveal-group grid gap-3 sm:grid-cols-2 sm:gap-4', cards.length >= 4 ? 'lg:grid-cols-4' : cards.length === 3 ? 'lg:grid-cols-3' : '')}>
+          {/* The cards rise (words over midnight never fade); their photographs fade up from the
+              card's midnight as they settle (`photo`). */}
+          <Reveal as="ul" stagger photo className={cn('grid gap-3 sm:grid-cols-2 sm:gap-4', cards.length >= 4 ? 'lg:grid-cols-4' : cards.length === 3 ? 'lg:grid-cols-3' : '')}>
             {cards.map(({ section, soon: comingSoon }) => {
               const count = comingSoon ? undefined : counts[section.id];
               // Polish 1b (critique-redesign1b item 9): the airport's own photograph where the library
@@ -247,7 +252,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
                     </span>
                   ) : null}
                   {photo ? (
-                    <span aria-hidden="true" className="absolute inset-0 -z-10">
+                    <span aria-hidden="true" {...revealPhoto} className="absolute inset-0 -z-10">
                       <DeferredImage
                         src={photo.src}
                         alt=""
@@ -282,7 +287,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
                 </Card>
               );
             })}
-          </ul>
+          </Reveal>
         </Section>
       ) : null}
 
@@ -293,7 +298,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
       {bookable.length > 0 ? (
         <Section spacing="md" aria-labelledby="airport-services-title" className="pt-0">
           <SectionHeading id="airport-services-title" title={t('airportPage.servicesTitle')} lead={t('airportPage.servicesLead')} variant="title" />
-          <ul className="reveal-group grid gap-4 sm:grid-cols-2">
+          <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2">
             {bookable.map((facility) => (
               <Card as="li" key={facility.id} variant="midnight" className="flex min-w-0 flex-col gap-2 rounded-2xl p-5 sm:p-6">
                 <h3 className="type-title-md text-ink">
@@ -314,7 +319,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
                 </div>
               </Card>
             ))}
-          </ul>
+          </Reveal>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <ProvenanceTag provenance={bookable[0].provenance} length="short" />
             <SourceNote sources={bookableSources} />
@@ -324,7 +329,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
 
       <Section tone={cards.length > 0 ? 'subtle' : 'page'} spacing="md" aria-labelledby="airport-facts-title">
         <SectionHeading id="airport-facts-title" title={t('airportPage.factsTitle')} lead={t('airportPage.factsLead')} variant="title" />
-        <div className="reveal-group grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal stagger className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {/* Round 5 (A-14, at most 8 type sizes): the two codes in the data face at the step the
               page already uses for times (20 px), not a 24 px step of their own. */}
           <KeyFact label={t('airportPage.facts.iata')} value={<span className="type-data-lg">{airport.code}</span>} provenance={tag('code')} hint={hint('code')} />
@@ -349,7 +354,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
             sources={airlineNames.length > 0 ? airlineSources : undefined}
             className="sm:col-span-2 lg:col-span-4"
           />
-        </div>
+        </Reveal>
         <div className="mt-5 flex flex-wrap items-start gap-x-6 gap-y-1">
           <SourceNote sources={resolveSources(airport.sources)} />
           {airport.asOf ? <p className="type-caption py-2 text-ink-2">{t('freshness.asOf', { date: formatAsOf(airport.asOf, lang) })}</p> : null}
@@ -366,7 +371,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
             <span>{t('flightPages.overview.ownContactMissing')}</span>
           </p>
         ) : null}
-        <ul className="reveal-group grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Reveal as="ul" stagger className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {airport.contacts.map((contact) => (
             <li key={`${contact.kind}-${contact.value}`} className="flex min-w-0 gap-3.5 rounded-xl border border-line bg-surface p-4 shadow-sm">
               <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
@@ -391,7 +396,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
               </div>
             </li>
           ))}
-        </ul>
+        </Reveal>
         {official ? (
           <p className="type-body-sm mt-4 text-ink-2">
             {t('empty.officialPointer')}{' '}

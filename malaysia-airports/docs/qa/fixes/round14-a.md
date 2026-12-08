@@ -864,3 +864,256 @@ over the end-of-round budget until A5/A7 delete the old reveal CSS.
    (the router's `pushState` does not set it).
 3. The strip is in every page's first screen: your screenshots and first-screen numbers for the board and the directory
    now include 44 px (desktop) or 57 px (390 phone) above the concept banner while `MA_DEMO_ALERT` is on.
+
+## A5: reveals across the site and the home hero's scroll effect (spec 7.4 to 7.6)
+
+Two builds `.next-r14a5` of this working copy, served by `next start -p 3665`: build 1 with `Reveal` as A4 left it
+(`useAnimate` of `motion/react-mini`), build 2 (final, every number below unless marked "build 1") with Motion's
+animator loaded on demand (decision 1). Nothing was left unfinished by A0 to A4 ("Unfinished: nothing of A3"); the
+pre-existing failures A2 and A3 listed belong to other steps' areas and none is in the files this step ran.
+
+### What changed
+
+1. **`SectionHeading` is a reveal** (`common/section-heading.tsx`): `<Reveal stagger>` (the words, then the action 60 ms
+   later). Every page that uses it (home, airport overview, help, help topics, accessibility, corporate through
+   `PageSection`, guides) gets its section headings settling into place below the fold. Its own doc says never to put it
+   inside another `Reveal`; reveal the grid beside it instead.
+2. **Every `reveal-group` and `reveal-photo` in Stream A's files is now `Reveal`** (19 and 8 uses; the last
+   `reveal-group`, `flights/ops-status.tsx:158`, is Stream B's):
+   - home (`home/home-sections.tsx`): the board preview as one block (it was the rows flipping in); the destinations rail
+     and the gateways `Reveal stagger photo`; the figures on the network band `Reveal as="dl" stagger` (on midnight: a
+     rise, never a fade); the shop showcase `stagger photo` (the photo layer fades up from the card's midnight; the card
+     gained `bg-midnight` under its photo so the fade is from midnight, not from ivory); the concierge sample
+     conversation `stagger`. The band's own `reveal-scope` went (the map inside is its own scope).
+   - airport overview (`app/[lang]/[airport]/page.tsx`): at a glance, Explore (`photo`: the photographs fade up from the
+     cards' midnight while the cards rise), services, key facts, contacts; the notices panel
+     (`airport/notice-list.tsx`, also the notices page) `Reveal as="ul" stagger rise={16}`.
+   - airports directory (`airport/airport-directory.tsx`): the photo cards `stagger photo` (the mosaic at the top, the
+     LCP, never), the list of the others as one block (search and filters change its rows).
+   - section hubs and coming-soon pages (`coming-soon/section-hub.tsx`, `coming-soon-page.tsx`): photo cards `stagger
+     photo`, the compact list, the plan's promises on midnight (`as="ol"`, a rise), "Ready now" and "Elsewhere". The plan
+     band's `reveal-scope` went (it only triggered the promises); the hub's "Coming soon" band keeps its own (the map).
+   - transport planner (`transport/transport-planner.tsx`): the ranked options `Reveal as="ol" stagger photo` (the ref
+     the sort glide uses passes through).
+   - photographs: `revealPhoto` (`data-reveal-photo`) replaces the `reveal-photo` class on `ui/card.tsx` (`CardMedia`),
+     `ui/media-card.tsx`, `transport-option-card.tsx`, the directory, the hubs and coming-soon cards. Where the image is a
+     `DeferredImage` (swapped in when near the window), the attribute is on the image's layer, not the image
+     (`home/destination-card.tsx`, the Explore cards, the shop showcase), so the element that fades exists when the block
+     hides.
+3. **Card grids and sections of spec 7.4's page list that had no reveal** now have one (`Reveal stagger` unless noted):
+   facilities (each group's cards, the placeholder cards, the place listing's rows), help (topics, contacts), help topics
+   (contacts), transit (six grids), parking (car parks), guides (each group, `photo`; related guides `photo`; airport
+   notes; the next-step cards), accessibility (facility cards), corporate home (leaders), governance, network projects,
+   careers, contact, about (leaders), section index, media list, about this prototype (three grids), the airport
+   overview's quick actions and board preview (`airport/airport-flight-tools.tsx`; `home/mode-quick-actions.tsx` reveals
+   on a page, never over the home hero, where the row is part of the hero, M-5 rule 1).
+4. **Home hero scroll effect (7.4, M-T13)**: the hero section names a view timeline (`view-timeline: --home-hero block`);
+   a new layer around the picture (`[data-hero-picture]` in `home/hero-backdrop.tsx`, so the drift's `transform` and the
+   settle's `scale` keep theirs) grows 1 → 1.06 and the headline block (`[data-hero-words]`) rises 32 px, over
+   `animation-range: exit 0% exit 100%`, `fill-mode: both`, keyframe 0 % the identity, transform only. Inside the motion
+   guard (both settings) and `@supports (animation-timeline: view())`; printed without it. Tokens
+   `--motion-hero-exit-zoom: 1.06`, `--motion-hero-exit-rise: -2rem`.
+5. **`arrive-flip` off in A's places (7.6)**: "Departing now" in the hero no longer flips its rows in (M-5 rule 1); a
+   board preview inside a `Reveal` (home, airport overview) settles as one block and its rows do not flip as well
+   (`[data-reveal] .arrive-flip { animation: none }`). The board page's own rows are Stream B's.
+6. **Dead CSS removed** (`globals.css`): the `reveal-photo` keyframes, rule, style-query and print entries, and the
+   `--motion-photo-zoom` token (no user left in either stream's files). The motion system's header comment now says
+   what stays and why. Tailwind no longer scans `e2e/` and `scripts/` (`@source not`), as A1 did for `docs/`: test and
+   QA strings made utilities (85 B gzip).
+7. **`Reveal` loads Motion's animator on demand** (decision 1): `src/lib/motion/reveal-animator.ts` (new) imports
+   `animate` of `motion/mini` when the first block on a page hides; `reveal.tsx` no longer calls `useAnimate`;
+   `reveal-engine.ts` takes the animator (`current()`, `load()`), asks for it in `hide()`, and in `play()` waits
+   `ANIMATOR_WAIT` (400 ms) for a late animator, then shows the block without animation (a failed load likewise).
+   ESLint allows `motion/mini` inside `src/lib/motion/**` (message and M-T1 fixtures updated); the gateway docs
+   (`index.ts`) name the plain `@/lib/motion/tokens` module for files in a Client Component's graph that need only
+   `revealPhoto` (`ui/card.tsx`, `ui/media-card.tsx`, `transport-option-card.tsx`).
+8. **Tests**: `src/lib/motion/reveal.test.tsx` mocks the animator module and adds three tests (asked for only when a
+   block hides, never in view or under reduced motion; late arrival plays; not in time or not loadable shows the block);
+   `reveal-motion.test.tsx` loads the real animator exactly as the browser does; `gateway-lint.test.ts` covers
+   `motion/mini` inside and outside the folder. `e2e/round14-motion.spec.ts` gains 12 site-wide tests (below); its A4
+   specimen test waits for the network to settle before scrolling (the animator is its own chunk now).
+
+### Decisions and deviations
+
+1. **Motion's animator is not first-load JavaScript (deviation from 7.2's "built on `useAnimate` from
+   `motion/react-mini`").** Build 1 put `Reveal` with `useAnimate` on 41 routes at +5.5 to +6.7 KB over the code map:
+   **14 routes over 7.3's "round-13 baseline + 6 KB"** (`/[lang]/[airport]/parking` +6,730 B, `/airports` +6,695,
+   `/[airport]/lounges` +6,619 (B's), `/[airport]/facilities` +6,594, `/[airport]` +6,590, `/[airport]/transit` +6,582,
+   `/[airport]/transport` +6,536, `/[airport]/map` +6,500, `/notices` +6,493, `/[lang]` +6,465, `/guides` +6,219,
+   `/help` +6,201, `/guides/[topic]` +6,157, `/help/[topic]` +6,151), as A4 had warned ("nothing left on a bad layout").
+   The animation itself is `animate` of `motion/mini`, the same `animateMini` that `useAnimate` scopes (same WAAPI calls:
+   `reveal-motion.test.tsx` checks keyframes, milliseconds, the cubic-bezier and `fill: both` through it), in its own
+   chunk (5,852 B gzip) requested when the first block hides: never on a page where nothing is below the fold, never
+   under reduced motion (network log: `/en/help` with motion asks for it 278 ms after DOMContentLoaded; with reduced
+   motion and on `/en/terms`, not at all). The reveal's first-load cost fell from 5.5 to 6.7 KB to **2.1 to 3.5 KB**.
+2. **Never above the fold, never text over media** are the engine's (A4) and hold on every page (M-T2, M-T10 below);
+   the hero's quick actions, "Departing now" and the home mosaic's lead photograph are never in a reveal.
+3. **A board preview reveals as one block**, not row by row: it arrives lazily (its rows mount after the reveal has
+   decided), and a block-level fade does not depend on when they come. So does the airports directory's list of the
+   other airports (the search changes its rows). The facilities groups and the transport options stay staggered
+   although filters change their cards: the engine hides only the children present when it decides, so a card that
+   arrives later is never hidden, at worst it does not animate.
+4. **The hero's layers carry an identity transform at rest** (keyframe 0 % with `fill-mode: both`, as 7.4 says), which
+   makes the picture layer and the headline block stacking contexts. Checked by pixels at scroll 0 (1440, 1600 and 390
+   wide; the drift, settle and clip frozen; the effect on and off): 467 to 770 pixels differ by more than 8 of 255, all
+   in the picture's last two columns (x 1438 to 1439) and in glyph anti-aliasing; nothing changes layer order (the
+   feathered scrim behind the words stays under the search panel and "Departing now"). M-T13 accepts
+   `matrix(1, 0, 0, 1, 0, 0)` as the identity at scroll 0 and asks for `none` exactly under reduced motion.
+5. **M-T5 ignores one scroll-driven animation**: the board's floating Demo label is switched by a view timeline
+   (`board-demo-hidden`, redesign 3, verification V6 item 2) that animates `visibility` only, a state rather than motion, and is
+   needed under reduced motion too (honesty label). The test fails on any scroll-driven animation of anything else.
+6. **M-T3 recognises one non-motion inline opacity 0**: the native input a Radix control keeps for forms
+   (`position:absolute;pointer-events:none;opacity:0;margin:0;transform:translateX(-100%)`, on shop-dine, facilities and
+   map pages), hidden from everyone. Any other `opacity:0`, any `translateY`, `translate3d` or `scale(` in a style
+   attribute fails, and every `data-reveal` in server HTML must be exactly `""` with no `style`.
+
+### Measurements (final build)
+
+**First-load JavaScript** (`scripts/qa/first-load-js.mjs`, gzip -9, against the code map's round-13 numbers):
+
+| Route | Code map | Build 1 | Final | Final − code map | 170 KB |
+|---|---|---|---|---|---|
+| `/[lang]/design-system` | 219.2 | 225.7 | 222.8 | +3,721 B | over before |
+| `/[lang]/[airport]/map` | 209.8 | 216.1 | 213.0 | +3,317 B | over before |
+| `/[lang]/[airport]/flights` | 204.7 | 211.1 | 207.2 | +2,624 B | over before |
+| `/[lang]/[airport]/shop-dine` | 202.0 | 208.6 | 204.5 | +2,488 B | over before |
+| `/[lang]/[airport]` | 200.1 | 206.6 | 202.6 | +2,479 B | over before |
+| `/[lang]` | 199.6 | 205.9 | 201.7 | +2,140 B | over before |
+| `/[lang]/[airport]/transport` | 193.2 | 199.6 | 196.2 | +3,014 B | over before |
+| `/[lang]/[airport]/parking` | 192.8 | 199.3 | 196.2 | +3,482 B | over before |
+| `/[lang]/privacy` | 190.1 | 195.4 | 192.2 | +2,153 B | over before |
+| `/[lang]/[airport]/facilities` | 185.4 | 191.8 | 188.8 | +3,509 B | over before |
+| `/[lang]/[airport]/transit` | 185.4 | 191.8 | 187.7 | +2,419 B | over before |
+| `/[lang]/[airport]/lounges` | 182.8 | 189.3 | 185.2 | +2,397 B | over before |
+| `/[lang]/airports` | 181.7 | 188.2 | 184.1 | +2,487 B | over before |
+| `/[lang]/help/[topic]` | 179.9 | 185.9 | 182.1 | +2,190 B | over before |
+| `/[lang]/accessibility` | 178.4 | 184.1 | 180.5 | +2,144 B | over before |
+| `/[lang]/notices` | 174.1 | 180.4 | 176.5 | +2,477 B | over before |
+| `/[lang]/guides/[topic]` | 172.8 | 178.8 | 175.0 | +2,316 B | over before |
+| `/[lang]/help` | 171.3 | 177.4 | 173.9 | +2,687 B | over before |
+| `/[lang]/guides` | 170.9 | 176.9 | 173.2 | +2,365 B | over before |
+| `/[lang]/corporate/about` | 170.3 | 176.2 | 172.5 | +2,293 B | over before |
+| `/[lang]/corporate/leadership` | 170.0 | 175.8 | 172.1 | +2,199 B | **crosses** |
+| `/[lang]/corporate/business` | 169.7 | 175.5 | 171.8 | +2,210 B | **crosses** |
+| `/[lang]/about-this-prototype` | 169.7 | 175.4 | 171.8 | +2,209 B | **crosses** |
+| `/[lang]/corporate/careers` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/corporate/contact` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/corporate/governance` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/corporate/network` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/corporate/news/[slug]` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/corporate/news` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/corporate` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/corporate/sustainability` | 169.4 | 175.1 | 171.6 | +2,211 B | **crosses** |
+| `/[lang]/facilities` | 166.2 | 171.7 | 168.4 | +2,224 B | under |
+| `/[lang]/flights` | 166.2 | 171.7 | 168.4 | +2,224 B | under |
+| `/[lang]/lounges` | 166.2 | 171.7 | 168.4 | +2,224 B | under |
+| `/[lang]/map` | 166.2 | 171.7 | 168.4 | +2,224 B | under |
+| `/[lang]/parking` | 166.2 | 171.7 | 168.4 | +2,224 B | under |
+| `/[lang]/shop-dine` | 166.2 | 171.7 | 168.4 | +2,224 B | under |
+| `/[lang]/transport` | 166.2 | 171.7 | 168.4 | +2,224 B | under |
+
+- Every other route is within 0.2 KB of the code map (A3's strip): `journey`, the flight page, `search`, `concierge`,
+  the outlet page, `offline`, `credits`, `not-published`, `terms`, the catch-all. Shared 128.7 KB unchanged.
+- **Spec 7.3's +6 KB budget: met on every route** (largest +3,721 B, the design-system page, which still has A4's
+  specimen; it is 1.9 KB lighter than A3's build because `useAnimate` left its first load). Build 1 had 14 routes over.
+  The board and shop-dine (+16 KB budget, B's) carry +2.6 and +2.5 KB of A's so far. No route crosses 250 KB.
+- **The 170 KB content-page budget (E-03, D-13: each crossing listed)**: 38 of 48 page routes over it (code map 27).
+  **11 routes cross it in A5**: `/[lang]/corporate/leadership` 170.0 → 172.1 KB, `/corporate/business` 169.7 → 171.8,
+  `/about-this-prototype` 169.7 → 171.8, and `/corporate`, `/corporate/careers`, `/contact`, `/governance`, `/network`,
+  `/news`, `/news/[slug]`, `/sustainability` 169.4 → 171.6 each. Build 1 would also have taken the seven network hubs
+  (`/[lang]/facilities`, `/flights`, `/lounges`, `/map`, `/parking`, `/shop-dine`, `/transport`) to 171.7; with the
+  on-demand animator they stay under, 166.2 → 168.4. Under 170 now: those seven, `not-published` 168.1, `terms` 166.3,
+  the catch-all 164.3.
+- **The animator chunk**: 5,852 B gzip, requested after DOMContentLoaded (`/en/help`: DCL 522 ms, the chunk at 800 ms).
+
+**First-load CSS**: **41,406 B** gzip (A3 41,399; build 1 41,491 before the `@source` exclusions). The reveal-photo
+block and token left (about 130 B), the hero's scroll effect and the `[data-reveal] .arrive-flip` rule came in (about
+220 B), the source exclusions saved 85 B. **139 B over** the 40.3 KB end-of-round budget (41,267 B), as A3 recorded;
+what is left to delete is listed for A7 below (most of it waits for Stream B).
+
+**By eye** (Playwright video, motion allowed, 1440 x 900 and 390 x 844, a wheel scroll in 120 px steps with a pause
+every 960 px; `r14/build/a/a5/video/` in the scratch folder, contact sheets `*-sheet-*.png`): a calm cascade on every page. Home (`video/home-1440-sheet-*.png`, frames 0.2 s apart): the board preview
+rises as one block; the destination rail's cards rise in turn as dark midnight tiles and their photographs fade up
+over about a second (by 0.8 s after a card starts, the photo is in), the words on them at full contrast throughout;
+the gateways do the same; the figures on the network band rise; each section heading settles as it comes in. KLIA (`kul-1440-sheet-*.png`, stills `shots/kul-explore-{150,450,1500}.png`): Explore's
+four photo cards rise with their photographs coming up out of midnight, then "What do you need at KLIA?" and its
+six tiles cascade left to right (450 ms in, the first four are in place, the fifth and sixth still faint and low), the board preview
+fades up as one panel, services, key facts and contacts follow; nothing in the first screen moves. Facilities
+(`facilities-1440-sheet-*.png`): each group's cards fade and rise as the group comes in, the filter column stays
+still. Phone (`home-390-sheet-1.png`): the same on one column; the rail's tiles rise from midnight before their
+photographs. The hero's scroll effect (`shots/hero-exit-1440-{0.25,0.5}.png`): half-way out, the picture has
+grown and the headline has risen (M-T13 measures 1.005 to 1.06 and up to 32 px at 60 % out); no edge shows. Finished, everything sits flush with no trace; I saw no
+flicker, no jump and no blank band at the speed scrolled (about 2,400 px a second). Judgement: calm and
+consistent; the photo cards (midnight first, then the picture) are the strongest moment.
+
+### Tests run
+
+- `npx tsc --noEmit` 0 errors; `npx eslint` 0 problems; `npx vitest run` **66 files, 990 passed, 1 skipped** (A3: 987;
+  +3 animator tests). Two runs while the build and both streams' browsers loaded the machine timed out
+  `concierge/engine.test.ts`'s property test (its 5 s limit); it passed in the full runs before and after (no file
+  it reads was touched here).
+- **`e2e/round14-motion.spec.ts`** (both projects, 2 workers, build 2): **146 passed, 2 skipped, 4 failed**; the four
+  then passed on a re-run after fixing the tests (runs 3 and 4: 8 and 8 passed): M-T3 asked for more than 1,000
+  reveals in the sitemap's HTML (there are 838 over 306 pages; it now asks for more than one per page); M-T6 timed
+  the grid with the test's round trips (1,244 ms) and then, on the page's clock, 1,068 ms against < 1,000: five
+  contacts are 940 ms as specified (240 ms delay + 700 ms), the rest was the promise and frame hand-over while the
+  load average was 8 to 10 (it now asks every animation's delay + duration ≤ 1,000 ms, which is the spec's bound,
+  and the measured end < 1,100 ms); two phone M-T5 runs (site setting, `/en`, `/en/kul`) timed out in
+  their scroll loop while the load average was 10 and passed on the re-run. Build 1 (`useAnimate`): 133 passed;
+  its 17 failures were all in the new tests' first drafts (12: B's pages have no reveals yet; the Radix input of
+  decision 6; the identity matrix at rest, twice; M-T14 clicked a hidden link on phones; the credits page's length).
+  What the file checks now, per M-T: **M-T2** the 19 listed pages at 1440 x 900 and 1440 x 700 (desktop) and 390 x 844
+  and 390 x 600 (phone), after load + 100 ms and in the frame after every reveal decision: no element in the window
+  with text of its own is below opacity 1 or moved by a reveal; every Stream A page of the list has reveals and none
+  is nested. **M-T3** all 306 sitemap pages' server HTML: every `data-reveal` exactly `""` with no style; no motion
+  opacity 0, `translateY`, `translate3d` or `scale(` in any style attribute. **M-T5** the 19 pages x both settings x
+  both projects, scrolled to the end: no WAAPI animation of transform or opacity, no scroll-driven animation of
+  anything but `visibility`, every reveal `done` at opacity 1. **M-T6** `/en/help` contacts and the KLIA contacts:
+  hidden, then WAAPI opacity and transform, done within the bounds above, no inline style left. **M-T7** `/en`
+  printed after a partial scroll: every reveal, its children and photographs at opacity 1 and no transform. **M-T8**
+  `/en/kul`: Tab into a hidden block, read synchronously in `focusin`: done, opacity 1. **M-T10** `/en`, `/en/kul`,
+  `/en/parking`: no `element.animate` with opacity on text over media (patched before load), no CSS opacity
+  animation on it while scrolling. **M-T13** identity at scroll 0 (`none` or the identity matrix), at 60 % of the
+  hero out the picture at 1.005 to 1.06 and the words up 1 to 32 px at opacity 1; under both reduced-motion
+  settings `none` at 0 and scrolled, no `hero-exit` animation. **M-T14** home half-scrolled, a client navigation to
+  Help and back in the same document: every visible reveal `done`, opacity 1, nothing animating. The A4 specimen
+  tests still pass (one now waits for the network to settle before scrolling: the animator is its own chunk).
+- **`motion-round11.spec.ts`, `polish-round10.spec.ts`, `polish2-round10.spec.ts`** (both projects): **69 passed,
+  16 skipped (as written), 9 failed**: the nine are `polish2-round10.spec.ts:16`, the Malay section bar at 1280,
+  1440 and 1920 (scroll width 1245, 1248, 1249 against 1240), exactly A2's pre-existing values; not A5's.
+- Specs whose pages A5 put reveals on (`transport` with the planner's sort glide, `corporate` with the leadership
+  first screen and Board heading, `guides`, `shell` with the home CLS at 4x CPU, `smoke` with axe on the home and an
+  airport page), both projects: **184 passed, 4 skipped (as written), 0 failed**.
+- `scripts/qa/layout-shift.mjs`, 3 runs: **worst CLS 0** (18 loads); at `CPU=4`: **worst 0** (A3: 0.0119 once).
+- By eye and by pixels: as above (videos, stills, the stacking check `shots/hero-*-{on,off}.png`).
+
+### Unfinished
+
+Nothing of A5. Left for others, as listed: the Malay section bar (`polish2-round10.spec.ts:16`, A2's list), the CSS
+budget (139 B over until A7 deletes what Stream B still uses), Stream B's reveals and `ops-status`. Not done in A5 and
+worth a look in A6/A7: the facilities groups' `h2` and the PlaceListing title stay still while their cards reveal
+(only `SectionHeading` reveals headings); a heading reveal there would be a small change if the owner wants it.
+
+### For A7: CSS kept because Stream B's files still use it
+
+- `.reveal-group` (its `reveal-rise` rule, the trigger, the style-query and print entries; the `--reveal-i` nth-child
+  rules stay for `stagger-in`): `flights/ops-status.tsx:158` (on the airport overview, the home's status card and the
+  transit planner).
+- `.arrive-flip` (keyframes, nth-child delays, the motion-ok rules, `[data-arrived]`, the style-query and print
+  entries) and `useArrivedRows`: `flights/flight-board.tsx:157, 387` (B2/B3 remove them on their branch).
+- Then the style-query block reduces to the network map's (`.network-route`, `.network-marker > *`), and `reveal-scope`
+  stays for the map only (7.6). The mono and serif tokens wait for B's monogram (A2's list).
+
+### Requests to Stream B
+
+1. `flights/ops-status.tsx:158`: `<ul className="reveal-group …">` → `<Reveal as="ul" stagger className="…">` from
+   `@/lib/motion` (it is a Client Component that renders `Reveal`, so the main gateway). Then A7 deletes `.reveal-group`.
+2. Spec 7.4's reveals on your pages: the directory's letter groups below the fold, the outlet page's "More in
+   {category}", the lounges grid, the credits sections. Use `<Reveal stagger>` (and `photo` with `revealPhoto` on a
+   photograph's element or layer); never on the first screen's rows or tiles, never nested (a `SectionHeading` is
+   already a reveal). `Card`'s `CardMedia` already carries `revealPhoto`.
+3. Budget: `Reveal` now costs a route 2.1 to 3.5 KB of first load (Motion's animator, 5.9 KB, comes on demand), so
+   the board and shop-dine have about 13.5 KB of their +16 KB left for `RouteMotion`, which A4 measured at +19.7 KB.
+4. A Client Component that needs only `revealPhoto` (or another token) and renders no `Reveal` can import
+   `@/lib/motion/tokens`, a module of constants and nothing else (A did so for `ui/card.tsx`, which your outlet card
+   imports). Not measured against `@/lib/motion/client` for that case; the plain module cannot cost more.

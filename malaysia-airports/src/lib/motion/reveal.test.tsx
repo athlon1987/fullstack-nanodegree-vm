@@ -10,7 +10,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeIntersectionObserver, installMatchMedia, type FakeMatchMedia, type ReportInit } from '@/lib/testing/dom';
-import { mayFade, resetRevealEngine, shouldHide, staggerDelay } from './reveal-engine';
+import { ANIMATOR_WAIT, mayFade, resetRevealEngine, shouldHide, staggerDelay } from './reveal-engine';
 import { Reveal } from './reveal';
 import { DUR, EASE_OUT, EASE_SETTLE, revealPhoto } from './tokens';
 
@@ -47,7 +47,21 @@ const fakeAnimate = vi.fn((target: Element, keyframes: Call['keyframes'], option
   };
 });
 
-vi.mock('motion/react-mini', () => ({ useAnimate: () => [{ current: null, animations: [] }, fakeAnimate] }));
+/**
+ * Motion's animator, loaded on demand (`./reveal-animator.ts`): here it is always there unless a test
+ * says otherwise (`animatorState`), and every request for it is counted.
+ */
+const animatorState = { ready: true, pending: null as null | { resolve: (animate: typeof fakeAnimate | null) => void }, loads: 0 };
+vi.mock('./reveal-animator', () => ({
+  revealAnimator: {
+    current: () => (animatorState.ready ? fakeAnimate : null),
+    load: () => {
+      animatorState.loads += 1;
+      if (animatorState.ready) return Promise.resolve(fakeAnimate);
+      return new Promise((resolve) => (animatorState.pending = { resolve }));
+    },
+  },
+}));
 
 /* ---- Rendering --------------------------------------------------------------------------------- */
 
@@ -64,6 +78,9 @@ beforeEach(() => {
   calls.length = 0;
   animateThrows = false;
   fakeAnimate.mockClear();
+  animatorState.ready = true;
+  animatorState.pending = null;
+  animatorState.loads = 0;
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -417,5 +434,70 @@ describe('shows at once', () => {
     await act(async () => root.render(<p>Gone</p>));
     expect(first.getAttribute('style')).toBeNull();
     expect(element.dataset.reveal).toBe('done');
+  });
+});
+
+/* ---- Motion's animator, loaded on demand (A5) -------------------------------------------------- */
+
+describe("Motion's animator", () => {
+  it('is asked for only once a block hides: never for a block in view, never under reduced motion', async () => {
+    let element = await render(grid(2));
+    await report('sight', element, { top: 10, isIntersecting: true, intersectionRatio: 1 });
+    expect(element.dataset.reveal).toBe('done');
+    expect(animatorState.loads).toBe(0);
+    await act(async () => root.unmount());
+    root = createRoot(host);
+
+    media.set(true);
+    element = await render(grid(2));
+    expect(element.dataset.reveal).toBe('done');
+    expect(animatorState.loads).toBe(0);
+    await act(async () => root.unmount());
+    root = createRoot(host);
+
+    media.set(false);
+    element = await render(grid(2));
+    await report('sight', element, BELOW);
+    expect(element.dataset.reveal).toBe('hidden');
+    expect(animatorState.loads).toBe(1);
+  });
+
+  it('arriving late: the block waits for it and then plays', async () => {
+    animatorState.ready = false;
+    const element = await render(grid(2));
+    await report('sight', element, BELOW);
+    await report('sight', element, { top: 100, isIntersecting: true, intersectionRatio: 1 });
+    expect(element.dataset.reveal).toBe('playing');
+    expect(calls).toHaveLength(0);
+    expect(items(element)[0].style.opacity).toBe('0');
+    await act(async () => animatorState.pending!.resolve(fakeAnimate));
+    expect(calls.map((call) => call.target)).toEqual(items(element));
+    await finishAll();
+    expect(element.dataset.reveal).toBe('done');
+    expect(items(element).every((item) => item.getAttribute('style') === null)).toBe(true);
+  });
+
+  it(`not there within ${ANIMATOR_WAIT} ms, or not loadable: the block is shown without animation`, async () => {
+    vi.useFakeTimers();
+    animatorState.ready = false;
+    let element = await render(grid(2));
+    await report('sight', element, BELOW);
+    await report('sight', element, { top: 100, isIntersecting: true, intersectionRatio: 1 });
+    await act(async () => vi.advanceTimersByTime(ANIMATOR_WAIT));
+    expect(element.dataset.reveal).toBe('done');
+    expect(items(element).every((item) => item.getAttribute('style') === null)).toBe(true);
+    // It arrives after all: nothing plays any more.
+    await act(async () => animatorState.pending!.resolve(fakeAnimate));
+    expect(calls).toHaveLength(0);
+    await act(async () => root.unmount());
+    root = createRoot(host);
+
+    element = await render(grid(2));
+    await report('sight', element, BELOW);
+    await report('sight', element, { top: 100, isIntersecting: true, intersectionRatio: 1 });
+    await act(async () => animatorState.pending!.resolve(null)); // the chunk failed
+    expect(element.dataset.reveal).toBe('done');
+    expect(items(element).every((item) => item.getAttribute('style') === null)).toBe(true);
+    expect(calls).toHaveLength(0);
   });
 });

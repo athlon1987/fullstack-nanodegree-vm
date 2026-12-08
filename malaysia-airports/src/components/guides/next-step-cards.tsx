@@ -1,6 +1,7 @@
 import type { Translator } from '@/lib/i18n/translate';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Icon, type IconKey } from '@/components/ui/icon';
+import { Reveal } from '@/lib/motion';
 
 const CARDS: readonly { id: string; icon: IconKey; href: string; title: 'guidePages.hub.connections.title' | 'guidePages.hub.journey.title' | 'guidePages.hub.help.title'; body: 'guidePages.hub.connections.body' | 'guidePages.hub.journey.body' | 'guidePages.hub.help.body'; action: 'guidePages.hub.connections.action' | 'guidePages.hub.journey.action' | 'guidePages.hub.help.action' }[] = [
   { id: 'connections', icon: 'transiting', href: '/kul/transit', title: 'guidePages.hub.connections.title', body: 'guidePages.hub.connections.body', action: 'guidePages.hub.connections.action' },
@@ -14,7 +15,7 @@ const CARDS: readonly { id: string; icon: IconKey; href: string; title: 'guidePa
  */
 export function NextStepCards({ t }: { t: Translator }) {
   return (
-    <ul className="grid gap-4 md:grid-cols-3 lg:gap-6">
+    <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-3 lg:gap-6">
       {CARDS.map((card) => (
         <li
           key={card.id}
@@ -33,6 +34,6 @@ export function NextStepCards({ t }: { t: Translator }) {
           </LocaleLink>
         </li>
       ))}
-    </ul>
+    </Reveal>
   );
 }

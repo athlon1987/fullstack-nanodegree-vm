@@ -2,12 +2,13 @@ import { LocaleLink } from '@/components/common/locale-link';
 import { Icon } from '@/components/ui/icon';
 import type { Translator } from '@/lib/i18n';
 import { CORPORATE_SECTIONS } from './corporate-sections';
+import { Reveal } from '@/lib/motion';
 
 /** The corporate home's table of contents: numbered, one line each, the whole row is the link. */
 export function SectionIndex({ t }: { t: Translator }) {
   return (
     // Redesign stage two: cards with the section's emblem, the whole card one link; no number prefixes.
-    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+    <Reveal as="ol" stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
       {CORPORATE_SECTIONS.map((section) => (
         <li
           key={section.id}
@@ -30,6 +31,6 @@ export function SectionIndex({ t }: { t: Translator }) {
           </div>
         </li>
       ))}
-    </ol>
+    </Reveal>
   );
 }

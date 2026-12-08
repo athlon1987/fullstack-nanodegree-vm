@@ -3,6 +3,7 @@ import { localizeAirport, pick, type Airport, type Lang, type Terminal } from '@
 import { ALL_IMAGES, HOME_HERO_IMAGES, objectPosition, type SiteImage } from '@/content/images';
 import { getT } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
+import { revealPhoto } from '@/lib/motion';
 import { AirportVignette } from '@/components/art/airport-vignette';
 import { AirportCode } from '@/components/common/airport-code';
 import { sectionPath } from '@/components/shell/sections';
@@ -86,7 +87,10 @@ export function DestinationCard({ airport: record, terminal, lang, shape = 'port
         className,
       )}
     >
-      <div className="absolute inset-0 -z-10" style={photo ? undefined : ground}>
+      {/* Round 14 (spec 7.4): inside a `Reveal photo` (the home's rail and gateways) this layer fades up
+          from the card's midnight and settles from 1.06 as the card rises; the words never fade. On
+          the layer, not the image: the image is swapped in only once the card is near the window. */}
+      <div {...revealPhoto} className="absolute inset-0 -z-10" style={photo ? undefined : ground}>
         {photo ? (
           // Redesign 1b: requested only near the viewport, after hydration, so it never competes
           // with the hero photograph on the first load (DeferredImage). Quality 60, AVIF or WebP.
@@ -98,7 +102,7 @@ export function DestinationCard({ airport: record, terminal, lang, shape = 'port
             quality={60}
             blurDataURL={photo.blurDataURL}
             style={{ objectPosition: objectPosition(photo) }}
-            className="reveal-photo object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
+            className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
           />
         ) : (
           <AirportVignette

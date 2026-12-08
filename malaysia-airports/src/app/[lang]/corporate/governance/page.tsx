@@ -13,6 +13,7 @@ import { LinkOutCard } from '@/components/corporate/link-out-card';
 import { PageSection } from '@/components/corporate/page-section';
 import { PrototypeNote } from '@/components/corporate/prototype-note';
 import { Container } from '@/components/ui/container';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -29,7 +30,7 @@ export default async function CorporateGovernancePage() {
     <>
       <CorporateHeader t={t} current="governance" title={t('corporatePages.governance.title')} lead={t('corporatePages.governance.lead')} />
       <Container className="flex flex-col gap-20 pt-12 pb-section sm:gap-24 sm:pt-16">
-        <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <Reveal as="ul" stagger className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           <li className="flex">
             <LinkOutCard
               className="w-full"
@@ -96,7 +97,7 @@ export default async function CorporateGovernancePage() {
               {t('corporatePages.governance.scamBody')}
             </LinkOutCard>
           </li>
-        </ul>
+        </Reveal>
 
         <PageSection id="reports" title={t('corporatePages.governance.reportsTitle')} lead={t('corporatePages.governance.reportsLead')}>
           <ul aria-label={t('corporatePages.governance.reportsCaption')} className="flex flex-col border-t border-line">

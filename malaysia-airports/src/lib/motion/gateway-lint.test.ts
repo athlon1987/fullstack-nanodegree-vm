@@ -27,6 +27,7 @@ describe('motion gateway (no-restricted-imports)', () => {
     for (const code of [
       "import { m } from 'motion/react';\nexport const x = m;",
       "import { useAnimate } from 'motion/react-mini';\nexport const x = useAnimate;",
+      "import { animate } from 'motion/mini';\nexport const x = animate;",
       "import { animate } from 'motion';\nexport const x = animate;",
       "import { motion } from 'framer-motion';\nexport const x = motion;",
       "export { m } from 'motion/react';",
@@ -42,10 +43,10 @@ describe('motion gateway (no-restricted-imports)', () => {
     expect(await restricted("import { RouteMotion, m, RISE_ROW } from '@/lib/motion/client';\nexport const x = [RouteMotion, m, RISE_ROW];", OUTSIDE)).toEqual([]);
   }, 30_000);
 
-  it('inside the folder allows motion/react, motion/react-mini and named motion/react-m elements only, never the motion component', async () => {
+  it('inside the folder allows motion/react, motion/react-mini, motion/mini and named motion/react-m elements only, never the motion component', async () => {
     expect(
       await restricted(
-        "import { LazyMotion, AnimatePresence } from 'motion/react';\nimport { useAnimate } from 'motion/react-mini';\nimport { li, div } from 'motion/react-m';\nexport const x = [LazyMotion, AnimatePresence, useAnimate, li, div];",
+        "import { LazyMotion, AnimatePresence } from 'motion/react';\nimport { useAnimate } from 'motion/react-mini';\nimport { animate } from 'motion/mini';\nimport { li, div } from 'motion/react-m';\nexport const x = [LazyMotion, AnimatePresence, useAnimate, animate, li, div];",
         INSIDE,
       ),
     ).toEqual([]);
@@ -57,6 +58,7 @@ describe('motion gateway (no-restricted-imports)', () => {
       "import * as m from 'motion/react-m';\nexport const x = m;",
       "import { create } from 'motion/react-m';\nexport const x = create;",
       "import { animate } from 'motion';\nexport const x = animate;",
+      "import { animate } from 'motion/dom';\nexport const x = animate;",
       "import { m } from 'framer-motion';\nexport const x = m;",
     ]) {
       expect(await restricted(code, INSIDE), code).toHaveLength(1);

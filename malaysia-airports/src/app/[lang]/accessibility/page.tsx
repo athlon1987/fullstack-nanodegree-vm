@@ -23,6 +23,7 @@ import { Card, CardLink } from '@/components/ui/card';
 import { Container } from '@/components/ui/container';
 import { Icon, type IconKey } from '@/components/ui/icon';
 import { Section } from '@/components/ui/section';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -198,7 +199,7 @@ export default async function AccessibilityPage() {
 
         <section id="facilities" aria-labelledby="facilities-title" className="scroll-mt-32">
           <SectionHeading id="facilities-title" number={3} title={t('guidePages.accessibility.facilities.title')} lead={t('guidePages.accessibility.facilities.lead')} />
-          <ul className="grid gap-4 md:grid-cols-3 lg:gap-5">
+          <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-3 lg:gap-5">
             {FACILITY_LINKS.map((item) =>
               // While no accessible toilet is published, the card must not send people to a map
               // that says they are not on it (D-11). The map link returns once points exist.
@@ -229,7 +230,7 @@ export default async function AccessibilityPage() {
                 </Card>
               ),
             )}
-          </ul>
+          </Reveal>
           {data.otherFacilityAirports.length > 0 ? (
             <p className="type-body-sm mt-5 text-ink-2">
               {t('guidePages.accessibility.facilities.otherAirports')}{' '}

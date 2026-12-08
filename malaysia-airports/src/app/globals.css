@@ -22,8 +22,11 @@
 @import 'tailwindcss';
 /* Round 14: Tailwind's automatic source detection read the design and QA documents too, so a
    class name quoted in a spec (`after:bg-gold`, `scroll-mt-28`) shipped as CSS. Only the app's
-   own files make utilities. */
+   own files make utilities. (A5: nor do the end-to-end tests and the QA scripts, which quote class
+   names and CSS in strings.) */
 @source not '../../docs';
+@source not '../../e2e';
+@source not '../../scripts';
 
 /* ------------------------------------------------------------------------------------------
  * Variants
@@ -346,7 +349,10 @@
   --motion-lift: 0.125rem; /* a card or tile lifting on hover (2 px) */
   --motion-press: 0.98; /* a card or tile pressed */
   --motion-hero-zoom: 1.1; /* where a hero photograph starts before it settles to 1 (polish 0: 1.06 was imperceptible) */
-  --motion-photo-zoom: 1.1; /* where a card photograph starts as its card is revealed */
+  /* Round 14 (spec 7.4, M-T13): the home hero as it scrolls out: its picture grows to 1.06 and its
+     words rise 32 px (transform only; motion-ok only, as every scroll-driven rule). */
+  --motion-hero-exit-zoom: 1.06;
+  --motion-hero-exit-rise: -2rem;
   --motion-stagger: 60ms; /* the step between siblings (capped at the sixth) */
   --motion-stagger-list: 30ms; /* the step between appended board rows (the first 8 only) */
   --duration-crossfade: 160ms; /* a list replaced by a filter change; a grid crossfading */
@@ -1751,21 +1757,30 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
  * - Nothing loops, except the tiny status marks (a live boarding ring, the concierge's
  *   thinking dots, the coming-soon dot).
  *
- * The scroll trigger. A `reveal-group` or `reveal-scope` has a view timeline (its own position in
- * the window, above the phone's bottom bar). Once 3rem of it has come into view, that timeline
- * flips the inherited custom property `--reveal-play` from `paused` to `running`. Its
- * descendants run ordinary time-based animations that a style query pauses while their parent's
- * `--reveal-play` is `paused`: they wait at their first frame, then play once, at their own pace,
- * however fast the visitor scrolls, and finish even if scrolling stops (Apple-style, no script).
- * Where scroll-driven animations are not supported (Firefox today) nothing is revealed: the page
- * is its final state.
+ * Round 14 (spec 7.4 to 7.6): the site-wide scroll reveal of sections and card grids is `Reveal`
+ * (src/lib/motion, Motion's WAAPI `animate`, decided by an IntersectionObserver), no longer the CSS
+ * below: it also fades on plain surfaces (D-4) and works where view timelines do not (Firefox).
+ * Its only CSS is the print rule further down. What stays here is scroll-driven or on mount:
+ *
+ * The scroll trigger. A `reveal-scope` has a view timeline (its own position in the window, above
+ * the phone's bottom bar). Once 3rem of it has come into view, that timeline flips the inherited
+ * custom property `--reveal-play` from `paused` to `running`. Its descendants run ordinary
+ * time-based animations that a style query pauses while their parent's `--reveal-play` is
+ * `paused`: they wait at their first frame, then play once, at their own pace, however fast the
+ * visitor scrolls, and finish even if scrolling stops (no script). Where scroll-driven animations
+ * are not supported (Firefox today) nothing is revealed: the page is its final state. Round 14:
+ * only the network map uses it (its markers and routes; the home's band, the section hubs' "Coming
+ * soon" band and the airports directory's figure hold one).
  *
  * Classes:
  *   hero-settle   a hero photograph eases from 110% to its size once, as the page opens (1.8 s)
- *   reveal-group  its children rise 1.75rem into place, 70 ms apart, when it scrolls into view
- *   reveal-scope  the same trigger, with no rise of its own (for the descendant classes below)
- *   reveal-photo  inside either: a card photograph fades up from midnight and settles
- *   arrive-flip   a flight row arrives like a split-flap board (on mount; in a scope, on view)
+ *   hero-exit     round 14: the home hero's picture (`[data-hero-picture]`) grows to 1.06 and its words
+ *                 (`[data-hero-words]`) rise 32 px as the hero scrolls out (view timeline `--home-hero`)
+ *   reveal-scope  the trigger above, with no motion of its own (the network map)
+ *   reveal-group  its children rise into place, 60 ms apart, when it scrolls into view. Round 14: kept
+ *                 only for Stream B's `ops-status.tsx` until it moves to `Reveal` (A7 deletes it)
+ *   arrive-flip   a board row arrives like a split-flap board (on mount). Round 14: kept only for Stream
+ *                 B's `flight-board.tsx` until B removes it (A7 deletes it); never inside a `Reveal`
  *   bubble-in     a chat bubble rises from its corner (on mount)
  *   unfurl        an answer is wiped in from its top (on mount)
  *   stagger-in    the children of an opening panel rise one after another (on mount)
@@ -1801,10 +1816,22 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     transform: translateY(var(--motion-rise));
   }
 }
-@keyframes reveal-photo {
+/* Round 14 (M-T13): keyframe 0 % is the identity, so before the hero starts to leave (at scroll 0,
+   with the alert strip and the banner above it) nothing is transformed. */
+@keyframes hero-exit-picture {
   from {
-    opacity: 0;
-    transform: scale(var(--motion-photo-zoom));
+    transform: none;
+  }
+  to {
+    transform: scale(var(--motion-hero-exit-zoom));
+  }
+}
+@keyframes hero-exit-words {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(var(--motion-hero-exit-rise));
   }
 }
 @keyframes arrive-flip {
@@ -2014,6 +2041,11 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
       & .arrive-flip[data-arrived] {
         animation: none;
       }
+      /* Round 14 (spec 7.6): a board preview inside a `Reveal` (the home's, the airport overview's)
+         settles as one block; its rows do not flip in as well. */
+      & [data-reveal] .arrive-flip {
+        animation: none;
+      }
       & .bubble-in {
         transform-origin: 100% 100%;
         animation: bubble-in var(--duration-base) var(--ease-settle) backwards;
@@ -2044,9 +2076,28 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
           animation: reveal-rise var(--duration-reveal) var(--ease-settle) backwards;
           animation-delay: calc(var(--reveal-i, 0) * var(--motion-stagger));
         }
-        & :is(.reveal-group, .reveal-scope) .reveal-photo {
-          animation: reveal-photo calc(var(--duration-reveal) * 1.6) var(--ease-settle) backwards;
-          animation-delay: calc(var(--reveal-i, 0) * var(--motion-stagger));
+
+        /* Round 14 (spec 7.4, M-T13): the home hero as it scrolls out. The hero names its view
+           timeline; from `exit 0%` (its top at the window's top; for a hero taller than the window,
+           its foot at the window's foot) until its foot leaves (`exit 100%`), the picture grows from
+           1 to 1.06 and the words rise 32 px. Transform only (the words stay opaque); `both` holds
+           keyframe 0 %, the identity, before that. Here, in the motion guard: duration tokens do not
+           stop a scroll-driven animation. */
+        & [data-hero-under-header] {
+          view-timeline: --home-hero block;
+        }
+        & :is([data-hero-picture], [data-hero-words]) {
+          animation-duration: auto;
+          animation-timing-function: linear;
+          animation-fill-mode: both;
+          animation-timeline: --home-hero;
+          animation-range: exit 0% exit 100%;
+        }
+        & [data-hero-picture] {
+          animation-name: hero-exit-picture;
+        }
+        & [data-hero-words] {
+          animation-name: hero-exit-words;
         }
 
         /* The network map (src/components/airport/network-map.tsx): the hub pops, the other
@@ -2105,7 +2156,7 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     @supports (animation-timeline: view()) {
       @container style(--reveal-play: paused) {
         :root:not([data-motion='reduce'], [data-motion='reduced'])
-          :is(.reveal-group > *, .reveal-photo, .arrive-flip, .network-route, .network-marker > *) {
+          :is(.reveal-group > *, .arrive-flip, .network-route, .network-marker > *) {
           /* Important: it must win over each animation's own shorthand, whatever its specificity. */
           animation-play-state: paused !important;
         }
@@ -2151,11 +2202,12 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   }
   .hero-drift,
   .hero-settle,
+  [data-hero-picture],
+  [data-hero-words],
   .answer-rise,
   .reveal-group,
   .reveal-group > *,
   .reveal-scope,
-  .reveal-photo,
   .arrive-flip,
   .route-draw,
   .network-route,

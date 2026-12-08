@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/icon';
 import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
+import { Reveal } from '@/lib/motion';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Switch } from '@/components/ui/switch';
 import { MoreOnPhones } from '@/components/common/more-on-phones';
@@ -285,9 +286,9 @@ function Directory({
                   {/* Round 6 (review-3 9.1 item 7): with no filter, a long group shows its first
                       cards and keeps the rest behind a disclosure on phones (the page was 15,451 px
                       at 390 px). A link to a card inside it opens it (`useOpenTargetDetails`). */}
-                  <div className="grid gap-4 @3xl:grid-cols-2">
+                  <Reveal stagger className="grid gap-4 @3xl:grid-cols-2">
                     {(collapseGroups ? group.items.slice(0, shownInGroup) : group.items).map(card)}
-                  </div>
+                  </Reveal>
                   {collapseGroups && group.items.length > shownInGroup ? (
                     <MoreOnPhones
                       className="mt-3"
@@ -315,7 +316,7 @@ function Directory({
                 {/* Round 2 (A-14): what is missing and what to do, once for the section instead of on every card. */}
                 <NotPublished label={t('mapPages.facilities.placeholderFields')} className="mt-2" />
                 <p className="type-body-sm mt-1 mb-4 text-ink-2">{t('mapPages.facilities.placeholderBody', { airport: airportName ?? '' })}</p>
-                <div className="grid gap-4 @3xl:grid-cols-2">
+                <Reveal stagger className="grid gap-4 @3xl:grid-cols-2">
                   {placeholders.map((category) => (
                     <article
                       key={category}
@@ -339,7 +340,7 @@ function Directory({
                       ) : null}
                     </article>
                   ))}
-                </div>
+                </Reveal>
               </section>
             ) : null}
           </div>

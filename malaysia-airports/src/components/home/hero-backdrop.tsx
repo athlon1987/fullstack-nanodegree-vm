@@ -86,7 +86,12 @@ export function HeroBackdrop({ photo, lang, motion }: { photo?: SiteImage; lang:
     <div aria-hidden={picture ? undefined : true} className="absolute inset-0 -z-10 overflow-hidden bg-midnight max-md:bottom-auto max-md:h-[var(--hero-band,100%)]">
       {picture ? (
         <>
-          {motion ? <HeroDrift video={video}>{picture}</HeroDrift> : picture}
+          {/* Round 14 (spec 7.4, M-T13): the layer that grows to 1.06 as the hero scrolls out (a view
+              timeline in globals.css, motion-ok only; at scroll 0 it is the identity). Its own layer,
+              so the drift (`transform`) and the settle (`scale`) below keep theirs. */}
+          <div data-hero-picture="" className="absolute inset-0">
+            {motion ? <HeroDrift video={video}>{picture}</HeroDrift> : picture}
+          </div>
           <span aria-hidden="true" className="scrim-header absolute inset-x-0 top-0 h-[calc(var(--spacing-header)+6rem)]" />
           {/* Polish 1b (critique-redesign1b item 3): depth only in the bottom third, behind the tiles
               (solid glass panels of their own), so the rest of the photograph is at full strength;

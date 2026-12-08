@@ -12,6 +12,7 @@ import { LinkOutCard } from '@/components/corporate/link-out-card';
 import { PageSection } from '@/components/corporate/page-section';
 import { PrototypeNote } from '@/components/corporate/prototype-note';
 import { Container } from '@/components/ui/container';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -36,7 +37,7 @@ export default async function CorporateContactPage() {
         </PageSection>
 
         <PageSection id="other" title={t('corporatePages.contact.otherTitle')}>
-          <div className="grid gap-5 md:grid-cols-3">
+          <Reveal stagger className="grid gap-5 md:grid-cols-3">
             <LinkOutCard icon="newspaper" title={t('corporatePages.contact.mediaTitle')} notPublished={{ officialUrl: CORPORATE_LINKS.contact.url, t }}>
               {t('corporatePages.contact.mediaBody')}
             </LinkOutCard>
@@ -46,7 +47,7 @@ export default async function CorporateContactPage() {
             <LinkOutCard icon="circle-help" title={t('corporatePages.contact.passengersTitle')} links={[{ href: '/help', label: t('corporatePages.contact.passengersAction') }]}>
               {t('corporatePages.contact.passengersBody')}
             </LinkOutCard>
-          </div>
+          </Reveal>
         </PageSection>
 
         <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />

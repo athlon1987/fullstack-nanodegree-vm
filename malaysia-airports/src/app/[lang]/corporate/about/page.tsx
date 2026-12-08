@@ -31,6 +31,7 @@ import { LocaleLink } from '@/components/common/locale-link';
 import { MoreOnPhones } from '@/components/common/more-on-phones';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -123,13 +124,13 @@ export default async function CorporateAboutPage() {
         </PageSection>
 
         <PageSection id="leadership" number={4} title={t('corporatePages.about.leadership.title')} lead={t('corporatePages.about.leadership.lead', { date: checked })}>
-          <ul className="grid items-start gap-5 lg:grid-cols-2">
+          <Reveal as="ul" stagger className="grid items-start gap-5 lg:grid-cols-2">
             {leads.map((leader) => (
               <li key={leader.id}>
                 <LeaderCard leader={leader} lang={lang} t={t} />
               </li>
             ))}
-          </ul>
+          </Reveal>
           <div className="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="type-body max-w-reading text-ink-2">{t('corporatePages.about.leadership.summary')}</p>
             <Button asChild variant="primary" iconEnd="arrow-right" className="shrink-0">

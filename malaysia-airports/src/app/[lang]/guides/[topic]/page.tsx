@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
+import { Reveal } from '@/lib/motion';
 
 export function generateStaticParams() {
   return guideSlugs().map((topic) => ({ topic }));
@@ -120,7 +121,7 @@ async function Guide({ params }: { params: PageProps<'/[lang]/guides/[topic]'>['
                 {t('guidePages.guide.airportNotesTitle')}
               </h2>
               <p className="type-body-lg mt-3 mb-8 max-w-reading text-ink-2">{t('guidePages.guide.airportNotesLead')}</p>
-              <ul className="grid items-start gap-4 xl:grid-cols-2">
+              <Reveal as="ul" stagger className="grid items-start gap-4 xl:grid-cols-2">
                 {notes.map((note) => (
                   <li key={note.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-sm sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -139,7 +140,7 @@ async function Guide({ params }: { params: PageProps<'/[lang]/guides/[topic]'>['
                     <SourceNote sources={note.sources} />
                   </li>
                 ))}
-              </ul>
+              </Reveal>
             </section>
           ) : null}
 
@@ -157,11 +158,11 @@ async function Guide({ params }: { params: PageProps<'/[lang]/guides/[topic]'>['
               <h2 id="guide-related" className="type-display-sm mb-8 text-ink">
                 {t('guidePages.guide.relatedTitle')}
               </h2>
-              <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <Reveal as="ul" stagger photo className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {related.map((card) => (
                   <GuideCard key={card.slug} guide={card} />
                 ))}
-              </ul>
+              </Reveal>
             </section>
           ) : null}
 

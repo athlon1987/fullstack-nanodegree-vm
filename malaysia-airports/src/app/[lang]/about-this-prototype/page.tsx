@@ -16,6 +16,7 @@ import { Container } from '@/components/ui/container';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
 import { RowHeader } from '@/components/corporate/row-header';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -78,7 +79,7 @@ export default async function AboutPrototypePage() {
       />
       <Container className="flex flex-col gap-20 pt-12 pb-section sm:gap-24 sm:pt-16">
         <PageSection id="what" first number={1} title={t('corporatePages.prototype.what.title')}>
-          <div className="grid gap-5 md:grid-cols-2">
+          <Reveal stagger className="grid gap-5 md:grid-cols-2">
             {(
               [
                 ['isTitle', copy.what.is, 'circle-check'],
@@ -97,7 +98,7 @@ export default async function AboutPrototypePage() {
                 </ul>
               </div>
             ))}
-          </div>
+          </Reveal>
           <div className="mt-6 max-w-reading">
             <h3 className="type-title-sm text-ink">{t('corporatePages.prototype.what.markTitle')}</h3>
             <p className="type-body-sm mt-1 text-ink-2">{t('corporatePages.prototype.what.markBody')}</p>
@@ -245,7 +246,7 @@ export default async function AboutPrototypePage() {
             </LocaleLink>
           }
         >
-          <div className="grid gap-5 md:grid-cols-2">
+          <Reveal stagger className="grid gap-5 md:grid-cols-2">
             {(
               [
                 ['a11yTitle', copy.targets.a11y, 'accessibility'],
@@ -267,18 +268,18 @@ export default async function AboutPrototypePage() {
                 </ul>
               </div>
             ))}
-          </div>
+          </Reveal>
         </PageSection>
 
         <PageSection id="limits" number={7} title={t('corporatePages.prototype.limits.title')}>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <Reveal as="ul" stagger className="grid gap-3 md:grid-cols-2">
             {Object.values(copy.limits.items).map((item) => (
               <li key={item} className="type-body flex gap-3 rounded-2xl bg-page-subtle p-4 text-ink-2 sm:p-5">
                 <Icon name="info" size="md" strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink-3" />
                 <span className="min-w-0">{item}</span>
               </li>
             ))}
-          </ul>
+          </Reveal>
           <div className="mt-8 flex flex-wrap gap-x-8 gap-y-2">
             <LocaleLink href="/privacy" className="link-action">
               {t('footer.privacy')}

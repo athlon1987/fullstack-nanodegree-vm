@@ -101,7 +101,9 @@ export function DepartingNow({ className }: { className?: string }) {
           const day = provider ? rowDayLabel(flight, provider.now, t) : undefined;
           const moved = flight.estimated !== flight.scheduled && flight.status !== 'cancelled';
           return (
-            <li key={flight.id} className="arrive-flip relative flex h-16 items-center gap-3">
+            // Round 14 (spec 7.6): no split-flap on arrival (`arrive-flip` is retired): the panel is in
+            // the hero, where nothing animates in (M-5 rule 1); a row is simply there.
+            <li key={flight.id} className="relative flex h-16 items-center gap-3">
               <span className="flex w-[4.25rem] shrink-0 flex-col whitespace-nowrap">
                 <span className="type-data-lg whitespace-nowrap text-gold-bright">{formatTime(moved ? flight.estimated : flight.scheduled, zone)}</span>
                 {day ? <span className="type-caption text-ink-2">{day}</span> : null}

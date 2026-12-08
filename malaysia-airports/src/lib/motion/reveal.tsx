@@ -12,13 +12,15 @@
  * Server HTML carries `data-reveal` only (no inline style, nothing hidden); with JavaScript off, under
  * either reduced-motion setting, in print and without IntersectionObserver or the Web Animations API
  * the content is simply there. Nothing in view at first paint is ever hidden. The decisions are in
- * `./reveal-engine.ts`; the animation is `useAnimate` from `motion/react-mini` (WAAPI, about 4 KB).
+ * `./reveal-engine.ts`; the animation is Motion's WAAPI `animate` (`motion/mini`, a 5.9 KB gzip
+ * chunk), loaded once the first block on the page is hidden (`./reveal-animator.ts`, A5), so it is
+ * not first-load JavaScript.
  *
  * Do not nest one `Reveal` inside another, and do not put it on the `h1`, the hero or the LCP element.
  */
 import { useCallback, useEffect, useRef, type HTMLAttributes, type ReactNode, type Ref } from 'react';
-import { useAnimate } from 'motion/react-mini';
-import { registerReveal, type RevealAnimate } from './reveal-engine';
+import { revealAnimator } from './reveal-animator';
+import { registerReveal } from './reveal-engine';
 import { RISE } from './tokens';
 
 /** The elements a reveal may render as. */
@@ -39,8 +41,6 @@ export interface RevealProps extends HTMLAttributes<HTMLElement> {
 }
 
 export function Reveal({ as: Element = 'div', stagger = false, photo = false, rise = RISE, ref, children, ...rest }: RevealProps) {
-  // Only `animate` is used: the engine passes elements, never selectors, so the scope is not needed.
-  const [, animate] = useAnimate();
   const elementRef = useRef<HTMLElement | null>(null);
 
   const setElement = useCallback(
@@ -55,8 +55,8 @@ export function Reveal({ as: Element = 'div', stagger = false, photo = false, ri
   useEffect(() => {
     const element = elementRef.current;
     if (!element) return;
-    return registerReveal(element, { stagger, photo, rise }, animate as unknown as RevealAnimate);
-  }, [animate, stagger, photo, rise]);
+    return registerReveal(element, { stagger, photo, rise }, revealAnimator);
+  }, [stagger, photo, rise]);
 
   return (
     <Element {...rest} ref={setElement} data-reveal="">

@@ -10,6 +10,7 @@ import { GuideCard } from './guide-card';
 import { SCOPE_ICONS, SCOPE_LABEL_KEYS, START_HERE_GUIDE, type GuideGroupId } from './guide-meta';
 import { GUIDE_SCOPES, type GuideScope } from './guide-scopes';
 import type { GuideCardView } from './guide-views.server';
+import { Reveal } from '@/lib/motion';
 
 export interface GuideIndexProps {
   groups: readonly { id: GuideGroupId; cards: readonly GuideCardView[] }[];
@@ -70,7 +71,7 @@ export function GuideIndex({ groups }: GuideIndexProps) {
         return (
           <section key={group.id} aria-labelledby={`guides-${group.id}`}>
             <SectionHeading id={`guides-${group.id}`} title={t(GROUP_TITLE[group.id])} lead={t(GROUP_LEAD[group.id])} />
-            <ul className={cn('grid gap-5 lg:gap-6', columns)}>
+            <Reveal as="ul" stagger photo className={cn('grid gap-5 lg:gap-6', columns)}>
               {group.cards.map((card, index) => (
                 <GuideCard
                   key={card.slug}
@@ -80,7 +81,7 @@ export function GuideIndex({ groups }: GuideIndexProps) {
                   className={feature && index === 0 ? 'sm:col-span-2' : undefined}
                 />
               ))}
-            </ul>
+            </Reveal>
           </section>
         );
       })}

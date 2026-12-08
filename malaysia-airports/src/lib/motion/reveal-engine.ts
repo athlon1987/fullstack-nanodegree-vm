@@ -18,9 +18,10 @@
  *             when a block that was shown once is mounted again (a route kept by `<Activity>`).
  *
  * Every path that hides has a path that shows: keyboard focus inside a hidden block, `beforeprint`,
- * reduced motion switching on, an `animate()` that throws or whose promise rejects, a block scrolled
- * past in one jump, a safety timer, and unmounting (or an `<Activity>` hiding the route) all end in
- * "done" at once.
+ * reduced motion switching on, an `animate()` that throws or whose promise rejects, Motion's
+ * animator not loading in time (`./reveal-animator.ts`: it is requested when the first block hides),
+ * a block scrolled past in one jump, a safety timer, and unmounting (or an `<Activity>` hiding the
+ * route) all end in "done" at once.
  */
 import { DUR, EASE_OUT, EASE_SETTLE, PHOTO_ZOOM, REVEAL_AT, RISE, STAGGER, STAGGER_CAP, type CubicBezier, type revealPhoto } from './tokens';
 import { prefersReducedMotion, subscribeReducedMotion } from './use-site-reduced-motion';
@@ -43,12 +44,27 @@ export interface RevealAnimation {
   cancel(): void;
 }
 
-/** `animate` from `useAnimate()` of `motion/react-mini` (WAAPI), or a stand-in in tests. */
+/** `animate` of `motion/mini` (Motion's WAAPI animator), or a stand-in in tests. */
 export type RevealAnimate = (
   target: Element,
   keyframes: Record<string, string[]>,
   options: { duration: number; delay: number; ease: CubicBezier },
 ) => RevealAnimation;
+
+/** Where the engine gets `animate` (`revealAnimator` in ./reveal-animator.ts: loaded on demand). */
+export interface RevealAnimator {
+  /** The animator if it has arrived. */
+  current(): RevealAnimate | null;
+  /** Asks for it (once; again after a failure). Resolves to null if it cannot be loaded. */
+  load(): Promise<RevealAnimate | null>;
+}
+
+/**
+ * How long a block that comes into view before Motion's animator has arrived waits for it, in ms;
+ * then it is shown without animation. (Seen only on a slow connection with a scroll within moments
+ * of hydration: the chunk is requested when the first block hides.)
+ */
+export const ANIMATOR_WAIT = 400;
 
 /** The attribute that marks a photograph for `photo` reveals (`revealPhoto` in `./tokens`). */
 export const REVEAL_PHOTO_ATTRIBUTE = 'data-reveal-photo' satisfies keyof typeof revealPhoto;
@@ -112,7 +128,7 @@ interface Controller {
   release(): void;
 }
 
-function createController(root: HTMLElement, { stagger, photo, rise }: RevealOptions, animate: RevealAnimate): Controller {
+function createController(root: HTMLElement, { stagger, photo, rise }: RevealOptions, animator: RevealAnimator): Controller {
   let state: 'pending' | RevealState = 'pending';
   let targets: [element: StyledElement, fades: boolean][] = [];
   let photos: StyledElement[] = [];
@@ -146,6 +162,27 @@ function createController(root: HTMLElement, { stagger, photo, rise }: RevealOpt
     mark('done');
     detach();
   };
+  /** Starts the targets' animations (the block is "playing"). */
+  const run = (animate: RevealAnimate) => {
+    let longest = 0;
+    const start = (element: StyledElement, keyframes: Record<string, string[]>, duration: number, ease: CubicBezier, delay: number) => {
+      longest = Math.max(longest, delay + duration);
+      running.push(animate(element, keyframes, { duration, ease, delay }));
+    };
+    try {
+      targets.forEach(([element, fades], index) =>
+        start(element, fades ? { opacity: ['0', '1'], transform: [from, 'none'] } : { transform: [from, 'none'] }, DUR.reveal, EASE_OUT, staggerDelay(index)),
+      );
+      for (const element of photos) {
+        start(element, { opacity: ['0', '1'], transform: [photoFrom, 'none'] }, DUR.photo, EASE_SETTLE, staggerDelay(targets.findIndex(([target]) => target.contains(element))));
+      }
+    } catch {
+      return finish();
+    }
+    Promise.all(running.map((animation) => animation.finished)).then(finish, finish);
+    // If a promise never settles (a browser that drops an animation), the block is still shown.
+    timer = setTimeout(finish, Math.ceil((longest + 0.5) * 1000));
+  };
   function finish() {
     if (state === 'done') return;
     for (const animation of running) {
@@ -178,29 +215,23 @@ function createController(root: HTMLElement, { stagger, photo, rise }: RevealOpt
       mark('hidden');
       root.addEventListener('focusin', finish);
       observers().line.observe(root);
+      // Motion's animator is needed from now on: ask for it while the visitor reads the first screen.
+      void animator.load();
     },
     play() {
       if (state !== 'hidden') return;
       mark('playing');
       unobserve(root);
-      let longest = 0;
-      const run = (element: StyledElement, keyframes: Record<string, string[]>, duration: number, ease: CubicBezier, delay: number) => {
-        longest = Math.max(longest, delay + duration);
-        running.push(animate(element, keyframes, { duration, ease, delay }));
-      };
-      try {
-        targets.forEach(([element, fades], index) =>
-          run(element, fades ? { opacity: ['0', '1'], transform: [from, 'none'] } : { transform: [from, 'none'] }, DUR.reveal, EASE_OUT, staggerDelay(index)),
-        );
-        for (const element of photos) {
-          run(element, { opacity: ['0', '1'], transform: [photoFrom, 'none'] }, DUR.photo, EASE_SETTLE, staggerDelay(targets.findIndex(([target]) => target.contains(element))));
-        }
-      } catch {
-        return finish();
-      }
-      Promise.all(running.map((animation) => animation.finished)).then(finish, finish);
-      // If a promise never settles (a browser that drops an animation), the block is still shown.
-      timer = setTimeout(finish, Math.ceil((longest + 0.5) * 1000));
+      const animate = animator.current();
+      if (animate) return run(animate);
+      // Not here yet: wait a moment for it, then show the block as it is rather than keep it hidden.
+      timer = setTimeout(finish, ANIMATOR_WAIT);
+      void animator.load().then((late) => {
+        if (state !== 'playing' || running.length > 0) return;
+        clearTimeout(timer);
+        if (late) run(late);
+        else finish();
+      });
     },
     release() {
       if (state === 'hidden' || state === 'playing') finish();
@@ -280,14 +311,14 @@ function uninstall(): void {
  * Starts the reveal of one block (from `Reveal`'s effect). Returns the clean-up for the effect.
  * A block already "done" stays done (an `<Activity>` route shown again re-runs its effects).
  */
-export function registerReveal(root: HTMLElement, options: Partial<RevealOptions>, animate: RevealAnimate): () => void {
+export function registerReveal(root: HTMLElement, options: Partial<RevealOptions>, animator: RevealAnimator): () => void {
   if (root.getAttribute('data-reveal') === 'done') return noop;
   if (!motionSupported() || prefersReducedMotion()) {
     root.setAttribute('data-reveal', 'done');
     return noop;
   }
   controllers.get(root)?.release();
-  const controller = createController(root, { stagger: false, photo: false, rise: RISE, ...options }, animate);
+  const controller = createController(root, { stagger: false, photo: false, rise: RISE, ...options }, animator);
   controllers.set(root, controller);
   install();
   observers().sight.observe(root);

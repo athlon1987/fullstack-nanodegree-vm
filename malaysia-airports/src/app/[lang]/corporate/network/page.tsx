@@ -26,6 +26,7 @@ import { PageSection } from '@/components/corporate/page-section';
 import { PrototypeNote } from '@/components/corporate/prototype-note';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
+import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -131,7 +132,7 @@ export default async function CorporateNetworkPage() {
         </PageSection>
 
         <PageSection id="projects" number={3} title={t('corporatePages.network.projectsTitle')} lead={t('corporatePages.network.projectsLead')}>
-          <ul className="grid gap-5 lg:grid-cols-3">
+          <Reveal as="ul" stagger className="grid gap-5 lg:grid-cols-3">
             {NETWORK_PROJECTS.map((project) => {
               const airport = getAirport(project.airport);
               const shown = airport ? localizeAirport(airport, lang) : undefined;
@@ -160,7 +161,7 @@ export default async function CorporateNetworkPage() {
                 </LocaleLink>
               </li>
             ) : null}
-          </ul>
+          </Reveal>
         </PageSection>
 
         <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />

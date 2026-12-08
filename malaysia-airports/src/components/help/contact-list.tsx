@@ -3,11 +3,12 @@ import { SourceNote } from '@/components/common/source-note';
 import { cn } from '@/lib/cn';
 import { Icon } from '@/components/ui/icon';
 import type { ContactView } from './help-views.server';
+import { Reveal } from '@/lib/motion';
 
 /** Official contact channels with their scope, note and sources. Server-rendered. */
 export function ContactList({ contacts }: { contacts: readonly ContactView[] }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {contacts.map((contact) => (
         <li key={contact.id} className="flex min-w-0 gap-4 rounded-xl border border-line bg-surface p-5 shadow-sm">
           <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
@@ -31,7 +32,7 @@ export function ContactList({ contacts }: { contacts: readonly ContactView[] }) 
           </div>
         </li>
       ))}
-    </ul>
+    </Reveal>
   );
 }
 

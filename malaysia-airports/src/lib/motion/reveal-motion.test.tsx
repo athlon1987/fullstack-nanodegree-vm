@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * `Reveal` with Motion's real `useAnimate` from `motion/react-mini` (not a stand-in): what reaches the
+ * `Reveal` with Motion's real animator (`animate` of `motion/mini`, loaded on demand by
+ * `./reveal-animator.ts` exactly as in the browser; not a stand-in): what reaches the
  * Web Animations API (keyframes, milliseconds, the cubic-bezier, `fill: both`), and the hand-over at
  * the end (Motion commits the final values, `Reveal` then removes them so the stylesheet rules again).
  * jsdom has no `Element.prototype.animate`; a recording stand-in plays the browser's part.
@@ -10,6 +11,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FakeIntersectionObserver, installMatchMedia, type FakeMatchMedia } from '@/lib/testing/dom';
 import { resetRevealEngine } from './reveal-engine';
+import { revealAnimator } from './reveal-animator';
 import { Reveal } from './reveal';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -66,7 +68,7 @@ afterEach(async () => {
   Reflect.deleteProperty(Element.prototype, 'animate');
 });
 
-describe('Reveal on Motion (motion/react-mini)', () => {
+describe('Reveal on Motion (motion/mini, on demand)', () => {
   it('drives WAAPI with the tokens and leaves no inline style behind', async () => {
     await act(async () =>
       root.render(
@@ -78,7 +80,13 @@ describe('Reveal on Motion (motion/react-mini)', () => {
     );
     const element = host.querySelector('ul')!;
     const sight = FakeIntersectionObserver.instances.find((o) => o.thresholds.length === 2)!;
+    expect(revealAnimator.current(), 'not loaded before a block hides').toBeNull();
     await act(async () => sight.report(element, { top: window.innerHeight + 10 }));
+    // Hiding asked for Motion's animator (a dynamic import): it has arrived before the scroll.
+    await act(async () => {
+      await revealAnimator.load();
+    });
+    expect(revealAnimator.current()).toBeTypeOf('function');
     await act(async () => sight.report(element, { top: 200, isIntersecting: true, intersectionRatio: 0.5 }));
 
     // One WAAPI animation per property per child: opacity and transform.

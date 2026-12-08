@@ -2,6 +2,7 @@
 
 import type { NoticeSeverity } from '@/content/types';
 import { cn } from '@/lib/cn';
+import { Reveal } from '@/lib/motion';
 import { useNow } from '@/lib/hooks';
 import { useLang, useT } from '@/lib/i18n/client';
 import { formatDate, formatDateTime } from '@/lib/time';
@@ -109,9 +110,9 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
         </p>
       ) : compact ? (
         // Polish 3 (critique round 10-3, issue 9): the rows rise into the panel in turn on first view
-        // (transform only, clipped by the panel), a shorter rise than a card's so the "All notices"
-        // link below keeps its 24 px target clear while the rows wait for the view.
-        <ul className={cn('reveal-group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm [--motion-rise:1rem]', listClassName)}>
+        // (clipped by the panel), a shorter rise than a card's. Round 14 (spec 7.4): `Reveal`, 16 px,
+        // fading as they rise; a list already in the window (the notices page) is left as it is.
+        <Reveal as="ul" stagger rise={16} className={cn('flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm', listClassName)}>
           {ordered.map(({ notice, state }) => {
             const Heading = `h${headingLevel}` as 'h2' | 'h3';
             const badge = SEVERITY_BADGE[notice.severity];
@@ -178,7 +179,7 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
               </li>
             );
           })}
-        </ul>
+        </Reveal>
       ) : (
         <ul className={cn('flex flex-col gap-4', listClassName)}>
           {ordered.map(({ notice, state }) => (

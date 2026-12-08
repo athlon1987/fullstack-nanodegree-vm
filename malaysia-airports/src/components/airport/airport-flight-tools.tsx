@@ -2,6 +2,7 @@
 
 import { DemoMarkedList } from '@/components/common/demo-tag';
 import { useT } from '@/lib/i18n/client';
+import { Reveal } from '@/lib/motion';
 import { BoardPreview } from '@/components/home/board-preview';
 import { JourneyModeGuidance, JourneyModes } from '@/components/home/journey-modes';
 import { ModeQuickActions } from '@/components/home/mode-quick-actions';
@@ -45,10 +46,13 @@ export function AirportFlightTools({ slug, name, hasFlights }: AirportFlightTool
         </section>
       ) : null}
 
+      {/* Round 14 (spec 7.4): below the fold the preview settles into place as one block. */}
       {hasFlights ? (
-        <DemoMarkedList>
-          <BoardPreview airport={slug} terminal={terminal} rows={6} headingLevel={2} />
-        </DemoMarkedList>
+        <Reveal>
+          <DemoMarkedList>
+            <BoardPreview airport={slug} terminal={terminal} rows={6} headingLevel={2} />
+          </DemoMarkedList>
+        </Reveal>
       ) : null}
     </div>
   );

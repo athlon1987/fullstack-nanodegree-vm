@@ -1,5 +1,7 @@
 import type { ElementType, HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+// The tokens module itself: Client Components import this file, and a barrel would ship `Reveal` with it.
+import { revealPhoto } from '@/lib/motion/tokens';
 import { LocaleLink, type LocaleLinkProps } from '@/components/common/locale-link';
 import type { MediaImage } from './media';
 import { Photo } from './photo';
@@ -98,7 +100,9 @@ export function CardMedia({ image, aspect = 'landscape', sizes, preload = false,
         sizes={sizes ?? '(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw'}
         quality={60}
         priority={preload}
-        className="reveal-photo -z-10 object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
+        // Round 14 (spec 7.4): inside a `Reveal photo` it fades up as the card settles.
+        {...revealPhoto}
+        className="-z-10 object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
       />
       {overlay ? <div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-2">{overlay}</div> : null}
     </div>
