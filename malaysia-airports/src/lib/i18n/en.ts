@@ -99,6 +99,8 @@ export const en = {
       landside: 'Before security',
       airside: 'After security',
       notPublished: 'Not published',
+      // Round 14 (spec 4.2): the hours line of a uniform card when no source gives them.
+      hoursNotPublished: 'Hours not published',
       unverified: 'Not yet verified',
       loading: 'Loading',
       today: 'Today',

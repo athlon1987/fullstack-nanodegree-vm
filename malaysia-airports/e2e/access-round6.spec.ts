@@ -237,6 +237,10 @@ test.describe('item 3: hierarchy and density', () => {
     await page.goto('/en/kul/transport');
     const more = page.locator('details[data-more-on-phones]').first();
     await expect(more).not.toHaveAttribute('open', '');
+    // Round 14 (A5): the options list settles into place as it scrolls into view (`Reveal`); a click
+    // sent while the card still rises lands beside the summary. Click once the list has settled.
+    await more.locator('summary').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-reveal]').filter({ has: more })).toHaveAttribute('data-reveal', 'done');
     await more.locator('summary').click();
     await expect(more).toHaveAttribute('open', '');
     await page.setViewportSize({ width: 1440, height: 900 });

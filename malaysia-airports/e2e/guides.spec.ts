@@ -210,6 +210,14 @@ test.describe('fix round D', () => {
     // loaded, so wait for that summary rather than sampling it once.
     if (page.viewportSize()!.width < 768) await main.locator('summary', { hasText: 'Show 2 more: Other' }).click();
     await expect(main.getByRole('heading', { name: 'Fast Track' }).first()).toBeVisible();
-    await expect(main.getByText(/Not published in our sources: what it includes/).first()).toBeVisible();
+    // Round 14 (spec 4.2.7, intended change): the card shows the description's first sentence; the
+    // whole description, with what is not published, is in the group's "All details" below its cards.
+    // The directory is drawn again once it has read the URL (its filters), which replaces the
+    // disclosure: open it until its text shows.
+    const details = main.locator('[data-facility-details="kul-t1-fast-track"]').getByText(/Not published in our sources: what it includes/);
+    await expect(async () => {
+      if (!(await details.isVisible())) await main.locator('summary', { hasText: 'All details: Other' }).click({ timeout: 3_000 });
+      await expect(details).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
   });
 });

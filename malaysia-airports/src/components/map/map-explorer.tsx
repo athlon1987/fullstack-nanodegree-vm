@@ -13,6 +13,7 @@ import { AsOf, HoursValue, sourcesFor } from '@/components/facilities/facility-v
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { cn } from '@/lib/cn';
+import { NotPublished } from '@/components/common/not-published';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { SearchField } from '@/components/ui/search-field';
@@ -97,6 +98,9 @@ type Loaded = Record<string, { map: MapView; sources: Record<string, Source> }>;
  * `to`, `sf`, `category`); the static HTML is the default view, so the plan, the filters' results
  * and the list of places are there without JavaScript.
  */
+/** Reservations of a "not on the plan" card, in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
+const UNPLACED_SLOTS = { name: 'slot-3 min-[24rem]:slot-2', kind: 'slot-1', where: 'slot-5 min-[24rem]:slot-4', hours: 'slot-4 min-[24rem]:slot-3' };
+
 export function MapExplorer(props: MapExplorerProps) {
   // No `<Suspense>` (round 2): the query comes from `useUrlSearchParams`, empty until hydration,
   // so the server map hydrates in place; a deep link's place, level or route is applied right after.
@@ -1049,7 +1053,9 @@ function MapWorkspace({
             {t('mapPages.plan.unplacedTitle')}
           </h2>
           <p className="type-body mt-2 max-w-reading text-ink-2">{t('mapPages.plan.unplacedLead')}</p>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {/* Round 14 (spec 4.4 grid 18): every place the same size; name, kind and where in reserved
+              lines (these cards link nowhere, so nothing is clamped), "Hours not published" kept in its line. */}
+          <ul data-proportion="map-unplaced" className="mt-5 grid-uniform gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {map.unplaced.map((item) => (
               <li key={item.id} className="flex min-w-0 items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs">
                 <span
@@ -1060,23 +1066,21 @@ function MapWorkspace({
                 >
                   <Icon name={item.kind} size="sm" />
                 </span>
-                <div className="min-w-0">
-                  <p className="type-body font-semibold text-ink">{item.name}</p>
-                  <p className="type-body-sm text-ink-2">
+                <div className="flex min-h-full min-w-0 flex-1 flex-col">
+                  <p className={cn('type-body font-semibold text-ink', UNPLACED_SLOTS.name)}>{item.name}</p>
+                  <p className={cn('type-body-sm text-ink-2', UNPLACED_SLOTS.kind)}>
                     {[item.kindLabel, item.category && item.category !== item.kindLabel ? item.category : undefined, item.level ? levelsById.get(item.level)?.label : undefined]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
-                  <div className="type-body-sm text-ink-2">
+                  <div className={cn('type-body-sm text-ink-2', UNPLACED_SLOTS.where)}>
                     <span className="font-semibold">{t(item.asPublished ? 'mapPages.plan.published' : 'mapPages.details.location')}:</span>{' '}
                     {item.asPublished ? <PublishedText value={item.asPublished} /> : item.location}
                   </div>
-                  {item.hours ? (
-                    <p className="type-body-sm text-ink-2">
-                      <HoursValue hours={item.hours} />
-                    </p>
-                  ) : null}
-                  <SourceNote sources={sourcesFor(item.sourceIds, sources)} className="mt-1" />
+                  <div className={cn('type-body-sm text-ink-2', UNPLACED_SLOTS.hours)}>
+                    {item.hours ? <HoursValue hours={item.hours} /> : <NotPublished label={t('common.labels.hoursNotPublished')} />}
+                  </div>
+                  <SourceNote sources={sourcesFor(item.sourceIds, sources)} className="mt-auto pt-1" />
                 </div>
               </li>
             ))}

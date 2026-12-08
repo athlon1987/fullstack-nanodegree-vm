@@ -1117,3 +1117,248 @@ worth a look in A6/A7: the facilities groups' `h2` and the PlaceListing title st
 4. A Client Component that needs only `revealPhoto` (or another token) and renders no `Reveal` can import
    `@/lib/motion/tokens`, a module of constants and nothing else (A did so for `ui/card.tsx`, which your outlet card
    imports). Not measured against `@/lib/motion/client` for that case; the plain module cannot cost more.
+
+## A6: proportion, every box of a grid the same size (spec 4, 10.3)
+
+Builds of this working copy: `.next-r14a6base` (HEAD `cda83b2`, before any change: the "before" numbers, served on
+3666), then `.next-r14a6` (three builds, port 3666: the code map's "after" measurement and the first test runs),
+`.next-r14a6b` (port 3667) and `.next-r14a6c` (port 3668, the committed code: first-load JS, CSS, the route table and
+the final test runs). Layout was iterated on `next dev -p 3667` (`.next-r14a6dev`). Nothing was left unfinished by A0 to
+A5. The 13 pre-existing failures A2 listed (the Malay section bar, the floor plan's top on a phone, the e-mail domain
+at 360 px and 125 %) are still there and still not this step's (see "Tests run").
+
+### What changed
+
+**Utilities** (`src/app/globals.css`). `slot-1/2/3` became one functional utility, `slot-*` (`min-height: calc(N *
+1lh)`, the same output for 1 to 3), because measured copy needs more than three lines in several grids and spec 4.3
+says to raise a reservation rather than cut text. A reservation may change with the breakpoint (`slot-6
+min-[24rem]:slot-5 xl:slot-4`): a one-column phone list is as tall as its tallest card anyway (`grid-uniform`), so a
+larger phone reservation costs no height and keeps the lines aligned. The utility also sets `vertical-align: top` on
+a "Not published" mark that is the slot's only child (an inline-flex box 3 px below the baseline made one line 1.15
+lines). `grid-uniform`, `card-uniform` and `clamp-1/2/3` are A1's, unchanged.
+
+**One shared piece.** `src/components/common/all-details.tsx` (new): the "All details" disclosure **below** a grid of
+summarised cards (spec 4.2.7), a server-renderable `<details>`, never inside a card (opening it there would grow the
+whole grid).
+
+**The grids** (every listed grid carries `data-proportion="<name>"`, which the new spec reads):
+
+| # | Grid | File(s) | What the card is now |
+|---|---|---|---|
+| 1 | KLIA car parks | `parking/car-park-card.tsx`, `car-park-list.tsx` | Name (slot 3/2), kind and terminal, then three facts in slots: simulated space (the chip's own height), getting to the terminal ("Not published" in its slot), and the rate line, the one sentence the price matrix, concierge and FAQ use (round 4, 6.1.3), which is the daily maximum wherever a source gives one; the premium warning above the footer; official page, booking link, tag and date in the footer. `CarParkDetails` in "All details: bays, payment, features and what our sources say" below: bays, accessible bays, EV, payment, features, rate bands, free period, what our sources say |
+| 2, 6 | Ways between terminals (transit page, transport page, and the transport page's "Inside the terminal") | `transport/transfer-card.tsx` (new, Server Components), `terminal-transfers.tsx`, `[airport]/transit/page.tsx` | One card on both pages: operator, name, one sentence (new content field `summary`, below), fare (figure only) and frequency in slots, official page and date in the footer. `TransferDetails` in "All details: description, hours, where to board, payment and access" below |
+| 3 | Long layover | `transit/page.tsx` (`RestCard`) | Name, terminal, area, where ("Not published" in its slot), description, then the tag at the foot |
+| 4, 5 | Leaving the airport; first flight late (and the simple transit page's notes) | `guides/fact-card.tsx` (`uniform` mode), `transit/page.tsx` | Title and body in slots, the provenance tag in a footer row (it sat beside or under the title by title length) |
+| 9 | Facilities place lists | `facilities/place-listing.tsx` | Name `clamp-2` `data-clamp="listing"` (the link's accessible name already carries it whole and the floor plan shows it), terminal, level and side, hours ("Hours not published" in its line), then the location, the card's one free-length text, last, links at the foot |
+| 10 | Facility cards | `facilities/facility-card.tsx`, `facilities-directory.tsx`, `facility-values.tsx` | Name, kind and terminal, the description's first sentence (`lede`, new in `src/lib/format.ts`, unit-tested), then location (level folded in), hours (without its note) and accessibility in slots; map and booking links and the tag in the footer. `FacilityDetails` in "All details: {group}" below each group: the whole description, hours with their note, who can use it, area, operator. A group whose hours a source gives in words reserves the longer hours slot |
+| 11 | Help topics | `app/[lang]/help/page.tsx` | Icon, title (slot 2), the count on its own line, summary (slot 3) |
+| 12 | Contacts (help and airport overview) | `help/contact-list.tsx`, `[airport]/page.tsx` | Label, number or address (never clamped; `overflow-wrap: anywhere`), note, each in a slot; sources at the foot |
+| 13 | At a glance | `[airport]/page.tsx` | Label, value, note in slots |
+| 14 | Leadership (Board, management, and the committees) | `corporate/leader-card.tsx`, `corporate/leadership/page.tsx` | Portrait 4:5, name and title in slots measured per grid (`grid="board" | "management"`), the appointment line kept (empty) where there is none, so the biography buttons of a row line up |
+| 15 | Guides hub, related guides, the hub's next steps, a guide's airport notes | `guides/guide-card.tsx`, `guide-index.tsx`, `next-step-cards.tsx`, `guides/[topic]/page.tsx` | Every guide card: a 3:2 picture slot (the photograph, or the midnight band with its icon and pattern art), steps, title, summary; the words no longer sit on the photograph. One column count on the whole hub (no 2-column wide feature card, no 2-up groups), so every guide card is the same size |
+| 16 | News (media centre and the corporate home's teasers) | `corporate/media-list.tsx` | The media centre is a 1/2/3-column grid of equal cards (was a list of rows): date and kind, topic, title, summary in slots, "Read more" and sources at the foot |
+| 17 | Corporate facts (recognition, the network in 2025, how busy) | `corporate/fact-list.tsx` | Figure (slot 2, never clamped), label, note in slots; provenance at the foot |
+| 18 | Map: places not on the plan | `map/map-explorer.tsx` | Name, kind, where, hours ("Hours not published" in its line) in slots; nothing clamped (these cards link nowhere) |
+| 19 | My journey panels | `flights/my-journey.tsx` | `grid-uniform`: the two panels the same height, content at the top |
+| – | Corporate section index | `corporate/section-index.tsx` | Spec 4.4 called it already uniform; it was in English (219 px) but not in Malay (210 to 230 px). Now `grid-uniform` with slots |
+
+**Content and strings.** `src/content/types.ts`: `TransportOption.summary` (optional; one sentence for a summarised
+card). `src/content/airports/kul.ts`: summaries for the KLIA train and free shuttle between the terminals and the
+Aerotrain, in English and Malay. New strings, English and Malay (the Malay files' draft marking applies):
+`transportPages.parking.allDetails`, `transportPages.terminals.allDetails`, `mapPages.facilities.allDetails`,
+`common.labels.hoursNotPublished`.
+
+**Tests.** `e2e/round14-proportion.spec.ts` (new), P-T1 to P-T7 on 14 pages (every grid above) and the board.
+`e2e/transport.spec.ts:98` and `e2e/guides.spec.ts:205`: the shuttle's boarding points and Fast Track's "Not
+published in our sources: what it includes" moved from the card into "All details" (spec 4.2.7, the behaviour
+changed); each test now opens the disclosure and asserts the same text in the same section.
+
+### Decisions and deviations (with reasons)
+
+1. **Reservations are measured, per grid and per breakpoint**, in English and Malay at 320, 390 and 1440 px (a slot
+   audit on the dev server, then the new spec on the build), and set to the longest text's line count: English pays
+   Malay's longer lines (a late-flight answer is 8 lines in English and 10 in Malay at 1440). The alternative, a
+   reservation per language, would need a `:lang()` variant on every slot; not worth it. The audit also read the
+   other airports' pages built from the same components (Penang's car parks and facilities, Kota Kinabalu's and
+   Kuching's transit and facilities): their longer texts raised three reservations, and the spec now reads three of
+   them. Where one list's text is much longer than another's, the list chooses: a car-park list whose longest "getting
+   to the terminal" runs over 60 characters (Penang's, up to 150) reserves 5 lines on a phone and 4 from 384 px,
+   KLIA's 2; a facility group with hours in words reserves 10, 8 and 7 lines (320, 390, 1440), the others 2 and 1;
+   a facility group's "Location" reserves 1 line when its longest is 30 characters or fewer, 3/2 up to 60, else 4/3/4
+   (a group of "Not published" locations had 4 empty lines at 1440 before this).
+2. **Media slots only where there are pictures.** Spec 4.4 asks for "media 3:2" on grids 3 (layover) and 10
+   (facility cards); the content has no photograph of any rest place or facility, and a 3:2 slot holding an icon would
+   add about 230 px to every card at 390 px (the facilities page was cut from 15,451 px in round 6). Grid 15 has its
+   3:2 slot on every card, as specified.
+3. **Facility cards show the description's first sentence** (`lede`), the whole description is in "All details"
+   below the group. Descriptions run from 74 to 452 characters (Lost & Found, Fast Track); in full, every card of a
+   group would have reserved up to 18 lines at 320 px. The hours' note went with it; the facility's kind mark went
+   too (the kind is the line under the name and the group's heading), which gave the name the card's width.
+4. **Car parks: the third key fact is the rate line**, not a bare "daily maximum": it states the daily maximum
+   wherever a source gives one and says plainly when none is published or verified, and it keeps "one fact, one
+   answer" with the matrix, the concierge and the FAQ (`ask-round4.spec.ts` and `polish-round5.spec.ts` read it on
+   the card).
+5. **Grids 2 and 6 share one card**, 2 facts (fare, frequency) plus a one-sentence summary, against 4.4's "2 facts"
+   and "3 facts": the same two services on two pages now look the same. Boarding points went to "All details"
+   (two notes per service, 4 to 6 lines). The cards are Server Components: a client version cost the transit route
+   4.2 KB of first-load JavaScript (191.9 KB, over spec 7.3's round-13 + 6 KB) and the server one 0.4 KB.
+6. **Only listing names clamp.** Grid 9's names (`clamp-2`, with the full name in the link's accessible name and on
+   the floor plan). The kind-and-terminal line under them is a slot, not a clamp. Grid 18's names are slots: those
+   cards link nowhere, so nothing on them may clamp (spec 4.3).
+7. **The free-length text goes last.** In the place lists the location (one to five lines) follows the hours, so a
+   short location leaves its space at the foot of the card, not in the middle.
+8. **Guide scopes left the cards** ("Antarabangsa · Domestik · Berlepas · Ketibaan" took four lines at 320 px); the
+   hub's scope filter and each guide's header still show them. The hub's "Start here" pill sits on the picture.
+9. **The media centre became a grid** (spec 4.4: 1/2/3 columns), so its summaries reserve 11 lines at 1440 and 15 at
+   320 px (the longest, in Malay). Shorter summaries leave white space under them, above "Read more".
+10. **Grid 20 (transport options, P2) is not built.** The planner's card carries the C-02 touts warning beside
+    taxis and e-hailing, the dated fare timeline ("Changes to RM 65 on 1 January 2027") and the coupon counters,
+    which `transport.spec.ts:39, 60, 125` and the touts rule require on the card. Summarising it to 4.4's "mode,
+    title, 3 facts, price, footer" moves safety copy off the card: that is a design decision for A7 with the owner,
+    not a proportion fix. Left as it is (315 to 683 px at 390), listed below.
+
+### Measurements: the code map's method, before and after
+
+`measure.cjs` of the code map, copied to the scratch folder (`r14/build/a/a6/scripts/`; only its base URL and an
+optional page list differ), 31 pages, 390 x 844 and 1440 x 900, en and ms, reduced motion, after a full scroll.
+Cells: box heights in px within the grid, min to max (Δ = max minus min; "row" = worst difference between boxes
+side by side). The grid count where a page has several (13 place-list groups).
+
+| # | Grid | en 390 before → after | en 1440 before → after | ms 390 before → after | ms 1440 before → after |
+|---|---|---|---|---|---|
+| 1 | Car parks | 760–999 (Δ239) → 643 | 660–761 (row 101) → 445 | 826–1019 → 643 | 660–801 (row 141) → 445 |
+| 2 | Transit: between the terminals | 506–552 → 561 | 332–378 (row 46) → 387 | 504–612 → 561 | 352–418 (row 66) → 387 |
+| 3 | Transit: long layover | 272–388 → 399 | 224–316 (row 92) → 379 | 292–408 → 399 | 244–336 (row 92) → 379 |
+| 4 | Transit: leaving the airport | 152–280 → 290 | 112–220 (row 108) → 230 | 178–280 → 290 | 112–220 (row 108) → 230 |
+| 5 | Transit: first flight late | 260–280 → 372 | 260–280 (row 20) → 352 | 322–362 → 372 | 322–342 (row 20) → 352 |
+| 6 | Transport: between the terminals | 353–368 → 525 | 331–346 (row 15) → 387 | 368 → 525 | 331–346 (row 15) → 387 |
+| 9 | Place lists (13 grids) | 147–219, worst grid Δ56 → 188–260, every grid Δ0 | 147–219, Δ40 → 188–260, Δ0 | 163–255, Δ68 → 220–280, Δ0 | 163–235, Δ68 → 204–260, Δ0 |
+| 10 | Facility cards (first group; 1440: each group; final build) | 443–473 (Δ30) → 512 | 573–578 (Δ5); lounge 653, rest 494, assistance 635, calm 622, other 646 → 540, 540, 508, 468, 500, 600 | 473–493 → 512 | 578–598 (Δ20) → 540 |
+| 11 | Help topics | 164–204 → 246 | 218–238 (rows) → 254 | 164–204 → 246 | 238–258 → 254 |
+| 12 | Help contacts | 130–196 → 232 | 178–184 → 220 | 130–212 → 232 | 184–198 → 220 |
+| 12 | Airport contacts (KLIA) | 79–154 (Δ75) → 160 | 140–142 → 160 | 79–160 → 160 | 142–160 → 160 |
+| 13 | At a glance (KLIA) | 92–132 → 132 | 140 → 156 | 92–108 → 132 | 156 → 156 |
+| 14 | Board of Directors | 356–393 → 435 | 401 → 443 | 350–388 → 429 | 395 → 437 |
+| 14 | Management team | 396–477 → 523 | 427–485 → 531 | 392–491 → 517 | 419–499 → 525 |
+| 14 | Board committees | 142–204 → 204 | 162–204 → 204 | 142–204 → 204 | 184–204 → 204 |
+| 15 | Guides hub "Before you fly" | 280–448 → 461 | (photo feature) → 490 | 280–448 → 461 | → 490 |
+| 15 | Guides hub "Borders and arriving" | 322–448 → 461 | 416 → 490 (620 in the first A6 build, before one column count) | 344–448 → 461 | 416 → 490 |
+| 15 | Guides hub "Travelling with extra needs" | 280–326 → 461 | 376 → 490 | 280–346 → 461 | 392 → 490 |
+| 15 | Hub next steps | 244–264 → 290 | 260 → 286 | 244–264 → 290 | 260 → 286 |
+| 15 | Related guides (baggage) | 280–448 → 461 | 416 → 426 | 280–448 → 461 | 416 → 426 |
+| 16 | Media centre | 290–515 (rows) → 458 | 217–292 → 454 (3 columns) | 339–565 → 458 | 217–317 → 454 |
+| 17 | Recognition (about) | 186–218 → 302 | 190–206 → 318 | 210–238 → 302 | 214–234 → 318 |
+| 17 | The network in 2025 (corporate) | 182–250 → 294 | 266 → 310 | – | – |
+| 18 | Map: not on the plan | 167–227 → 292 | 155–215 → 280 | 167–227 → 292 | 155–215 → 280 |
+| – | Corporate section index | 210 → 230 | 218 → 238 | 210–230 → 230 | 218–238 → 238 |
+| 20 | Transport options (not built) | 315–683 | 531–655 | 330–683 | 550–695 |
+
+Every box of every listed grid is now the same height (Δ0) and width at both widths in both languages; a slot audit
+of the 29 grids at 320, 390 and 1440 px found no slot over its reservation. The cost is height: a grid is as tall as
+its tallest box, so the short boxes grew to it and reserved lines stand empty under short titles and summaries; boxes
+shrank where cards were summarised (car parks 999 → 643 px at 390 and 761 → 445 at 1440; facility groups at 1440 by
+46 to 167 px, the rest area group grew 14). The heaviest are the media
+centre (14 cards of 458 px at 390, 6,619 px for the list) and the management team (531 px tiles at 1440: the
+longest name takes 4 lines in a 190 px tile).
+
+**First-load JavaScript** (`scripts/qa/first-load-js.mjs`, gzip -9, final build against A5's): transit 187.7 →
+188.1 KB, parking 196.2 → 196.7, facilities 188.8 → 189.1, transport 196.2 → 196.1, guides 173.2 → 172.6 and a guide
+175.0 → 174.5 (the guide card no longer imports `MediaCard`), every other route within ±0.1 KB (the `lede` helper and
+the new i18n keys). All within spec 7.3 (for example round-13 transit 185.4 KB + 6 KB). No route crosses 170 KB that
+was under it.
+
+**First-load CSS**: 41,833 B gzip (41,244 + 589), A5 41,406 B: **+427 B** (the slot utilities with their breakpoint
+variants and the cards' new classes), 566 B over the 40.3 KB end-of-round budget, which A7 meets by deleting the old
+reveal block, `arrive-flip` and the serif and mono tokens (several KB, A1's list).
+
+**Route table**: identical to the base build's, marker for marker (A-T12).
+
+### Screenshots looked at (by eye, `r14/build/a/a6/shots/{before,after,final}/`)
+
+Element captures of every grid, before and after, at 390 and 1440 in English and Malay (100 and 106 files): car parks
+(1440 en, 390 ms), transfers (1440 en, ms), layover (1440 ms), late (1440 en), place lists (1440 ms), facility cards
+(390 ms, 1440 ms), help topics (1440 ms), glance (390 ms), management (1440 en), guides hub (1440 en), media centre
+(1440 en), map's unplaced places (1440 ms). Boxes equal and lines aligned in every one. What the eye found and what
+changed because of it: the place lists' gap between a short location and the hours (decision 7); the "Borders"
+group's two 590 px guide cards beside 390 px ones (one column count); the section index's empty second title line
+(slot 1). What stays and is the price of equal boxes: space under short summaries and titles where a neighbour's is
+long, three "Not published" lines on facilities that publish nothing, and four-line names in a few leadership tiles.
+
+### Tests run
+
+- `npx tsc --noEmit`: 0 errors. `npx eslint`: 0 problems. `npx vitest run`: **66 files, 993 passed, 1 skipped** (A5: 990;
+  the three new `lede` tests in `src/lib/format.test.ts`).
+- `e2e/round14-proportion.spec.ts` (new) on the A6 build, desktop project (it sets its own viewports; skipped in the
+  phone project by design): **43 passed** (14 pages x P-T1/P-T3/P-T4/P-T6/P-T7, P-T2 and P-T5, plus the board's P-T7),
+  13.0 min. Re-run on the final build with 17 pages: 52 of 52, below.
+- Existing specs on the final build, both projects, 2 workers (the files whose pages this step changed, and the
+  round-14 specs): see the totals below. Five tests failed for one reason that is A5's, not A6's, and are now
+  robust: a test acted on a block while A5's `Reveal` was settling it into place or while the page drew a list
+  again, and either a click landed beside its target or axe read text mid-fade at a lower contrast.
+  `access-round6.spec.ts:235` (the planner card's disclosure: the click is sent once the list's reveal is `done`),
+  `polish-round5.spec.ts:78` (axe once the car-park grid's reveal is `done`: opening the sources jumps past the
+  cards, which then fade up for about a second), `map.spec.ts:195` (axe once every block in the window is `done`;
+  the "Show on map" click retried until the map opens, since clearing the filters draws the groups again) and my own
+  `guides.spec.ts:204` ("All details: Other" opened until its text shows: the directory is drawn again once it has
+  read its URL). The reveal and re-draw were there before A6 (A5 did not run these files); each test asserts what it
+  did before. Re-run after the change, both projects, repeated: **20 passed, 0 failed** (map and parking 3 times
+  each: 12 of 12; the disclosure twice: 4 of 4; Fast Track twice: 4 of 4).
+- Final runs on `.next-r14a6c` (port 3668, the committed code; no source or test file changed after it was built),
+  2 workers, 26 spec files in all:
+  - Desktop, `round14-proportion`, `round14-type`, `screens-round13`, `services-redesign2`, `smoke`, `transport`,
+    `trust`, `verify-round6`, `shell`: **170 passed, 2 failed** (20.6 min). `round14-proportion.spec.ts`: **52 of 52**
+    (17 pages x P-T1/P-T3/P-T4/P-T6/P-T7, P-T2 and P-T5, plus the board's P-T7; three more pages than the first run:
+    `/pen/parking`, `/pen/facilities`, `/bki/transit`, added when the slot audit found other airports' longer texts).
+  - Desktop, `access-round6`, `ask-round4`, `corporate`, `guides`, `handoffs`, `layout-round4`, `map`,
+    `pages-round11`, `polish-round5`, `round14-motion`: **209 passed, 4 skipped, 2 failed** (5.0 min).
+  - Phone, `transport`, `polish-round5`, `ask-round4`, `guides`, `handoffs`, `layout-round4`, `map`, `verify-round6`,
+    `services-redesign2`, `corporate`, `smoke`, `access-round6`, `pages-round11`, `screens-round13`, `trust`,
+    `round14-type`, `round14-motion`: **285 passed, 11 skipped, 4 failed** (7.4 min).
+  - The 8 failures are all on A2's pre-existing list, with A2's values: `layout-round4.spec.ts:60` and `:112` (both
+    projects), `screens-round13.spec.ts:65` ms (the phone board's fourth row ends at 816.5 px against 786, exactly A2's
+    figure; F-T13, Stream B's) and `:160` ms (the Malay bottom-bar label "Penerbangan" wider than its item at 125 %
+    text), both projects. The last two are `:64` and `:155` in A2's and A3's tables (A3 added lines above them).
+    `polish2-round10.spec.ts:16` (9 tests, desktop, pre-existing) is not in these files; it failed identically in the
+    earlier run on build a6 and does not touch a grid this step changed.
+  - Earlier runs on builds a6 and a6b were stopped part-way when a fix went in (their partial logs are in the scratch
+    folder): they found the five timing-sensitive tests above, and once, under load from both streams' runs,
+    `round14-motion.spec.ts:414` M-T6 on `/en/kul` (the grid's reveal finished 1,128 ms after it started, against the
+    test's 1,100 ms limit: A5's timing, 7 of 8 passed when re-run alone). On the final build it passed in both projects.
+- `npx tsc --noEmit` 0 errors, `npx eslint` 0 problems and `npx vitest run` **66 files, 993 passed, 1 skipped** again
+  at the end, with the machine idle. (Earlier, while both streams' e2e runs loaded the machine to a load average of
+  12.7, `concierge/engine.test.ts`'s property test timed out at its 5 s limit, as in A5's loaded runs; alone, 68 of 68
+  passed.)
+
+### Unfinished
+
+- **Grid 20, transport options (P2)**: not built, for the reason in decision 10. For A7: a summarised planner card
+  (rank, mode, name, fare today and journey time, frequency, footer) with the touts warning kept on taxi and
+  e-hailing cards as a reserved line, and the timeline, hours, boarding and payment in "All details" below the list;
+  `transport.spec.ts:39, 60, 125` and `polish-round5.spec.ts:159, 170, 205` need the matching edits.
+- **Facility groups on a phone**: with no filter, a group shows its first card and keeps the rest behind "Show N
+  more" (round 6). The cards behind it are their own uniform grid, equal among themselves but not to the first card
+  when their texts differ. One grid with the extra cards hidden until asked would make them equal too; it changes the
+  round-6 disclosure (find in page, no-JavaScript reading), so it is left for A7 with the owner's view.
+- Carried, not A6's (A2's list): `polish2-round10.spec.ts:16` (the Malay section bar, 9 tests), `layout-round4.spec.ts:60`
+  (the floor plan's top on a phone) and `layout-round4.spec.ts:112` (the contacts' e-mail domain at 360 px and 125 %
+  text in Malay: the address now wraps anywhere instead of `break-all`, which is spec 4.4's rule for e-mail
+  addresses, and "malaysiaairports" still breaks inside the word at that width; a fix is a layout decision, such as
+  dropping the icon column on a phone or breaking only after "@").
+- The CSS budget (566 B over until A7 deletes the old reveal CSS and the serif and mono tokens).
+
+### Requests to Stream B
+
+1. **P-T7 reads the board.** `round14-proportion.spec.ts` checks that no time, gate or price on the board is clamped
+   or cut at 320, 390 and 1440 px and at 125 % text. It selects rows by `[data-flight-row]` (your B2) or, until your
+   branch is merged, `main [data-flight-id]`; please keep `data-flight-row` on each row.
+2. **Your grids in the same test.** Lounges (grid 7) and the directory (grid 8) are yours: if you put
+   `data-proportion="lounges"` and `data-proportion="directory"` on their grids, A7 adds `/en/kul/lounges` and
+   `/en/kul/shop-dine` to the spec's page list and the same seven checks run on them (equal boxes, `grid-auto-rows:
+   1fr`, slots within their reservations, every `clamp-N` with `data-clamp="listing"` and its full text in the
+   card's link). The lounges page already shows A's `PlaceListing`, now uniform (`place-list`).
+3. **Grid 19's two cells are yours.** `ParkedCarCard` and `SavedPlaces` now stretch to one height on My journey
+   (`grid-uniform` in `my-journey.tsx`); their content stays at the top. A `self-start`, `h-fit` or fixed height on
+   either root would break P-T1 on `/journey`.
+4. For information: `TransportOption` has a new optional `summary` (one sentence for a summarised card); the
+   `slot-*` utility now takes any whole number (`slot-5`, `min-[24rem]:slot-4`) and keeps a lone "Not published"
+   mark on one line.

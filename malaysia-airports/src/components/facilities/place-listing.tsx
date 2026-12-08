@@ -50,7 +50,8 @@ export function PlaceListing({ lang, id, title, lead, groups, asOf, open = false
               <Icon name="chevron-down" size="sm" className="shrink-0 text-ink-2 transition-transform duration-fast group-open/place:rotate-180" />
             </summary>
             {/* A link to an element inside a closed <details> opens it (the quick finds use `#places-<kind>`). */}
-            <ul id={`places-${group.kind}`} className="grid gap-3 px-4 pb-4 sm:grid-cols-2 sm:px-5 xl:grid-cols-3">
+            {/* Round 14 (spec 4.4 grid 9): every place of a group the same size. */}
+            <ul id={`places-${group.kind}`} data-proportion="place-list" className="grid-uniform gap-3 px-4 pb-4 sm:grid-cols-2 sm:px-5 xl:grid-cols-3">
               {group.rows.map((row) => (
                 <Row key={row.id} row={row} lang={lang} />
               ))}
@@ -62,6 +63,13 @@ export function PlaceListing({ lang, id, title, lead, groups, asOf, open = false
   );
 }
 
+/**
+ * One published place (round 14, spec 4.4 grid 9): its name is listing data and clamps to two lines
+ * (`clamp-2`, `data-clamp="listing"`): the floor plan, the link's target, shows it in full and the
+ * link's accessible name carries the whole name. Terminal, level and side and the hours are never
+ * clamped and keep their reserved lines, "Hours not published" included; the location, never
+ * clamped either, follows them.
+ */
 function Row({ row, lang }: { row: PlaceRow; lang: Lang }) {
   const t = getT(lang);
   const hours = row.hours
@@ -71,20 +79,29 @@ function Row({ row, lang }: { row: PlaceRow; lang: Lang }) {
         ? t('commercePages.hoursDaily', { open: row.hours.open, close: row.hours.close })
         : row.hours.text[lang] ?? row.hours.text.en
     : t('commercePages.card.hoursNotPublished');
+  // The verbatim string, unless the location already quotes it ("As published: CIP 21").
+  const listedAs = row.asPublished && !row.location.includes(row.asPublished) ? row.asPublished : undefined;
   // Round 13: lean markup (each row is in the HTML and in the RSC payload): no icons, short classes.
   return (
-    <li id={`place-${row.id}`} className="min-w-0 rounded-xl border border-line bg-page-subtle p-3.5 type-body-sm text-ink-2">
-      <p className="type-body font-semibold text-ink">{row.name}</p>
-      <p className="type-caption">{[row.terminal, row.level, row.side ? t(`commercePages.card.zone.${row.side}`) : undefined].filter(Boolean).join(' · ')}</p>
-      <p className="mt-1 text-ink">{row.location}</p>
-      {/* The verbatim string, unless the location already quotes it ("As published: CIP 21"). */}
-      {row.asPublished && !row.location.includes(row.asPublished) ? (
-        <p className="type-caption">
-          {t('commercePages.card.published.listedAs')} “<span lang="en">{row.asPublished}</span>”
-        </p>
-      ) : null}
-      <p className={row.hours ? 'mt-1 text-ink' : 'mt-1'}>{hours}</p>
-      <p className="mt-1 flex flex-wrap gap-x-4">
+    <li id={`place-${row.id}`} className="card-uniform min-w-0 rounded-xl border border-line bg-page-subtle p-3.5 type-body-sm text-ink-2">
+      <p data-clamp="listing" className="type-body clamp-2 font-semibold text-ink">
+        {row.name}
+      </p>
+      <p className="type-caption slot-3 min-[24rem]:slot-2">
+        {[row.terminal, row.level, row.side ? t(`commercePages.card.zone.${row.side}`) : undefined].filter(Boolean).join(' · ')}
+      </p>
+      <p className={`mt-1 ${PLACE_SLOTS.hours} ${row.hours ? 'text-ink' : ''}`}>{hours}</p>
+      {/* The card's one free-length text comes last, so its length moves nothing above it and the
+          links stay at the foot (`mt-auto`); the grid keeps every card of the group the same size. */}
+      <p className="mt-1 text-ink">
+        {row.location}
+        {listedAs ? (
+          <span className="type-caption block text-ink-2">
+            {t('commercePages.card.published.listedAs')} “<span lang="en">{listedAs}</span>”
+          </span>
+        ) : null}
+      </p>
+      <p className="mt-auto flex flex-wrap gap-x-4 pt-1">
         <LocaleLink href={row.mapHref} className="link-action inline-flex min-h-6 items-center">
           {t(row.drawn ? 'commercePages.card.published.showOnPlan' : 'mapPages.places.planList')}
           <span className="sr-only"> ({row.name})</span>
@@ -99,3 +116,6 @@ function Row({ row, lang }: { row: PlaceRow; lang: Lang }) {
     </li>
   );
 }
+
+/** Reservations in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
+const PLACE_SLOTS = { hours: 'slot-1' };

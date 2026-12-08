@@ -23,6 +23,8 @@ export interface LeaderCardProps {
   layout?: 'row' | 'tile';
   /** Load the portrait at once (the first screen's portraits); others load as they near the screen. */
   eager?: boolean;
+  /** Round 14: which grid's reservations a `tile` takes (its names and titles are measured per grid). */
+  grid?: keyof typeof TILE_SLOTS;
 }
 
 /**
@@ -66,11 +68,20 @@ function Portrait({ leader, lang, t, lead, tile = false, eager = false }: { lead
 }
 
 /**
+ * Reservations of a leadership tile, in lines (spec 4.2), measured in English and Malay at 320, 390
+ * and 1440 px (fix log, A6). Names and titles are never clamped.
+ */
+const TILE_SLOTS = {
+  board: { name: 'slot-3', title: 'slot-2', appointed: 'slot-2' },
+  management: { name: 'slot-4', title: 'slot-6 min-[24rem]:slot-4', appointed: 'slot-2' },
+} as const;
+
+/**
  * Round 11: one member of the Board or the management team. Name and title as published, the
  * appointment date the biography gives, and the summarised biography behind a button (the lead
  * variant shows its first paragraph). Each card is an anchor (`#board-…`, `#management-…`).
  */
-export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel = 3, crossLink, layout = 'row', eager = false }: LeaderCardProps) {
+export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel = 3, crossLink, layout = 'row', eager = false, grid = 'board' }: LeaderCardProps) {
   const lead = variant === 'lead';
   const Heading = `h${headingLevel}` as 'h3' | 'h4';
   const title = pick(leader.title, lang);
@@ -121,17 +132,20 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
   if (layout === 'tile') {
     // Round 12, part 2 (critique 11-1, issue 6): the portrait the card's full width, the words under it.
     return (
-      <article id={leader.id} aria-labelledby={`${leader.id}-name`} className="flex h-full scroll-mt-32 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+      // Round 14 (spec 4.4 grid 14): every tile of a grid the same size: the portrait 4:5, the name and
+      // the title in reserved lines, then the appointment and the cross-link in one line each (kept
+      // empty where a leader has none), so the biography buttons of a row line up.
+      <article id={leader.id} aria-labelledby={`${leader.id}-name`} className="card-uniform scroll-mt-32 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         <Portrait leader={leader} lang={lang} t={t} lead={lead} tile eager={eager} />
         <div className="flex flex-1 flex-col px-3.5 pt-3 pb-1.5 sm:px-4 sm:pt-3.5">
-          <Heading id={`${leader.id}-name`} className="type-title-sm text-ink">
+          <Heading id={`${leader.id}-name`} className={cn('type-title-sm text-ink', TILE_SLOTS[grid].name)}>
             {leader.name}
           </Heading>
-          <p className="type-body-sm mt-1 text-ink-2">{title}</p>
+          <p className={cn('type-body-sm mt-1 text-ink-2', TILE_SLOTS[grid].title)}>{title}</p>
           <div className="mt-auto pt-2">
-            {leader.appointed ? (
-              <p className="type-caption font-semibold text-ink-3">{t('corporatePages.leadership.appointed', { date: formatPartialDate(leader.appointed, lang) })}</p>
-            ) : null}
+            <p className={cn('type-caption font-semibold text-ink-3', TILE_SLOTS[grid].appointed)}>
+              {leader.appointed ? t('corporatePages.leadership.appointed', { date: formatPartialDate(leader.appointed, lang) }) : null}
+            </p>
             {crossLink ? (
               <a href={crossLink.href} className="link type-body-sm mt-1 inline-block text-ink">
                 {crossLink.label}

@@ -8,7 +8,9 @@ import { Reveal } from '@/lib/motion';
 export function SectionIndex({ t }: { t: Translator }) {
   return (
     // Redesign stage two: cards with the section's emblem, the whole card one link; no number prefixes.
-    <Reveal as="ol" stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+    // Round 14 (spec 4.1): every section the same size in Malay too (210 to 230 px before), title and
+    // summary in reserved lines.
+    <Reveal as="ol" stagger data-proportion="corporate-sections" className="grid-uniform gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
       {CORPORATE_SECTIONS.map((section) => (
         <li
           key={section.id}
@@ -20,12 +22,12 @@ export function SectionIndex({ t }: { t: Translator }) {
             </span>
             <div className="min-w-0 flex-1">
               {/* Round 6 (A-14, third review 9.1 item 7): title-md, so the hub keeps to 8 type sizes. */}
-              <h3 className="type-title-md text-ink">
+              <h3 className="type-title-md slot-1 text-ink">
                 <LocaleLink href={section.href} className="outline-none after:absolute after:inset-0 after:rounded-2xl group-hover:underline group-hover:decoration-current group-hover:decoration-1 group-hover:underline-offset-4">
                   {t(section.label)}
                 </LocaleLink>
               </h3>
-              <p className="type-body-sm mt-1 text-ink-2">{t(section.description)}</p>
+              <p className="type-body-sm slot-3 mt-1 text-ink-2">{t(section.description)}</p>
             </div>
             <Icon name="arrow-right" size="md" strokeWidth={1.5} className="shrink-0 text-ink-3 transition-transform duration-fast group-hover:text-ink motion-ok:group-hover:translate-x-0.5" />
           </div>

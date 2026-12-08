@@ -243,6 +243,8 @@ export const mapPagesEn = {
   facilities: {
     // Round 6 (review-3 9.1 item 7): the rest of a long group, behind a disclosure on phones.
     moreInGroup: 'Show {count} more: {group}',
+    // Round 14 (spec 4.2.7): below a group of summarised facility cards, the rest of each card.
+    allDetails: 'All details: {group}',
     lead: 'What our sources confirm at {airport}, each with its source. Where a detail is not published, we say so.',
     metaDescription: 'Facilities and services at {airport}: prayer rooms, assistance, lounges and more, each with its source.',
     filtersTitle: 'Filter facilities',
@@ -501,6 +503,7 @@ export const mapPagesMs: typeof mapPagesEn = {
   },
   facilities: {
     moreInGroup: 'Tunjuk {count} lagi: {group}',
+    allDetails: 'Semua butiran: {group}',
     lead: 'Apa yang disahkan oleh sumber kami di {airport}, setiap satu dengan sumbernya. Jika sesuatu butiran tidak diterbitkan, kami nyatakannya.',
     metaDescription: 'Kemudahan dan perkhidmatan di {airport}: surau, bantuan khas, lounge dan banyak lagi, setiap satu dengan sumbernya.',
     filtersTitle: 'Tapis kemudahan',

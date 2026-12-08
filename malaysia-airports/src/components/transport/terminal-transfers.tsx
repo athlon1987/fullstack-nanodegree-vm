@@ -7,7 +7,8 @@ import { ServiceHeading } from '@/components/facilities/service-frame';
 import { sectionSources } from '@/components/common/section-sources';
 import { SourceNote } from '@/components/common/source-note';
 import { Callout } from '@/components/ui/callout';
-import { TransportOptionCard } from './transport-option-card';
+import { AllDetails } from '@/components/common/all-details';
+import { TransferCard, TransferDetails } from './transfer-card';
 import type { NoteView, TransportContext } from './transport-types';
 
 export interface TerminalTransfersProps {
@@ -18,6 +19,9 @@ export interface TerminalTransfersProps {
   inside: readonly TransportOption[];
   notes: readonly NoteView[];
 }
+
+/** The transfer cards' one-sentence summaries: four lines on a phone, three from 768 px, two side by side from 1280 px. */
+const SUMMARY_SLOT = 'slot-4 md:slot-3 xl:slot-2';
 
 /**
  * Moving between terminals (for KLIA: train and free shuttle, landside only) and inside one
@@ -41,13 +45,21 @@ export function TerminalTransfers({ t, lang, context, between, inside, notes }: 
             ))}
             {/* Round 2 (A-14): the provenance the options share, said once; the others keep their tag. */}
             {betweenProvenance ? <ProvenanceDefault provenance={betweenProvenance} className="-mb-2" /> : null}
-            <ul className="grid items-start gap-4 xl:grid-cols-2">
+            {/* Round 14 (spec 4.4 grid 6): summarised cards, every one the same size; the rest below. */}
+            <ul data-proportion="terminal-transfers" className="grid-uniform gap-4 md:grid-cols-2">
               {between.map((option) => (
                 <li key={option.id} className="min-w-0">
-                  <TransportOptionCard option={option} context={context} day={null} defaultProvenance={betweenProvenance} groupedSources />
+                  <TransferCard option={option} context={context} t={t} lang={lang} defaultProvenance={betweenProvenance} summarySlot={SUMMARY_SLOT} />
                 </li>
               ))}
             </ul>
+            <AllDetails summary={t('transportPages.terminals.allDetails')}>
+              <div className="divide-y divide-line">
+                {between.map((option) => (
+                  <TransferDetails key={option.id} option={option} context={context} t={t} lang={lang} />
+                ))}
+              </div>
+            </AllDetails>
             <SectionSourceList
               t={t}
               items={[...notes.map((note) => ({ name: note.title, ids: note.sourceIds })), ...between.map((option) => ({ name: pick(option.name, lang), ids: option.sources }))]}
@@ -60,13 +72,20 @@ export function TerminalTransfers({ t, lang, context, between, inside, notes }: 
       {inside.length > 0 ? (
         <section aria-labelledby="inside-terminal-title" className="border-t border-line pt-10">
           <ServiceHeading id="inside-terminal-title" title={t('transportPages.terminals.insideTitle')} lead={t('transportPages.terminals.insideLead')} />
-          <ul className="grid items-start gap-4 xl:grid-cols-2">
+          <ul data-proportion="inside-terminal" className="grid-uniform gap-4 md:grid-cols-2">
             {inside.map((option) => (
               <li key={option.id} className="min-w-0">
-                <TransportOptionCard option={option} context={context} day={null} groupedSources />
+                <TransferCard option={option} context={context} t={t} lang={lang} summarySlot={SUMMARY_SLOT} />
               </li>
             ))}
           </ul>
+          <AllDetails summary={t('transportPages.terminals.allDetails')} className="mt-4">
+            <div className="divide-y divide-line">
+              {inside.map((option) => (
+                <TransferDetails key={option.id} option={option} context={context} t={t} lang={lang} />
+              ))}
+            </div>
+          </AllDetails>
           <SectionSourceList t={t} items={inside.map((option) => ({ name: pick(option.name, lang), ids: option.sources }))} context={context} />
         </section>
       ) : null}

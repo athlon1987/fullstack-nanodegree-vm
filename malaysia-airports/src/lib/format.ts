@@ -87,3 +87,14 @@ export function formatQualifiedNumber(value: number, qualifier: 'exact' | 'over'
 export function locationNamesLevel(location: string | undefined): boolean {
   return location !== undefined && /\b(?:level|floor|mezzanine|aras|tingkat|mezanin)\b/i.test(location);
 }
+
+/**
+ * Round 14 (spec 4.2.7, "long cards are summarised"): the first sentence of authored copy, for a
+ * uniform card whose full text is in the "All details" disclosure below its grid. A sentence ends at
+ * ".", "!" or "?" followed by a space and a capital, a digit or an opening quote or bracket, so
+ * "myairportfasttrack.com." ends one and "e.g. a lounge" does not. Copy of one sentence comes back
+ * whole.
+ */
+export function lede(text: string): string {
+  return text.split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}“"‘'(])/u)[0] ?? text;
+}

@@ -25,6 +25,7 @@ import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { Reveal } from '@/lib/motion';
+import { cn } from '@/lib/cn';
 
 export function generateStaticParams() {
   return guideSlugs().map((topic) => ({ topic }));
@@ -48,6 +49,9 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/guides/[to
  * with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
  * transport). Any other guide gets `MissingPage`, a 404 with the site shell.
  */
+/** Reservations of an airport note, in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
+const NOTE_SLOTS = { title: 'slot-3 min-[24rem]:slot-2', body: 'slot-8 min-[24rem]:slot-6 xl:slot-5' };
+
 export default function GuidePage({ params }: PageProps<'/[lang]/guides/[topic]'>) {
   return (
     <I18nPageScope namespaces={['guidePages']}>
@@ -121,7 +125,8 @@ async function Guide({ params }: { params: PageProps<'/[lang]/guides/[topic]'>['
                 {t('guidePages.guide.airportNotesTitle')}
               </h2>
               <p className="type-body-lg mt-3 mb-8 max-w-reading text-ink-2">{t('guidePages.guide.airportNotesLead')}</p>
-              <Reveal as="ul" stagger className="grid items-start gap-4 xl:grid-cols-2">
+              {/* Round 14 (spec 4.4 grid 15): every note the same size, title and body in reserved lines. */}
+              <Reveal as="ul" stagger data-proportion="guide-airport-notes" className="grid-uniform gap-4 xl:grid-cols-2">
                 {notes.map((note) => (
                   <li key={note.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-sm sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -135,9 +140,9 @@ async function Guide({ params }: { params: PageProps<'/[lang]/guides/[topic]'>['
                       </span>
                       <ProvenanceTag provenance={note.provenance} length="short" />
                     </div>
-                    <h3 className="type-title-md text-ink">{note.title}</h3>
-                    <p className="type-body-sm text-ink-2">{note.body}</p>
-                    <SourceNote sources={note.sources} />
+                    <h3 className={cn('type-title-md text-ink', NOTE_SLOTS.title)}>{note.title}</h3>
+                    <p className={cn('type-body-sm text-ink-2', NOTE_SLOTS.body)}>{note.body}</p>
+                    <SourceNote sources={note.sources} className="mt-auto" />
                   </li>
                 ))}
               </Reveal>
@@ -158,7 +163,7 @@ async function Guide({ params }: { params: PageProps<'/[lang]/guides/[topic]'>['
               <h2 id="guide-related" className="type-display-sm mb-8 text-ink">
                 {t('guidePages.guide.relatedTitle')}
               </h2>
-              <Reveal as="ul" stagger photo className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <Reveal as="ul" stagger photo data-proportion="guide-related" className="grid-uniform gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {related.map((card) => (
                   <GuideCard key={card.slug} guide={card} />
                 ))}

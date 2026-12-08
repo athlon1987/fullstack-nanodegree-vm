@@ -18,7 +18,8 @@ import { Reveal } from '@/lib/motion';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Switch } from '@/components/ui/switch';
 import { MoreOnPhones } from '@/components/common/more-on-phones';
-import { FacilityCard } from './facility-card';
+import { AllDetails } from '@/components/common/all-details';
+import { FacilityCard, FacilityDetails, whereSlotFor } from './facility-card';
 import { AsOf } from './facility-values';
 import {
   EMPTY_FACILITY_FILTERS,
@@ -265,8 +266,13 @@ function Directory({
               const label = (item: FacilityView) =>
                 group.items.some((other) => other !== item && other.name === item.name) ? `${item.name} (${item.terminalLabel})` : item.name;
               const listed = sectionSources(group.items, (item) => item.sourceIds, label, sources);
+              // Round 14 (spec 4.3): hours a source gives in words are never cut, so their group's grid reserves more lines.
+              const longHours = group.items.some((item) => item.hours?.kind === 'text' && item.hours.text.length > 40);
+              const whereSlot = whereSlotFor(group.items);
               const card = (item: FacilityView) => (
                 <FacilityCard
+                  longHours={longHours}
+                  whereSlot={whereSlot}
                   key={item.id}
                   facility={item}
                   sources={sources}
@@ -286,18 +292,27 @@ function Directory({
                   {/* Round 6 (review-3 9.1 item 7): with no filter, a long group shows its first
                       cards and keeps the rest behind a disclosure on phones (the page was 15,451 px
                       at 390 px). A link to a card inside it opens it (`useOpenTargetDetails`). */}
-                  <Reveal stagger className="grid gap-4 @3xl:grid-cols-2">
+                  {/* Round 14 (spec 4.4 grid 10): summarised cards, every one of a group the same size;
+                      the rest of each card in the group's "All details" below. */}
+                  <Reveal stagger data-proportion="facility-cards" className="grid-uniform gap-4 @3xl:grid-cols-2">
                     {(collapseGroups ? group.items.slice(0, shownInGroup) : group.items).map(card)}
                   </Reveal>
                   {collapseGroups && group.items.length > shownInGroup ? (
                     <MoreOnPhones
                       className="mt-3"
-                      contentClassName="grid gap-4 @3xl:grid-cols-2 md:pt-4"
+                      contentClassName="grid-uniform gap-4 @3xl:grid-cols-2 md:pt-4"
                       summary={t('mapPages.facilities.moreInGroup', { count: group.items.length - shownInGroup, group: group.label })}
                     >
                       {group.items.slice(shownInGroup).map(card)}
                     </MoreOnPhones>
                   ) : null}
+                  <AllDetails summary={t('mapPages.facilities.allDetails', { group: group.label })} className="mt-3">
+                    <div className="divide-y divide-line">
+                      {group.items.map((item) => (
+                        <FacilityDetails key={item.id} facility={item} />
+                      ))}
+                    </div>
+                  </AllDetails>
                   {listed.sources.length > 0 || (sameDate && first.asOf) ? (
                     <div data-section-sources="" className="mt-2 flex flex-wrap items-center gap-x-4">
                       <SourceNote sources={listed.sources} citedBy={group.items.length > 1 ? listed.citedBy : undefined} label={t('shellExtras.sourceLists.section')} />
@@ -316,7 +331,7 @@ function Directory({
                 {/* Round 2 (A-14): what is missing and what to do, once for the section instead of on every card. */}
                 <NotPublished label={t('mapPages.facilities.placeholderFields')} className="mt-2" />
                 <p className="type-body-sm mt-1 mb-4 text-ink-2">{t('mapPages.facilities.placeholderBody', { airport: airportName ?? '' })}</p>
-                <Reveal stagger className="grid gap-4 @3xl:grid-cols-2">
+                <Reveal stagger data-proportion="facility-placeholders" className="grid-uniform gap-4 @3xl:grid-cols-2">
                   {placeholders.map((category) => (
                     <article
                       key={category}
@@ -328,12 +343,12 @@ function Directory({
                         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface text-ink-2">
                           <Icon name={category} />
                         </span>
-                        <h3 id={`facility-unpublished-${category}-title`} className="type-title-md min-w-0 text-ink">
+                        <h3 id={`facility-unpublished-${category}-title`} className="type-title-md slot-2 min-w-0 text-ink">
                           {facilityCategoryLabel(category, lang)}
                         </h3>
                       </div>
                       {information ? (
-                        <a href={`#${information.id}`} className="link-action type-body-sm self-start">
+                        <a href={`#${information.id}`} className="link-action type-body-sm mt-auto self-start">
                           {t('mapPages.facilities.placeholderAction')}
                           <Icon name="arrow-right" size="sm" />
                         </a>

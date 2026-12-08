@@ -5,18 +5,23 @@ import { Icon } from '@/components/ui/icon';
 import type { ContactView } from './help-views.server';
 import { Reveal } from '@/lib/motion';
 
-/** Official contact channels with their scope, note and sources. Server-rendered. */
+/**
+ * Official contact channels with their scope, note and sources. Server-rendered. Round 14 (spec 4.4
+ * grid 12): every contact the same size: the channel's name, the number or address (never clamped;
+ * an e-mail address or a web address wraps anywhere rather than being cut) and the note in reserved
+ * lines, the sources at the foot.
+ */
 export function ContactList({ contacts }: { contacts: readonly ContactView[] }) {
   return (
-    <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <Reveal as="ul" stagger data-proportion="help-contacts" className="grid-uniform gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {contacts.map((contact) => (
         <li key={contact.id} className="flex min-w-0 gap-4 rounded-xl border border-line bg-surface p-5 shadow-sm">
           <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
             <Icon name={contact.kind} />
           </span>
-          <div className="min-w-0">
-            <p className="type-caption text-ink-2">{contact.label}</p>
-            <p className="type-title-sm mt-0.5 break-words text-ink">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <p className={cn('type-caption text-ink-2', CONTACT_SLOTS.label)}>{contact.label}</p>
+            <p className={cn('type-title-sm mt-0.5 [overflow-wrap:anywhere] text-ink', CONTACT_SLOTS.value)}>
               {contact.href?.startsWith('https:') ? (
                 <ExternalLink href={contact.href}>{contact.value}</ExternalLink>
               ) : contact.href ? (
@@ -27,14 +32,17 @@ export function ContactList({ contacts }: { contacts: readonly ContactView[] }) 
                 contact.value
               )}
             </p>
-            {contact.note ? <p className="type-body-sm mt-1 text-ink-2">{contact.note}</p> : null}
-            <SourceNote sources={contact.sources} className="mt-1" />
+            <p className={cn('type-body-sm mt-1 text-ink-2', CONTACT_SLOTS.note)}>{contact.note}</p>
+            <SourceNote sources={contact.sources} className="mt-auto pt-1" />
           </div>
         </li>
       ))}
     </Reveal>
   );
 }
+
+/** Reservations in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
+const CONTACT_SLOTS = { label: 'slot-2', value: 'slot-2', note: 'slot-4 min-[24rem]:slot-3' };
 
 /**
  * A compact "Call Malaysia Airports" row for the top of Help (D-15): the published phone lines as

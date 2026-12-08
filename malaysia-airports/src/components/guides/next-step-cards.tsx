@@ -15,7 +15,8 @@ const CARDS: readonly { id: string; icon: IconKey; href: string; title: 'guidePa
  */
 export function NextStepCards({ t }: { t: Translator }) {
   return (
-    <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-3 lg:gap-6">
+    // Round 14 (spec 4.4 grid 15): the three the same size, title and body in reserved lines.
+    <Reveal as="ul" stagger data-proportion="guides-next" className="grid-uniform gap-4 md:grid-cols-3 lg:gap-6">
       {CARDS.map((card) => (
         <li
           key={card.id}
@@ -25,8 +26,8 @@ export function NextStepCards({ t }: { t: Translator }) {
             <Icon name={card.icon} size="md" />
           </span>
           <div className="min-w-0">
-            <h2 className="type-title-lg text-ink">{t(card.title)}</h2>
-            <p className="type-body-sm mt-1.5 text-ink-2">{t(card.body)}</p>
+            <h2 className="type-title-lg slot-2 text-ink">{t(card.title)}</h2>
+            <p className="type-body-sm slot-4 min-[24rem]:slot-3 mt-1.5 text-ink-2">{t(card.body)}</p>
           </div>
           <LocaleLink href={card.href} className="link-action type-body-sm mt-auto outline-none after:absolute after:inset-0 after:rounded-2xl">
             {t(card.action)}

@@ -99,6 +99,7 @@ export const ms: Dictionary = {
       landside: 'Sebelum pemeriksaan keselamatan',
       airside: 'Selepas pemeriksaan keselamatan',
       notPublished: 'Tidak diterbitkan',
+      hoursNotPublished: 'Waktu operasi tidak diterbitkan',
       unverified: 'Belum disahkan',
       loading: 'Memuatkan',
       today: 'Hari ini',

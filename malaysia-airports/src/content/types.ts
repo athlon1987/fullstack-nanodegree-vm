@@ -363,6 +363,11 @@ export const TransportOptionSchema = z.strictObject({
   name: LocalizedTextSchema,
   operator: z.string().optional(),
   description: LocalizedTextSchema.optional(),
+  /**
+   * Round 14 (spec 4.2.7): one short sentence for a summarised card (the terminal transfers), which
+   * shows it in a reserved slot; the description stays in full in the card's "All details" below.
+   */
+  summary: LocalizedTextSchema.optional(),
   destinations: z.array(TransportDestinationSchema),
   /** Service frequency in words. */
   frequency: LocalizedTextSchema.optional(),

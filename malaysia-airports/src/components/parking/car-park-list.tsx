@@ -20,7 +20,8 @@ import { Icon } from '@/components/ui/icon';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Table, TableScroll, TBody, Th, THead, Tr } from '@/components/ui/table';
 import { sourcesFor } from '@/components/transport/transport-types';
-import { CarParkCard } from './car-park-card';
+import { AllDetails } from '@/components/common/all-details';
+import { CarParkCard, CarParkDetails, WALK_SHORT_MAX } from './car-park-card';
 import { AvailabilityValue, baysText, walkText, YesNo } from './car-park-values';
 import type { ParkingPageData } from './parking-types';
 import { Reveal } from '@/lib/motion';
@@ -63,6 +64,8 @@ export function CarParkList({ data, terminal, allHref }: CarParkListProps) {
   }, [provider, data.slug, data.carParks]);
   const spaceFor = (carParkId: string): ParkingAvailability | null => availability?.get(carParkId) ?? null;
   const caption = t('transportPages.parking.tableCaption', { airport: data.airportName });
+  // Round 14 (spec 4.3): one reservation for the list's "Getting to the terminal", sized by its longest.
+  const walkSlot = carParks.some((carPark) => (walkText(carPark, t)?.length ?? 0) > WALK_SHORT_MAX) ? 'long' : 'short';
 
   return (
     <div className="flex flex-col gap-5">
@@ -169,7 +172,8 @@ export function CarParkList({ data, terminal, allHref }: CarParkListProps) {
         <>
           {/* Round 2 (A-14): the provenance most car parks share, said once; the others keep their tag. */}
           {listProvenance ? <ProvenanceDefault provenance={listProvenance} className="-mt-1 mb-3" /> : null}
-          <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-2">
+          {/* Round 14 (spec 4.4 grid 1): every car park the same size, side by side and on a phone. */}
+          <Reveal as="ul" stagger data-proportion="car-parks" className="grid-uniform gap-4 lg:grid-cols-2">
             {carParks.map((carPark) => (
               <li key={carPark.id} className="min-w-0">
                 <CarParkCard
@@ -181,12 +185,21 @@ export function CarParkList({ data, terminal, allHref }: CarParkListProps) {
                   premiumWarning={data.premiumWarning}
                   defaultProvenance={listProvenance}
                   groupedSources
+                  walkSlot={walkSlot}
                 />
               </li>
             ))}
           </Reveal>
         </>
       )}
+      {/* Round 14 (spec 4.2.7): what the summarised cards leave out, below the grid, for either view. */}
+      <AllDetails summary={t('transportPages.parking.allDetails')}>
+        <div className="divide-y divide-line">
+          {carParks.map((carPark) => (
+            <CarParkDetails key={carPark.id} carPark={carPark} />
+          ))}
+        </div>
+      </AllDetails>
       <SectionSourceList items={carParks.map((carPark) => ({ name: carPark.name, sources: sourcesFor(carPark.sourceIds, data.sources) }))} />
     </div>
   );

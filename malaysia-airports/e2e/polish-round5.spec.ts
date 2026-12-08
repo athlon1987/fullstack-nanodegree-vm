@@ -125,6 +125,9 @@ test.describe('parking density (A-14, 6.1.7, round 5)', () => {
     const sources = list.locator('[data-section-sources] summary');
     await sources.click();
     await expect(list.locator('[data-section-sources]')).toContainText('Long Term Car Park');
+    // Round 14: opening the sources jumps past the car-park cards, which then settle into place (A5's
+    // `Reveal`, about a second); axe reads text mid-fade at a lower contrast, so check once they have.
+    await expect(list.locator('[data-reveal]:not([data-reveal="done"])')).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
 

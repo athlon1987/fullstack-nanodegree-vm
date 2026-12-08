@@ -99,20 +99,20 @@ export default async function HelpPage() {
 
           <section aria-labelledby="help-topics-title">
             <SectionHeading id="help-topics-title" title={t('guidePages.help.topicsTitle')} />
-            <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {/* Round 14 (spec 4.4 grid 11): every topic the same size; title, count and summary in
+                reserved lines (measured in both languages at 320, 390 and 1440 px, fix log A6). */}
+            <Reveal as="ul" stagger data-proportion="help-topics" className="grid-uniform gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {topics.map((topic) => (
-                <Card as="li" key={topic.slug} interactive padding="md" className="flex min-w-0 flex-col gap-3">
-                  {/* Polish (critique-redesign2 item 21): less chrome, the count after the title in a quiet tone (no pill). */}
+                <Card as="li" key={topic.slug} interactive padding="md" className="flex min-w-0 flex-col">
+                  {/* Polish (critique-redesign2 item 21): less chrome, the count under the title in a quiet tone (no pill). */}
                   <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary-ink">
                     <Icon name={topic.icon} size="lg" />
                   </span>
-                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-                    <h3 className="type-title-lg text-ink">
-                      <CardLink href={`/help/${topic.slug}`}>{topic.title}</CardLink>
-                    </h3>
-                    <span className="type-body-sm text-ink-3">· {t.count('guidePages.help.topicCount', topic.count)}</span>
-                  </div>
-                  <p className="type-body-sm text-ink-2">{topic.summary}</p>
+                  <h3 className="type-title-lg slot-2 mt-4 text-ink">
+                    <CardLink href={`/help/${topic.slug}`}>{topic.title}</CardLink>
+                  </h3>
+                  <p className="type-body-sm slot-1 text-ink-3">{t.count('guidePages.help.topicCount', topic.count)}</p>
+                  <p className="type-body-sm slot-3 mt-2 text-ink-2">{topic.summary}</p>
                 </Card>
               ))}
             </Reveal>

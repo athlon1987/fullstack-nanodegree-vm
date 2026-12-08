@@ -128,6 +128,8 @@ export const transportPagesEn = {
     insideTitle: 'Inside the terminal',
     insideLead: 'Getting around within one terminal.',
     sourcesNote: 'From the airport’s transit guidance.',
+    // Round 14 (spec 4.2.7): the disclosure below the summarised transfer cards.
+    allDetails: 'All details: description, hours, where to board, payment and access',
   },
   gaps: {
     title: 'What we have not verified',
@@ -190,6 +192,8 @@ export const transportPagesEn = {
       perBlock: '{amount} each {block}',
     },
     tableCaption: 'Car parks at {airport} compared',
+    // Round 14 (spec 4.2.7): the disclosure below the summarised car-park cards.
+    allDetails: 'All details: bays, payment, features and what our sources say',
     carPark: 'Car park',
     missingNames: {
       accessibleBays: 'accessible bays',
@@ -439,6 +443,7 @@ export const transportPagesMs: typeof transportPagesEn = {
     insideTitle: 'Di dalam terminal',
     insideLead: 'Bergerak di dalam satu terminal.',
     sourcesNote: 'Daripada panduan transit lapangan terbang.',
+    allDetails: 'Semua butiran: keterangan, waktu, tempat menaiki, pembayaran dan akses',
   },
   gaps: {
     title: 'Perkara yang belum kami sahkan',
@@ -500,6 +505,7 @@ export const transportPagesMs: typeof transportPagesEn = {
       perBlock: '{amount} setiap {block}',
     },
     tableCaption: 'Perbandingan tempat letak kereta di {airport}',
+    allDetails: 'Semua butiran: petak, pembayaran, kemudahan dan apa kata sumber kami',
     carPark: 'Tempat letak kereta',
     missingNames: {
       accessibleBays: 'petak OKU',

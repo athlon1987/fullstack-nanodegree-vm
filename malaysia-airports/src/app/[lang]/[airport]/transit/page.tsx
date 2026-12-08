@@ -20,6 +20,11 @@ import { TransitPlannerFromUrl } from '@/components/guides/transit-planner-url';
 import { OpsStatusSection } from '@/components/flights/ops-status-section';
 import { airportsWithSection, allAirportParams } from '@/components/shell/sections.server';
 import { Icon } from '@/components/ui/icon';
+import { cn } from '@/lib/cn';
+import { AllDetails } from '@/components/common/all-details';
+import { NotPublished } from '@/components/common/not-published';
+import { transportPageModel } from '@/components/transport/transport-data.server';
+import { TransferCard, TransferDetails } from '@/components/transport/transfer-card';
 import type { Translator } from '@/lib/i18n/translate';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { Reveal } from '@/lib/motion';
@@ -77,6 +82,7 @@ async function Transit({ params }: { params: AirportPageParams }) {
   // KLIA's planner, or the honest simple page for another airport with content; others are a 404.
   const { lang, t, airport, content, sections } = await loadAirportPageFor(params, (has, slug) => has.includes('transit') || transitAirports().includes(slug));
   const data = transitData(content, lang, t, sections.includes('lounges'));
+  const transfers = transportPageModel(content, lang);
   const planner =
     airport.terminals.some((terminal) => terminal.id === 'T1') && airport.terminals.some((terminal) => terminal.id === 'T2') && data.options.length > 0;
   // Redesign stage two: the service-page frame. On the planner page the answer (the verdict) is
@@ -104,10 +110,11 @@ async function Transit({ params }: { params: AirportPageParams }) {
           {notes.length > 0 ? (
             <section aria-labelledby="transit-notes-title">
               <ServiceHeading id="transit-notes-title" title={t('guidePages.transit.simple.notesTitle', { airport: airport.shortName })} />
-              <Reveal as="ul" stagger className="grid items-start gap-3 lg:grid-cols-2">
+              <Reveal as="ul" stagger data-proportion="transit-notes" className="grid-uniform gap-3 lg:grid-cols-2">
                 {notes.map((note) => (
                   <li key={note.id} className="min-w-0">
                     <FactCard
+                      uniform={SIMPLE_NOTE_SLOTS}
                       fact={{
                         id: note.id,
                         title: pick(note.title, lang),
@@ -176,13 +183,22 @@ async function Transit({ params }: { params: AirportPageParams }) {
             <OpsStatusSection airport={airport.slug} services={['inter-terminal-train', 'inter-terminal-shuttle']} headingLevel={3} className="max-w-narrow" />
             {data.interTerminal ? <FactCard fact={data.interTerminal} className="max-w-narrow border-ink" groupedSources /> : null}
             <h3 className="type-title-lg mt-4 text-ink">{t('guidePages.transit.official.optionsTitle')}</h3>
-            <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-2">
-              {data.options.map((option) => (
+            {/* Round 14 (spec 4.4 grid 2): the transport page's summarised transfer cards, every one the
+                same size; their boarding points, hours and notes in the disclosure below. */}
+            <Reveal as="ul" stagger data-proportion="transit-between" className="grid-uniform gap-4 lg:grid-cols-2">
+              {transfers.between.map((option) => (
                 <li key={option.id} className="min-w-0">
-                  <FactCard fact={option} headingLevel={4} groupedSources />
+                  <TransferCard option={option} context={transfers.context} t={t} lang={lang} headingLevel={4} summarySlot="slot-4 md:slot-3 xl:slot-2" />
                 </li>
               ))}
             </Reveal>
+            <AllDetails summary={t('transportPages.terminals.allDetails')}>
+              <div className="divide-y divide-line">
+                {transfers.between.map((option) => (
+                  <TransferDetails key={option.id} option={option} context={transfers.context} t={t} lang={lang} />
+                ))}
+              </div>
+            </AllDetails>
             {/* Round 4 (A-14): one source list for the section. */}
             <SectionSourceList items={[...(data.interTerminal ? [data.interTerminal] : []), ...data.options].map((fact) => ({ name: fact.title, sources: fact.sources }))} />
           </div>
@@ -195,6 +211,17 @@ async function Transit({ params }: { params: AirportPageParams }) {
     </>
   );
 }
+
+/*
+ * Round 14 (spec 4.2, 4.3): the reservations of the transit page's uniform grids, in lines of each
+ * slot's own type, measured in English and Malay at 320, 390 and 1440 px (fix log, A6). Authored copy
+ * is never clamped: a reservation is the longest text's line count at that width, so every card of a
+ * row lines up and a phone column is as tall as its tallest card anyway.
+ */
+const SIMPLE_NOTE_SLOTS = { title: 'slot-3 min-[24rem]:slot-2', body: 'slot-12 min-[24rem]:slot-10 lg:slot-6' };
+const LEAVING_SLOTS = { title: 'slot-3 min-[24rem]:slot-2', body: 'slot-11 min-[24rem]:slot-8 lg:slot-5' };
+const LATE_SLOTS = { title: 'slot-4 min-[24rem]:slot-3', body: 'slot-14 min-[24rem]:slot-11 lg:slot-10' };
+const REST_SLOTS = { title: 'slot-3 min-[24rem]:slot-2', location: 'slot-5 min-[24rem]:slot-3', body: 'slot-8 min-[24rem]:slot-6' };
 
 function Basics({ t }: { t: Translator }) {
   const items = [
@@ -231,30 +258,34 @@ function Basics({ t }: { t: Translator }) {
   );
 }
 
+/**
+ * A place to rest during a layover (round 14, spec 4.4 grid 3): name, terminal, area and where in
+ * fixed slots ("Not published" in its slot when the location is not), then the description; the
+ * provenance tag in the footer, so every card of the row lines up whatever it publishes.
+ */
 function RestCard({ item, t }: { item: RestView; t: Translator }) {
+  const row = 'grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)] gap-x-3';
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
-        <h3 className="type-title-sm min-w-0 text-ink">{item.name}</h3>
+    <div className="card-uniform min-w-0 gap-3 rounded-2xl border border-line bg-surface p-5 shadow-sm">
+      <h3 className={cn('type-title-sm text-ink', REST_SLOTS.title)}>{item.name}</h3>
+      <dl className="flex flex-col gap-1">
+        <div className={row}>
+          <dt className="type-body-sm font-semibold text-ink">{t('common.labels.terminal')}</dt>
+          <dd className="type-body-sm slot-1 text-ink-2">{item.terminal}</dd>
+        </div>
+        <div className={row}>
+          <dt className="type-body-sm font-semibold text-ink">{t('guidePages.transit.rest.zone')}</dt>
+          <dd className="type-body-sm slot-2 sm:slot-1 text-ink-2">{item.zone}</dd>
+        </div>
+        <div className={row}>
+          <dt className="type-body-sm font-semibold text-ink">{t('guidePages.transit.rest.location')}</dt>
+          <dd className={cn('type-body-sm text-ink-2', REST_SLOTS.location)}>{item.location ?? <NotPublished />}</dd>
+        </div>
+      </dl>
+      <p className={cn('type-body-sm text-ink-2', REST_SLOTS.body)}>{item.description}</p>
+      <div className="mt-auto pt-1">
         <ProvenanceTag provenance={item.provenance} length="short" />
       </div>
-      <dl className="type-body-sm grid gap-x-3 gap-y-1 text-ink-2 sm:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="contents">
-          <dt className="font-semibold text-ink">{t('common.labels.terminal')}</dt>
-          <dd>{item.terminal}</dd>
-        </div>
-        <div className="contents">
-          <dt className="font-semibold text-ink">{t('guidePages.transit.rest.zone')}</dt>
-          <dd>{item.zone}</dd>
-        </div>
-        {item.location ? (
-          <div className="contents">
-            <dt className="font-semibold text-ink">{t('guidePages.transit.rest.location')}</dt>
-            <dd>{item.location}</dd>
-          </div>
-        ) : null}
-      </dl>
-      <p className="type-body-sm text-ink-2">{item.description}</p>
     </div>
   );
 }
@@ -278,7 +309,7 @@ function RestSection({ t, data }: { t: Translator; data: TransitData }) {
         }
       />
       {data.rest.length > 0 ? (
-        <Reveal as="ul" stagger className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Reveal as="ul" stagger data-proportion="transit-layover" className="grid-uniform gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.rest.map((item) => (
             <li key={item.id} className="min-w-0">
               <RestCard item={item} t={t} />
@@ -289,10 +320,10 @@ function RestSection({ t, data }: { t: Translator; data: TransitData }) {
       {leaving.length > 0 ? (
         <>
           <h3 className="type-title-lg mt-10 mb-4 text-ink">{t('guidePages.transit.rest.leaveTitle')}</h3>
-          <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-2">
+          <Reveal as="ul" stagger data-proportion="transit-leaving" className="grid-uniform gap-4 lg:grid-cols-2">
             {leaving.map((fact) => (
               <li key={fact.id} className="min-w-0">
-                <FactCard fact={fact} headingLevel={4} groupedSources />
+                <FactCard fact={fact} headingLevel={4} groupedSources uniform={LEAVING_SLOTS} />
               </li>
             ))}
           </Reveal>
@@ -323,10 +354,10 @@ function LateSection({ t, facts }: { t: Translator; facts: readonly FactView[] }
           </LocaleLink>
         }
       />
-      <Reveal as="ul" stagger className="grid items-start gap-4 lg:grid-cols-3">
+      <Reveal as="ul" stagger data-proportion="transit-late" className="grid-uniform gap-4 lg:grid-cols-3">
         {facts.map((fact) => (
           <li key={fact.id} className="min-w-0">
-            <FactCard fact={fact} groupedSources />
+            <FactCard fact={fact} groupedSources uniform={LATE_SLOTS} />
           </li>
         ))}
       </Reveal>

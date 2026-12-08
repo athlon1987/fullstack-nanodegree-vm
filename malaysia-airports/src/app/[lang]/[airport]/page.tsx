@@ -67,6 +67,9 @@ export function generateMetadata({ params }: PageProps<'/[lang]/[airport]'>) {
  * boundary only made React send a skeleton and reveal the body later with its throttled `$RC`
  * script (Suspense content above about 12.8 KB of shell is outlined): LCP was 4.4 s on a phone.
  */
+/** Reservations of the airport contacts, in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
+const CONTACT_SLOTS = { label: 'slot-2', value: 'slot-2', note: 'slot-3 min-[24rem]:slot-2' };
+
 export default function AirportPage({ params }: PageProps<'/[lang]/[airport]'>) {
   return (
     <I18nPageScope namespaces={['home']}>
@@ -173,18 +176,20 @@ async function Overview({ params }: { params: AirportPageParams }) {
           {glance.length > 0 ? (
             // Round 14 (spec 7.4): every grid below the airport's header settles into place in turn as
             // it scrolls into view (`Reveal stagger`); one already in the window is left as it is.
-            <Reveal as="ul" stagger className={cn('grid gap-3 sm:grid-cols-2', glance.length >= 4 ? 'xl:grid-cols-4' : glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
+            // Round 14 (spec 4.4 grid 13): every figure the same size; label, value (never clamped) and
+            // note in reserved lines, so a two-line note no longer makes its card taller on a phone.
+            <Reveal as="ul" stagger data-proportion="glance" className={cn('grid-uniform gap-3 sm:grid-cols-2', glance.length >= 4 ? 'xl:grid-cols-4' : glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
               {glance.map((item) => (
                 <Card as="li" key={item.id} interactive className="flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5">
                   <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-midnight text-gold-bright shadow-sm">
                     <Icon name={item.icon} size="md" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="type-caption font-semibold text-ink-2">{item.label}</p>
-                    <h3 className="type-title-md text-ink">
+                    <p className="type-caption slot-1 font-semibold text-ink-2">{item.label}</p>
+                    <h3 className="type-title-md slot-2 text-ink">
                       <CardLink href={sectionPath(airport.slug, item.id)}>{item.value}</CardLink>
                     </h3>
-                    <p className="type-caption mt-0.5 text-ink-2">{item.note}</p>
+                    <p className="type-caption slot-2 xl:slot-3 mt-0.5 text-ink-2">{item.note}</p>
                   </div>
                   <Icon name="arrow-right" size="sm" className="shrink-0 text-ink-2 transition-transform duration-fast motion-ok:group-hover/card:translate-x-0.5" />
                 </Card>
@@ -371,28 +376,31 @@ async function Overview({ params }: { params: AirportPageParams }) {
             <span>{t('flightPages.overview.ownContactMissing')}</span>
           </p>
         ) : null}
-        <Reveal as="ul" stagger className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Round 14 (spec 4.4 grid 12): every contact the same size; the number or address is never
+            clamped (it wraps anywhere, not mid-word only: layout-round4's "no word broken" check
+            reads Malay at 360 px), the note keeps its reserved lines. */}
+        <Reveal as="ul" stagger data-proportion="airport-contacts" className="grid-uniform gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {airport.contacts.map((contact) => (
             <li key={`${contact.kind}-${contact.value}`} className="flex min-w-0 gap-3.5 rounded-xl border border-line bg-surface p-4 shadow-sm">
               <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
                 <Icon name={contact.kind} size="sm" />
               </span>
-              <div className="min-w-0">
-                <p className="type-body-sm text-ink-2">{pick(contact.label, lang)}</p>
-                {contact.href ? (
-                  contact.href.startsWith('http') ? (
-                    <ExternalLink href={contact.href} className="type-body break-all text-ink">
-                      {contact.value}
-                    </ExternalLink>
+              <div className="min-w-0 flex-1">
+                <p className={cn('type-body-sm text-ink-2', CONTACT_SLOTS.label)}>{pick(contact.label, lang)}</p>
+                <p className={cn('type-body [overflow-wrap:anywhere] text-ink', CONTACT_SLOTS.value)}>
+                  {contact.href ? (
+                    contact.href.startsWith('http') ? (
+                      <ExternalLink href={contact.href}>{contact.value}</ExternalLink>
+                    ) : (
+                      <a href={contact.href} className="link inline-flex min-h-8 items-center touch:min-h-11">
+                        {contact.value}
+                      </a>
+                    )
                   ) : (
-                    <a href={contact.href} className="link type-body inline-flex min-h-8 items-center break-all text-ink touch:min-h-11">
-                      {contact.value}
-                    </a>
-                  )
-                ) : (
-                  <p className="type-body font-semibold text-ink">{contact.value}</p>
-                )}
-                {contact.note ? <p className="type-caption mt-1 text-ink-2">{pick(contact.note, lang)}</p> : null}
+                    <span className="font-semibold">{contact.value}</span>
+                  )}
+                </p>
+                <p className={cn('type-caption mt-1 text-ink-2', CONTACT_SLOTS.note)}>{contact.note ? pick(contact.note, lang) : null}</p>
               </div>
             </li>
           ))}

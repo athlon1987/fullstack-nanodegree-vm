@@ -62,24 +62,16 @@ export function GuideIndex({ groups }: GuideIndexProps) {
       {visible.length === 0 ? <EmptyState title={t('guidePages.hub.noMatch')} /> : null}
 
       {visible.map((group) => {
-        // Magazine rhythm: a group that opens with a photograph gives it two columns from `lg` up;
-        // a group of two shares the row in halves; a group of icon cards runs four across on wide screens.
-        const photos = group.cards.filter((card) => card.image).length;
-        const feature = group.cards[0]?.image && group.cards.length > 2;
-        const columns =
-          group.cards.length <= 2 ? 'sm:grid-cols-2' : photos === 0 && group.cards.length === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-3';
+        // Round 14 (spec 4.4 grid 15): every guide card on the hub the same size, in every group: no wide
+        // feature card, and the same three columns whatever the group's count (a group of two left
+        // two 590 px cards with 393 px pictures beside the others' 390 px cards).
+        const columns = 'sm:grid-cols-2 lg:grid-cols-3';
         return (
           <section key={group.id} aria-labelledby={`guides-${group.id}`}>
             <SectionHeading id={`guides-${group.id}`} title={t(GROUP_TITLE[group.id])} lead={t(GROUP_LEAD[group.id])} />
-            <Reveal as="ul" stagger photo className={cn('grid gap-5 lg:gap-6', columns)}>
-              {group.cards.map((card, index) => (
-                <GuideCard
-                  key={card.slug}
-                  guide={card}
-                  emphasis={card.slug === START_HERE_GUIDE}
-                  size={feature && index === 0 ? 'feature' : 'default'}
-                  className={feature && index === 0 ? 'sm:col-span-2' : undefined}
-                />
+            <Reveal as="ul" stagger photo data-proportion="guides-hub" className={cn('grid-uniform gap-5 lg:gap-6', columns)}>
+              {group.cards.map((card) => (
+                <GuideCard key={card.slug} guide={card} emphasis={card.slug === START_HERE_GUIDE} />
               ))}
             </Reveal>
           </section>

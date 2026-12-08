@@ -59,7 +59,8 @@ function SourceNote({ group, lang, t }: { group: LeaderGroup; lang: Lang; t: Tra
 // same 2, 3, 5 and 6 columns as before (390, 640, 1024 and 1280 px); one column on a phone from
 // about 150 % text, so a name or a date is never split mid-word at 200 %.
 const GRID_FRAME = '@container';
-const GRID = 'grid grid-cols-1 gap-3 @min-[17.5rem]:grid-cols-2 @min-[30rem]:grid-cols-3 @min-[50rem]:grid-cols-5 @min-[70rem]:grid-cols-6 sm:gap-4';
+// Round 14 (spec 4.4 grid 14): `grid-uniform`, every tile of a grid as tall as the tallest.
+const GRID = 'grid-uniform grid-cols-1 gap-3 @min-[17.5rem]:grid-cols-2 @min-[30rem]:grid-cols-3 @min-[50rem]:grid-cols-5 @min-[70rem]:grid-cols-6 sm:gap-4';
 
 /**
  * Round 11 (client request 1): the Board of Directors, its committees and the management team,
@@ -108,7 +109,7 @@ export default async function CorporateLeadershipPage() {
           <SourceNote group="board" lang={lang} t={t} />
           {/* The Chairman and the Managing Director first, then the directors, in one grid. */}
           <div className={GRID_FRAME}>
-            <ul className={GRID}>
+            <ul data-proportion="leadership-board" className={GRID}>
               {[...leads, ...directors].map((leader, index) => (
                 <li key={leader.id}>
                   <LeaderCard leader={leader} lang={lang} t={t} variant={index < leads.length ? 'lead' : 'compact'} layout="tile" eager={index < 6} />
@@ -119,7 +120,7 @@ export default async function CorporateLeadershipPage() {
         </PageSection>
 
         <PageSection id="committees" number={2} title={t('corporatePages.leadership.committeesTitle')} lead={t('corporatePages.leadership.committeesLead')}>
-          <ul aria-label={t('corporatePages.leadership.committeesCaption')} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <ul aria-label={t('corporatePages.leadership.committeesCaption')} data-proportion="leadership-committees" className="grid-uniform gap-4 md:grid-cols-2 xl:grid-cols-3">
             {BOARD_COMMITTEE_IDS.map((id) => {
               const rows = committeeMembers(id);
               const chairs = rows.filter((row) => row.role === 'chair');
@@ -166,7 +167,7 @@ export default async function CorporateLeadershipPage() {
         >
           <SourceNote group="management" lang={lang} t={t} />
           <div className={GRID_FRAME}>
-            <ul className={GRID}>
+            <ul data-proportion="leadership-management" className={GRID}>
               {MANAGEMENT.map((leader) => {
                 const boardId = onBoard.get(leader.name);
                 return (
@@ -176,6 +177,7 @@ export default async function CorporateLeadershipPage() {
                       lang={lang}
                       t={t}
                       layout="tile"
+                      grid="management"
                       crossLink={boardId ? { href: `#${boardId}`, label: t('corporatePages.leadership.alsoOnBoard') } : undefined}
                     />
                   </li>

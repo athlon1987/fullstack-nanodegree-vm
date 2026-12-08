@@ -1248,14 +1248,17 @@
   flex-direction: column;
   height: 100%;
 }
-@utility slot-1 {
-  min-height: 1lh;
-}
-@utility slot-2 {
-  min-height: 2lh;
-}
-@utility slot-3 {
-  min-height: 3lh;
+/* Round 14 A6: `slot-N` for any whole N (`slot-1` = `min-height: calc(1 * 1lh)`, as before). Spec 4.3: a
+   reservation is raised, never clamped, when measured copy needs more lines, and it may change with the
+   breakpoint (`slot-3 lg:slot-5`): a one-column phone list is as tall as its tallest card anyway
+   (`grid-uniform`), so a larger phone reservation costs no height and keeps the slots aligned. */
+@utility slot-* {
+  min-height: calc(--value(integer) * 1lh);
+  /* The "Not published" mark (an inline-flex icon and words) alone in a slot sits on the slot's
+     first line box instead of 3 px below its baseline, so one line stays one line (`lh`). */
+  & > [data-not-published] {
+    vertical-align: top;
+  }
 }
 @utility clamp-1 {
   min-height: 1lh;

@@ -12,7 +12,7 @@ import type { Side } from '@/components/map/map-logic';
 import type { FacilityView, HoursView } from './facility-view';
 
 /** Opening hours in words, or "Not published". */
-export function HoursValue({ hours }: { hours: HoursView | undefined }) {
+export function HoursValue({ hours, withNote = true }: { hours: HoursView | undefined; /** Round 14: a uniform card shows the hours only; the note is in its "All details". */ withNote?: boolean }) {
   const t = useT();
   if (!hours) return <NotPublished />;
   const main =
@@ -21,7 +21,7 @@ export function HoursValue({ hours }: { hours: HoursView | undefined }) {
       : hours.kind === '24h'
         ? t('common.labels.open24Hours')
         : t('mapPages.details.daily', { open: hours.open, close: hours.close });
-  const note = hours.kind === 'text' ? undefined : hours.note;
+  const note = hours.kind === 'text' || !withNote ? undefined : hours.note;
   return (
     <span className="block">
       <span className={hours.kind === 'daily' ? 'tabular' : undefined}>{main}</span>

@@ -212,12 +212,22 @@ test.describe('facilities directory', () => {
     // The filter clicks leave the page scrolled so that a chip can straddle the sticky header at
     // that instant, which axe's target-size rule counts as obscured. Check from the top of the page.
     await page.evaluate(() => window.scrollTo(0, 0));
+    // Round 14: the filtered cards in the window settle into place (A5's `Reveal`); axe reads text
+    // mid-fade at a lower contrast, so check once every block in the window has settled.
+    await expect
+      .poll(() => page.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((block) => { const box = block.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight && block.getAttribute('data-reveal') !== 'done'; }).length))
+      .toBe(0);
     await expectNoAxeViolations(page);
 
     await main.getByRole('button', { name: 'Clear filters' }).first().click();
     await expect(main.getByText('22 facilities')).toBeVisible();
-    await main.getByRole('link', { name: 'Show on map: Calm Room' }).click();
-    await expect(page).toHaveURL(/\/en\/kul\/map\?t=T1&poi=l5-calm-room/);
+    // Round 14: clearing the filters draws the groups again and they settle into place as they enter
+    // the window (A5's `Reveal`); a click on a card that is still being replaced is lost, so click
+    // again until the map opens (the link and its target are what this checks).
+    await expect(async () => {
+      if (/\/kul\/facilities/.test(page.url())) await main.getByRole('link', { name: 'Show on map: Calm Room' }).click({ timeout: 3_000 });
+      await expect(page).toHaveURL(/\/en\/kul\/map\?t=T1&poi=l5-calm-room/, { timeout: 3_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(main.getByRole('region', { name: 'Calm Room' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });

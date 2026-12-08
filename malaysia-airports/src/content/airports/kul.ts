@@ -673,6 +673,10 @@ const transport: TransportOption[] = [
       'The automated train inside Terminal 1 that links the Main Terminal Building with the Satellite Building, where the C gates are. The new Aerotrain began carrying passengers on 1 July 2025 and each three-car train carries up to 270 passengers.',
       'Tren automatik dalam Terminal 1 yang menghubungkan Bangunan Terminal Utama dengan Bangunan Satelit, lokasi pintu C. Aerotrain baharu mula membawa penumpang pada 1 Julai 2025 dan setiap tren tiga gerabak memuatkan sehingga 270 penumpang.',
     ),
+    summary: lt(
+      'The automated train inside Terminal 1 between the Main Terminal Building and the C gates.',
+      'Tren automatik dalam Terminal 1 antara Bangunan Terminal Utama dengan pintu C.',
+    ),
     destinations: [
       {
         name: lt('Satellite Building (C gates)', 'Bangunan Satelit (pintu C)'),
@@ -910,6 +914,10 @@ const transport: TransportOption[] = [
       'KLIA Ekspres and KLIA Transit trains run between the two terminals. This is a landside journey: there is no airside link, so if you are changing terminals between flights you clear immigration, collect your bags and check in again. No source we found confirms the journey time, so none is published.',
       'Tren KLIA Ekspres dan KLIA Transit bergerak antara kedua-dua terminal. Ini perjalanan di kawasan awam: tiada laluan kawasan udara, jadi jika anda bertukar terminal antara penerbangan, anda perlu melalui imigresen, mengambil bagasi dan mendaftar masuk semula. Tiada sumber yang mengesahkan tempoh perjalanan, jadi ia tidak diterbitkan.',
     ),
+    summary: lt(
+      'KLIA Ekspres and KLIA Transit trains link Terminal 1 and Terminal 2 on the landside.',
+      'Tren KLIA Ekspres dan KLIA Transit menghubungkan Terminal 1 dengan Terminal 2 di kawasan awam.',
+    ),
     destinations: [
       {
         name: lt('Between Terminal 1 and Terminal 2', 'Antara Terminal 1 dan Terminal 2'),
@@ -937,6 +945,10 @@ const transport: TransportOption[] = [
     description: lt(
       'A free shuttle bus runs a loop between Terminal 1, Terminal 2 and the Long Term Car Park. It is a landside service: there is no airside link between the terminals, so passengers changing terminals clear immigration, collect their bags and check in again. Sources differ on how often the bus runs, so allow extra time.',
       'Bas ulang-alik percuma bergerak dalam satu pusingan antara Terminal 1, Terminal 2 dan Tempat Letak Kereta Jangka Panjang. Ini perkhidmatan di kawasan awam: tiada laluan kawasan udara antara terminal, jadi penumpang yang bertukar terminal perlu melalui imigresen, mengambil bagasi dan mendaftar masuk semula. Sumber berbeza tentang kekerapan bas, jadi peruntukkan masa tambahan.',
+    ),
+    summary: lt(
+      'A free landside bus that loops between Terminal 1, Terminal 2 and the Long Term Car Park.',
+      'Bas percuma di kawasan awam yang berpusing antara Terminal 1, Terminal 2 dan Tempat Letak Kereta Jangka Panjang.',
     ),
     destinations: [
       {

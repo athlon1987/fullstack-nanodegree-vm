@@ -237,7 +237,8 @@ export function MyJourney({ carParks, emptyPhoto }: MyJourneyProps) {
         )}
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      {/* Round 14 (spec 4.4 grid 19): the two panels the same height side by side, content at the top. */}
+      <div data-proportion="journey-panels" className="grid-uniform gap-6 lg:grid-cols-2">
         <ParkedCarCard carParks={carParks} />
         <SavedPlaces />
       </div>

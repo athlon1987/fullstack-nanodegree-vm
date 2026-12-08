@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrency, formatDistance, formatDuration, formatList, formatNumber, formatQualifiedNumber } from './format';
+import { formatCurrency, formatDistance, formatDuration, formatList, formatNumber, formatQualifiedNumber, lede } from './format';
 
 describe('format', () => {
   it('formats ringgit, dropping the sen for whole amounts', () => {
@@ -31,5 +31,21 @@ describe('format', () => {
     expect(formatNumber(5700)).toBe('5,700');
     expect(formatQualifiedNumber(5700, 'over', 'en')).toBe('over 5,700');
     expect(formatQualifiedNumber(300, 'about', 'ms')).toBe('kira-kira 300');
+  });
+});
+
+describe('lede (round 14, spec 4.2.7)', () => {
+  it('keeps the first sentence of authored copy', () => {
+    expect(lede('Airside transit hotel. Listings say guests can reach it without clearing immigration.')).toBe('Airside transit hotel.');
+    expect(lede('Tren automatik dalam Terminal 1. Aerotrain baharu mula membawa penumpang pada 1 Julai 2025.')).toBe('Tren automatik dalam Terminal 1.');
+  });
+  it('does not end a sentence inside a web address or before a lower-case word', () => {
+    expect(lede('An optional service you book on a separate website, myairportfasttrack.com. Malaysia Airports lists it.')).toBe('An optional service you book on a separate website, myairportfasttrack.com.');
+    expect(lede('Rooms for travellers, e.g. a lounge or a hotel. More text.')).toBe('Rooms for travellers, e.g. a lounge or a hotel.');
+  });
+  it('ends before an opening quote or a digit, and returns one sentence whole', () => {
+    expect(lede('It showed a promotion. “DaySleeper Deal” was seen.')).toBe('It showed a promotion.');
+    expect(lede('Opened in July. 2025 was its first year.')).toBe('Opened in July.');
+    expect(lede('A Calm Room opened at Terminal 2 in July 2025.')).toBe('A Calm Room opened at Terminal 2 in July 2025.');
   });
 });

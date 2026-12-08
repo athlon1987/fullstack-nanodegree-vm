@@ -103,8 +103,13 @@ test.describe('transport planner', () => {
     await expect(train).toContainText('RM 2');
     const shuttle = section.getByRole('article', { name: 'Free shuttle bus between the terminals' });
     await expect(shuttle).toContainText('Free');
-    await expect(shuttle).toContainText('Bay A10, Level 1, Transportation Hub');
-    await expect(shuttle).toContainText('Door 4, Level 1, Main Terminal Building');
+    // Round 14 (spec 4.2.7, intended change): the cards are summarised and every card of the grid is
+    // the same size; where to board is in the section's "All details" disclosure below the cards.
+    const details = section.getByRole('group').filter({ has: page.getByText(/^All details: description, hours, where to board/) });
+    await details.getByText(/^All details: description, hours, where to board/).click();
+    const stops = details.getByRole('region', { name: 'Free shuttle bus between the terminals' });
+    await expect(stops).toContainText('Bay A10, Level 1, Transportation Hub');
+    await expect(stops).toContainText('Door 4, Level 1, Main Terminal Building');
   });
 
   test('renders in Bahasa Malaysia', async ({ page }) => {
