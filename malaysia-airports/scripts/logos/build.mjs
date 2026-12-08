@@ -60,6 +60,13 @@ const FETCHED = existsSync(FETCHED_PATH) ? JSON.parse(readFileSync(FETCHED_PATH,
 
 const MAX_SVG_BYTES = 6 * 1024;
 const MAX_PNG_BYTES = 20 * 1024;
+/**
+ * Marks allowed over 6 KB, with their own limit (the same table as src/content/logos.test.ts).
+ * Lead decision of 8 December 2026 (round14-b.md): Emirates' calligraphy cannot be simplified
+ * without redrawing it, so its SVG may be up to 20 KB; it is one immutable-cached file.
+ */
+const SVG_LIMIT_EXCEPTIONS = { ek: 20 * 1024 };
+const svgLimit = (id) => SVG_LIMIT_EXCEPTIONS[id] ?? MAX_SVG_BYTES;
 const PNG_WIDTH = 360;
 const PAD = 0.01;
 const RENDER_LONG_SIDE = 1600;
@@ -235,7 +242,7 @@ async function buildSvg(page, logo, raw) {
   const source = withViewBox(prepared, trimmed.viewBox, start);
   let precision = start;
   let out = optimise(source, precision);
-  while (Buffer.byteLength(out) > MAX_SVG_BYTES && precision > 0 && 10 ** -(precision - 1) <= coarsest) {
+  while (Buffer.byteLength(out) > svgLimit(logo.id) && precision > 0 && 10 ** -(precision - 1) <= coarsest) {
     precision -= 1;
     out = optimise(source, precision);
   }
@@ -313,7 +320,7 @@ async function main() {
         console.log(`  ${logo.id.padEnd(18)} png  ${png.width}×${png.height}  ratio ${png.ratio.toFixed(2)}  ${png.bytes} B  (${png.colours} colours)`);
       } else {
         const svg = await buildSvg(page, logo, raw);
-        if (svg.bytes > MAX_SVG_BYTES) throw new Error(`SVG is ${svg.bytes} B after optimising, over ${MAX_SVG_BYTES}`);
+        if (svg.bytes > svgLimit(logo.id)) throw new Error(`SVG is ${svg.bytes} B after optimising, over ${svgLimit(logo.id)}`);
         const file = join(ASSETS, relativeAsset(logo, 'svg'));
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, svg.text);

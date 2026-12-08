@@ -28,6 +28,11 @@ const FETCHED = JSON.parse(readFileSync(join(PIPELINE, 'fetched.json'), 'utf8'))
 const ASSETS = join(__dirname, '..', 'assets', 'logos');
 const MAX_SVG_BYTES = 6 * 1024;
 const MAX_PNG_BYTES = 20 * 1024;
+/**
+ * The one named exception to the 6 KB limit (lead decision of 8 December 2026, round14-b.md):
+ * Emirates' calligraphy, up to 20 KB. The same table as scripts/logos/build.mjs.
+ */
+const SVG_LIMIT_EXCEPTIONS: Readonly<Record<string, number>> = { ek: 20 * 1024 };
 
 /** Constructs a shipped SVG must never contain (the same list as scripts/logos/build.mjs). */
 const REJECT: [RegExp, string][] = [
@@ -133,7 +138,7 @@ describe('logo files (src/assets/logos)', () => {
       const path = join(ASSETS, logo.file);
       const bytes = statSync(path).size;
       expect(bytes, logo.file).toBe(logo.bytes);
-      expect(bytes, logo.file).toBeLessThanOrEqual(logo.file.endsWith('.png') ? MAX_PNG_BYTES : MAX_SVG_BYTES);
+      expect(bytes, logo.file).toBeLessThanOrEqual(logo.file.endsWith('.png') ? MAX_PNG_BYTES : (SVG_LIMIT_EXCEPTIONS[logo.id] ?? MAX_SVG_BYTES));
     }
   });
 

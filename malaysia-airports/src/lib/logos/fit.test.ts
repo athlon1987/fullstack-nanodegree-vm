@@ -4,11 +4,11 @@ import { BOXES, fitAllBoxes, fitLogo, fitPercent, type LogoBox } from './fit';
 const area = (size: { w: number; h: number } | null) => (size ? size.w * size.h : 0);
 
 describe('fitLogo (spec 8.4)', () => {
-  it('makes a 1:1 disc fill the usable height of the board plates (18 and 28 px) and 42 px in a tile', () => {
+  it('makes a 1:1 disc fill the usable height of the board plates (18 and 28 px) and 50 px in a tile', () => {
     expect(fitLogo(1, BOXES.boardStacked)!.h).toBeCloseTo(0.82 * 22, 5);
     expect(fitLogo(1, BOXES.boardWide)!.h).toBeCloseTo(0.78 * 36, 5);
-    expect(fitLogo(1, BOXES.tile)!.h).toBeCloseTo(42, 5);
-    expect(fitLogo(1, BOXES.tile)!.w).toBeCloseTo(42, 5);
+    expect(fitLogo(1, BOXES.tile)!.h).toBeCloseTo(50, 5);
+    expect(fitLogo(1, BOXES.tile)!.w).toBeCloseTo(50, 5);
   });
 
   it("sizes Singapore Airlines' 9.8:1 wordmark 79 × 8 on the phone board and 107 × 11 wide", () => {
@@ -86,7 +86,7 @@ describe('fitLogo (spec 8.4)', () => {
 
 describe('fitPercent and fitAllBoxes', () => {
   it('expresses a fit as percentages of the box, to a tenth', () => {
-    expect(fitPercent(1, BOXES.tile)).toEqual({ width: 28, height: 42 });
+    expect(fitPercent(1, BOXES.tile)).toEqual({ width: 33.3, height: 50 });
     expect(fitPercent(9.8, BOXES.boardStacked)).toEqual({ width: 70.7, height: 36.7 });
     expect(fitPercent(20, BOXES.tile)).toBeNull();
   });

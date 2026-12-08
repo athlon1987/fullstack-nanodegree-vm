@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { getAirportContent } from '@/content';
 import { getT } from '@/lib/i18n';
 import {
+  AZ_KEYS,
   EMPTY_OUTLET_FILTERS,
+  azId,
+  azKey,
+  categoryOptions,
+  compareNames,
   contextForGate,
   coverage,
   effectiveSort,
@@ -10,8 +15,11 @@ import {
   filterOutlets,
   gateContextFor,
   gateProximity,
+  groupAz,
+  kindCounts,
   matchesQuery,
   normalise,
+  outletStatus,
   parseOutletFilters,
   placeFromNote,
   relatedOutlets,
@@ -21,6 +29,10 @@ import {
   type OutletView,
 } from './commerce-view';
 import { directoryViews, officialDirectory, outletProvenance, outletViews, restViews } from './commerce-view.server';
+import { BRAND_NAMES, brandIdForName } from '@/content/brand-marks';
+import { BRAND_LOGO_FILES } from '@/content/logos.generated';
+import { BOXES, fitLogo } from '@/lib/logos/fit';
+import { markForName, tileCategory } from './outlet-tile';
 
 function outlet(overrides: Partial<OutletView> & Pick<OutletView, 'id' | 'name'>): OutletView {
   return {
@@ -134,9 +146,11 @@ describe('filters', () => {
     expect(parseOutletFilters(new URLSearchParams('t=T9&kind=nope&gate=<x>'), PARSE)).toEqual(EMPTY_OUTLET_FILTERS);
   });
 
-  it('sorts by gate only when a gate is known', () => {
+  it('sorts by gate only when a gate is known, and A to Z otherwise', () => {
     expect(effectiveSort(EMPTY_OUTLET_FILTERS, true)).toBe('gate');
-    expect(effectiveSort({ ...EMPTY_OUTLET_FILTERS, sort: 'gate' }, false)).toBe('suggested');
+    expect(effectiveSort(EMPTY_OUTLET_FILTERS, false)).toBe('name');
+    expect(effectiveSort({ ...EMPTY_OUTLET_FILTERS, sort: 'gate' }, false)).toBe('name');
+    expect(effectiveSort({ ...EMPTY_OUTLET_FILTERS, sort: 'terminal' }, true)).toBe('terminal');
     const gate = contextForGate('kul', 'T1', 'C9');
     const sorted = sortOutlets(
       [outlet({ id: 'm', name: 'Main', place: { gates: [], building: 'main', international: true } }), outlet({ id: 's', name: 'Sat', place: { gates: ['C'], building: 'satellite' } })],
@@ -301,5 +315,117 @@ describe('round 13: the directory over Malaysia Airports’ listing', () => {
     expect(views.some((view) => view.id === 'paul-le-cafe-sat-m-a17')).toBe(false);
     // Search works on listing cards without a stored search text.
     expect(filterOutlets(views, { query: 'CPI-4-A03', categories: [], cuisines: [], halal: false, openNow: false, near: false, prices: [] }, null).map((view) => view.id)).toEqual(['starbucks-cpi-4-a03']);
+  });
+});
+
+describe('round 14: the A to Z store directory (spec 6.3, S-T8)', () => {
+  const kul = getAirportContent('kul')!;
+
+  it('groups by the first letter of the name, accents and case ignored, digits and symbols under "#" after Z', () => {
+    expect(azKey('Starbucks')).toBe('S');
+    expect(azKey('gateway@klia2')).toBe('G');
+    expect(azKey('Éclair House')).toBe('E');
+    expect(azKey('  ombak')).toBe('O');
+    expect(azKey('7-Eleven CAFe')).toBe('#');
+    expect(azKey('% Arabica')).toBe('#');
+    expect(azKey('4Fingers')).toBe('#');
+    expect(AZ_KEYS).toHaveLength(27);
+    expect(AZ_KEYS.at(-1)).toBe('#');
+    expect(azId('#')).toBe('az-hash');
+    expect(azId('Q')).toBe('az-q');
+
+    const items = ['Zus Coffee', '7-Eleven', 'apple', 'Ácaí Bowl', 'Banana', '% Arabica', 'Ahh Yum'].map((name, index) => outlet({ id: `o${index}`, name }));
+    const groups = groupAz(items, 'en');
+    expect(groups.map((group) => group.key)).toEqual(['A', 'B', 'Z', '#']);
+    expect(groups[0].items.map((item) => item.name)).toEqual(['Ácaí Bowl', 'Ahh Yum', 'apple']);
+    expect(groups[3].items.map((item) => item.name)).toEqual(['% Arabica', '7-Eleven']);
+  });
+
+  it('sorts names in the page language and keeps both terminals of a name together', () => {
+    const t1 = outlet({ id: 'a', name: 'Eraman Duty-Free Mall', terminal: 'T1' });
+    const t2 = outlet({ id: 'b', name: 'Eraman Duty-Free Mall', terminal: 'T2' });
+    expect(compareNames(t2, t1, 'ms')).toBeGreaterThan(0);
+    expect(sortOutlets([t2, outlet({ id: 'c', name: 'Bata' }), t1], 'name', { lang: 'ms' }).map((item) => item.id)).toEqual(['c', 'a', 'b']);
+    expect(sortOutlets([t2, outlet({ id: 'c', name: 'Bata', terminal: 'T2' }), t1], 'terminal', { lang: 'en' }).map((item) => item.id)).toEqual(['a', 'c', 'b']);
+  });
+
+  it('opens a shared ?sort=suggested link in A to Z order, and reports nothing dropped', () => {
+    const parsed = parseOutletFilters(new URLSearchParams('sort=suggested&kind=dine'), PARSE);
+    expect(parsed.sort).toBeUndefined();
+    expect(parsed.kind).toBe('dine');
+    expect(effectiveSort(parsed, false)).toBe('name');
+    expect(withoutUnavailable(parsed, filterAvailability([outlet({ id: 'a', name: 'A' })])).dropped).toEqual([]);
+    expect(parseOutletFilters(new URLSearchParams('sort=terminal'), PARSE).sort).toBe('terminal');
+  });
+
+  it('every KLIA place is in exactly one letter group, in both languages', () => {
+    for (const lang of ['en', 'ms'] as const) {
+      const views = directoryViews(kul, lang, getT(lang));
+      const groups = groupAz(views, lang);
+      expect(groups.reduce((sum, group) => sum + group.items.length, 0)).toBe(views.length);
+      expect(new Set(groups.flatMap((group) => group.items.map((item) => item.id))).size).toBe(views.length);
+      // 7-Eleven and 4Fingers-style names are in "#", the last group.
+      expect(groups.at(-1)?.key).toBe('#');
+      expect(groups.at(-1)?.items.some((item) => item.name.startsWith('7-Eleven'))).toBe(true);
+    }
+  });
+
+  it('orders the category filter by how many places each holds, largest first', () => {
+    const views = directoryViews(kul, 'en', getT('en'));
+    const options = categoryOptions(views, {}, 'en');
+    for (let index = 1; index < options.length; index += 1) expect(options[index - 1].total).toBeGreaterThanOrEqual(options[index].total);
+    expect(options[0].key).toBe('cafes');
+    const cafes = options[0];
+    expect(cafes.total).toBe(views.filter((view) => (view.categoryKeys ?? [view.categoryKey]).includes('cafes')).length);
+  });
+
+  it('counts shops, places to eat and services', () => {
+    const views = directoryViews(kul, 'en', getT('en'));
+    const counts = kindCounts(views);
+    expect(counts.shop + counts.dine + counts.service).toBe(views.length);
+    expect(kindCounts(views.filter((view) => view.terminal === 'T1'))).toEqual({ shop: 63, dine: 51, service: 0 });
+  });
+
+  it('says open until, closed until, open 24 hours, the published hours before the clock is read, or none', () => {
+    const noon = Date.parse('2026-12-07T12:00:00+08:00');
+    const early = Date.parse('2026-12-07T05:00:00+08:00');
+    const late = Date.parse('2026-12-08T00:15:00+08:00');
+    const daily = { kind: 'daily' as const, open: '06:00', close: '00:30' };
+    expect(outletStatus(daily, noon)).toEqual({ kind: 'open', until: '00:30' });
+    expect(outletStatus(daily, late)).toEqual({ kind: 'open', until: '00:30' });
+    expect(outletStatus(daily, early)).toEqual({ kind: 'closed', opens: '06:00' });
+    expect(outletStatus(daily, null)).toEqual({ kind: 'hours', open: '06:00', close: '00:30' });
+    expect(outletStatus({ kind: '24h' }, null)).toEqual({ kind: 'allDay' });
+    expect(outletStatus({ kind: 'daily', open: '00:00', close: '00:00' }, noon)).toEqual({ kind: 'allDay' });
+    expect(outletStatus({ kind: 'text', text: 'Varies' }, noon)).toEqual({ kind: 'text' });
+    expect(outletStatus(undefined, noon)).toEqual({ kind: 'none' });
+  });
+
+  it('finds the brand mark of a place by its listed name, one ink unless flagged, and only when it fits the tile', () => {
+    // Every spelling of a brand with a built mark finds it; other names do not.
+    expect(brandIdForName('McDonald’s (S5-1a-A10)')).toBe('mcdonalds');
+    expect(brandIdForName('Subway')).toBe('subway');
+    expect(brandIdForName('Eye Spy & Lacoste')).toBeUndefined();
+    expect(markForName('Eraman Duty-Free Mall')).toBeUndefined();
+    // Every built brand mark is found under each of its spellings, and is on the tile when fitLogo fits it there.
+    for (const [id, file] of Object.entries(BRAND_LOGO_FILES)) {
+      const spellings = Object.keys(BRAND_NAMES).filter((name) => BRAND_NAMES[name] === id);
+      expect(spellings.length, id).toBeGreaterThan(0);
+      for (const spelling of spellings) {
+        const mark = markForName(spelling);
+        expect(mark?.id, spelling).toBe(id);
+        expect(mark?.fit.tile === null, spelling).toBe(fitLogo(file!.ratio, BOXES.tile) === null);
+      }
+    }
+    // Places in the KLIA directory that show a mark: every one has a manifest file that fits the tile.
+    const views = directoryViews(kul, 'en', getT('en'));
+    const marked = views.filter((view) => markForName(view.name)?.fit.tile);
+    for (const view of marked) expect(brandIdForName(view.name), view.name).toBeDefined();
+    console.info(`KLIA places with a mark on their tile: ${marked.length} of ${views.length}`);
+  });
+
+  it('names one category on a tile (the first of several, or the cuisine)', () => {
+    expect(tileCategory({ categoryLabel: 'Restaurants · Cafes' })).toBe('Restaurants');
+    expect(tileCategory({ categoryLabel: 'Cafes', cuisine: 'Japanese' })).toBe('Japanese');
   });
 });

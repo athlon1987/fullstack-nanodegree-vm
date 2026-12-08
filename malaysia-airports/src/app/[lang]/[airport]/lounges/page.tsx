@@ -15,7 +15,8 @@ import {
   restViews,
   type RestView,
 } from '@/components/commerce/commerce-view.server';
-import { LoungeCard } from '@/components/commerce/lounge-card';
+import { LoungeCard, LoungeDetails } from '@/components/commerce/lounge-card';
+import { Reveal } from '@/lib/motion';
 import { ProvenanceDefault } from '@/components/common/provenance-tag';
 import { sharedProvenance } from '@/components/common/shared-provenance';
 import { RestExplainer } from '@/components/commerce/rest-explainer';
@@ -94,13 +95,16 @@ function SideGroups({ items, lang, level, idPrefix, showTerminal }: { items: Res
               <p className="type-body-sm mt-1 text-ink-2">{t(`commercePages.lounges.groups.${side}Hint`)}</p>
               {shared ? <ProvenanceDefault provenance={shared} className="mt-2" /> : null}
             </div>
-            <ul className="grid gap-4 lg:grid-cols-2">
+            {/* Round 14 (spec 4.4 grid 7, 6.6): equal cards with the directory's plate, 1 / 2 / 2 columns;
+                what they leave out is in "All details" under the grid. */}
+            <Reveal as="ul" stagger className="grid grid-uniform gap-4 md:grid-cols-2">
               {group.map((item) => (
-                <li key={item.id} className="flex min-w-0 [&>article]:flex-1">
+                <li key={item.id} className="min-w-0">
                   <LoungeCard item={item} lang={lang} showTerminal={showTerminal} headingLevel={level === 2 ? 3 : 4} defaultProvenance={shared} />
                 </li>
               ))}
-            </ul>
+            </Reveal>
+            <LoungeDetails items={group} lang={lang} />
           </section>
         );
       })}

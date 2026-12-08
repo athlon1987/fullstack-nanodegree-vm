@@ -43,12 +43,16 @@ export interface LogoBox {
  * - `boardStacked`: the white plate on a phone board row, 7rem × 1.375rem (2 px inner padding).
  * - `boardWide`: the white plate on a wide board row, 7.5rem × 2.25rem.
  * - `tile`: the directory tile's 3:2 plate at its minimum width (10.5rem → about 150 px at 320 px).
+ *   Tuned by eye in B5 (`k` 0.42 → 0.5) once the first shop marks were built: at 0.42 a 1:1 mark
+ *   (Burger King, McDonald's) was 42 px in a 100 px plate and a 3:1 wordmark (KFC) 24 px tall, both
+ *   reading small beside the typographic plates' 17 px names; now a disc is half the plate's height
+ *   (its `maxH`), KFC 89 × 28 and Subway 108 × 22 (its usable width).
  * - `outletPage`: the 3:2 plate at the top of a curated outlet's page (20rem wide from `md`).
  */
 export const BOXES = {
   boardStacked: { w: 112, h: 22, k: 1.15, maxW: 0.92, maxH: 0.82, minH: 8 },
   boardWide: { w: 120, h: 36, k: 0.95, maxW: 0.9, maxH: 0.78, minH: 9 },
-  tile: { w: 150, h: 100, k: 0.42, maxW: 0.72, maxH: 0.5, minH: 10 },
+  tile: { w: 150, h: 100, k: 0.5, maxW: 0.72, maxH: 0.5, minH: 10 },
   outletPage: { w: 320, h: 213, k: 0.42, maxW: 0.72, maxH: 0.5, minH: 14 },
 } as const satisfies Record<string, LogoBox>;
 

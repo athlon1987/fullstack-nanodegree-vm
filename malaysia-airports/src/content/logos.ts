@@ -86,7 +86,8 @@ export const AUTHORED = {
   // Shop and restaurant brands (spec 8.1). One ink unless `mono: false` (spec 6.2: the solid
   // shapes 7-Eleven, McDonald's and illy). Confirm every one-ink mark on the contact sheet once its
   // file is built: a name reversed out of a filled shape needs `mono: false` too.
-  'burger-king': { brand: 'Burger King' },
+  // B5, contact sheet: the name is reversed out of the bun, so one ink would show a blank silhouette.
+  'burger-king': { brand: 'Burger King', mono: false },
   mcdonalds: { brand: 'McDonald’s', mono: false },
   kfc: { brand: 'KFC', current: 'check' }, // the 2026 wordmark; Malaysian signage may differ
   subway: { brand: 'Subway' },

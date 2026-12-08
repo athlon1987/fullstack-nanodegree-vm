@@ -237,7 +237,12 @@ export function gateProximity(outlet: Pick<OutletView, 'terminal' | 'zone' | 'pl
  * Filters, search and sorting
  * ---------------------------------------------------------------------------------------- */
 
-export const OUTLET_SORTS = ['suggested', 'name', 'gate'] as const;
+/**
+ * Round 14 (spec 6.3): A to Z is the default order, grouped by first letter; "By terminal" and
+ * "Nearest to your gate" (with a gate) are the others. "Suggested" (most detail first) is retired:
+ * a shared link with `?sort=suggested` opens in A to Z order, and is not reported as a dropped filter.
+ */
+export const OUTLET_SORTS = ['name', 'terminal', 'gate'] as const;
 export type OutletSort = (typeof OUTLET_SORTS)[number];
 
 export interface OutletFilters {
@@ -254,7 +259,7 @@ export interface OutletFilters {
   /** Round 13: only places in the gate's published area (needs `gate`); an estimate. */
   near: boolean;
   prices: PriceBand[];
-  /** Chosen sort; undefined means the default (by gate when a gate is set, else suggested). */
+  /** Chosen sort; undefined means the default (by gate when a gate is set, else A to Z). */
   sort?: OutletSort;
   /** A gate area id (`kul-t1-c`) or a gate from a saved flight (`T1-C12`). */
   gate?: string;
@@ -278,8 +283,8 @@ export function activeFilterCount(filters: OutletFilters): number {
 }
 
 export function effectiveSort(filters: OutletFilters, hasGate: boolean): OutletSort {
-  if (filters.sort === 'gate' && !hasGate) return 'suggested';
-  return filters.sort ?? (hasGate ? 'gate' : 'suggested');
+  if (filters.sort === 'gate' && !hasGate) return 'name';
+  return filters.sort ?? (hasGate ? 'gate' : 'name');
 }
 
 /** Lower-case, accents removed, punctuation as spaces: "gateway@klia2" matches "gateway klia2". */
@@ -311,10 +316,17 @@ const SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   mall: ['shopping mall', 'duty free mall'],
 };
 
-export function matchesQuery(searchText: string, query: string): boolean {
-  const tokens = normalise(query).split(' ').filter(Boolean);
-  if (tokens.length === 0) return true;
+/** The words of a query, normalised (read once per filtering, not once per outlet). */
+function queryTokens(query: string): string[] {
+  return normalise(query).split(' ').filter(Boolean);
+}
+
+function matchesTokens(searchText: string, tokens: readonly string[]): boolean {
   return tokens.every((token) => searchText.includes(token) || (SYNONYMS[token] ?? []).some((alt) => searchText.includes(alt)));
+}
+
+export function matchesQuery(searchText: string, query: string): boolean {
+  return matchesTokens(searchText, queryTokens(query));
 }
 
 /** Hours an outlet publishes in a form that can answer "open now". */
@@ -330,6 +342,7 @@ export function isOutletOpen(hours: HoursView | undefined, now: number | null): 
 }
 
 export function filterOutlets(items: readonly OutletView[], filters: OutletFilters, now: number | null, gate?: GateContext): OutletView[] {
+  const tokens = queryTokens(filters.query);
   return items.filter((item) => {
     if (filters.kind && item.kind !== filters.kind) return false;
     if (filters.categories.length > 0 && !categoryKeysOf(item).some((key) => filters.categories.includes(key))) return false;
@@ -341,7 +354,7 @@ export function filterOutlets(items: readonly OutletView[], filters: OutletFilte
     if (filters.halal && item.halal !== 'certified') return false;
     if (filters.prices.length > 0 && (item.priceBand === undefined || !filters.prices.includes(item.priceBand))) return false;
     if (filters.openNow && isOutletOpen(item.hours, now) !== true) return false;
-    return matchesQuery(searchTextOf(item), filters.query);
+    return tokens.length === 0 || matchesTokens(searchTextOf(item), tokens);
   });
 }
 
@@ -362,26 +375,128 @@ export function completeness(item: OutletView): number {
   );
 }
 
-function nameMatch(item: OutletView, query: string): number {
-  const q = normalise(query);
-  if (!q) return 0;
-  const name = normalise(item.name);
-  if (name === q) return 3;
-  if (name.startsWith(q)) return 2;
-  return name.includes(q) ? 1 : 0;
+/*
+ * One collator per language, made once. `localeCompare(b, lang, options)` builds one on every call:
+ * sorting the 214 KLIA places took about 7 ms that way and 0.2 ms with a cached collator (Node,
+ * unthrottled), and the directory sorts on hydration and on every change (S-T7, S-T11).
+ */
+const collators = new Map<string, Intl.Collator>();
+function collator(lang: string | undefined, numeric: boolean): Intl.Collator {
+  const key = `${lang ?? ''}|${numeric ? 'n' : ''}`;
+  let found = collators.get(key);
+  if (!found) {
+    found = new Intl.Collator(lang, numeric ? { sensitivity: 'base', numeric: true } : undefined);
+    collators.set(key, found);
+  }
+  return found;
 }
 
-export function sortOutlets(items: readonly OutletView[], sort: OutletSort, options: { query?: string; gate?: GateContext; lang?: string } = {}): OutletView[] {
-  const byName = (a: OutletView, b: OutletView) => a.name.localeCompare(b.name, options.lang) || a.terminal.localeCompare(b.terminal);
-  const suggested = (a: OutletView, b: OutletView) =>
-    nameMatch(b, options.query ?? '') - nameMatch(a, options.query ?? '') || completeness(b) - completeness(a) || byName(a, b);
+/** Two names in the page language's alphabetical order (accents and case ignored), then by terminal. */
+export function compareNames(a: Pick<OutletView, 'name' | 'terminal'>, b: Pick<OutletView, 'name' | 'terminal'>, lang?: string): number {
+  return collator(lang, true).compare(a.name, b.name) || a.terminal.localeCompare(b.terminal);
+}
+
+/** Two labels in the page language's order (the cached collator, as `localeCompare(b, lang)` would). */
+export function compareLabels(a: string, b: string, lang?: string): number {
+  return collator(lang, false).compare(a, b);
+}
+
+export function sortOutlets(items: readonly OutletView[], sort: OutletSort, options: { gate?: GateContext; lang?: string } = {}): OutletView[] {
+  const byName = (a: OutletView, b: OutletView) => compareNames(a, b, options.lang);
   const sorted = [...items];
-  if (sort === 'name') return sorted.sort(byName);
+  if (sort === 'terminal') return sorted.sort((a, b) => a.terminal.localeCompare(b.terminal) || byName(a, b));
   if (sort === 'gate' && options.gate) {
     const gate = options.gate;
-    return sorted.sort((a, b) => PROXIMITY_RANK[gateProximity(a, gate)] - PROXIMITY_RANK[gateProximity(b, gate)] || suggested(a, b));
+    return sorted.sort((a, b) => PROXIMITY_RANK[gateProximity(a, gate)] - PROXIMITY_RANK[gateProximity(b, gate)] || byName(a, b));
   }
-  return sorted.sort(suggested);
+  return sorted.sort(byName);
+}
+
+/* -------------------------------------------------------------------------------------------
+ * Round 14 (spec 6.3): the A to Z directory. Places are grouped by the first letter of the name
+ * shown (accents dropped, case ignored); names that start with a digit or a symbol ("7-Eleven",
+ * "% Arabica") are under "#", after Z.
+ * ---------------------------------------------------------------------------------------- */
+
+export const AZ_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '#'] as const;
+export type AzKey = (typeof AZ_KEYS)[number];
+
+/** The letter group of a name: its first letter without accents, upper case, or "#". */
+export function azKey(name: string): AzKey {
+  const first = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().charAt(0).toUpperCase();
+  return first >= 'A' && first <= 'Z' ? (first as AzKey) : '#';
+}
+
+/** The id of a letter group's heading (`az-a`, `az-hash`): the jump bar's link target. */
+export function azId(key: AzKey): string {
+  return key === '#' ? 'az-hash' : `az-${key.toLowerCase()}`;
+}
+
+/** Places in A to Z groups, in the bar's order (A to Z, then "#"); each group sorted by name in the page language. */
+export function groupAz(items: readonly OutletView[], lang?: string): { key: AzKey; items: OutletView[] }[] {
+  const groups = new Map<AzKey, OutletView[]>();
+  for (const item of [...items].sort((a, b) => compareNames(a, b, lang))) {
+    const key = azKey(item.name);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return AZ_KEYS.flatMap((key) => {
+    const group = groups.get(key);
+    return group ? [{ key, items: group }] : [];
+  });
+}
+
+/**
+ * The category filter's options (spec 6.4): every category the directory holds, largest first
+ * (then by name), with how many places are in it. The order is fixed by the whole directory, so
+ * options never move while the reader filters.
+ */
+export function categoryOptions(
+  items: readonly OutletView[],
+  labels: Readonly<Record<string, string>>,
+  lang?: string,
+): { key: string; label: string; total: number; kinds: ReadonlySet<OutletKind> }[] {
+  const seen = new Map<string, { label: string; total: number; kinds: Set<OutletKind> }>();
+  for (const item of items) {
+    for (const key of categoryKeysOf(item)) {
+      const entry = seen.get(key) ?? { label: labels[key] ?? item.categoryLabel, total: 0, kinds: new Set<OutletKind>() };
+      entry.total += 1;
+      entry.kinds.add(item.kind);
+      seen.set(key, entry);
+    }
+  }
+  return [...seen.entries()]
+    .map(([key, value]) => ({ key, ...value }))
+    .sort((a, b) => b.total - a.total || compareLabels(a.label, b.label, lang));
+}
+
+/**
+ * What a tile's status line says (spec 6.2): open until, closed until, open 24 hours, the published
+ * hours before the clock is read (the server HTML), hours in words, or none published.
+ */
+export type OutletStatus =
+  | { kind: 'open'; until: string }
+  | { kind: 'closed'; opens: string }
+  | { kind: 'allDay' }
+  | { kind: 'hours'; open: string; close: string }
+  | { kind: 'text' }
+  | { kind: 'none' };
+
+export function outletStatus(hours: HoursView | undefined, now: number | null): OutletStatus {
+  if (!hours) return { kind: 'none' };
+  if (hours.kind === 'text') return { kind: 'text' };
+  if (hours.kind === '24h' || hours.open === hours.close) return { kind: 'allDay' };
+  const open = isOutletOpen(hours, now);
+  if (open === undefined) return { kind: 'hours', open: hours.open, close: hours.close };
+  return open ? { kind: 'open', until: hours.close } : { kind: 'closed', opens: hours.open };
+}
+
+/** How many of the places are shops, places to eat and services (the count line, spec 6.4). */
+export function kindCounts(items: readonly Pick<OutletView, 'kind'>[]): Record<OutletKind, number> {
+  const counts: Record<OutletKind, number> = { dine: 0, shop: 0, service: 0 };
+  for (const item of items) counts[item.kind] += 1;
+  return counts;
 }
 
 /**

@@ -34,13 +34,15 @@ export const commercePagesEn = {
   hoursDaily: 'Daily, {open} to {close}',
   search: {
     label: 'Search shops, food and services',
-    placeholder: 'Name, category or place, for example duty free or satellite',
-    placeholderShort: 'Name, category or place',
+    // Round 14 (spec 6.4).
+    placeholder: 'Search shops and restaurants, e.g. coffee, Bacha, duty free',
+    placeholderShort: 'e.g. coffee, Bacha, duty free',
   },
+  // Round 14 (spec 6.3): A to Z is the default; "Most detail first" is retired.
   sort: {
     label: 'Sort by',
-    suggested: 'Most detail first',
-    name: 'Name, A to Z',
+    name: 'A to Z',
+    terminal: 'By terminal',
     gate: 'Nearest to your gate',
   },
   filters: {
@@ -80,11 +82,40 @@ export const commercePagesEn = {
     band3: 'Higher',
     band4: 'Premium',
   },
-  results: { one: '{count} place', other: '{count} places' },
-  resultsFiltered: { one: '{count} of {total} place', other: '{count} of {total} places' },
   resultsQuery: 'for “{query}”',
-  // Round 13: groups show a few cards at a time.
-  more: { button: 'Show {count} more', shown: 'Showing {shown} of {total}' },
+  // Round 14 (spec 6): the store directory of equal logo tiles, A to Z.
+  directory: {
+    title: 'All shops and restaurants',
+    kindLegend: 'Show',
+    kinds: { all: 'All', shop: 'Shops', dine: 'Dining', service: 'Services' },
+    terminalLegend: 'Terminal',
+    bothTerminals: 'Both',
+    // Under the visitor's own terminal in the terminal choice (offered, never applied: spec 6.4).
+    yours: 'Yours',
+    jumpLabel: 'Jump to letter',
+    groupCount: { one: '{count} place', other: '{count} places' },
+    count: {
+      places: { one: '{count} place', other: '{count} places' },
+      placesOf: { one: '{count} of {total} places', other: '{count} of {total} places' },
+      shop: { one: '{count} shop', other: '{count} shops' },
+      dine: { one: '{count} place to eat', other: '{count} places to eat' },
+      service: { one: '{count} service', other: '{count} services' },
+    },
+    showResults: { one: 'Show {count} place', other: 'Show {count} places' },
+    // The tile's status line: one line at the narrowest tile (138 px wide at 320 px; 128 px of text
+    // after the dot) in both languages, measured in B5 (round14-b.md).
+    status: {
+      open: 'Open until {time}',
+      closed: 'Closed until {time}',
+      allDay: 'Open 24 hours',
+      hours: '{open}–{close}',
+      text: 'See hours',
+      none: 'Hours not published',
+    },
+    halal: { certified: 'Halal', 'pork-free': 'Pork-free', 'non-halal': 'Not halal' },
+    zone: { airside: 'After security', landside: 'Before security', both: 'Both sides' },
+    onPlan: 'show on floor plan',
+  },
   // Round 13: the note over a directory built from Malaysia Airports' own listing.
   listing: {
     eyebrow: 'From Malaysia Airports’ listing',
@@ -227,6 +258,9 @@ export const commercePagesEn = {
     level: 'Level',
     hours: 'Opening hours',
     accessNotPublished: 'Access rules not published: check with the operator or your airline.',
+    // Round 14 (spec 4.4 grid 7): uniform cards; what they leave out is in "All details" below the grid.
+    hoursInDetails: 'Published in words: see all details',
+    allDetails: { one: 'All details and sources for this place', other: 'All details and sources for these {count}' },
     explainer: {
       eyebrow: 'For transit passengers',
       title: 'Rest airside or landside?',
@@ -291,13 +325,13 @@ export const commercePagesMs: typeof commercePagesEn = {
   hoursDaily: 'Setiap hari, {open} hingga {close}',
   search: {
     label: 'Cari kedai, makanan dan perkhidmatan',
-    placeholder: 'Nama, kategori atau tempat, contohnya bebas cukai atau satelit',
-    placeholderShort: 'Nama, kategori atau tempat',
+    placeholder: 'Cari kedai dan restoran, cth. kopi, Bacha, bebas cukai',
+    placeholderShort: 'cth. kopi, Bacha, bebas cukai',
   },
   sort: {
     label: 'Susun mengikut',
-    suggested: 'Butiran paling lengkap dahulu',
-    name: 'Nama, A hingga Z',
+    name: 'A hingga Z',
+    terminal: 'Mengikut terminal',
     gate: 'Paling dekat dengan pintu anda',
   },
   filters: {
@@ -336,10 +370,36 @@ export const commercePagesMs: typeof commercePagesEn = {
     band3: 'Lebih tinggi',
     band4: 'Premium',
   },
-  results: { one: '{count} tempat', other: '{count} tempat' },
-  resultsFiltered: { one: '{count} daripada {total} tempat', other: '{count} daripada {total} tempat' },
   resultsQuery: 'untuk “{query}”',
-  more: { button: 'Tunjukkan {count} lagi', shown: 'Memaparkan {shown} daripada {total}' },
+  directory: {
+    title: 'Semua kedai dan restoran',
+    kindLegend: 'Tunjukkan',
+    kinds: { all: 'Semua', shop: 'Kedai', dine: 'Makan', service: 'Perkhidmatan' },
+    terminalLegend: 'Terminal',
+    bothTerminals: 'Kedua-dua',
+    yours: 'Anda',
+    jumpLabel: 'Lompat ke huruf',
+    groupCount: { one: '{count} tempat', other: '{count} tempat' },
+    count: {
+      places: { one: '{count} tempat', other: '{count} tempat' },
+      placesOf: { one: '{count} daripada {total} tempat', other: '{count} daripada {total} tempat' },
+      shop: { one: '{count} kedai', other: '{count} kedai' },
+      dine: { one: '{count} tempat makan', other: '{count} tempat makan' },
+      service: { one: '{count} perkhidmatan', other: '{count} perkhidmatan' },
+    },
+    showResults: { one: 'Tunjukkan {count} tempat', other: 'Tunjukkan {count} tempat' },
+    status: {
+      open: 'Buka hingga {time}',
+      closed: 'Tutup · buka {time}',
+      allDay: 'Buka 24 jam',
+      hours: '{open}–{close}',
+      text: 'Lihat waktu',
+      none: 'Tiada waktu',
+    },
+    halal: { certified: 'Halal', 'pork-free': 'Tanpa babi', 'non-halal': 'Tidak halal' },
+    zone: { airside: 'Selepas keselamatan', landside: 'Sebelum keselamatan', both: 'Kedua-dua belah' },
+    onPlan: 'tunjuk pada pelan lantai',
+  },
   listing: {
     eyebrow: 'Daripada senarai Malaysia Airports',
     title: 'Setiap kedai dan restoran yang disenaraikan oleh Malaysia Airports',
@@ -484,6 +544,8 @@ export const commercePagesMs: typeof commercePagesEn = {
     level: 'Aras',
     hours: 'Waktu operasi',
     accessNotPublished: 'Syarat akses tidak diterbitkan: semak dengan pengendali atau syarikat penerbangan anda.',
+    hoursInDetails: 'Diterbitkan dalam perkataan: lihat semua butiran',
+    allDetails: { one: 'Semua butiran dan sumber untuk tempat ini', other: 'Semua butiran dan sumber untuk {count} tempat ini' },
     explainer: {
       eyebrow: 'Untuk penumpang transit',
       title: 'Berehat di kawasan udara atau kawasan darat?',

@@ -27,7 +27,7 @@ export function RestExplainer({ lang, transitHref }: { lang: Lang; transitHref?:
   return (
     <section aria-labelledby="rest-explainer-title" className="mt-16 rounded-xl border border-line-strong bg-page-subtle p-5 sm:p-8">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="type-eyebrow text-gold-ink">{t('commercePages.lounges.explainer.eyebrow')}</p>
+        <p className="type-eyebrow text-ink-2">{t('commercePages.lounges.explainer.eyebrow')}</p>
         <ProvenanceTag provenance="suggestion" />
       </div>
       <h2 id="rest-explainer-title" className="type-display-sm mt-3 text-ink">

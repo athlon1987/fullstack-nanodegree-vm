@@ -22,6 +22,8 @@ export interface GatePanelProps {
   value: string | undefined;
   context: GateContext | undefined;
   onChange: (value: string | undefined) => void;
+  /** Prefix for the element ids, when the panel is rendered twice (the desktop rail and the phone filter sheet). */
+  idPrefix?: string;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface GatePanelProps {
  * labelled). Proximity itself is an estimate and says so. The saved flight's gate comes from the
  * server flight feed (round 3, E-03), only when a departing flight is saved for this airport.
  */
-export function GatePanel({ airport, terminalLabels, value, context, onChange }: GatePanelProps) {
+export function GatePanel({ airport, terminalLabels, value, context, onChange, idPrefix = '' }: GatePanelProps) {
   const t = useT();
   const lang = useLang();
   const areas = gateAreasFor(airport);
@@ -61,12 +63,12 @@ export function GatePanel({ airport, terminalLabels, value, context, onChange }:
   if (areas.length === 0 && !flight) return null;
 
   return (
-    <section aria-labelledby="gate-panel-title" className="rounded-3xl border border-line bg-surface p-5 shadow-md">
+    <section aria-labelledby={`${idPrefix}gate-panel-title`} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="gate-panel-title" className="type-title-sm flex items-center gap-2 text-ink">
+        <h3 id={`${idPrefix}gate-panel-title`} className="type-title-sm flex items-center gap-2 text-ink">
           <Icon name="navigation" size="sm" className="text-ink-2" />
           {t('commercePages.gate.title')}
-        </h2>
+        </h3>
         <ProvenanceTag provenance="estimated" length="short" />
       </div>
       <p className="type-body-sm mt-1.5 text-ink-2">{t('commercePages.gate.lead')}</p>

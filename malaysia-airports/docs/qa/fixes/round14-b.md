@@ -653,3 +653,175 @@ on B2, none new:
    container query never matches the container itself); the comment above `--row-h` in `globals.css`
    could say so. And B2's request 1 stands: `--spacing-row-board-narrow` is 8.625rem in practice (the
    board now sets `--row-h: 8.625rem` itself for the narrow layout).
+
+## Lead decisions (8 December 2026, 17:30 UTC)
+
+- **Flights route first-load JS +10.1 KB over budget (Motion 17.9 KB).** Accepted under D-13: the
+  owner asked for Motion. Keep RouteMotion on the board; list the crossing in round14.md.
+- **F-T12 long tasks (54-292 ms at 4x CPU when a page of rows is added).** Not accepted as is. The
+  integrator (I1) must act on request 2 (Stream A's page-wide `:has()` rules that force style
+  recalculation) and re-measure; the target stays no long task over 50 ms in the median of 5 runs,
+  and if that cannot be met, the integrator records the best achieved and the cause.
+
+## B5 + B6: shops directory and its motion (8 December 2026)
+
+Spec sections 6 (6.1 to 6.6) and the directory parts of 7 (7.2 item 3, 7.4, 7.5); owner decisions
+D-3, D-5, D-11, D-13 and D-14 at their defaults. Build `.next-r14b6`, served on port 3673
+(`next start`, `METRICS_STORE=memory`, `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`). Unless a line
+says otherwise the clock is 7 December 2026, 12:00 at KLIA (`NOON` in `round14-directory.spec.ts`).
+
+### Files
+
+| Path | What |
+|---|---|
+| `src/components/commerce/outlet-directory.tsx` | Rewritten. `RouteMotion features="layout"` around the directory; one search field at the top; toolbar with the kind segments ("All / Shops / Eat" with their counts on a second line), the terminal segments ("Both / T1 / T2", "Yours" under the saved terminal), the sort select (A to Z, by terminal, nearest to my gate); phones: "Filters (n)" opens the sheet, "Clear all" beside it. Desktop rail (sticky, `aside` named "Filters"): categories (largest first), cuisines, side of security, open now, halal, near my gate, level, price, the gate panel. Count line "214 places · 120 shops · 94 places to eat", announced once 500 ms after the reader's own change. Sticky A to Z jump bar. Letter groups (all of them: no "Show more", D-14), terminal groups, or the round-13 proximity sections. The list follows the controls after the next paint (`useAfterPaint`); counts memoised; tiles in a `Suspense` boundary of their own (S-T11, below) |
+| `src/components/commerce/outlet-tile.tsx` (new) | The tile: 3:2 plate, name (two lines, clamped, the link with a stretched target), one meta line ("Cafes · T1 · After security" and an arrow or map-pin icon), one status line ("Open until 23:00", "Closed · opens 06:00", "Open 24 hours", "See hours", "Hours not published"); `markForName`, `tileCategory`; the status clock arrives in a transition |
+| `src/components/commerce/logo-plate.tsx` (new, server-safe) | `LogoPlate`: one-ink mask (`logo-ink`, D-3), colour image where `mono: false`, or the typographic plate (the name in type, up to three lines, centred, D-5); `tile` and `card` sizes; corner slots for the halal chip and a provenance tag |
+| `src/components/commerce/filter-sheet.tsx` (new) | The phone filter sheet on a native `<dialog>` (`showModal`, Escape, backdrop click, focus back to "Filters"); replaces the Radix sheet on this route (241.2 → 230.3 KB first load between the two builds) |
+| `src/components/commerce/commerce-view.ts` | `OUTLET_SORTS` = name, terminal, gate (`?sort=suggested` parses to A to Z); `compareNames` and `compareLabels` on one cached `Intl.Collator` per language; `AZ_KEYS`, `azKey`, `azId`, `groupAz`; `categoryOptions`; `kindCounts`; `outletStatus`; the query tokenised once per filter pass |
+| `src/components/commerce/lounge-card.tsx` | Lounges on the same plate (operator's name in type), beside the name (`clamp(5rem, 30%, 8rem)`); four facts in reserved slots (where, hours, who may use it, price); links at the foot; `LoungeDetails`: "All details and sources for these N" below each grid |
+| `src/app/[lang]/[airport]/lounges/page.tsx` | `Reveal as="ul" stagger` grids of equal cards, `LoungeDetails` under each |
+| `src/app/[lang]/[airport]/shop-dine/page.tsx` | No longer passes `sources` to the directory (the outlet pages carry them) |
+| `src/components/commerce/terminal-sections.tsx` | Reads `?t` with `useUrlSearchParams` (no Suspense fallback that dropped the open lounge details after hydration) |
+| `src/components/commerce/gate-panel.tsx` | `idPrefix` (rail and sheet both render it), h3, the rail's card style |
+| `src/components/commerce/directory-notes.tsx`, `rest-explainer.tsx` | Eyebrows in `text-ink-2`, not gold (spec 2) |
+| `src/lib/i18n/features/commerce.ts` | `commercePages.directory.*` (kinds, terminals, "Yours"/"Anda", jump bar, group count, count line, show results, status lines, halal chips, side words, "show on floor plan"), new search placeholder, sort labels; lounges `hoursInDetails`, `allDetails`. English and Malay (draft). Removed `results`, `resultsFiltered`, `more`, `sort.suggested` |
+| `src/lib/logos/fit.ts`, `fit.test.ts` | Tile box `k` 0.42 → 0.5 (decision 4) |
+| `src/content/logos.ts`, `logos.test.ts`, `scripts/logos/build.mjs` | Burger King `mono: false`; a 20 KB SVG limit for Emirates only (`SVG_LIMIT_EXCEPTIONS`) |
+| `scripts/logos/fetched.json`, `src/content/logos.generated.ts`, `src/assets/logos/airlines/ek.svg`, `src/assets/logos/brands/{burger-king,mcdonalds,kfc,subway}.svg` | Logo downloads that got through this step (below) |
+| `src/components/commerce/commerce-view.test.ts` | Sort test updated; new block "round 14: the A to Z store directory": `azKey`, `groupAz` and "#", Malay order, every KLIA place in exactly one group (en, ms), category order, `kindCounts`, `outletStatus`, brand-mark lookup through `BRAND_NAMES` spellings and `fitLogo`, `tileCategory` (34 tests in the file) |
+| `e2e/round14-directory.spec.ts` (new) | S-T1 to S-T7, S-T9 to S-T11, motion and lounges (below) |
+| `e2e/commerce.spec.ts` | Rewritten for the directory (S-T8): count line, no "Show more", 214 tiles, A group first, link names, kind and halal through the segments and the sheet, open-now status, the gate link, proximity sections without a jump bar, 360 px, PAUL's floor-plan link; lounge price through `dt`/`dd` |
+
+### Decisions
+
+1. **The tile's lines.** Name (two lines, clamped, `data-clamp="listing"`), meta (one line, clamped:
+   category, terminal when both terminals show, side of security; the arrow for a page or the map pin
+   for the floor plan at its end, not in the status slot), status (one line, never cut). The status
+   strings were measured in Inter at 320 px in both languages: "Tutup · buka 17:30" fits, "Tutup
+   hingga 17:30, buka …" did not; the dot is 6 px with a 4 px gap.
+2. **Link names.** `aria-label` "{name}, {category}, {terminal}" plus ", show on floor plan" for
+   listing places (a visually hidden span left a space before the comma in the name).
+3. **Typographic plate** centred, up to three lines (`line-clamp-3`, no reserved height: the text sits
+   in the middle of the 3:2 plate).
+4. **Mark size.** With `k` 0.42 the four marks that fit were small on a 138 px tile; 0.5 gives a 50 px
+   disc for a square mark (`fit.test.ts`).
+5. **Burger King in colour** (`mono: false`): as one ink its name, reversed out of the bun, became a
+   solid blob.
+6. **Emirates at 16,114 B**, over the 12 KB limit: an exception of 20 KB for `ek` only, in the build
+   script and in the test.
+7. **Native `<dialog>` for the filter sheet** instead of the shared Radix sheet: the same behaviour
+   (modal, Escape, focus return) and 10.9 KB less on the route (241.2 → 230.3 KB between the two builds).
+8. **INP (S-T7).** The tap renders only the controls; the list follows after the next paint
+   (`useAfterPaint`: a frame, a task, then a transition). `useDeferredValue` alone measured 190 to
+   500 ms at 4x CPU because React often committed the deferred list before that paint. Above 48
+   tiles the list items are plain `<li>` (no Motion component measured or kept for an exit); the
+   counts are one memoised map; the rail's structure follows the deferred filters.
+9. **Glide (spec 7.4).** At most 48 tiles before and after a change: tiles and groups are `m.*` with
+   `layout="position"` always on (Motion needs the place before the change), new tiles fade and scale
+   in, leaving ones fade out. Larger changes crossfade the grid (opacity, 160 ms). Only the reader's own
+   changes animate, never the URL read after hydration; nothing under either reduced-motion setting.
+   `animate="shown"` always, so `<Activity>` showing the route again never leaves a tile hidden.
+10. **Hydration (S-T11, after the first Lighthouse run).** The tiles sit in a `Suspense` boundary of
+    their own, memoised so that the URL and motion stores' re-render after hydration does not force
+    it, and the groups are plain `div`s above 48 tiles (no Motion context to follow when the features
+    chunk loads). React then hydrates the 214 tiles at its lowest priority in slices between frames.
+    The status clock arrives in a transition (`useNow`'s store re-rendered 214 lines in one
+    synchronous task) and the dot is always in the DOM. Names are compared with one cached collator
+    (`localeCompare` with options built one per call: 7 ms per sort of 214 names, 0.2 ms cached).
+11. **"Yours"** under the saved terminal's segment (from the airport context or the gate); the
+    directory never filters by it on its own (S-T10).
+12. **Provenance**: the group's default once ("Official unless marked otherwise"), a corner tag on a
+    tile whose provenance differs.
+13. **The listing note moved after the groups** (it was between the count line and the tiles).
+14. **Lounges.** The plate beside the name, not across the card (a 520 x 347 px empty plate at 1440);
+    names take three lines below 1024 px (two cut "(Satellite)", "(Regional)" and "(Domestic)" off the
+    three Golden Lounges at 320); text hours and the description go to "All details" so every card in
+    a grid is the same size.
+15. **`content-visibility: auto` on the letter groups: not used.** Tried at load (two runs each): the
+    full-page style recalculations kept their 6,000 elements and the first layout was no cheaper, so
+    the spec's "should" condition was not met.
+
+### Logo downloads (B4's unfinished item 3)
+
+One bounded run (`fetch.mjs --reuse-checks`, the plain client name of B0): EK and four brands came
+down (Burger King, McDonald's, KFC, Subway) before HTTP 429 at 16:10 UTC with a 900 s wait; the run
+stopped there. Built marks now: 12 airlines (AK, D7, FY, SQ, TR, EK, QR, JL, KL, NH, TK, AI) and 4
+brands. Still pending: 30 brands and MY, BA, KE, EY, BI, CI. The six `current: 'check'` entries were
+not checked (the check needs the same host). **S-T3 count: 11 of 214 KLIA places show a mark**
+(Burger King x4, McDonald's and McCafé, KFC, Subway); the other 203 show their name in type.
+
+### Measurements (build `.next-r14b6`)
+
+| Check | Result |
+|---|---|
+| S-T1 | 214 tiles equal within 1 px at 320, 390 and 1440, en and ms; two columns below 480 px (tile 138 x 192 px at 320, 173 x 215 at 390, 192 x 228 at 1440); at 125 % text equal within each group |
+| S-T7, 4x CPU, desktop | INP for four filter changes **120, 176, 104, 184 ms** (≤ 200); earlier runs 50 to 152 ms; CLS **0.0015** |
+| S-T11, idle | no long task over 50 ms in the 4 s after hydration (S-T7 test) |
+| S-T11, Lighthouse mobile TBT, `/en/kul/shop-dine` | **Not met.** Before decision 10: median **1,144 ms** (3 runs). After: runs 800, 518, 245 (median **518**) and, in a second set of 5, 548, 376, 2,262, 758, 769 (median **758**); the machine's load average was 1.5 to 7 while measuring. Round 13 measured 460 ms. Lounges: 69 to 98 ms |
+| Load trace, unthrottled, 412 px | rough TBT (all tasks x4) **1,100 to 2,100 → 630 to 680 ms**; the 66 to 87 ms hydration tasks of the tiles are gone |
+| What remains (load trace, invalidation tracker) | shell hydration 37 to 44 ms; one or two full restyles of **6,100 to 6,200 elements** (27 to 70 ms each), each preceded by "Invalidation set invalidates subtree" on `<main>` from `main:has(…)` rules and by elements inserted in the airport header (a `TIME`, the header's `svg`); the first layout of the page (before first paint) |
+| First-load JS (gzip -9, `scripts/qa/first-load-js.mjs`, KB of 1,024 B; merged base → B5+B6) | `/[lang]/[airport]/shop-dine` 202.0 → **230.5** (+28.5; budget +16 = 218.0, **over by 12.5**); `/[lang]/[airport]/lounges` 182.8 → **195.2** (+12.4; budget +6, **over by 6.4**); outlet page 183.2 → 183.5; credits 170.4 → 170.4 |
+| First-load JS, routes with a board preview (new marks in the generated table) | flights 230.7 → 232.8, flight page 207.8 → 208.9, airport 202.4 → 203.3, home 202.4 → 203.3, journey 227.6 → 229.9, search 196.2 → 197.3 |
+| Where the shop-dine bytes are | `Reveal` 9.8 KB, Motion core 10.6, `AnimatePresence`/`m` 8.3, directory code 9.6; async `domMax`-layout features 15.8 + 20.6 KB requested about 0.4 to 0.9 s after DOMContentLoaded (M-T9) |
+| CSS | 43,143 B gzip, every route |
+| HTML of `/en/kul/shop-dine` | 849 KB (79 KB gzip), of which the RSC payload 293 KB; the `items` prop 125 KB (largest fields: `locationNote`, `published`, `mapHref`, `sourceIds`) |
+
+### Screenshots, looked at
+
+36 images (`/en/kul/shop-dine`, `/ms/kul/shop-dine`, `/en/kul/lounges` at 320, 390 and 1440, light
+and dark, first screen and directory), last taken on the final build. Changed after looking: plate
+text centred, sort placement, segment counts on a second line, "Kedua-dua" kept whole, lounge plate
+beside the name and lounge names on three lines at 320. Final look: equal tiles, marks one ink and in
+colour, the A to Z bar under the header, one-line statuses in both languages, lounges with the
+distinguishing part of each name visible.
+
+### Tests run
+
+| Run | Result |
+|---|---|
+| `round14-directory.spec.ts` + `commerce.spec.ts`, both projects, 2 workers | **49 passed**, 13 skipped (desktop-only tests on the phone project) |
+| `round14-board.spec.ts`, `flights.spec.ts`, `flight-round5.spec.ts` (on build 12) | 138 passed, 19 skipped, **1 failed: F-T12** (B4's unfinished item 1, unchanged) |
+| Stream A specs that open shop-dine or lounges (`floor-plan-round11`, `layout-round4`, `map`, `platform`, `polish-round5`, `polish2-round10`, `services-redesign2`, `shell`), final build | 237 passed, 26 skipped, 15 failed: `layout-round4:59` and `:108` (both projects) and `polish2-round10:16` (9 Malay section bars), failing on the merged base already; `polish2-round10:93`, replaced in `round14-board` (B4 request 1); `map.spec:69` (desktop: 475.8 px of drawing on the first screen, wants 480; the map page renders nothing of B's). `shell.spec:395` (no sideways scroll at 320 px and 125 %) failed on `/en/kul/lounges` on build 12 (324 px) and passes since the plate column narrows |
+| `npx tsc --noEmit` | clean |
+| `npx eslint` on B's files | clean |
+| `npx vitest run` | **1,007 passed** (66 files); the concierge property test that timed out once under load passed alone and in the final run |
+
+### Unfinished
+
+1. **S-T11, Lighthouse TBT ≤ 200 ms: not met** (median 518 and 758 ms in two sets on a shared
+   machine; 245 ms at best). B's part is done as far as B's files go (decision 10); what remains is
+   the shell's hydration and the whole-page restyles from `main:has(…)` (request 1), each of which
+   costs in proportion to the page's 6,000 styled elements (214 tiles of 13 elements). To be
+   re-measured by the integrator after request 1, on a quiet machine. The idle half of S-T11 is met.
+2. **Budget crossings (D-13)**: shop-dine +12.5 KB over round 13 + 16 KB, lounges +6.4 KB over
+   round 13 + 6 KB (`Reveal`, the lounge card and plate code, the details disclosure), and the board
+   previews +0.9 to +2.3 KB for the five new marks in the generated table.
+3. **Logo downloads**: 30 brands and six airlines pending (HTTP 429 at 16:10 UTC); the six
+   `current: 'check'` marks unchecked. The integrator retries with the same command.
+4. **Deviations from the spec's numbers**: the tile is 138 px wide at 320 (the spec's sketch says
+   about 150: two columns, 16 px gutters and a 12 px gap leave 138); the meta line carries the
+   page/floor-plan icon (the status slot keeps only the state); the lounge plate is 5 to 8 rem
+   beside the name, not card-wide.
+5. **A filtered URL shifts after hydration**: the static HTML is the unfiltered directory, and a link
+   with filters (`?kind=dine`) shows all 214 tiles until hydration applies them (the page is static by
+   design; the count line and tiles then change once). A reader on a slow phone sees the change.
+6. F-T12 (B4) unchanged.
+
+### Requests to Stream A
+
+1. **The page-wide `:has()` rules (B4 request 2, now measured on the directory)**:
+   `main:has([data-airport-chrome='full']) :is(…)`, `main:has([data-flight-page]) :is(…)`,
+   `main [data-airport-page]:has([data-flight-page])` and `html:has([data-airport-tabs])…` in
+   `globals.css`. On `/en/kul/shop-dine` every insertion in `<main>` or the header (the airport
+   header's time, its icons) restyles 6,100 to 6,200 elements, 27 to 70 ms unthrottled each; these are
+   most of what is left of S-T11's TBT. A server-set attribute would replace each.
+2. **`SegmentedControl` hint opacity**: the second line under a segment is drawn at `opacity-80` in
+   the shared component; axe flagged it for contrast when B passed counts there, so B's `Counted`
+   label draws its own second line at full colour. The shared hint should not fade text.
+3. **`--duration-crossfade`** is not zeroed under either reduced-motion setting like the other
+   duration tokens; B reads `DUR.crossfade` and checks `prefersReducedMotion()` itself.
+4. **Main-dictionary keys B no longer uses**: none new in this step (the directory's strings are all in
+   `commercePages`); B3/B4's list stands.
+5. **Expected failures in A's files**: none new from B5/B6; `polish2-round10:93` stays on the
+   replacement list (B4 request 1).

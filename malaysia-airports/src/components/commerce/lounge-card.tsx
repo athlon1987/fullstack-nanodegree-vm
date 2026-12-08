@@ -1,17 +1,15 @@
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { locationNamesLevel } from '@/lib/format';
-import { CategoryMedallion } from './category-art';
-import type { Lang } from '@/content/types';
+import type { Lang, Provenance } from '@/content/types';
 import { getT } from '@/lib/i18n';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { SourceNote } from '@/components/common/source-note';
-import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
 import type { RestView } from './commerce-view.server';
-import { AsOfText, FactRows, HoursText } from './fact-rows';
-import { OpenStatus } from './open-status';
+import { AsOfText, HoursText } from './fact-rows';
+import { LogoPlate } from './logo-plate';
 
 export interface LoungeCardProps {
   item: RestView;
@@ -19,95 +17,145 @@ export interface LoungeCardProps {
   showTerminal: boolean;
   headingLevel?: 3 | 4;
   /** The provenance the card's group states once; the card shows its own tag only when it differs. */
-  defaultProvenance?: RestView['provenance'];
+  defaultProvenance?: Provenance;
 }
 
 /**
- * A lounge, hotel, rest service or shower: where it is and on which side of security, who may
- * use it as published, the operator's own page when the content cites it, and the sources.
+ * A lounge, hotel, rest service or shower as a uniform card (round 14, spec 4.4 grid 7 and 6.6):
+ * the directory's 3:2 plate (typographic: no lounge has a usable Commons mark; it names the operator
+ * when there is one), 8rem wide beside the name (three lines below 1024 px, two from there, clamped:
+ * listing data whose full text is in "All details"; two lines at 320 px cut "(Satellite)" off three
+ * Golden Lounges) and one meta line (category, side of security, terminal, level), then four facts in
+ * reserved slots: where (two lines), hours (one), who may use it (two), price (one; no operator
+ * publishes one here). Missing values say so in `ink-2`, never a gap. The links (floor plan,
+ * operator, booking) close the card. The description, notes, prose hours and sources are in the
+ * group's "All details" below the grid (`LoungeDetails`), so every card in a grid is the same size.
  */
 export function LoungeCard({ item, lang, showTerminal, headingLevel = 4, defaultProvenance }: LoungeCardProps) {
   const t = getT(lang);
   const Heading = headingLevel === 3 ? 'h3' : 'h4';
+  const zone =
+    item.zone === 'airside' || item.zone === 'landside' ? t(`commercePages.directory.zone.${item.zone}`) : item.zone === 'both' ? t('commercePages.directory.zone.both') : undefined;
+  const meta = [item.categoryLabel, zone, showTerminal ? item.terminalLabel : undefined, item.levelName].filter(Boolean).join(' · ');
+  const hours = item.hours ? item.hours.kind === 'text' ? t('commercePages.lounges.hoursInDetails') : <HoursText hours={{ ...item.hours, note: undefined }} /> : undefined;
   return (
     <article
       id={item.id}
       aria-labelledby={`${item.id}-title`}
-      className={cn(
-        'flex min-w-0 scroll-mt-32 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm target:border-ink target:shadow-lg',
-        // Polish (critique-redesign2 item 6): the answer is the visual, a 4 px top edge in the side's
-        // colour (after security: leaf; before security: sand), instead of a monogram slab.
-        item.zone === 'airside' ? 'border-t-4 border-t-leaf' : item.zone === 'landside' ? 'border-t-4 border-t-gold' : undefined,
-      )}
+      data-lounge-card=""
+      data-lounge-side={item.zone}
+      className="card-uniform min-w-0 scroll-mt-32 rounded-2xl border border-line bg-surface p-4 shadow-sm target:border-ink target:shadow-lg sm:p-5"
     >
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        {item.zone === 'airside' || item.zone === 'landside' ? (
-          <p data-lounge-side={item.zone} className={cn('type-title-sm mb-3 flex items-center gap-2', item.zone === 'airside' ? 'text-leaf' : 'text-gold-ink')}>
-            <Icon name={item.zone === 'airside' ? 'scan-line' : 'door-open'} size="sm" />
-            {t(`commercePages.card.zone.${item.zone}`)}
-          </p>
-        ) : null}
-        <div className="flex items-start gap-3.5">
-          <CategoryMedallion tone={item.category === 'lounge' || item.category === 'hotel' ? 'lounge' : 'service'} icon={item.category} />
-          <div className="min-w-0 flex-1">
-            <p className="type-caption text-ink-2">
-              {item.categoryLabel}
-              {item.operator ? <span className="text-ink-3"> · </span> : null}
-              {item.operator}
+      {/* The plate (3:2, at most 8rem) beside the name: a card-wide 3:2 plate was 520 x 347 px of empty
+          ground at 1440. It narrows with the card (30 %, at least 5rem), so at 320 px and 125 % text the
+          name and the provenance tag keep their room. */}
+      <div className="grid grid-cols-[clamp(5rem,30%,8rem)_minmax(0,1fr)] items-center gap-4">
+        <LogoPlate box="tile" name={item.operator ?? item.name} className="bg-page" />
+        <div className="min-w-0">
+          <Heading id={`${item.id}-title`} data-clamp="listing" className="type-title-md clamp-3 text-ink lg:clamp-2">
+            {item.name}
+          </Heading>
+          {/* A provenance that differs from the group's leads the meta line, so no card gains a row. */}
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            {item.provenance !== defaultProvenance ? <ProvenanceTag provenance={item.provenance} length="short" className="shrink-0" /> : null}
+            <p data-clamp="listing" className="type-body-sm clamp-1 min-w-0 text-ink-2">
+              {meta}
             </p>
-            <Heading id={`${item.id}-title`} className="type-title-lg mt-0.5 text-ink">
-              {item.name}
-            </Heading>
-            <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
-              {item.provenance !== defaultProvenance ? <ProvenanceTag provenance={item.provenance} length="short" /> : null}
-              {showTerminal ? <Badge size="sm" variant="label">{item.terminalLabel}</Badge> : null}
-              <OpenStatus hours={item.hours} />
-            </div>
           </div>
-        </div>
-
-        <p className="type-body mt-3.5 text-ink-2">{item.description}</p>
-
-        <FactRows
-          className="mt-4"
-          facts={[
-            { label: t('commercePages.lounges.location'), value: item.locationNote },
-            // Review six: no "Not published: Level" beside a location that names the floor ("Gate A, Level 3").
-            ...(item.levelName || !locationNamesLevel(item.locationNote) ? [{ label: t('commercePages.lounges.level'), value: item.levelName }] : []),
-            { label: t('commercePages.lounges.hours'), value: item.hours ? <HoursText hours={item.hours} /> : undefined },
-            { label: t('commercePages.lounges.access'), value: item.access },
-            // No operator publishes prices here yet (C-11, OOS-04): said once, in the grouped line.
-            { label: t('commercePages.lounges.price'), value: undefined },
-          ]}
-        />
-
-        <div aria-hidden="true" className="min-h-3 flex-1" />
-        {item.mapHref || item.operatorUrl || item.bookingUrl ? (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-3">
-            {item.mapHref ? (
-              <LocaleLink href={item.mapHref} aria-label={`${t('commercePages.outlet.showOnMap')}: ${item.name}`} className="link-action type-body-sm inline-flex items-center gap-1.5">
-                <Icon name="map" size="sm" />
-                {t('commercePages.outlet.showOnMap')}
-              </LocaleLink>
-            ) : null}
-            {/* E-17 (round 4): the operator's page is a commercial hand-off too (where lounge access is sold). */}
-            {item.operatorUrl ? (
-              <ExternalLink href={item.operatorUrl} variant="action" className="type-body-sm" data-handoff="lounge-operator">
-                {t('commercePages.lounges.operatorPage')}
-              </ExternalLink>
-            ) : null}
-            {item.bookingUrl ? (
-              <ExternalLink href={item.bookingUrl} variant="action" className="type-body-sm" data-handoff="lounge-booking">
-                {t('commercePages.lounges.book')}
-              </ExternalLink>
-            ) : null}
-          </div>
-        ) : null}
-        <div className="mt-1 flex flex-wrap items-center gap-x-4">
-          <SourceNote sources={item.sources} />
-          {item.asOf ? <AsOfText value={item.asOf} /> : null}
         </div>
       </div>
+      <dl className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+        <Fact label={t('commercePages.lounges.location')} lines={2} missing={t('commercePages.card.locationNotPublished')}>
+          {item.locationNote}
+        </Fact>
+        <Fact label={t('commercePages.lounges.hours')} lines={1} missing={t('commercePages.card.hoursNotPublished')}>
+          {hours}
+        </Fact>
+        <Fact label={t('commercePages.lounges.access')} lines={2} missing={t('commercePages.lounges.accessNotPublished')}>
+          {item.access}
+        </Fact>
+        {/* No operator publishes prices here yet (C-11, OOS-04). */}
+        <Fact label={t('commercePages.lounges.price')} lines={1} missing={t('common.labels.notPublished')} />
+      </dl>
+      <div className="mt-auto flex min-h-11 flex-wrap items-center gap-x-5 gap-y-1 pt-3">
+        {item.mapHref ? (
+          <LocaleLink href={item.mapHref} aria-label={`${t('commercePages.outlet.showOnMap')}: ${item.name}`} className="link-action type-body-sm inline-flex items-center gap-1.5">
+            <Icon name="map" size="sm" />
+            {t('commercePages.outlet.showOnMap')}
+          </LocaleLink>
+        ) : null}
+        {/* E-17 (round 4): the operator's page is a commercial hand-off too (where lounge access is sold). */}
+        {item.operatorUrl ? (
+          <ExternalLink href={item.operatorUrl} variant="action" className="type-body-sm" data-handoff="lounge-operator">
+            {t('commercePages.lounges.operatorPage')}
+          </ExternalLink>
+        ) : null}
+        {item.bookingUrl ? (
+          <ExternalLink href={item.bookingUrl} variant="action" className="type-body-sm" data-handoff="lounge-booking">
+            {t('commercePages.lounges.book')}
+          </ExternalLink>
+        ) : null}
+        {!item.mapHref && !item.operatorUrl && !item.bookingUrl ? <span className="type-body-sm text-ink-2">{t('commercePages.outlet.notOnMap')}</span> : null}
+      </div>
     </article>
+  );
+}
+
+/** One fact in a reserved slot of `lines` lines of its own line height (never clamped: spec 4.2). */
+function Fact({ label, lines, missing, children }: { label: string; lines: 1 | 2; missing: string; children?: ReactNode }) {
+  const present = children !== undefined && children !== null && children !== '';
+  return (
+    <div className="min-w-0">
+      <dt className="type-caption text-ink-2">{label}</dt>
+      <dd className={cn('type-body-sm mt-0.5', lines === 2 ? 'slot-2' : 'slot-1', present ? 'font-medium text-ink' : 'text-ink-2')}>{present ? children : missing}</dd>
+    </div>
+  );
+}
+
+/**
+ * "All details" under a group of lounge cards (spec 4.2 item 7: what a summary card leaves out goes
+ * to a disclosure below the grid): each place's description, notes, hours as published and sources.
+ */
+export function LoungeDetails({ items, lang }: { items: readonly RestView[]; lang: Lang }) {
+  const t = getT(lang);
+  return (
+    <details data-lounge-details="" className="group/details mt-6 rounded-2xl border border-line bg-surface">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-3 focus-visible:focus-ring [&::-webkit-details-marker]:hidden">
+        <span className="type-body-sm font-semibold text-ink">{t.count('commercePages.lounges.allDetails', items.length)}</span>
+        <Icon name="chevron-down" size="sm" className="shrink-0 text-ink-2 transition-transform duration-fast group-open/details:rotate-180" />
+      </summary>
+      <div className="divide-y divide-line border-t border-line px-5">
+        {items.map((item) => (
+          <div key={item.id} className="py-5">
+            <p className="type-title-sm text-ink">{item.name}</p>
+            <p className="type-body mt-1.5 max-w-reading text-ink-2">{item.description}</p>
+            <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              {item.locationNote ? <DetailRow label={t('commercePages.lounges.location')}>{item.locationNote}</DetailRow> : null}
+              {item.hours ? (
+                <DetailRow label={t('commercePages.lounges.hours')}>
+                  <HoursText hours={item.hours} />
+                </DetailRow>
+              ) : null}
+              {item.access ? <DetailRow label={t('commercePages.lounges.access')}>{item.access}</DetailRow> : null}
+              {item.operator ? <DetailRow label={t('commercePages.lounges.operator')}>{item.operator}</DetailRow> : null}
+            </dl>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4">
+              <ProvenanceTag provenance={item.provenance} length="short" />
+              <SourceNote sources={item.sources} />
+              {item.asOf ? <AsOfText value={item.asOf} /> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="type-body-sm text-ink-2">{label}</dt>
+      <dd className="type-body-sm min-w-0 text-ink">{children}</dd>
+    </>
   );
 }
