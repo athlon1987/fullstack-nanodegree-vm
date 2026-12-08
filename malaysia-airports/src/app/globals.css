@@ -2196,6 +2196,15 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   .network-marker > * {
     animation: none !important;
   }
+  /* Round 14 (spec 7.2): a scroll reveal (`Reveal`, src/lib/motion) that has not played is printed
+     whole. `beforeprint` already shows it; this covers print emulation and browsers without that
+     event: the block, its staggered children and its photographs, over any inline style or WAAPI. */
+  [data-reveal],
+  :is([data-reveal='hidden'], [data-reveal='playing']) > *,
+  :is([data-reveal='hidden'], [data-reveal='playing']) [data-reveal-photo] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------

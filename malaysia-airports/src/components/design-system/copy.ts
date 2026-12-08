@@ -43,6 +43,7 @@ const en = {
     radii: 'Radius',
     elevation: 'Elevation',
     motion: 'Motion',
+    reveal: 'Scroll reveal',
     serif: 'Editorial serif',
   },
   notes: {
@@ -54,6 +55,7 @@ const en = {
     pills: 'Soft for lists and boards; solid for the one status that matters most on a view (final call).',
     mapping: 'Each status of the flight model and the pill it becomes. The board keeps its own chip until the page designers move it over.',
     motion: 'Lifts and image zooms use the motion-ok variant: off with the system setting and with the site’s own reduced-motion setting.',
+    reveal: 'Content wholly below the fold fades in and rises as it scrolls into view, once. Text over photographs only rises.',
     display: 'One family for everything: San Francisco on Apple devices (their own system font), Inter everywhere else. Display sizes are semibold 600 with tight tracking: 44 to 80 px for a hero, 40 to 64 px for a page title.',
     serif: 'Fraunces is for an occasional phrase or quote. Never a whole page of headings.',
     mono: 'Times, gates, codes and amounts use the same family with tabular figures, so columns line up.',
@@ -79,6 +81,11 @@ const en = {
     glassAuto: 'Theme glass',
     glassDark: 'Midnight glass',
     sizes: 'sm 24 · md 32 · lg 40',
+    reveal: [
+      { title: 'Fade and rise', body: 'Opacity 0 to 1 and 24 px up, 700 ms, ease-out.' },
+      { title: 'In turn', body: 'Children 60 ms apart; the sixth and later move together.' },
+      { title: 'Once, below the fold only', body: 'Anything in view at load, keyboard focus, printing and reduced motion show it at once.' },
+    ],
   },
 };
 
@@ -121,6 +128,8 @@ const ms: Copy = {
     radii: 'Jejari',
     elevation: 'Ketinggian',
     motion: 'Gerakan',
+    // Round 14: draft Malay pending a native editor, like the rest of this file's Malay (src/lib/i18n/ms.ts).
+    reveal: 'Muncul semasa menatal',
     serif: 'Serif editorial',
   },
   notes: {
@@ -132,6 +141,8 @@ const ms: Copy = {
     pills: 'Lembut untuk senarai dan papan; padu untuk satu status yang paling penting pada sesuatu paparan (panggilan terakhir).',
     mapping: 'Setiap status model penerbangan dan pil yang dipaparkan. Papan mengekalkan cipnya sendiri sehingga pereka halaman memindahkannya.',
     motion: 'Angkatan dan zum imej menggunakan varian motion-ok: dimatikan oleh tetapan sistem dan oleh tetapan gerakan dikurangkan laman ini.',
+    // Draft (round 14).
+    reveal: 'Kandungan yang sepenuhnya di bawah lipatan muncul perlahan dan naik apabila ditatal ke dalam paparan, sekali sahaja. Teks di atas gambar hanya naik.',
     display: 'Satu keluarga fon untuk semua: San Francisco pada peranti Apple (fon sistemnya sendiri), Inter di tempat lain. Saiz paparan separa tebal 600 dengan jarak huruf yang rapat: 44 hingga 80 px untuk bahagian utama, 40 hingga 64 px untuk tajuk halaman.',
     serif: 'Fraunces untuk frasa atau petikan sekali-sekala. Bukan untuk semua tajuk halaman.',
     mono: 'Masa, pintu, kod dan jumlah menggunakan keluarga fon yang sama dengan angka jadual, supaya lajur sejajar.',
@@ -157,6 +168,12 @@ const ms: Copy = {
     glassAuto: 'Kaca tema',
     glassDark: 'Kaca tengah malam',
     sizes: 'sm 24 · md 32 · lg 40',
+    // Draft (round 14).
+    reveal: [
+      { title: 'Muncul dan naik', body: 'Kelegapan 0 ke 1 dan naik 24 px, 700 ms, ease-out.' },
+      { title: 'Bergilir-gilir', body: 'Setiap anak berselang 60 ms; yang keenam dan seterusnya bergerak serentak.' },
+      { title: 'Sekali, di bawah lipatan sahaja', body: 'Apa-apa yang sudah kelihatan semasa dimuatkan, fokus papan kekunci, cetakan dan gerakan dikurangkan memaparkannya serta-merta.' },
+    ],
   },
 };
 

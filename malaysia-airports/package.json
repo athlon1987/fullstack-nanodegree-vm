@@ -39,6 +39,7 @@
     "d3-geo": "3.1.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "31.0.1",
     "svgo": "4.1.0",
     "tailwindcss": "4.3.3",
     "topojson-client": "3.1.0",

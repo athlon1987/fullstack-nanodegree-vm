@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
+import { Reveal } from '@/lib/motion';
 import type { Translator } from '@/lib/i18n/translate';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
@@ -404,6 +405,18 @@ export function LayoutTokens({ t, c }: { t: Translator; c: DsCopy }) {
       </DsGroup>
       <DsGroup title={t('designSystem.groups.widths')} note={BREAKPOINTS}>
         <TokenList rows={WIDTHS} t={t} />
+      </DsGroup>
+      <DsGroup title={c.groups.reveal} note={c.notes.reveal} className="lg:col-span-2">
+        {/* Round 14 (spec 7.2): the site-wide scroll reveal, live. Below the fold it plays as it
+            scrolls into view; in view at load, under reduced motion or in print it is simply there. */}
+        <Reveal as="ul" stagger id="ds-reveal" className="grid gap-4 sm:grid-cols-3">
+          {c.samples.reveal.map((step) => (
+            <li key={step.title} className="rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <p className="type-title-sm text-ink">{step.title}</p>
+              <p className="type-body-sm mt-1 text-ink-2">{step.body}</p>
+            </li>
+          ))}
+        </Reveal>
       </DsGroup>
     </DemoGrid>
   );

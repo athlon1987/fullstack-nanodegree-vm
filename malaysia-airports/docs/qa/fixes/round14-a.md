@@ -254,3 +254,208 @@ A's files (A2); deleting the Fraunces and Geist Mono files, exports and tokens, 
    replace it; until then `access-round6.spec.ts:159` passes (fifth row bottom within 900 px).
 4. In this container, run any test that needs the Inter webfont (T-T1, a font-delay test) with a fontconfig that
    leaves out `/etc/fonts/conf.d/56-prefer-inter.conf` (see the environment note above).
+
+## A4: motion library (spec 7, 1.2)
+
+### Public API for Stream B (read this; the code need not be)
+
+**Where to import from.** Never `motion/*` or `framer-motion` (ESLint rejects it outside `src/lib/motion/**`).
+
+| Importer | Path | Why |
+|---|---|---|
+| Server Components, and Client Components that render `Reveal` | `@/lib/motion` | everything |
+| Client Components that do not render `Reveal` (the board, the directory's interactive parts) | `@/lib/motion/client` | same exports minus `Reveal`. Measured: a Client Component importing `@/lib/motion` ships `Reveal` and its engine (+6.6 KB gzip on the floor plan in build 3) whether it renders one or not |
+
+**`<Reveal>`** (site-wide scroll reveal; Server Component children stay server-rendered):
+
+```tsx
+<Reveal as="ul" stagger className="grid ...">{cards}</Reveal>            // children in turn, 60 ms apart, 6th+ together
+<Reveal as="section" aria-labelledby="x">{...}</Reveal>                  // the block as one
+<Reveal as="ul" stagger photo>{... <Image {...revealPhoto} /> ...}</Reveal> // photographs fade up from midnight, 1.06 -> 1, 1.1 s
+<Reveal as="ul" stagger rise={16}>{noticeRows}</Reveal>                  // notices rise 16 px
+```
+
+- Props: `as` (`div` default; `section article aside header footer nav figure ul ol dl li p`), `stagger`, `photo`, `rise`
+  (px, default 24), `ref`, and any HTML attribute (`id`, `className`, `aria-*`).
+- Server HTML: `data-reveal=""`, nothing else. After the first IntersectionObserver report: `"done"` (any part in
+  view or above, reduced motion, no IO/WAAPI, or already done when an `<Activity>` route is shown again) or
+  `"hidden"` (wholly below the window: targets get inline `opacity:0; transform:translateY(24px); transition:none`,
+  transform only where a target is or holds `.on-media`). Plays at 12 % of it in view, or once it has come 12 % of
+  the window's height into view (tall blocks), 700 ms `EASE_OUT`; then `"done"` and the inline styles are put back
+  exactly as they were (no `style=""` left). Shown at once on `focusin`, `beforeprint`, print media (CSS), reduced
+  motion switching on, a throwing or rejecting `animate()`, a safety timer, a block scrolled past in one jump, and
+  on unmount or `<Activity>` hide.
+- Do not nest Reveals; never on the `h1`, the hero or the LCP element.
+
+**`<RouteMotion features="animation" | "layout">`** wraps the board (`animation`, `domAnimation`) or the directory
+(`layout`, `domMax`). `LazyMotion strict` + `MotionConfig` (reduced motion: `reducedMotion="always"` and
+`transition={{ duration: 0 }}`). The features chunk is requested after hydration, once the browser is idle (2 s at
+most, 200 ms without `requestIdleCallback`); until it arrives, and for good if it fails, `m` elements are plain and
+static.
+
+**`useMotionReady()`**: true inside `RouteMotion` once the features work and motion is allowed. The trap it exists
+for: an `m` element mounted with `initial={{ opacity: 0 }}` before the features arrive (or after the chunk failed)
+stays at opacity 0, because nothing animates it. So:
+
+```tsx
+const ready = useMotionReady();
+<m.li initial={ready ? { opacity: 0, y: RISE_ROW } : false} animate={{ opacity: 1, y: 0 }} />  // appended rows
+<m.li initial={false} animate={{ opacity: 1 }} />                                              // server-rendered rows
+```
+
+(`initial={false}` server-renders the `animate` values, e.g. `style="opacity:1"`: visible, never hidden.)
+
+**`m`, `AnimatePresence`, `LayoutGroup`**: inside `RouteMotion` only. `m` offers `a article button div figure h2 h3
+img li ol p section span time ul` (A adds more on request: one line in `src/lib/motion/components.ts` and in
+`M_ELEMENTS` in `eslint.config.mjs`). `motion.*` does not exist here (strict `LazyMotion` would throw).
+
+**Reduced motion**: `useSiteReducedMotion()` (hook; `true` on the server and during hydration, then the OS
+setting OR the site's "Reduce motion", `ma:preferences:v1`, live), `prefersReducedMotion()` (read once, for
+handlers and effects: use it for every `scrollIntoView` / `scrollTo` `behavior`), `subscribeReducedMotion(fn)`.
+
+**Tokens** (seconds and px; they mirror the CSS tokens): `EASE_OUT [0.22,1,0.36,1]`, `EASE_SETTLE [0.16,1,0.3,1]`,
+`DUR = { fast 0.14, base 0.24, slow 0.42, reveal 0.7, photo 1.1, crossfade 0.16, flash 1.2 }`, `RISE 24`,
+`RISE_ROW 12`, `PHOTO_ZOOM 1.06`, `STAGGER 0.06`, `STAGGER_CAP 6`, `LIST_STAGGER 0.03`,
+`SPRING_LAYOUT { type: 'spring', stiffness: 380, damping: 38 }`, `REVEAL_AT 0.12`, `revealPhoto` (spread it).
+
+### Files
+
+- New `src/lib/motion/`: `index.ts` (gateway), `client.ts` (gateway for Client Components), `tokens.ts`,
+  `use-site-reduced-motion.ts` (the store), `reveal.tsx` (component), `reveal-engine.ts` (decisions, shared
+  observers and listeners), `route-motion.tsx`, `components.ts` (`m`, `AnimatePresence`, `LayoutGroup`),
+  `features-animation.ts` (`domAnimation`), `features-layout.ts` (`domMax`); tests `use-site-reduced-motion.test.tsx`
+  (9), `reveal.test.tsx` (28), `reveal-motion.test.tsx` (1, Motion's real `useAnimate` against a WAAPI stand-in),
+  `route-motion.test.tsx` (4), `gateway-lint.test.ts` (3, M-T1 fixtures).
+- `src/lib/testing/dom.ts` (new): fake `matchMedia` and a hand-driven `IntersectionObserver` for jsdom tests.
+- `src/components/map/use-reduced-motion.ts`: now a re-export of the store (spec 7.2 item 3), from its own module.
+- `eslint.config.mjs`: the gateway rules (below). `vitest.config.ts`: includes `*.test.tsx`; DOM tests opt in with
+  `// @vitest-environment jsdom`. `package.json`: `jsdom@31.0.1` (dev, exact; Node 22.23 meets its engines;
+  `npm audit --omit=dev`: 0 vulnerabilities).
+- `src/app/globals.css`: print rule (spec 7.2): `[data-reveal]` and, while hidden or playing, its children and
+  `[data-reveal-photo]` print at `opacity: 1; transform: none !important`.
+- `src/components/design-system/foundations.tsx`, `copy.ts`: a kept specimen, "Scroll reveal" (`#ds-reveal`, three
+  cards, English and Malay; the Malay is marked draft) at the end of the Layout section, far below the fold.
+- `e2e/round14-motion.spec.ts` (new, A's): 9 tests on the specimen, both projects.
+- Not changed: `next.config.ts` and the CSP. Motion writes inline styles through the CSSOM and uses WAAPI, which
+  `style-src` does not govern; the console showed no CSP message, error or warning on load and reveal.
+
+### Decisions and deviations (with the numbers that forced them)
+
+1. **`m` is assembled from named `motion/react-m` imports, not taken from `motion/react` (deviation from 7.1,
+   "Revised: `m` comes from `motion/react`").** `motion/react` defines `const m = fm.m; const motion = fm.motion`
+   over `import * as fm from 'framer-motion'`, and Turbopack keeps both (no module fragments): a temporary probe
+   route that used `m` from there grew **+59.1 KB** gzip (the whole `motion` component, drag and layout included,
+   in first load). With named element imports the same probe grew **+19.7 KB**. The spec's other worry (the
+   16.6 KB `motion/react-m` *namespace*) does not apply to named imports; ESLint allows only the listed names
+   (`allowImportNames`) and rejects `m`/`motion` from `motion/react`, every namespace import, `create`, and any
+   other `motion/*` subpath. `experimental.turbopackModuleFragments` (the Turbopack fix for this) panics the
+   build here ("ModuleId not found ... components.ts <internal part 0>"), so it is not an option.
+2. **A second gateway, `@/lib/motion/client`.** Turbopack does not drop the barrel's `Reveal` re-export for Client
+   Components (it does for `RouteMotion` once its module scope has no calls): the floor plan grew +6.6 KB through
+   the barrel (build 3), +0.25 KB through the store's own module (build 4). Server Components are unaffected
+   (their client references are per component: the design-system page did not get `RouteMotion`).
+3. **Two shared observers.** `sight` (thresholds 0 and 0.12) makes the first-report decision and plays at 12 % of
+   the block; `line` (root margin -12 % at the bottom) plays a hidden block once it has come 12 % of the window into
+   view. Without it a 2,000 px grid on a phone would show a 240 px blank band before playing.
+4. **Engine choices**: `transition: none` while hidden (a card's hover transition must not animate the hiding or the
+   hand-over); the targets' own inline values are saved and restored, and an added `style` attribute removed; a block
+   reported above the window (a jump past it) is shown without animation; a safety timer (longest delay + duration
+   + 0.5 s) ends any reveal whose promise never settles; an unmount or `<Activity>` hide while hidden shows it for
+   good (`"done"`), while a still-pending block (React Strict Mode's double effects) is simply let go and decides again.
+   Closures instead of a class: 4.1 KB raw for the engine (`esbuild`), 1.9 KB gzip.
+5. **RouteMotion loader**: one promise per feature set for the visit; a failed fetch leaves the route static (a
+   never-settling promise, no unhandled rejection) and is retried on the next mount. "Ready" turns true a task after
+   `LazyMotion` has installed the features. The chunk is still fetched under reduced motion (a later switch-off then
+   animates without a wait); skipping it would save those visitors 21 to 37 KB.
+6. The design-system specimen is kept as the live demonstration and as the e2e target for the foundation; the
+   site-wide uses (24 `reveal-group`, 9 `reveal-photo`) are A5's.
+
+### Measurements
+
+All builds `NEXT_DIST_DIR=.next-r14a4*` of this working copy; first-load JS by `scripts/qa/first-load-js.mjs`
+(gzip -9). Baseline = the A1 commit `8d18918` built here (`.next-r14a4base`; identical to the code map's
+round-13 numbers: shared 128.7, home 199.6, board 204.6, shop-dine 202.0, design-system 219.1 KB).
+
+**Final A4 build (what is committed):**
+
+| Route | Baseline | A4 | Change |
+|---|---|---|---|
+| `/[lang]/design-system` (the Reveal specimen) | 219.1 KB | 224.5 KB | **+5,482 B** (budget +6 KB) |
+| `/[lang]/[airport]/map` (store re-export) | 209.8 KB | 210.0 KB | +256 B |
+| `/[lang]/[airport]/transport` (store re-export) | 193.2 KB | 193.5 KB | +250 B |
+| every other route (45), shared 128.7 | | | unchanged (within 20 B) |
+| page routes over 170 KB / over 250 KB | 27 / 0 | 27 / 0 | no new crossing (D-13 crossings come with A5) |
+| first-load CSS | 41,322 B | 41,364 B | +42 B (the print rule) |
+| route table (A-T12) | 69 lines | identical markers | |
+
+- **What Reveal costs a route.** Turbopack module diff for the design-system route: **5,511 B** gzip of new modules
+  (motion-dom's WAAPI path about 3.4 KB, our engine, component and store about 2.1 KB; `esbuild` puts the same at
+  5,292 B). The route number moves with Turbopack's chunk layout: near-identical Reveal code measured +7,115,
+  +7,010 and +6,859 B in builds 1 to 3 (while the floor plan still pulled it through the barrel), +5,482 B in
+  build 4, +6,942 B with the floor plan on `@/lib/motion/client`, and +5,482 B in the final build. So the +6 KB budget
+  ("Reveal + mini + AlertTimeState") leaves about 0.5 KB for `AlertTimeState` on a good layout and nothing on a bad one.
+- **RouteMotion (temporary probe, reverted, never committed):** `RouteMotion` + `m` + `AnimatePresence` +
+  `LayoutGroup` on `/terms` (`animation`) and `/privacy` (`layout`):
+
+  | Probe variant | `/terms` | `/privacy` | `/design-system` (Reveal only) |
+  |---|---|---|---|
+  | `m` from `motion/react` | +59,136 B | +59,450 B | +16,005 B |
+  | named `motion/react-m`, through `@/lib/motion` | +22,428 B | +22,362 B | +16,004 B |
+  | named `motion/react-m`, deep imports (as `@/lib/motion/client` will be) | **+19,697 B** | **+19,812 B** | **+15,157 B** |
+
+  The shell is about twice the spec's estimate under Turbopack (`esbuild`: 9.6 KB). And as soon as two routes use
+  it, Turbopack's chunk batching put 10.4 KB of motion-dom modules that only the shell needs (frame loop, motion
+  values, value types, colour parsing, `MotionConfigContext`) into chunks the Reveal-only route also loads (module
+  diff of `/design-system`, probe 3): +15.2 KB instead of +5.5 KB. **Risk for A5/A7 and B4/B6**: once the board and
+  the directory use `RouteMotion`, every Reveal page may carry part of the shell. Re-measure after B4.
+- **Async features (probe):** `domAnimation` 20.6 KB + a 0.4 KB loader; `domMax` 20.6 + 15.9 + 0.4 KB (gzip),
+  both ≤ 52 KB; the rest is already in first load. Network (1440 x 900): `/en/terms` requested the chunk at 302 ms
+  (DOMContentLoaded 191 ms, load 235 ms); `/en/privacy` at 370 ms (181 / 232); `/en/design-system` none. With the
+  chunk aborted: `useMotionReady()` false, an added row appears at opacity 1 with no animation (M-T12 at library
+  level). With reduced motion: ready false, an added row appears at once, no animation.
+- **By eye** (`r14/build/a/a4/shots/a4-{1440,390}-{mid,done}.png`): 180 ms after scrolling to it, the first card is
+  nearly in place, the second half-way, the third still low and faint: a calm 60 ms cascade; finished, the three
+  cards sit flush with no trace. Nothing else on the page moves.
+
+### Proof on the page (Playwright, `e2e/round14-motion.spec.ts`, build `.next-r14a4`, port 3662)
+
+**18 passed** (9 tests x desktop 1440 x 900 and phone 390 x 844):
+server HTML has `data-reveal=""` and no style, opacity or translate in the specimen (M-T3); after hydration the
+specimen is `hidden` (cards opacity 0, `matrix(1,0,0,1,0,24)`); scrolled to, Reveal-started WAAPI animations on
+opacity and transform run and it is `done` within 1.2 s with no inline style, states exactly
+`hidden → playing → done`, no replay after scrolling away and back (M-T6); a window one pixel shorter than the
+specimen's top hides it (control), one pixel taller (its top row of pixels in view) never does, nor does opening
+the page at `#ds-reveal` (M-T2 rule 1; the boundary probed at 13,658 / 13,659 px at 1440 and 23,396 / 23,397 px
+at 390); no element with text in the first viewport is below opacity 1 after load + 100 ms; reduced motion, the
+system setting and the site setting (`ma:preferences:v1`) separately: `done` at once, no animation after scrolling
+to it (M-T5); focus inside the hidden block shows it before the next frame (M-T8); print emulation (no
+`beforeprint`) shows the hidden cards through the CSS rule and `beforeprint` ends in `done` (M-T7); axe (WCAG 2.2 A
+and AA tags) on the specimen once played and under reduced motion: 0 violations. Console: no error or warning on
+load, reveal and the Malay page.
+
+### Tests run
+
+- `npx tsc --noEmit` 0 errors; `npx eslint` 0 problems; `npx vitest run` **63 files, 949 tests passed** (A1: 58 and 904;
+  +5 files, +45 tests).
+- E2e on the final build, 2 workers, both projects: `round14-motion.spec.ts` 18 passed; `map.spec.ts`,
+  `transport.spec.ts`, `polish-round10.spec.ts` (map markers under reduced motion), `floor-plan-round11.spec.ts`
+  (the store's two users): 96 passed, 7 skipped (as written), **1 failed: `map.spec.ts:69` desktop** "at least 480 px
+  of drawing on the first screen": 475.8 px. It fails identically (475.84375) on the A1 build (`.next-r14a4base`,
+  port 3664), so it is not A4's: A1's 17 px body type made the map header 4.2 px taller, and A1's run did not include
+  `map.spec.ts`. Left unchanged for A2 (which rewrites that header's eyebrow) and A6; no threshold touched.
+
+### Unfinished
+
+Nothing of A4. Carried: the `map.spec.ts:69` regression from A1 (above), for A2/A6.
+
+### Requests to Stream B
+
+1. Import from `@/lib/motion/client` in Client Components that do not render `Reveal`; `@/lib/motion` elsewhere.
+2. Entry animations only through `useMotionReady()`; `initial={false}` on every server-rendered `m` element.
+3. Budget: the `RouteMotion` shell measured +19.7 KB on a route (above), against "about 6 + 4 KB" in 7.3, so the
+   board's and shop-dine's +16 KB is at risk before any row or tile code. Please measure in B4 and B6 and write
+   the numbers in `round14-b.md`. If it does not fit, the cheaper route for the board's choreography (appended rows,
+   filter crossfade, value fade) is `useAnimate` of `motion/react-mini`, which `Reveal` already ships on every page
+   (A can add a `useEntry` helper to the library on request); the directory's glide needs `domMax` or a WAAPI FLIP
+   like the transport planner's. That is a decision for the owner, not taken here.
+4. Need an `m` element that is not in the list? Ask A (one line in two files).
