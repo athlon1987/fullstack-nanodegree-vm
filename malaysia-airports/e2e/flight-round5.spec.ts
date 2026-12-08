@@ -136,18 +136,22 @@ test.describe('round 5: the board at night', () => {
   // Redesign round one (critique item 1), intended change: a quiet night no longer opens on an
   // empty board. KLIA has a red-eye band, and an airport with nothing in the window (Penang at
   // 23:30) extends it to the next flights, with a line that says so and both steps still offered.
-  // What round 5 measured stays: nothing large is painted late (the largest paint comes before the
-  // feed's delay), and the block painted in the first flush is the one the feed fills.
+  // Round 14 (spec 5.5 and F-T16, intended change): the board is the rest of the day in one list,
+  // so a quiet night (fewer than 8 flights left) opens with tomorrow's flights under a "Tomorrow"
+  // divider, says so in one line, and still offers today's earlier flights; there are no time
+  // window steps any more. What round 5 measured stays: nothing large is painted late (the largest
+  // paint comes before the feed's delay), and the block painted in the first flush is the one the
+  // feed fills.
   test('a quiet night extends the board to the next flights, in the block already painted', async ({ page }) => {
     await page.clock.setFixedTime(NIGHT);
     await delayFeed(page);
     await watchPaint(page, { board: '[data-board-state]' });
     await page.goto('/en/pen/flights?dir=d');
     const board = page.locator('main .surface-board');
-    await expect(board.getByText(/^No departures between \d\d:\d\d and \d\d:\d\d\. The next departures:$/)).toBeVisible({ timeout: FEED_DELAY_MS + 15_000 });
+    await expect(board.getByText(/^(No more departures today|Only \d+ more departures? today); tomorrow’s follow\.$/)).toBeVisible({ timeout: FEED_DELAY_MS + 15_000 });
     await expect(board.locator('[data-flight-row]').getByRole('link').first()).toBeVisible();
-    await expect(board.getByRole('button', { name: 'Show earlier flights' }).filter({ visible: true }).first()).toBeVisible();
-    await expect(board.getByRole('button', { name: 'Show later flights' }).filter({ visible: true }).first()).toBeVisible();
+    await expect(board.getByRole('heading', { level: 3, name: /^Tomorrow · / })).toHaveCount(1);
+    await expect(board.getByRole('button', { name: /^Show earlier flights today \(\d+\)$/ }).filter({ visible: true }).first()).toBeVisible();
     const result = await page.evaluate(() => {
       const w = window as unknown as { __lcp: { time: number; inside: string | null }[]; __first: Record<string, Element | null> };
       return { painted: w.__first.board !== null, lcp: w.__lcp };

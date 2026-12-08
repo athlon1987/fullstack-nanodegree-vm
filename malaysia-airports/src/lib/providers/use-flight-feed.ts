@@ -136,6 +136,26 @@ export async function fetchFeedDays(
   }
 }
 
+/**
+ * Round 14 (spec 5.9: "a refresh re-renders only changed rows"): a new answer for a board keeps the
+ * previous answer's object for every flight whose data is the same, so memoised rows (compared by
+ * identity) re-render only when their flight changed. Done here, once per answer, off the render path.
+ */
+export function keepUnchanged(previous: FeedDay | undefined, next: FeedDay): FeedDay {
+  if (!previous || previous.flights.length === 0) return next;
+  const old = new Map(previous.flights.map((flight) => [flight.id, flight]));
+  let reused = 0;
+  const flights = next.flights.map((flight) => {
+    const before = old.get(flight.id);
+    if (before && JSON.stringify(before) === JSON.stringify(flight)) {
+      reused += 1;
+      return before;
+    }
+    return flight;
+  });
+  return reused === 0 ? next : { ...next, flights };
+}
+
 /** Boards of one date and direction asked for together are fetched in one request from this many. */
 const BATCH_FROM = 3;
 
@@ -216,7 +236,7 @@ export function useFlightFeed(
           inFlight.delete(`${key}|${bucket}`);
           const day = result.status === 'fulfilled' ? result.value.find((item) => item.airport === request.airport) : undefined;
           if (day) {
-            memory.set(key, { day, at: bucket });
+            memory.set(key, { day: keepUnchanged(memory.get(key)?.day, day), at: bucket });
             failures.delete(`${key}|${bucket}`);
           } else {
             const kind = result.status === 'rejected' && result.reason instanceof Error && result.reason.name === 'AbortError' ? 'timeout' : 'error';

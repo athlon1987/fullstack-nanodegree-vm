@@ -104,3 +104,82 @@ export function boardRows(page: Page): Promise<RowFacts[]> {
     }),
   );
 }
+
+/** The night instant of `scripts/qa/night-clock.cjs` (its default `E2E_NIGHT`): a quiet board. */
+export const NIGHT = new Date('2026-11-18T23:30:00+08:00');
+
+/**
+ * Record layout shifts from the start of the page (spec F-T7): the sum of `layout-shift` entries
+ * without recent input, as the CLS metric counts them, read with `layoutShift(page)`.
+ */
+export async function watchLayoutShift(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shifts: { value: number; at: number; sources: string[] }[] };
+    w.__shifts = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: { node?: Node | null }[] })[]) {
+        if (entry.hadRecentInput) continue;
+        const sources = (entry.sources ?? []).map((source) => {
+          const node = source.node;
+          if (!(node instanceof Element)) return node?.nodeName ?? '?';
+          return `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${node.getAttribute('data-flight-id') ? `[${node.getAttribute('data-flight-id')}]` : ''}.${[...node.classList].slice(0, 3).join('.')}`;
+        });
+        w.__shifts.push({ value: entry.value, at: Math.round(entry.startTime), sources });
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+}
+
+/** The layout shift recorded so far (`watchLayoutShift`): the total and the entries. */
+export function layoutShift(page: Page): Promise<{ total: number; entries: { value: number; at: number; sources: string[] }[] }> {
+  return page.evaluate(() => {
+    const entries = (window as unknown as { __shifts: { value: number; at: number; sources: string[] }[] }).__shifts ?? [];
+    return { total: entries.reduce((sum, entry) => sum + entry.value, 0), entries };
+  });
+}
+
+/** The ids of the rendered board rows, in order. */
+export function rowIds(page: Page): Promise<string[]> {
+  return page.locator('main [data-board-list] [data-flight-row]').evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.flightId ?? ''));
+}
+
+/**
+ * Scroll down the page the way a reader does, half a screen at a time with a quarter-second pause
+ * (about 1,700 px a second on a desktop, a brisk skim), until `done` is true or the page ends.
+ * Returns how many steps it took.
+ */
+export async function scrollDown(page: Page, done: () => Promise<boolean>, { step = 0.5, pause = 250, maxSteps = 600 } = {}): Promise<number> {
+  for (let steps = 0; steps < maxSteps; steps += 1) {
+    if (await done()) return steps;
+    const moved = await page.evaluate((fraction) => {
+      const before = window.scrollY;
+      window.scrollBy(0, Math.round(window.innerHeight * fraction));
+      return window.scrollY !== before;
+    }, step);
+    await page.waitForTimeout(pause);
+    if (!moved && (await done())) return steps;
+    if (!moved) {
+      // At the bottom: give a page that is still being added a moment, then stop if nothing grew.
+      await page.waitForTimeout(1_500);
+      const grew = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight > window.scrollY + 2);
+      if (!grew) return steps;
+    }
+  }
+  return maxSteps;
+}
+
+/** One-off animations running on board rows or reveals (a boarding status's live ring repeats for ever, by design, and is left out). */
+export function runningAnimations(page: Page, scope = '[data-flight-row], [data-reveal]'): Promise<number> {
+  return page.evaluate(
+    (selector) =>
+      document.getAnimations().filter(
+        (animation) =>
+          animation.playState === 'running' &&
+          animation.effect instanceof KeyframeEffect &&
+          animation.effect.target instanceof Element &&
+          Boolean(animation.effect.target.closest(selector)) &&
+          Number.isFinite(animation.effect.getComputedTiming().iterations ?? 1),
+      ).length,
+    scope,
+  );
+}

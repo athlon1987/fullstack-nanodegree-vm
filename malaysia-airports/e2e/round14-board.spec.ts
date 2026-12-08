@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { MORNING, boardRows, ownClientAddress, preferences } from './support/round14-b';
+import { MORNING, NIGHT, boardRows, layoutShift, ownClientAddress, preferences, rowIds, runningAnimations, scrollDown, watchLayoutShift } from './support/round14-b';
 
 /**
  * Round 14, the flights board (docs/design/round14-spec.md section 5 and 10.4): one DOM row per
  * flight with two layouts of fixed height, the airline plate, and the replacements for the tests
  * in Stream A's files that read the round-13 table (spec 9.1: A removes the old ones in A7).
  *
- * Steps B1 and B2 (docs/qa/fixes/round14-b.md): F-T1, F-T2, F-T3, F-T4, F-T15. The seamless scroll
- * (F-T5 onwards) comes with B3.
+ * Steps B1 and B2 (docs/qa/fixes/round14-b.md): F-T1, F-T2, F-T3, F-T4, F-T15. Steps B3 and B4: the
+ * seamless scroll and the board's motion, F-T5 to F-T14 and F-T16 to F-T18.
  */
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -218,7 +218,8 @@ test.describe('replacements for round-13 board tests', () => {
           const b = e.getBoundingClientRect();
           return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden';
         };
-        const board = document.querySelector('.surface-board')!;
+        // The board itself (the demonstration banner above it is a `.surface-board` too).
+        const board = document.querySelector('main [data-board-list]')!.closest('.surface-board')!;
         const counts: number[] = [];
         const end = board.getBoundingClientRect().bottom + scrollY;
         for (let y = 0; y < end - innerHeight / 2; y += Math.round(innerHeight / 2)) {
@@ -254,37 +255,483 @@ test.describe('replacements for round-13 board tests', () => {
     await expect(results.locator('[data-flight-row] [data-airline-plate="MH"]').first()).toBeVisible();
   });
 
-  // polish2-round10.spec.ts:93 (F-T14): one element per flight, so a layout switch replays nothing.
-  test('board rows animate once and never replay after a layout switch', async ({ page, isMobile }) => {
+  // polish2-round10.spec.ts:93 (F-T14): "an appended row animates once and never replays after a layout switch".
+  test('an appended row animates once and never replays after a layout switch', async ({ page, isMobile }) => {
     test.skip(isMobile, 'the window is resized');
-    await page.clock.install({ time: new Date('2026-12-05T09:10:00+08:00') });
+    await preferences(page, { reducedMotion: false });
+    // Every animation started on a board row, by flight (an entry is 240 ms, so it may be over
+    // before a check that polls for the rows could see it running).
+    await page.addInitScript(() => {
+      const w = window as unknown as { __rowAnimations: string[] };
+      w.__rowAnimations = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+        const row = this.closest('[data-flight-row]');
+        if (row && this === row) w.__rowAnimations.push((row as HTMLElement).dataset.flightId ?? '');
+        return animate.apply(this, args);
+      };
+    });
+    const rowAnimations = () => page.evaluate(() => [...(window as unknown as { __rowAnimations: string[] }).__rowAnimations]);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/en/kul/flights');
+    await page.goto('/en/kul/flights?dir=d');
     await page.locator('main [data-flight-row]').first().waitFor();
-    // One-off animations on the rows (a boarding status's live ring repeats for ever, by design).
-    const running = () =>
-      page.evaluate(
-        () =>
-          document
-            .getAnimations()
-            .filter(
-              (animation) =>
-                animation.playState === 'running' &&
-                animation.effect instanceof KeyframeEffect &&
-                animation.effect.target instanceof Element &&
-                animation.effect.target.closest('[data-flight-row]') &&
-                Number.isFinite(animation.effect.getComputedTiming().iterations ?? 1),
-            ).length,
+    // The first rows are the first screen: nothing on them moves.
+    expect(await runningAnimations(page, '[data-flight-row]')).toBe(0);
+    // Motion's features arrive once the browser is idle (2 s at most, a little more on a busy machine).
+    await page.waitForTimeout(4_000);
+    const before = await rowIds(page);
+    await page.getByRole('main').getByRole('button', { name: /^Show 30 more \(\d+ left today\)$/ }).click();
+    // The pointer off the board, so no row's hover colour changes under it when the layout switches.
+    await page.mouse.move(1, 1);
+    await expect.poll(() => page.locator('main [data-flight-row]').count()).toBe(before.length + 30);
+    // The first 8 rows of the new page ease in (opacity and a 12 px rise), once each, none of the old rows...
+    const added = (await rowIds(page)).slice(before.length);
+    const animated = await rowAnimations();
+    expect(animated, 'entry animations: the first rows of the new page, once each').toEqual(added.slice(0, 8));
+    // ...and settle.
+    await expect.poll(() => runningAnimations(page, '[data-flight-row]'), { timeout: 5_000 }).toBe(0);
+    const after = await rowIds(page);
+    for (const width of [800, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(150);
+      expect(await runningAnimations(page, '[data-flight-row]'), `after the switch to ${width} px`).toBe(0);
+    }
+    // The same elements: a layout switch is a restyle, not a remount, and nothing played again.
+    expect(await rowIds(page)).toEqual(after);
+    expect(await rowAnimations()).toEqual(animated);
+    expect(await page.locator('main [data-flight-row]').evaluateAll((rows) => rows.filter((row) => getComputedStyle(row).opacity !== '1').length)).toBe(0);
+  });
+
+  // screens-round13.spec.ts:75 reads "Show earlier flights" (now "Show earlier flights today (n)", a toggle).
+  test('the phone board keeps Earlier beside the search and Pause after the chips (en, ms)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [lang, earlier, pause] of [
+      ['en', /^Show earlier flights today \(\d+\)$/, 'Pause live updates'],
+      ['ms', /^Tunjuk penerbangan lebih awal hari ini \(\d+\)$/, 'Jeda kemas kini langsung'],
+    ] as const) {
+      await openBoard(page, `/${lang}/kul/flights`);
+      const button = page.getByRole('main').getByRole('button', { name: earlier });
+      await expect(button).toBeVisible();
+      await expect(button).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.getByRole('main').getByRole('button', { name: pause })).toBeVisible();
+    }
+  });
+});
+
+/*
+ * B3: the seamless scroll (spec 5.5 to 5.9, F-T5 to F-T13, F-T16, F-T17).
+ */
+test.describe('F-T5, F-T6, F-T7: a seamless scroll through the day', () => {
+  test('F-T5: 30 rows, the next 30 as the end nears (no click), the count read out, then the end of today and the footer', async ({ page }) => {
+    await page.goto('/en/kul/flights?dir=d');
+    const rows = page.locator('main [data-board-list] [data-flight-row]');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    expect(await rows.count()).toBe(30);
+    // Scroll until the last row is on screen: by then the next page is there, without a click.
+    await scrollDown(page, async () => (await rows.count()) > 30 || (await rows.last().evaluate((row) => row.getBoundingClientRect().top < innerHeight)));
+    await expect.poll(() => rows.count(), { timeout: 2_000 }).toBeGreaterThanOrEqual(60);
+    const status = page.locator('[role="status"][aria-live="polite"]').filter({ hasText: /^Showing \d+ of \d+ departures today$/ });
+    await expect(status).toHaveText(/^Showing (60|90|\d+) of \d+ departures today$/, { timeout: 3_000 });
+    // On to the end of today: the list stops and offers tomorrow; the footer can be reached.
+    const end = page.getByRole('main').getByText('End of today’s departures.');
+    await scrollDown(page, () => end.isVisible());
+    await expect(end).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: /^Show tomorrow’s departures \(\d+\)$/ })).toBeVisible({ timeout: 10_000 });
+    expect(await page.getByRole('main').getByRole('button', { name: /^Show \d+ more/ }).count()).toBe(0);
+    await scrollDown(page, async () => (await page.getByRole('contentinfo').boundingBox().then((box) => box !== null && box.y < (page.viewportSize()?.height ?? 0))));
+    const footer = (await page.getByRole('contentinfo').boundingBox())!;
+    expect(footer.y, 'the site footer is in the window').toBeLessThan(page.viewportSize()!.height);
+    // Nothing loads past the day boundary on its own.
+    const total = await rows.count();
+    await page.waitForTimeout(800);
+    expect(await rows.count()).toBe(total);
+    expect(await rows.evaluateAll((all) => all.every((row) => (row as HTMLElement).dataset.flightId!.includes('-20261118-')))).toBe(true);
+  });
+
+  test('F-T6: keyboard only: "Show 30 more" adds 30 rows, keeps focus, and Tab from the last old row reaches the first new one', async ({ page }) => {
+    await page.goto('/en/kul/flights?dir=d');
+    const rows = page.locator('main [data-board-list] [data-flight-row]');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    // The skip link before the first hour is the keyboard's way to the block after the list.
+    await rows.first().getByRole('link').focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator(':focus')).toHaveText('Skip to the end of the list');
+    await page.keyboard.press('Enter');
+    const more = page.getByRole('main').getByRole('button', { name: /^Show 30 more \(\d+ left today\)$/ });
+    await expect(more).toBeFocused();
+    const before = await rowIds(page);
+    expect(before).toHaveLength(30);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(60);
+    await expect(more).toBeFocused();
+    const after = await rowIds(page);
+    expect(after.slice(0, 30)).toEqual(before);
+    // From the last old row's last stop (its save button), Tab reaches the first new row's link.
+    await rows.nth(29).getByRole('button').focus();
+    await page.keyboard.press('Tab');
+    await expect(rows.nth(30).getByRole('link')).toBeFocused();
+  });
+
+  test('F-T7: no layout shift through the whole scroll, two refreshes, and a jump to the bottom', async ({ page }) => {
+    await watchLayoutShift(page);
+    await page.clock.install({ time: MORNING });
+    await page.goto('/en/kul/flights?dir=d');
+    const rows = page.locator('main [data-board-list] [data-flight-row]');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    const atLoad = (await layoutShift(page)).total;
+    // Two 30-second refreshes with the clock moved on (statuses change; rows update in place).
+    for (let refresh = 0; refresh < 2; refresh += 1) {
+      await page.clock.runFor(31_000);
+      await page.waitForTimeout(1_000);
+    }
+    // The whole day, scrolled.
+    const end = page.getByRole('main').getByText('End of today’s departures.');
+    await scrollDown(page, () => end.isVisible());
+    await expect(end).toBeVisible();
+    const shifts = await layoutShift(page);
+    expect(shifts.total - atLoad, JSON.stringify(shifts.entries)).toBeLessThanOrEqual(0.01);
+
+    // A jump to the end of the list with no input: nothing is appended while the end is in view.
+    const fresh = await page.context().newPage();
+    await watchLayoutShift(fresh);
+    await fresh.clock.setFixedTime(MORNING);
+    await fresh.goto('/en/kul/flights?dir=d');
+    const freshRows = fresh.locator('main [data-board-list] [data-flight-row]');
+    await expect(freshRows.first()).toBeVisible({ timeout: 30_000 });
+    const beforeJump = (await layoutShift(fresh)).total;
+    // One step: the block after the list to the middle of the window (on a phone the site footer is
+    // taller than the window, so the bottom of the page would show only the footer).
+    await fresh.evaluate(() => {
+      const end = document.querySelector('[data-board-end]')!.getBoundingClientRect();
+      window.scrollTo(0, window.scrollY + end.top - window.innerHeight / 2);
+    });
+    await fresh.waitForTimeout(1_200);
+    expect(await freshRows.count(), 'no rows appended under the reader').toBe(30);
+    await expect(fresh.getByRole('main').getByRole('button', { name: /^Show 30 more/ })).toBeInViewport();
+    expect((await layoutShift(fresh)).total - beforeJump).toBeLessThanOrEqual(0.01);
+    await fresh.close();
+  });
+});
+
+test.describe('F-T8: refreshes never add, remove or move a row', () => {
+  test('the updates pill holds the changes, moves nothing, and applies them once pressed', async ({ page }) => {
+    test.setTimeout(180_000);
+    // Reduced motion: Motion times the pill's fades from the faked clock while the browser runs
+    // them on its real timeline, so with motion they would never finish here (they do in a browser).
+    await preferences(page);
+    await page.clock.install({ time: MORNING });
+    await page.goto('/en/kul/flights?dir=d');
+    const rows = page.locator('main [data-board-list] [data-flight-row]');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    // Keep the pointer and focus off the rows (they hold the updates, WCAG 2.2.2).
+    await page.mouse.move(1, 1);
+    const snapshot = () =>
+      rows.evaluateAll((all) =>
+        all.map((row) => ({
+          id: (row as HTMLElement).dataset.flightId!,
+          group: row.closest('ol')!.getAttribute('aria-labelledby'),
+          top: Math.round(row.getBoundingClientRect().top + window.scrollY),
+          values: `${row.querySelector('[data-row-time]')?.textContent}|${row.querySelector('[data-status]')?.getAttribute('data-status')}`,
+        })),
       );
-    await expect.poll(running, { timeout: 10_000 }).toBe(0);
-    const before = await page.locator('main [data-flight-row]').evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.flightId));
-    await page.setViewportSize({ width: 800, height: 900 });
-    await page.waitForTimeout(100);
-    expect(await running()).toBe(0);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.waitForTimeout(100);
-    expect(await running()).toBe(0);
-    // The same elements: a layout switch is a restyle, not a remount.
-    expect(await page.locator('main [data-flight-row]').evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.flightId))).toEqual(before);
+    const before = await snapshot();
+    const pill = page.locator('[data-board-updates]');
+    let changedValues = 0;
+    // A departure sets a row aside in the default view, so a refresh that sees one has an update.
+    for (let minute = 0; minute < 40 && !(await pill.isVisible()); minute += 1) {
+      await page.clock.runFor(60_000);
+      await page.waitForTimeout(400);
+    }
+    await expect(pill).toBeVisible();
+    await expect(pill).toHaveText(/^\d+ updates? · Refresh list$/);
+    const during = await snapshot();
+    // Same rows, same order, same hour groups, same places: the pill floats.
+    expect(during.map((row) => row.id)).toEqual(before.map((row) => row.id));
+    expect(during.map((row) => row.group)).toEqual(before.map((row) => row.group));
+    expect(during.map((row) => row.top)).toEqual(before.map((row) => row.top));
+    changedValues = during.filter((row, index) => row.values !== before[index].values).length;
+    expect(changedValues, 'rows updated in place').toBeGreaterThan(0);
+    // The pill's count names the changes; pressing it applies them and says so once.
+    const count = Number((await pill.textContent())!.match(/^\d+/)![0]);
+    await pill.click();
+    // The pill fades out (160 ms) on the installed clock.
+    await page.clock.runFor(1_000);
+    await expect(pill).toHaveCount(0);
+    const after = await rowIds(page);
+    const removed = before.filter((row) => !after.includes(row.id)).length;
+    expect(removed).toBeGreaterThan(0);
+    expect(removed).toBeLessThanOrEqual(count);
+    await expect(page.locator('[role="status"]').filter({ hasText: /^List updated\.$/ })).toHaveCount(1);
+    expect(await page.locator('main [data-board-list] [data-row-time]').count()).toBeGreaterThan(0);
+  });
+});
+
+test.describe('F-T9, F-T17: dividers, landmarks, the skip link, focus clear of the sticky parts', () => {
+  test('F-T9: every hour divider is sticky with a demo label, and every view at 390 px shows one', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBoard(page, '/en/kul/flights?dir=d');
+    await page.getByRole('main').getByRole('button', { name: /^Show 30 more/ }).click();
+    await expect.poll(() => page.locator('main [data-board-list] [data-flight-row]').count()).toBeGreaterThanOrEqual(60);
+    const dividers = page.locator('main [data-board-group] > h3');
+    expect(await dividers.count()).toBeGreaterThan(5);
+    expect(await dividers.evaluateAll((all) => all.filter((divider) => getComputedStyle(divider).position !== 'sticky').length)).toBe(0);
+    expect(await dividers.evaluateAll((all) => all.filter((divider) => !divider.querySelector('[data-demo-marker]')).length)).toBe(0);
+    const views = await page.evaluate(async () => {
+      const main = document.querySelector('main')!;
+      // The board itself (the demonstration banner above it is a `.surface-board` too).
+        const board = document.querySelector('main [data-board-list]')!.closest('.surface-board')!;
+      const counts: number[] = [];
+      const end = board.getBoundingClientRect().bottom + scrollY;
+      for (let y = 0; y < end - innerHeight / 2; y += Math.round(innerHeight / 3)) {
+        window.scrollTo(0, y);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const cover = Math.max(0, ...[...document.querySelectorAll('header, [data-airport-chrome]')].filter((el) => !main.contains(el) && ['sticky', 'fixed'].includes(getComputedStyle(el).position)).map((el) => el.getBoundingClientRect().bottom));
+        counts.push(
+          [...main.querySelectorAll('[data-demo-marker]')].filter((e) => {
+            const b = e.getBoundingClientRect();
+            return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden' && b.bottom > cover + 2 && b.top < innerHeight;
+          }).length,
+        );
+      }
+      return counts;
+    });
+    expect(views.length, 'views measured').toBeGreaterThan(10);
+    expect(Math.min(...views), JSON.stringify(views)).toBeGreaterThanOrEqual(1);
+  });
+
+  test('F-T17: no landmark per hour, dividers are h3, the skip link leads past the list, a focused row is clear of the sticky parts', async ({ page }) => {
+    await openBoard(page, '/en/kul/flights?dir=d');
+    const board = page.locator('main .surface-board');
+    expect(await board.locator('section, [role="region"]').count()).toBe(0);
+    expect(await board.locator('[data-board-group]').evaluateAll((groups) => groups.filter((group) => group.firstElementChild?.tagName !== 'H3').length)).toBe(0);
+    await expect(board.getByRole('heading', { level: 3, name: /^Now · \d\d:\d\d/ })).toHaveCount(1);
+    // The skip link: visible on focus, and Enter moves focus to the block after the list.
+    const rows = page.locator('main [data-board-list] [data-flight-row]');
+    await rows.first().getByRole('link').focus();
+    await page.keyboard.press('Shift+Tab');
+    const skip = page.getByRole('link', { name: 'Skip to the end of the list' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main').getByRole('button', { name: /^Show 30 more/ })).toBeFocused();
+    // Put the tenth row under the sticky header, then Tab to it from the ninth: it scrolls clear.
+    const tenth = rows.nth(9);
+    await tenth.evaluate((row) => window.scrollTo(0, row.getBoundingClientRect().top + window.scrollY - 40));
+    await rows.nth(8).getByRole('button').focus();
+    await page.keyboard.press('Tab');
+    await expect(tenth.getByRole('link')).toBeFocused();
+    const clear = await tenth.evaluate((row) => {
+      const header = document.querySelector('[data-site-header]')!.getBoundingClientRect();
+      const stuck = [...document.querySelectorAll('main [data-board-group] > h3')]
+        .map((divider) => divider.getBoundingClientRect())
+        .filter((box) => box.top <= header.bottom + 1 && box.bottom > header.bottom);
+      const cover = Math.max(header.bottom, ...stuck.map((box) => box.bottom));
+      return { top: row.getBoundingClientRect().top, cover };
+    });
+    expect(clear.top, JSON.stringify(clear)).toBeGreaterThanOrEqual(clear.cover - 1);
+  });
+});
+
+test.describe('F-T10, F-T11: the way back from a flight page and the URL', () => {
+  test('F-T10: #flight-id on load renders pages until the row exists, centres it and focuses its link', async ({ page }) => {
+    // A flight far down the day: page three.
+    await openBoard(page, '/en/kul/flights?dir=d');
+    const more = page.getByRole('main').getByRole('button', { name: /^Show 30 more/ });
+    await more.click();
+    await expect.poll(() => page.locator('main [data-board-list] [data-flight-row]').count()).toBeGreaterThanOrEqual(60);
+    await more.click();
+    await expect.poll(() => page.locator('main [data-board-list] [data-flight-row]').count()).toBeGreaterThanOrEqual(70);
+    const target = (await rowIds(page))[66];
+    const fresh = await page.context().newPage();
+    await fresh.clock.setFixedTime(MORNING);
+    await fresh.goto(`/en/kul/flights?dir=d#${target}`);
+    const row = fresh.locator(`main [data-board-list] [data-flight-id="${target}"]`);
+    await expect(row.getByRole('link')).toBeFocused({ timeout: 30_000 });
+    const box = (await row.boundingBox())!;
+    const height = fresh.viewportSize()!.height;
+    expect(box.y).toBeGreaterThan(0);
+    expect(box.y + box.height).toBeLessThan(height);
+    expect(Math.abs(box.y + box.height / 2 - height / 2), 'near the centre').toBeLessThan(height / 4);
+    await fresh.close();
+
+    // From a flight page: "Flights" in its trail carries the fragment back.
+    await page.goto('/en/kul/flights/mh2626-20261118-d');
+    const back = page.getByRole('main').getByRole('link', { name: 'Flights', exact: true }).first();
+    await expect(back).toHaveAttribute('href', '/en/kul/flights?dir=d#mh2626-20261118-d');
+    await back.click();
+    await expect(page.locator('main [data-board-list] [data-flight-id="mh2626-20261118-d"]').getByRole('link')).toBeFocused({ timeout: 30_000 });
+  });
+
+  test('F-T11: ?dir, ?t, ?q, ?s and ?date restore the same list after a reload; a day off the board opens today with a note', async ({ page }) => {
+    for (const path of ['/en/kul/flights?dir=a&t=T1&s=delayed', '/en/kul/flights?dir=d&q=MH', '/en/kul/flights?dir=d&s=boarding,delayed']) {
+      await page.goto(path);
+      const rows = page.locator('main [data-board-list] [data-flight-row]');
+      await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+      const before = await rowIds(page);
+      await page.reload();
+      await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+      expect(await rowIds(page), path).toEqual(before);
+    }
+    // A later day the reader opened is in the URL and comes back with it.
+    await page.goto('/en/kul/flights?dir=d');
+    const end = page.getByRole('main').getByText('End of today’s departures.');
+    await scrollDown(page, () => end.isVisible());
+    await page.getByRole('main').getByRole('button', { name: /^Show tomorrow’s departures \(\d+\)$/ }).click();
+    await expect(page).toHaveURL(/[?&]date=2026-11-19(&|$)/);
+    const span = page.getByRole('main').getByText(/^From \d\d:\d\d to the end of tomorrow$/);
+    await expect(span).toBeAttached();
+    // The board's own footer line (the polite status region says the same after a page).
+    const footer = page.locator('main .surface-board strong').filter({ hasText: /^Showing \d+ of \d+ flights$/ });
+    const total = (await footer.textContent())!.match(/of (\d+)/)![1];
+    await page.reload();
+    await expect(page.locator('main [data-board-list] [data-flight-row]').first()).toBeVisible({ timeout: 30_000 });
+    await expect(span).toBeAttached();
+    await expect(footer).toHaveText(new RegExp(`^Showing \\d+ of ${total} flights$`));
+    // Before today or beyond a week: today's list and a one-line note.
+    for (const date of ['2026-11-10', '2026-12-30']) {
+      await page.goto(`/en/kul/flights?dir=d&date=${date}`);
+      await expect(page.getByRole('main').getByText('That day is not on the board; showing today.')).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('main').getByText(/^From \d\d:\d\d to the end of the day$/)).toBeAttached();
+    }
+  });
+});
+
+test.describe('F-T12: performance at 4x CPU', () => {
+  test('no long task over 50 ms while a page is added; INP at most 200 ms for "Show 30 more" and a status chip', async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== 'chromium' || isMobile, 'CPU throttling through CDP, measured once on the desktop project');
+    await page.addInitScript(() => {
+      const w = window as unknown as { __long: { at: number; duration: number }[]; __events: { name: string; duration: number; id: number }[] };
+      w.__long = [];
+      w.__events = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) w.__long.push({ at: Math.round(entry.startTime), duration: Math.round(entry.duration) });
+      }).observe({ type: 'longtask', buffered: true });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & { interactionId?: number })[]) if (entry.interactionId) w.__events.push({ name: entry.name, duration: Math.round(entry.duration), id: entry.interactionId });
+      }).observe({ type: 'event', durationThreshold: 16, buffered: true } as PerformanceObserverInit);
+    });
+    await openBoard(page, '/en/kul/flights?dir=d');
+    await page.waitForTimeout(2_500);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const read = () =>
+      page.evaluate(() => {
+        const w = window as unknown as { __long: { at: number; duration: number }[]; __events: { name: string; duration: number; id: number }[] };
+        return { long: [...w.__long], events: [...w.__events] };
+      });
+    const rows = page.locator('main [data-board-list] [data-flight-row]');
+    const now = () => page.evaluate(() => performance.now());
+    // A page added by scrolling: put the sentinel just past its 1,200 px margin, let the page settle,
+    // then one more step of scrolling brings it in.
+    await page.evaluate(() => {
+      const sentinel = document.querySelector('[data-board-sentinel]')!;
+      window.scrollBy(0, sentinel.getBoundingClientRect().top - window.innerHeight - 1300);
+    });
+    await page.waitForTimeout(1_500);
+    const scrollMark = await now();
+    await page.evaluate(() => window.scrollBy(0, 200));
+    await expect.poll(() => rows.count(), { timeout: 10_000 }).toBeGreaterThanOrEqual(60);
+    await page.waitForTimeout(1_500);
+    const scrollEnd = await now();
+    // A page added by the button.
+    const more = page.getByRole('main').getByRole('button', { name: /^Show 30 more/ });
+    await more.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1_500);
+    const count = await rows.count();
+    const buttonMark = await now();
+    await more.click();
+    await expect.poll(() => rows.count(), { timeout: 10_000 }).toBeGreaterThanOrEqual(count + 30);
+    await page.waitForTimeout(1_500);
+    const buttonEnd = await now();
+    const paging = await read();
+    const pagingLong = paging.long.filter((task) => (task.at >= scrollMark && task.at < scrollEnd) || (task.at >= buttonMark && task.at < buttonEnd));
+    // A status chip.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(500);
+    await page.getByRole('main').getByRole('group', { name: 'Status' }).getByRole('button', { name: /^Delayed/ }).click();
+    await expect(page).toHaveURL(/s=delayed/);
+    await page.waitForTimeout(1_000);
+    const all = await read();
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const inp = new Map<number, number>();
+    for (const event of all.events) inp.set(event.id, Math.max(inp.get(event.id) ?? 0, event.duration));
+    console.log('F-T12 long tasks while paging (ms):', JSON.stringify(pagingLong), 'interactions (ms):', JSON.stringify([...inp.values()]));
+    test.info().annotations.push({ type: 'F-T12', description: JSON.stringify({ pagingLong, interactions: [...inp.values()] }) });
+    expect(pagingLong.filter((task) => task.duration > 50), 'long tasks over 50 ms while adding pages').toEqual([]);
+    expect(Math.max(0, ...inp.values()), 'INP').toBeLessThanOrEqual(200);
+  });
+});
+
+test.describe('F-T13: the first screen of the phone board', () => {
+  test('four complete rows above the bottom bar without an alert, three with the demonstration alert (en, ms)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const lang of ['en', 'ms'] as const) {
+      for (const alert of [false, true]) {
+        const tab = await page.context().newPage();
+        await tab.clock.setFixedTime(MORNING);
+        await tab.setViewportSize({ width: 390, height: 844 });
+        await preferences(tab);
+        // A-T3: the "no alert" geometry hides the strip before navigation (a plain block at the top).
+        if (!alert) await tab.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>[data-alert-strip]{display:none!important}</style>')));
+        await tab.goto(`/${lang}/kul/flights`);
+        const rows = tab.locator('main [data-board-list] [data-flight-row]');
+        await expect(rows.nth(3)).toBeVisible({ timeout: 30_000 });
+        const strip = await tab.locator('[data-alert-strip]').count();
+        if (alert && strip === 0) {
+          test.info().annotations.push({ type: 'F-T13', description: 'no alert strip on this build (A3 not merged): the three-row case is not measured' });
+          await tab.close();
+          continue;
+        }
+        const bar = (await tab.locator('[data-mobile-bar]').boundingBox())!;
+        const wanted = alert ? 3 : 4;
+        const last = (await rows.nth(wanted - 1).boundingBox())!;
+        expect(last.y + last.height, `${lang}, ${alert ? 'with' : 'without'} the alert: row ${wanted} ends above the bar at ${bar.y}`).toBeLessThanOrEqual(bar.y + 1);
+        await tab.close();
+      }
+    }
+  });
+});
+
+test.describe('F-T16: a quiet night', () => {
+  test('the first render holds tomorrow under its divider, the list ends with the end-of-day block, and the footer is reachable', async ({ page }) => {
+    await page.clock.setFixedTime(NIGHT);
+    await page.goto('/en/pen/flights?dir=d');
+    const main = page.getByRole('main');
+    const rows = main.locator('[data-board-list] [data-flight-row]');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    await expect(main.getByText(/^(No more departures today|Only \d+ more departures? today); tomorrow’s follow\.$/)).toBeVisible();
+    await expect(main.getByRole('heading', { level: 3, name: /^Tomorrow · Thursday,? 19 November/ })).toHaveCount(1);
+    expect(await rows.count()).toBeLessThanOrEqual(30);
+    const end = main.getByText('End of the departures for tomorrow.');
+    await scrollDown(page, () => end.isVisible());
+    await expect(end).toBeVisible();
+    await expect(main.getByRole('button', { name: /^Show the departures for Friday,? 20 November \(\d+\)$/ })).toBeVisible({ timeout: 10_000 });
+    await scrollDown(page, async () => (await page.getByRole('contentinfo').boundingBox().then((box) => box !== null && box.y < (page.viewportSize()?.height ?? 0))));
+    expect((await page.getByRole('contentinfo').boundingBox())!.y).toBeLessThan(page.viewportSize()!.height);
+  });
+});
+
+test.describe('F-T18: a route kept by <Activity>', () => {
+  test('back to the board by client navigation: the same rows in the same order, nothing animating', async ({ page }) => {
+    await preferences(page, { reducedMotion: false });
+    await openBoard(page, '/en/kul/flights?dir=d');
+    await page.waitForTimeout(2_500);
+    await page.getByRole('main').getByRole('button', { name: /^Show 30 more/ }).click();
+    await expect.poll(() => page.locator('main [data-board-list] [data-flight-row]').count()).toBeGreaterThanOrEqual(60);
+    await expect.poll(() => runningAnimations(page), { timeout: 5_000 }).toBe(0);
+    const before = await rowIds(page);
+    // Away by a client navigation (the first row's link), and back with the browser.
+    await page.locator('main [data-board-list] [data-flight-row]').first().getByRole('link').click();
+    await expect(page).toHaveURL(/\/en\/kul\/flights\/[a-z0-9]+-\d{8}-d$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // The pointer off the board, so no row's hover colour is changing.
+    await page.mouse.move(1, 1);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/en\/kul\/flights\?dir=d$/);
+    await expect(page.locator('main [data-board-list] [data-flight-row]').first()).toBeVisible();
+    expect(await rowIds(page)).toEqual(before);
+    await page.waitForTimeout(150);
+    expect(await runningAnimations(page), 'rows and reveals running an animation after the return').toBe(0);
+    expect(await page.locator('main [data-flight-row], main [data-reveal]').evaluateAll((all) => all.filter((element) => getComputedStyle(element).opacity !== '1').length)).toBe(0);
   });
 });

@@ -349,3 +349,307 @@ the 429s are on the shared address, not the client name). Commons answered HTTP 
    round-13 table specimen, which no longer matches the board: the A7 specimen rewrite).
    `flights.search.viewFlight` is still used by `home/departing-now.tsx` (yours); the board's rows now
    read "{number}, {airline}, to {city} ({code}), …" (spec 5.7), so "Departing now" could match.
+
+## Lead decisions (8 December 2026, 15:30 UTC)
+
+Answers to the owner decisions raised in B0 and B1+B2, so later steps need not wait:
+
+- **Emirates (EK) mark over the 6 KB limit.** Accept it up to 20 KB after optimisation. It is one
+  immutable-cached image; the calligraphy cannot be simplified without redrawing it. Keep 6 KB for
+  every other mark and record EK as the single named exception in `logos.test.ts`.
+- **Marks flagged `current: 'check'`.** Accept a mark when its Commons file page does not put it in a
+  former/historical logo category and no newer logo file of the same brand exists on Commons;
+  otherwise use the typographic plate. Write the result per mark in this log.
+- **Logos still blocked by HTTP 429 when B5 starts.** Do not wait more than one 15-minute back-off
+  cycle per attempt: build the directory with whatever marks have arrived (typographic plates for the
+  rest, which the design already supports), keep the fetch resumable, and list what is missing. The
+  integrator retries the remaining downloads at the end.
+- **Board plates, by eye (lead, from `shots/en-d-1440-light.png`).** The AirAsia disc reads clearly
+  smaller than the JAL and AirAsia X marks in the same plate (about 22 px in a 36 px plate). Compact
+  marks (ratio near 1:1) should come up to about 80 % of the plate height so every row's mark looks
+  the same size; re-check the contact sheet after the change. The typographic plates ("Malaysia
+  Airlines", "Batik Air") look right.
+
+## B3 + B4: seamless scroll and board motion (8 December 2026)
+
+Spec sections 5.5 to 5.10 and the board parts of 7 (7.2 item 2, 7.4, 7.5). Build `.next-r14b4`,
+served on port 3672 (`next start`, `METRICS_STORE=memory`, `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`).
+B2's unfinished item 2 (F-T13 at the suite's instant) is fixed here (decision 3). The suite's
+clock throughout: 18 November 2026, 09:40 at KLIA (`MORNING`), and 23:30 for the night (`NIGHT`).
+
+### Files
+
+| Path | What |
+|---|---|
+| `src/components/flights/flight-board-explorer.tsx` | Rewritten around one frozen day list (`BoardList`: ids in order, dates, anchor, start, rendered count). Built on the first feed answer and on a filter, search or direction change; never on a refresh. Pages of 30 (sentinel and "Show 30 more"), rows painted five per frame, "Show earlier flights today (n)" (a toggle), the end-of-day block and "Show tomorrow's departures (n)", the quiet-night rule, the skip link, the updates pill and "Refresh list", the `#flightId` return, `?date=`, the count announcements, `RouteMotion features="animation"` around it all |
+| `src/components/flights/board-model.ts` | `BOARD_PAGE` (30, replaces `BOARD_ROW_LIMIT`), `QUIET_ROWS`, `SENTINEL_MARGIN_PX`, `selectDayList`, `listChanges`, `laterDays`, `flightIdFromHash`, `lateInDay`, `headHours`/`hourKey`/`HEAD_ROWS`, `dayStart`; `?date` in `readBoardParams`/`boardQueryString` |
+| `src/components/flights/board-motion.tsx` (new) | B4: `BoardRowItem` (the row's `<li>`: entry once, change cue), `RowEntryContext`/`rowEntries`, `UpdatesPill` (`AnimatePresence` + `m.div`). Imported only by the explorer |
+| `src/components/flights/flight-board.tsx` | `groupLabel`, `groupTotal`, `groupFlights`, `listStart`, `listEnd`, `listStyle`, `listKey`, `rowItem` props (all optional: the previews are unchanged); hour groups get `content-visibility: auto` with an exact `contain-intrinsic-size`; dividers static under compacted chrome; `--row-h` moved onto the board's children (decision 9); `arrive-flip` removed from rows; the banner flag no longer forces layout inside a render (decision 11) |
+| `src/components/flights/flight-row.tsx` | `item` prop (`FlightRowItem`) so the full board can render rows through `BoardRowItem` without the previews carrying motion; `values` for the change cue; scroll margin grows by the pill (`--board-pill`); the row's focus ring drawn by the link's `::after` instead of `:has()` (decision 11) |
+| `src/lib/providers/use-flight-feed.ts` | `keepUnchanged`: a new answer keeps the previous object of every unchanged flight, so memoised rows re-render only when their flight changed (spec 5.9) |
+| `src/lib/i18n/features/flights.ts` | 37 new `flightPages.board.*` keys in English and Malay (draft): spans, "Now · {time}", "{day} · {date}", loaded counts, "Show earlier flights today ({count})", "Show {count} more ({left} left today)", the end-of-day lines and next-day buttons, skip link, updates pill, "List updated.", `?date` note, quiet-night lines, empty states. Removed the round-13 window strings (`window`, `windowTerminal`, `earlierLimit`, `laterLimit`, `emptyTitle*`, `emptyBody`, `nextTitle*`, `nextWindow`) and `rows.showMore`/`rows.shownOf` (no longer used) |
+| `src/app/[lang]/[airport]/flights/[flightId]/page.tsx` | The trail's "Flights" link (the flight page's way back to the board) is `/{airport}/flights?dir={d|a}#{flightId}` |
+| `src/components/flights/board-model.test.ts` | +15 tests: the day list (anchor, set aside, later days, yesterday's delayed flight, a flight delayed into tomorrow, search and status over the span), `listChanges`, `laterDays`, `?date`, `flightIdFromHash`, `lateInDay`, `headHours` |
+| `e2e/round14-board.spec.ts`, `e2e/support/round14-b.ts` | F-T5 to F-T13, F-T16 to F-T18 and the F-T14 replacements (below); helpers `watchLayoutShift`, `layoutShift`, `rowIds`, `scrollDown`, `runningAnimations`, `NIGHT` |
+| `e2e/flights.spec.ts`, `e2e/flight-round5.spec.ts` | Updated for the day list (below) |
+
+### How the list works
+
+- **Span and anchor (5.5).** Today's flights from the board's start (10 minutes back for departures,
+  45 for arrivals) to the end of the day, then whole later days the reader opened. Membership follows
+  the flight's scheduled local date (`flight.date`, which never changes) and, on the first date, the
+  later of its scheduled and expected times against the start, so a flight scheduled before the start
+  but still to leave is in, and yesterday's last flights delayed past midnight are in at the top. The
+  start is fixed when the list is built (first answer, filter, search, direction, "Refresh list",
+  "Show earlier flights today") and does not move on refresh.
+- **Pages.** 30 rows at first; a 1 px sentinel after the last row, watched with
+  `rootMargin: 0 0 1200px 0`, adds the next 30 only when `entry.boundingClientRect.top >=
+  innerHeight` (wholly below the window), re-created per page so a page that leaves it inside the
+  margin is followed by the next. "Show 30 more (87 left today)" is always under the list while rows
+  remain; focus stays on it, and moves to the end-of-day block's button when the last page replaces
+  it. Rows reach the DOM five per frame (decision 6). At the day's end: "End of today's departures."
+  and "Show tomorrow's departures (140)", which appends tomorrow's whole day (its first 30 rendered),
+  writes `?date=2026-11-19` and repeats for the day after, up to `DAYS_AHEAD`. Auto-loading stops at
+  the day boundary, so the footer is reachable (F-T5, F-T16).
+- **Tomorrow's data** is fetched with today's from 18:00 (the reach of round 13's six-hour window), and
+  otherwise once 80 % of the list is rendered or a quiet night needs it (four requests per refresh
+  from then, as the spec expects).
+- **Quiet night.** Default view, fewer than 8 flights left today: tomorrow joins the first render
+  under "Tomorrow · Thursday, 19 November", with the line "No more departures today; tomorrow's
+  follow." (or "Only 3 more departures today; …"). Penang at 23:30 opens this way; the list ends with
+  "End of the departures for tomorrow." and the next day's button.
+- **Frozen order (5.6).** The list is an ordered array of ids; a refresh only looks up their latest
+  data (rows update in place). A rebuild at the current instant is compared with it (`listChanges`:
+  flights it would add or drop, or rows out of place) and the difference is the pill's count. Pressing
+  the pill rebuilds at the new anchor, keeps the first row in view where it was (decision 8), focuses
+  it and says "List updated." once.
+- **Dividers.** Sticky `<h3>` per hour with the demonstration label (the one floating label over the
+  stuck divider, as round 6; every divider carries the invisible copy). The current hour reads "Now ·
+  09:40" (updated with the feed's clock); a later day's first hour reads "Tomorrow · Thursday, 19
+  November" and its other hours "From 01:00, tomorrow". The first divider covers whole hours until it
+  holds four flights (decision 3). Static where `ScrollChrome` compacts the chrome.
+- **Skip link** "Skip to the end of the list" before the first hour, visible on focus, moves focus to
+  "Show 30 more" or the end block. **Count region:** "Showing 60 of 117 departures today" after a page
+  (500 ms debounce, once per change, never on a refresh); a filter still says "{n} flights shown".
+- **Way back.** `#mh2626-20261118-d` (or any row id of today): pages are rendered until the row exists,
+  it is centred if not in view and its link is focused; a finished or earlier flight turns on the
+  earlier rows first. After a client navigation the shell's `RouteFocus` moves focus to the h1 in the
+  next frame; the board takes it back once that has run.
+- **`?date=`** within a week restores the same list (today to that day); before today or beyond a week
+  the list opens on today with "That day is not on the board; showing today."
+- **Filters** apply to the whole span; a change makes a new list (first 30 rows) and, if the list's top
+  is above the window, scrolls back to it (instant under reduced motion).
+
+### Motion (B4)
+
+- `RouteMotion features="animation"` wraps the explorer; the `domAnimation` chunk (20.6 KB gzip, plus a
+  0.4 KB loader) is requested at 840 ms on `/en/kul/flights` (DOMContentLoaded 236 ms, load 299 ms) and
+  not at all on `/en/kul`.
+- **Rows** that enter in a batch ease in once: the first 8 of an appended page rise 12 px and fade in,
+  240 ms, 30 ms apart; after a filter change the first 12 rows of the new list fade in, 160 ms, 15 ms
+  apart (the list is re-keyed so they remount). First rows, reduced motion (either setting), before
+  the features chunk and if it never arrives: no animation (`useMotionReady`). Web Animations with a
+  per-row flag, not `m.li` (decision 5).
+- **Changed values** (time, status, gate or belt) fade from 0.4 to 1 over 200 ms on their own cells and
+  the row's background flashes the accent at 10 % to nothing over 1.2 s, once; skipped under reduced
+  motion (read when a value changes, not per render).
+- **The updates pill** drops 12 px and fades in (240 ms), fades out (160 ms): `AnimatePresence` +
+  `m.div`; with no features or under reduced motion it appears and goes at once.
+
+### Decisions
+
+1. **Order stays by scheduled time** (round 13's order, and how airport boards read). The spec's
+   "sorted by the time that applies" describes why the freeze is needed; with scheduled order a delay
+   never moves a row or changes its hour group, so a flight delayed across the hour keeps its place
+   (F-T8) and is not counted as an update (a rebuild would not move it). The pill counts flights a
+   rebuild would add or drop: in the demo, departures set aside (departed) and flights passing the
+   moved start.
+2. **"Show earlier flights today (n)" is a toggle** (`aria-pressed`). The spec wants focus to stay on
+   it; once pressed it has nothing more to add, and removing it would drop focus to `<body>`. Pressed
+   again it re-anchors the list. On phones it stays beside the search ("Earlier", the full name read
+   out), as in round 13, so no row of its own costs the first screen.
+3. **The first divider covers whole hours until it holds four flights** (`headHours`, frozen with the
+   list). At 09:40 the 09:00 hour has three flights left, and the next divider pushed the fourth phone
+   row to 806 px, under the bottom bar at 785 (B2's unfinished item 2). Now "Now · 09:40 · 7 flights"
+   then "From 11:00": the fourth row ends at **770 px** at 09:40, 09:58 and 14:05 on 18 November and at
+   09:40 on 7 December, in both languages. Decided when the list is built, so the clock never splits a
+   group (that would insert a divider between rows: a shift without input).
+4. **Search** covers today and tomorrow whole, as before, ends with "End of the matches for today and
+   tomorrow." and pages the same way.
+5. **Rows animate with Web Animations, not `m.li`.** Measured: Motion's animation feature resets on
+   unmount (`AnimationFeature.unmount` → `animationState.reset()`), and when `<Activity>` hid the board
+   and showed it again, 8 appended rows replayed `initial` → `animate` (F-T18 failed with 16 running
+   animations). A per-row ref survives the hide, so a row eases in once in its life, and no inline style
+   is left behind. The pill keeps Motion (spec 7.4) and the rows use the same tokens.
+6. **Five rows per frame.** A page of 30 in one commit was one 82 to 93 ms task at 4x CPU; rows now
+   reach the DOM five at a time, a frame apart (a new list still renders its first 30 at once, in the
+   loading block). Rows appended by scrolling are below the window, so nobody sees them arrive.
+7. **`overflow-anchor: none` on the board.** Measured: when pages were added under a row that had just
+   been centred and focused (the way back), Chrome's scroll anchoring followed an element below the new
+   rows and scrolled the row 869 px out of view. Without anchoring the rows a reader adds appear where
+   they are added (also for "Show earlier flights today" and "Show tomorrow's departures", whose new
+   rows now appear below the button that added them).
+8. **"Refresh list" keeps the reader's place by hand** (the board is not a scroll anchor any more): the
+   first row in view keeps its position (or the next one that is still in the list).
+9. **`--row-h` on the board's children.** B2 set it on the `@container/board` element itself, where a
+   container query never matches (a container cannot query itself), so it was always the narrow value
+   there. It now sits on the list and the loading and empty blocks (8.625rem narrow, measured in B2).
+   The loading and empty blocks keep B2's effective height (`8 × --spacing-row-board-narrow`), which
+   reaches below the fold at every tested size.
+10. **Hour groups use `content-visibility: auto`** with `contain-intrinsic-block-size: auto
+    calc(var(--rows) * var(--row-h) + var(--spacing-board-divider))`; sticky dividers still stick
+    (F-T9).
+11. **Style work per page** (F-T12, below): the row focus ring moved off `:has()`, the board banner's
+    flag reads layout in the next frame instead of a layout effect, and the change cue reads reduced
+    motion only when a value changes (a `matchMedia` call per row per render was 13 ms of a page's
+    scripting).
+12. **Plate sizes (lead decision of 15:30).** Measured on this build: the AirAsia disc is 28 x 28 px in
+    the 120 x 36 wide plate (78 %) and 18 x 18 in the 112 x 22 phone plate (82 %); AirAsia X 29 x 28 and
+    18 x 18; JAL 65 x 17, Qatar 58 x 20, Singapore Airlines 106 x 10 (wide). The disc fills its trimmed
+    box (circle 290 of 296 viewBox units), so compact marks already sit at about 80 % of the plate
+    height; no constant changed.
+
+### Measurements (build `.next-r14b4`)
+
+| Check | Result |
+|---|---|
+| F-T13, phone 390 x 844, strip hidden | fourth row ends at **770 px** (bar at 785): 18 November 09:40, 09:58, 14:05 and 7 December 09:40, en and ms (B2: 806 px at 18 November) |
+| Desktop fold 1440 x 900 | fifth row ends at **854 px**, en and ms (B2: 890) |
+| F-T5 | 30 rows; the next 30 before the last row reaches the window; "Showing 60 of 117 departures today" read out; 117 rows by the end of today, then "End of today's departures." and "Show tomorrow's departures (140)"; the footer in view; nothing loads past midnight on its own |
+| F-T6 | skip link to "Show 30 more", Enter: 60 rows, focus on the button, Tab from row 30's save button reaches row 31's link |
+| F-T7 | CLS over the whole day's scroll and two refreshes **0.000** (≤ 0.01, both projects); one-step jump to the end of the list: still 30 rows, "Show 30 more" in view, CLS 0.000 |
+| F-T8 | with the clock run on a minute at a time, the pill appeared ("1 update · Refresh list") with the same 30 ids in the same order, hour groups and positions; statuses had changed in place; pressing it removed the departed row and said "List updated." once |
+| F-T10 | `#ey413-20261118-d` (row 67): pages rendered to 90, the row centred (top 484 px of 900) and its link focused; from the flight page's "Flights" link (a client navigation) the MH 2626 row is focused, not the h1 |
+| F-T16 | Penang at 23:30: "No more departures today; tomorrow's follow.", "Tomorrow · Thursday, 19 November" over the first rows, 30 rows, then "End of the departures for tomorrow." and the next day's button; footer reachable |
+| F-T18 | back from a flight page by Back: the same 60 ids in order, no row or reveal animating, every row at opacity 1 |
+| F-T12, 4x CPU (desktop, Chromium) | **INP 40 to 168 ms** for "Show 30 more" and the Delayed chip (≤ 200 ✓). **Long tasks while a page is added: not met.** Best run one task of 70 ms; other runs 54 to 292 ms, the final run 62 to 217 ms (this machine is shared: load average 2 to 9 on 4 CPUs while measuring). See "Unfinished" 1 |
+| Video | `video/board-phone-scroll.webm` (scratch), 18.5 s, 390 x 844, touch, motion allowed: the whole day at about 800 px/s; pages added at 6.2, 9.2 and 12.2 s (30 → 60 → 90 → 117 rows) before their rows came into view; CLS 0.0000. Frames looked at (`video/sheet-1.png`, `sheet-2.png`): every view has one Demo label on the stuck divider, "Now · 09:40 · 7 flights" over the first rows, the plates and three-line rows steady, the end block and the footer at the end; nothing blank or jumping |
+
+First-load JS (gzip -9, `scripts/qa/first-load-js.mjs`); round 13 → B2 → B3+B4:
+
+| Route | Round 13 | B2 | B3+B4 | Without Motion (variant build, not committed) |
+|---|---|---|---|---|
+| `/[lang]/[airport]/flights` | 204.6 | 206.5 | **230.7** (+26.1 on round 13) | 212.8 |
+| `/[lang]/[airport]/flights/[flightId]` | 205.3 | 207.2 | 207.8 | 207.8 |
+| `/[lang]/[airport]` | 200.1 | 202.2 | 202.4 | 202.4 |
+| `/[lang]` | 199.6 | 201.7 | 202.4 | 202.4 |
+| `/[lang]/journey` | 224.7 | 226.9 | 227.6 | 227.6 |
+| `/[lang]/search` | 193.9 | 196.0 | 196.2 | 196.2 |
+
+- The board's own code (day list, pages, pill, skip link, motion item, strings) is **+6.3 KB** on B2
+  (212.8 without Motion). **Motion costs 17.9 KB** on this route: `RouteMotion` (`LazyMotion`,
+  `MotionConfig`), `AnimatePresence` and `m.div`, the shell A4 measured at about 19.7 KB in its probe.
+  The board's budget (round 13 + 16 KB = 220.6 KB) is crossed by **10.1 KB**; listed under D-13, and a
+  request to A below. The previews (home, airport, flight page, My journey, search) carry no motion:
+  +0.2 to +0.7 KB (the row's `item` prop and the board's new props).
+- Async: `domAnimation` 20.6 KB + 0.4 KB loader, only on the board, after `load` (see Motion).
+- First-load CSS: 42,489 B gzip (B2: 42,284 B; +205 B for the list's classes).
+
+### Tests run
+
+- `npx tsc --noEmit` (route types from `next typegen`, `tsconfig.json`/`next-env.d.ts` restored): 0
+  errors. `npx eslint` on every changed file: 0 problems.
+- `npx vitest run`: 66 files, 998 tests; 997 passed, 1 failed under load: the concierge property test
+  (`engine.test.ts`, "holds for every question…", a 5.7 s run against its timeout) passes alone (68 of 68)
+  and is not B's.
+- `round14-board.spec.ts`, `flights.spec.ts`, `flight-round5.spec.ts`, both projects, 2 workers, final
+  build: **138 passed, 19 skipped, 1 failed: F-T12** (long tasks; see above and Unfinished 1). The
+  previous full run had also failed F-T10's client-navigation half (fixed: focus taken back after
+  `RouteFocus`) and phone F-T7 (the jump went to the page bottom, where a phone shows only the footer;
+  it now jumps to the end of the list). The skips are the size tests that set their own viewports
+  (desktop project only) and F-T12 on the phone project.
+- Tests changed in B's files: `flights.spec.ts` "groups by hour, filters by status and adds the earlier
+  flights of the day" (the span "From 09:30 to the end of the day", the toggle pressed and focused, the
+  span "From 00:00…"), "renders pages of 30 rows until "Show 30 more"…" (exactly 30, then more), the
+  terminal span "KLIA Terminal 2, from 09:30 to the end of the day"; `flight-round5.spec.ts:141` night
+  board (the quiet-night line and the "Tomorrow · …" divider instead of "No departures between… The
+  next departures:" and the Later button, which no longer exists; the first-paint and LCP checks
+  unchanged). Intended changes (spec 5.5, F-T16).
+- F-T14 replacements in `round14-board.spec.ts`: "an appended row animates once and never replays
+  after a layout switch" (replaces `polish2-round10.spec.ts:93`; it records every `animate()` on a row:
+  exactly the first 8 rows of the new page, once, none after the switch), "the phone board keeps
+  Earlier beside the search and Pause after the chips (en, ms)" (the round-13 test at
+  `screens-round13.spec.ts:75` still passes: the new name contains "Show earlier flights"), and B2's
+  five (fold, Demo marker, Pulau Pinang, home search) unchanged; their board locator now skips the
+  demonstration banner, which is also a `.surface-board` (the loop never ran, so it passed for nothing).
+
+### Unfinished
+
+1. **F-T12, no long task over 50 ms while a page is added: not met** (INP is met). What a page costs,
+   traced at 4x CPU: scripting is small (each five-row commit 30 to 40 ms of `FunctionCall` here, the
+   React render and the rows' `animate()`), but every insertion restyles **1,700 to 2,000 elements**,
+   the whole of `main`, for five new rows (`UpdateLayoutTree` up to 130 ms). The invalidation tracker
+   names the cause: "Affected by :has()" on `<html>` and on the airport layout's wrapper, and "Invalidation
+   set invalidates subtree" on `<main>`, from the `:has()` rules in `globals.css` (Stream A's; request 2).
+   Removing every `:has()` rule in the page at run time dropped one recalc from 1,850 to 496 elements;
+   the rest is the row's weight (about 30 elements and 150 classes with container queries). What B did:
+   pages painted five rows per frame (no 82 to 93 ms single commit), the row's own `:has()` focus ring
+   replaced, no forced layout in a layout effect, no `matchMedia` per row. The test stays strict; it
+   should pass once the subtree invalidation is gone, and is to be re-measured on a quiet machine
+   (this one had a load average of 2 to 9 on 4 CPUs while two streams ran).
+2. **F-T13 with the demonstration alert**: the strip (A3) is not on this branch, so only the "no
+   alert" half is measured (770 px); the test measures three rows as soon as `[data-alert-strip]`
+   exists. With the alert's 56 px on a phone the third row would end at 678 + 56 = 734 px (bar 785).
+3. **Logo downloads (B0/B2 item 1)**: one bounded attempt at 15:47 UTC
+   (`fetch.mjs --reuse-checks --deadline-minutes=10`): the 11 local files still match, the first
+   download got HTTP 429 with a 900 s wait and the attempt was stopped there, so nothing new (no file
+   changed). Per the lead decision of 15:30, B5 builds
+   with the marks it has and the integrator retries. Same plain client name as B0 and B2 (decision 1
+   of B0).
+4. B0's item 2 (`current: 'check'` marks) is for B5 with the lead's rule of 15:30.
+5. Search groups its results by hour like the day (the dividers name the day); the spec's "grouped
+   by day" is met by the "{day} · {date}" divider and the "From 01:00, tomorrow" labels, not by a
+   separate heading per day.
+
+### Expected failures in Stream A's files (until A7)
+
+Run against `.next-r14b4`, both projects, 2 workers (`screens-round13`, `access-round6`, `trust`,
+`smoke`, `polish2-round10`, `layout-round4`, `shell`, `speed-round5`, `verify-round7`,
+`motion-round11`, `handoffs`, `verify-round6`): **354 passed, 30 skipped, 28 failed**, the same 28 as
+on B2, none new:
+
+- Replaced in `round14-board.spec.ts` (13): `access-round6.spec.ts:159` (en, ms), `:171` (390 and
+  1440, both projects), `:291` (both), `trust.spec.ts:132` (both), `smoke.spec.ts:102` (both),
+  `polish2-round10.spec.ts:93`.
+- Failing on the merged base already, not B's (15, see B2): `layout-round4.spec.ts:59` and `:108`
+  (both projects), `polish2-round10.spec.ts:16` (9 Malay section bars), `screens-round13.spec.ts:155`
+  (both).
+- Passing that read the board: `screens-round13.spec.ts:64` (four phone rows, en and ms, and the
+  Earlier/Pause buttons), `:93` (one-line times under text spacing), `shell.spec.ts` (CLS on the board,
+  row link navigation), `speed-round5`, `verify-round7`, `motion-round11`, `handoffs`, `verify-round6`.
+
+### Requests to Stream A
+
+1. **Remove or rewrite in A7** (replacements in `round14-board.spec.ts`): `access-round6.spec.ts:159`
+   (en, ms), `:171` (390, 1440), `:291`, `trust.spec.ts:132`, `smoke.spec.ts:102`,
+   `polish2-round10.spec.ts:93` (now "an appended row animates once and never replays after a layout
+   switch", the F-T14 wording). Unchanged from B2; no new board failure in A's files from B3/B4.
+2. **`:has()` rules that restyle the whole page on every DOM insertion** (F-T12): `html:has([data-airport-tabs]):not(:has([data-flight-page]))`
+   (globals.css about line 2632), `main:has([data-airport-chrome='full']) :is(…)` and
+   `main:has([data-flight-page]) :is(…)` (about 2746 and 2754), `main [data-airport-page]:has([data-flight-page])`
+   (two rules, about 2758 and 2761), and the `group-has-*` / `has-*` utilities on wrappers above
+   `main`. All describe facts known when the page renders (a flight page, an airport page with tabs, a
+   full airport banner): a data attribute set by the server on `<html>`, `<main>` or the airport
+   layout's wrapper would do the same without `:has()`. Measured: 1,850 → 496 elements per board
+   insertion with the rules removed.
+3. **Motion budget on the board (M-T9, D-13)**: `/[lang]/[airport]/flights` is 230.7 KB, 10.1 KB over
+   round 13 + 16 KB; the Motion shell (`RouteMotion`, `AnimatePresence`, `m.div`) is 17.9 KB of it
+   (variant build without it: 212.8 KB). Rows already animate with Web Animations (decision 5), so the
+   only Motion element left on the board is the updates pill. For the owner: accept the crossing
+   (D-13), or let B drop `RouteMotion` from the board (a Web Animations pill, the same look) for about
+   −18 KB first load and no 20.6 KB features chunk. Not done here: the step asks for `RouteMotion`.
+4. **`RouteFocus` and fragments that name no id**: after a client navigation to
+   `/kul/flights?dir=d#mh2626-…` it focuses the h1 (no element has that id; rows are found by
+   `data-flight-id`), and the board takes focus back a frame later. A way for a page to say "this
+   fragment is mine" (an attribute or an event) would avoid the double move.
+5. **Breadcrumb JSON-LD**: the flight page's "Flights" crumb now links to `…/flights?dir=d#flightId`
+   (spec 5.5), and `Breadcrumbs` copies the href into the BreadcrumbList item. Please drop the query and
+   fragment from JSON-LD item URLs.
+6. **Main-dictionary keys B no longer uses**: `flights.board.earlier`, `flights.board.earlierShort`,
+   `flights.board.later` (the board's own `flightPages.board.earlierToday`/`earlierShort` replace them;
+   there is no "later" any more). Still from B2: `flights.board.origin`; `flights.board.destination`
+   (only `design-system/board-sample.tsx`).
+7. **`--row-h` utilities**: they only work on a descendant of the `@container/board` element (a
+   container query never matches the container itself); the comment above `--row-h` in `globals.css`
+   could say so. And B2's request 1 stands: `--spacing-row-board-narrow` is 8.625rem in practice (the
+   board now sets `--row-h: 8.625rem` itself for the narrow layout).

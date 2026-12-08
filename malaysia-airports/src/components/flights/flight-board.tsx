@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { groupFlightsByHour, type Flight, type FlightDirection, type FlightHourGroup } from '@/lib/flights';
 import { useT } from '@/lib/i18n/client';
@@ -10,7 +10,7 @@ import { DemoDataBanner } from '@/components/common/demo-data-banner';
 import { Freshness } from '@/components/common/freshness';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DemoMark } from './demo-mark';
-import { FlightRow } from './flight-row';
+import { FlightRow, type FlightRowItem } from './flight-row';
 
 export interface FlightBoardProps {
   /** Rows to show, already filtered and ordered. `null` while the clock is not available yet (before hydration). */
@@ -80,11 +80,44 @@ export interface FlightBoardProps {
   savedIds?: ReadonlySet<string>;
   /** Show a save toggle on every row. */
   onSaveChange?: (flight: Flight, saved: boolean) => void;
+  /**
+   * Round 14 (spec 5.5): the text of an hour divider, for the full board's "Now · 09:40" and
+   * "Tomorrow · Thursday 19 November"; return `undefined` for the default ("From 09:00").
+   */
+  groupLabel?: (group: FlightHourGroup) => string | undefined;
+  /** The number of flights a divider counts: the whole hour of the list, not only its rendered rows. */
+  groupTotal?: (group: FlightHourGroup) => number;
+  /** How the rows fall into groups under dividers (default: one per scheduled local hour, `groupFlightsByHour`). */
+  groupFlights?: (flights: readonly Flight[]) => FlightHourGroup[];
+  /** Inside the list, before the first hour group (the skip link, the floating updates pill). */
+  listStart?: ReactNode;
+  /** Inside the list, after the last row (the paging sentinel). */
+  listEnd?: ReactNode;
+  /** Style of the list element (custom properties such as the updates pill's height). */
+  listStyle?: CSSProperties;
+  /** Changing it replaces every hour group and row (a new list after a filter change, spec 7.4). */
+  listKey?: string;
+  /** The element each row renders as (the full board's motion item, B4); a plain `<li>` by default. */
+  rowItem?: FlightRowItem;
   className?: string;
 }
 
 /** The block that holds the loading message or the empty state (one element for both, see `loading`); top-aligned, so a longer message grows downwards. */
 const STATE_BLOCK = 'relative flex flex-col';
+
+/**
+ * `--row-h`: the row height of the layout in force (spec 5.9), set on the board's children (a
+ * container query never matches the container itself). It sizes the loading placeholder and the
+ * hour groups' `contain-intrinsic-size`. Narrow rows are five lines, 8.625rem (round14-b.md, B2),
+ * not A's starting value of 7.125rem.
+ */
+const ROW_H = '[--row-h:8.625rem] @min-[17rem]/board:row-h-stacked @min-[58rem]/board:row-h-wide';
+/**
+ * The loading and empty blocks keep the height they had in B2 (eight of A's narrow-row token,
+ * 57rem), which reaches below the fold at every tested size: the rows replace the block without
+ * moving anything below it into view (round 5's night-board CLS rule).
+ */
+const STATE_ROW = 'var(--spacing-row-board-narrow)';
 
 /**
  * The flight board: the hazard-striped demonstration banner, then a neutral dark surface (the
@@ -130,12 +163,20 @@ export function FlightBoard({
   after,
   savedIds,
   onSaveChange,
+  groupLabel: customGroupLabel,
+  groupTotal,
+  groupFlights,
+  listStart,
+  listEnd,
+  listStyle,
+  listKey,
+  rowItem,
   className,
 }: FlightBoardProps) {
   const t = useT();
   const Heading = `h${headingLevel}` as 'h2' | 'h3';
   const GroupHeading = `h${headingLevel + 1}` as 'h3' | 'h4';
-  const groups: FlightHourGroup[] | null = flights && groupByHour ? groupFlightsByHour(flights, timeZone) : null;
+  const groups: FlightHourGroup[] | null = flights && groupByHour ? (groupFlights ? groupFlights(flights) : groupFlightsByHour(flights, timeZone)) : null;
 
   /** `index`: the row's place on the board, so the first rows load their airline marks at once (spec 5.9). */
   const row = (flight: Flight, index: number, day: string | undefined, dayAsMark = false) => (
@@ -148,11 +189,9 @@ export function FlightBoard({
       day={day}
       dayAsMark={dayAsMark}
       eager={index < EAGER_MARKS}
-      // Round 10 (motion): each row arrives like a split-flap board when it first appears (the
-      // board loading, a filter showing new flights); a row that stays is not replayed. A rotation
-      // only: its words are never faded or hidden. Round 14: one element per flight, so a layout
-      // switch no longer shows a hidden copy (and replays nothing); Motion takes over in B4.
-      className="arrive-flip"
+      // Round 14 (spec 7.6): the CSS split-flap entry (`arrive-flip`) is gone. The first rows are
+      // the first screen and do not move; rows added later ease in once through `rowItem` (B4).
+      item={rowItem}
     />
   );
   /** A row in an hour group whose time now falls on another day than the group's ("+1"). */
@@ -161,10 +200,12 @@ export function FlightBoard({
     return shown === group.date ? undefined : (dayLabel?.(shown) ?? undefined);
   };
   const groupLabel = (group: FlightHourGroup) => {
+    const custom = customGroupLabel?.(group);
+    if (custom) return custom;
     const day = dayLabel?.(group.date);
     return day ? t('flightPages.board.hourGroupDay', { time: group.label, day }) : t('flightPages.board.hourGroup', { time: group.label });
   };
-  const groupCount = (group: FlightHourGroup) => t.count('flights.board.count', group.flights.length);
+  const groupCount = (group: FlightHourGroup) => t.count('flights.board.count', groupTotal?.(group) ?? group.flights.length);
   const trackBanner = useBannerOutFlag(!hideBanner);
   /*
    * Round 6 (review-3 9.1 item 7, A-14: one Demo marker per view). Every hour header carried its
@@ -203,10 +244,8 @@ export function FlightBoard({
           midnight page, with a fine top highlight, so it reads as an object instead of dissolving. */}
       <div
         className={cn(
-          // `@container/board`: the rows' layout in force sets `--row-h` (A's tokens), which sizes the
-          // loading placeholder like the rows that replace it.
+          // `@container/board`: its children set `--row-h` for the layout in force (`ROW_H`).
           'surface-board @container/board relative overflow-clip border border-line',
-          'row-h-narrow @min-[17rem]/board:row-h-stacked @min-[58rem]/board:row-h-wide',
           'dark:[--color-page:#0c1430] dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.09)]',
           hideBanner ? 'rounded-2xl' : 'rounded-b-2xl border-t-0',
         )}
@@ -257,7 +296,7 @@ export function FlightBoard({
           // largest-paint rule) and placeholder rows (static markup, no clock) fill the rest of
           // the block, clipped to it, so its height is unchanged; at night the "No departures"
           // state fills the same block, as before.
-          <div role="status" data-board-state="loading" className={STATE_BLOCK} style={{ minHeight: `calc(var(--row-h) * ${skeletonRows})` }}>
+          <div role="status" data-board-state="loading" className={cn(STATE_BLOCK, ROW_H)} style={{ minHeight: `calc(${STATE_ROW} * ${skeletonRows})` }}>
             <div className="shrink-0">{loading}</div>
             <div aria-hidden="true" className="min-h-0 flex-1 basis-0 overflow-clip border-t border-line">
               {Array.from({ length: skeletonRows }, (_, index) => (
@@ -274,7 +313,7 @@ export function FlightBoard({
           </div>
         ) : flights.length === 0 ? (
           empty ? (
-            <div data-board-state="empty" className={STATE_BLOCK} style={loading ? { minHeight: `calc(var(--row-h) * ${skeletonRows})` } : undefined}>
+            <div data-board-state="empty" className={cn(STATE_BLOCK, ROW_H)} style={loading ? { minHeight: `calc(${STATE_ROW} * ${skeletonRows})` } : undefined}>
               {empty}
             </div>
           ) : (
@@ -284,29 +323,47 @@ export function FlightBoard({
           <>
             {before ? <div className={cn('relative border-b border-line', beforeClassName)}>{before}</div> : null}
             {groups ? (
-              <div data-board-list="" className="relative">
+              <div data-board-list="" className={cn('relative', ROW_H)} style={listStyle}>
                 {groupMarker}
-                {(() => {
-                  let index = 0;
-                  return groups.map((group) => {
-                    const id = `board-${direction}-${group.date}-${group.hour}`;
-                    return (
-                      // A plain block, not a named section: a day's board would otherwise add about 20
-                      // region landmarks (spec 5.7). The divider is the group's heading.
-                      <div key={id} data-board-group="">
-                        {/* Sticky, with a demo label: every scrolled view of the board shows one (content-integrity-01). */}
-                        <GroupHeading id={id} className="sticky top-sticky z-20 flex h-board-divider items-center justify-between gap-3 border-b border-line bg-board-raised/95 px-4 backdrop-blur-sm">
-                          <span className="flex min-w-0 items-baseline gap-2.5">
-                            <span className="type-data-sm font-semibold whitespace-nowrap text-board-accent">{groupLabel(group)}</span>
-                            <span className="type-caption truncate text-ink-2">{groupCount(group)}</span>
-                          </span>
-                          {markerSpace}
-                        </GroupHeading>
-                        <ol aria-labelledby={id}>{group.flights.map((flight) => row(flight, index++, dayInGroup(flight, group), true))}</ol>
-                      </div>
-                    );
-                  });
-                })()}
+                {listStart}
+                <div key={listKey} className="contents">
+                  {(() => {
+                    let index = 0;
+                    return groups.map((group) => {
+                      const id = `board-${direction}-${group.date}-${group.hour}`;
+                      return (
+                        // A plain block, not a named section: a day's board would otherwise add about 20
+                        // region landmarks (spec 5.7). The divider is the group's heading.
+                        // Round 14 (spec 5.9): the browser skips the layout and paint of groups far
+                        // from the window; their rows are a known height (`--row-h`, set by the
+                        // board's layout), so the estimate is exact and the scrollbar does not jump.
+                        <div
+                          key={id}
+                          data-board-group=""
+                          className="[contain-intrinsic-block-size:auto_calc(var(--rows)*var(--row-h)+var(--spacing-board-divider))] [content-visibility:auto]"
+                          style={{ '--rows': group.flights.length } as CSSProperties}
+                        >
+                          {/* Sticky, with a demo label: every scrolled view of the board shows one
+                              (content-integrity-01). Round 14 (spec 5.9): static where the chrome is
+                              compacted (a short window or text at 112 % and up), so the header and a
+                              divider never cover most of a zoomed phone screen. */}
+                          <GroupHeading
+                            id={id}
+                            className="sticky top-sticky z-20 flex h-board-divider items-center justify-between gap-3 border-b border-line bg-board-raised/95 px-4 backdrop-blur-sm [html[data-compact-chrome]_&]:static"
+                          >
+                            <span className="flex min-w-0 items-baseline gap-2.5">
+                              <span className="type-data-sm font-semibold whitespace-nowrap text-board-accent">{groupLabel(group)}</span>
+                              <span className="type-caption truncate text-ink-2">{groupCount(group)}</span>
+                            </span>
+                            {markerSpace}
+                          </GroupHeading>
+                          <ol aria-labelledby={id}>{group.flights.map((flight) => row(flight, index++, dayInGroup(flight, group), true))}</ol>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+                {listEnd}
               </div>
             ) : (
               <ol data-board-list="" aria-label={title} className="relative">
@@ -375,7 +432,12 @@ function useBannerOutFlag(enabled: boolean) {
       window.removeEventListener('resize', apply);
     };
   }, [node, enabled]);
-  // After every render of the board: a re-rendered or new label gets the current flag.
-  useLayoutEffect(() => update.current());
+  // After every render of the board: a re-rendered or new label gets the current flag. Round 14:
+  // in the next frame, not in a layout effect, so a render that adds rows (a page of the full board)
+  // does not force the page's layout inside its own task (measured: 59 ms of a 92 ms task at 4x CPU).
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => update.current());
+    return () => cancelAnimationFrame(frame);
+  });
   return setNode;
 }

@@ -64,7 +64,7 @@ test.describe('flight board', () => {
     await expect(main.getByRole('heading', { level: 2, name: 'Departures' })).toBeVisible();
   });
 
-  test('groups by hour, filters by status and moves the time window', async ({ page }) => {
+  test('groups by hour, filters by status and adds the earlier flights of the day', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d');
     const main = page.getByRole('main');
     // Hour groups: one heading over each group's list (round 14: one list for every width, no table).
@@ -78,16 +78,22 @@ test.describe('flight board', () => {
     await statuses.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page).not.toHaveURL(/s=/);
 
-    const subtitle = main.getByText(/^\d\d:\d\d to \d\d:\d\d$/);
+    // Round 14 (spec 5.5, intended change): no three-hour window; the list runs from its anchored
+    // start to the end of the day, and "Show earlier flights today" (a toggle) starts it at midnight.
+    const subtitle = main.getByText(/^From \d\d:\d\d to the end of the day$/);
     const before = await subtitle.textContent();
-    await main.getByRole('button', { name: 'Show earlier flights' }).click();
-    await expect(subtitle).not.toHaveText(before ?? '');
+    expect(before).not.toBe('From 00:00 to the end of the day');
+    const earlier = main.getByRole('button', { name: /^Show earlier flights today \(\d+\)$/ }).filter({ visible: true }).first();
+    await earlier.click();
+    await expect(earlier).toHaveAttribute('aria-pressed', 'true');
+    await expect(earlier).toBeFocused();
+    await expect(subtitle).toHaveText('From 00:00 to the end of the day');
   });
 
   test('the KLIA terminal filter in the URL narrows the board', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d&t=T2');
     const main = page.getByRole('main');
-    await expect(main.getByText(/^KLIA Terminal 2, \d\d:\d\d to/)).toBeVisible();
+    await expect(main.getByText(/^KLIA Terminal 2, from \d\d:\d\d to the end of the day$/)).toBeVisible();
     await main.getByRole('button', { name: /Showing KLIA Terminal 2 only/ }).click();
     await expect(page).not.toHaveURL(/t=T2/);
   });
@@ -262,21 +268,22 @@ test.describe('fix round B: flight board', () => {
     await expect(main.locator('[data-status="departed"]').filter({ visible: true }).first()).toBeVisible();
   });
 
-  test('renders at most 40 rows until Show more, one element per flight, and typing stays responsive', async ({ page }) => {
+  test('renders pages of 30 rows until "Show 30 more", one element per flight, and typing stays responsive', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d&q=MH');
     const main = page.getByRole('main');
     const rows = main.locator('[data-flight-row]');
     await expect(rows.first()).toBeVisible();
     // Round 14 (spec 5.1): one row element per flight at every width (round 13 rendered a table
-    // row and a card for each, one of them hidden), so every row counts and is visible.
+    // row and a card for each, one of them hidden), so every row counts and is visible. Spec 5.5:
+    // pages of 30 (round 13 capped the list at 40 until "Show more").
     const count = await rows.count();
-    expect(count).toBeLessThanOrEqual(40);
+    expect(count).toBe(30);
     expect(await rows.filter({ visible: true }).count()).toBe(count);
-    const more = main.getByRole('button', { name: /^Show \d+ more flights?$/ });
-    if (await more.isVisible()) {
-      await more.click();
-      expect(await rows.count()).toBeGreaterThan(40);
-    }
+    const more = main.getByRole('button', { name: /^Show \d+ more \(\d+ left( today)?\)$/ });
+    await expect(more).toBeVisible();
+    await more.click();
+    await expect.poll(() => rows.count()).toBeGreaterThan(30);
+    await expect(more.or(main.getByText('End of the matches for today and tomorrow.'))).toBeVisible();
     const field = main.getByRole('searchbox', { name: 'Search this board' });
     await field.fill('');
     const started = Date.now();

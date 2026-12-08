@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, type ComponentType, type LiHTMLAttributes } from 'react';
 import { getAirport, localizeAirport } from '@/content/airports';
 import { cn } from '@/lib/cn';
 import { flightStatusMeta, formatFlightNumber, placeCity, remotePlace, type Flight } from '@/lib/flights';
@@ -111,7 +111,28 @@ export interface FlightRowProps {
   dayAsMark?: boolean;
   /** Load the airline mark at once: the first rows a board renders (spec 5.9). */
   eager?: boolean;
+  /** The element the row renders as (`FlightBoard`'s `rowItem`; the full board's motion item). A plain `<li>` by default. */
+  item?: FlightRowItem;
   className?: string;
+}
+
+/** What a row's element receives: the `<li>`'s attributes, the flight's id and its changing values. */
+export interface FlightRowItemProps extends LiHTMLAttributes<HTMLLIElement> {
+  flightId: string;
+  /** The values a refresh can change, in one string (time, status, gate or belt), for the board's change cue (spec 7.4). */
+  values: string;
+  'data-flight-row': string;
+  'data-flight-id': string;
+}
+
+/** A component that renders a board row's `<li>` (see `FlightRowItemProps`). */
+export type FlightRowItem = ComponentType<FlightRowItemProps>;
+
+function PlainRowItem(props: FlightRowItemProps) {
+  const { flightId, values, ...li } = props;
+  void flightId;
+  void values;
+  return <li {...li} />;
 }
 
 /*
@@ -154,8 +175,11 @@ const WIDE_GRID = {
     '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_3.5rem_7rem_10rem_2.75rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_airport_gate_status_save"] @min-[58rem]/row:pr-1',
 } as const;
 
-/** Where a focused link or save button stops below the sticky header and the hour divider (WCAG 2.4.11). */
-const SCROLL_MARGIN = 'scroll-mt-[calc(var(--spacing-sticky)+var(--spacing-board-divider)+0.5rem)]';
+/**
+ * Where a focused link or save button stops below the sticky header and the hour divider (WCAG
+ * 2.4.11), and below the board's floating updates pill while it shows (`--board-pill`, spec 5.6).
+ */
+const SCROLL_MARGIN = 'scroll-mt-[calc(var(--spacing-sticky)+var(--spacing-board-divider)+0.5rem+var(--board-pill,0px))]';
 
 /**
  * One flight. The time leads (tabular figures), then the airline's plate, the flight number, the
@@ -168,7 +192,7 @@ const SCROLL_MARGIN = 'scroll-mt-[calc(var(--spacing-sticky)+var(--spacing-board
  * Every flight in this prototype is simulated: whatever lists these rows must carry the
  * demonstration label. Place it on the board surface (`FlightBoard` does).
  */
-function FlightRowView({ flight, showAirport = false, onNavigate, saved = false, onSaveChange, day, dayAsMark = false, eager = false, className }: FlightRowProps) {
+function FlightRowView({ flight, showAirport = false, onNavigate, saved = false, onSaveChange, day, dayAsMark = false, eager = false, item: Item = PlainRowItem, className }: FlightRowProps) {
   const t = useT();
   const remote = remotePlace(flight);
   // City in the page language (D-09, round 2).
@@ -186,13 +210,18 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
   const grid = WIDE_GRID[boardAirport ? (onSaveChange ? 'airportSave' : 'airport') : onSaveChange ? 'save' : 'plain'];
 
   return (
-    <li
+    <Item
       data-flight-row=""
       data-flight-id={flight.id}
+      flightId={flight.id}
+      values={`${cancelled ? 'x' : flight.estimated}|${flight.status}|${stand ?? ''}`}
       className={cn(
         // Every row ends in a 1 px hairline, inside its height (the inner grid is 1 px shorter).
         '@container/row relative border-b border-line',
-        'transition-colors duration-fast hover:bg-surface-raised/60 has-[a:focus-visible]:focus-ring-inset forced-colors:border-[CanvasText]',
+        // Round 14: the focus ring is drawn by the link's stretched `::after` (below), not by
+        // `:has(a:focus-visible)` here: with a day of rows, `:has()` made every inserted page
+        // re-match its ancestors (about a quarter of the style time of a page, measured in B3).
+        'transition-colors duration-fast hover:bg-surface-raised/60 forced-colors:border-[CanvasText]',
         className,
       )}
     >
@@ -238,7 +267,7 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
                 onClick={onNavigate}
                 className={cn(
                   // The one part of line 1 that may truncate (spec 5.2); the code stays.
-                  'type-title-sm min-w-0 flex-[0_1_auto] truncate text-ink outline-none after:absolute after:inset-0',
+                  'type-title-sm min-w-0 flex-[0_1_auto] truncate text-ink outline-none after:absolute after:inset-0 focus-visible:after:focus-ring-inset',
                   '@max-[17rem]/row:col-span-2 @max-[17rem]/row:row-start-2',
                   SCROLL_MARGIN,
                   cancelled && 'text-ink-2 line-through',
@@ -318,7 +347,7 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
           </span>
         </div>
       </div>
-    </li>
+    </Item>
   );
 }
 
@@ -338,6 +367,7 @@ export const FlightRow = memo(
     before.day === after.day &&
     before.dayAsMark === after.dayAsMark &&
     before.eager === after.eager &&
+    before.item === after.item &&
     before.onNavigate === after.onNavigate &&
     Boolean(before.onSaveChange) === Boolean(after.onSaveChange),
 );
