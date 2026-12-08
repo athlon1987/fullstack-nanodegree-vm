@@ -30,7 +30,7 @@ export function PartialNote({ lang, airportName, count, links, terminalLabels, f
         <Icon name="circle-dashed" />
       </span>
       <div className="min-w-0">
-        <p className="type-eyebrow text-gold-ink">{t('commercePages.partial.eyebrow')}</p>
+        <p className="type-eyebrow text-ink-2">{t('commercePages.partial.eyebrow')}</p>
         <h2 id="partial-note-title" className="type-title-sm mt-1 text-ink">
           {t('commercePages.partial.title')}
         </h2>
@@ -101,7 +101,7 @@ export function ListingNote({ lang, listed, curated, date, links, terminalLabels
         <Icon name="badge-check" />
       </span>
       <div className="min-w-0">
-        <p className="type-eyebrow text-gold-ink">{t('commercePages.listing.eyebrow')}</p>
+        <p className="type-eyebrow text-ink-2">{t('commercePages.listing.eyebrow')}</p>
         <h2 id="listing-note-title" className="type-title-sm mt-1 text-ink">
           {t('commercePages.listing.title')}
         </h2>

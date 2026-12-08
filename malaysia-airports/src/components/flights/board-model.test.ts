@@ -8,12 +8,18 @@ import {
   countByGroup,
   datesInRange,
   flightAvailability,
+  flightIdFromHash,
+  headHours,
   isSearching,
+  lateInDay,
+  laterDays,
+  listChanges,
   readBoardParams,
   readQueryKind,
   sameFlightOn,
   searchRange,
   selectBoardFlights,
+  selectDayList,
   setAsideFinished,
   statusGroupOf,
 } from './board-model';
@@ -149,5 +155,106 @@ describe('flight availability', () => {
   it('finds the same flight number on another date', () => {
     expect(sameFlightOn('mh2610-20261115-d', '2026-11-17')).toBe('mh2610-20261117-d');
     expect(sameFlightOn('not-an-id', '2026-11-17')).toBeNull();
+  });
+});
+
+describe('the day list (round 14, spec 5.5)', () => {
+  const at = (time: string, date = '2026-11-17') => `${date}T${time}:00+08:00`;
+  const start = boardRange(NOW).from; // 09:50 local
+  const pool = [
+    // Yesterday's last departure, delayed past midnight and past the start: still to leave.
+    makeFlight({ digits: '90', date: '2026-11-16', time: '23:50', estimated: at('10:05'), status: 'delayed' }),
+    makeFlight({ digits: '1', time: '08:00', status: 'departed' }),
+    // Scheduled before the start, delayed after it: in.
+    makeFlight({ digits: '2', time: '09:30', estimated: at('10:20'), status: 'delayed' }),
+    // Left within the last ten minutes: set aside in the default view.
+    makeFlight({ digits: '3', time: '09:55', status: 'departed' }),
+    makeFlight({ digits: '4', time: '12:00', status: 'scheduled' }),
+    // Scheduled today, delayed into tomorrow: today's list, shown with "+1".
+    makeFlight({ digits: '5', time: '23:40', estimated: at('00:30', '2026-11-18'), status: 'delayed' }),
+    makeFlight({ digits: '6', date: '2026-11-18', time: '06:00' }),
+    makeFlight({ digits: '7', date: '2026-11-19', time: '07:00' }),
+    makeFlight({ direction: 'a', digits: '8', time: '12:00' }),
+  ];
+  const base = { direction: 'd' as const, timeZone: ZONE, q: '', groups: [], now: NOW };
+
+  it('runs from the anchored start to the end of today, in scheduled order, finished flights set aside', () => {
+    const list = selectDayList(pool, { ...base, dates: ['2026-11-17'], start, setAside: true });
+    expect(list.flights.map((flight) => flight.number)).toEqual(['MH90', 'MH2', 'MH4', 'MH5']);
+    expect(list.perDate).toEqual([4]);
+    expect(list.finished).toBe(1);
+  });
+
+  it('shows the whole of today without a start (earlier flights), nothing set aside', () => {
+    const list = selectDayList(pool, { ...base, dates: ['2026-11-17'], setAside: false });
+    expect(list.flights.map((flight) => flight.number)).toEqual(['MH90', 'MH1', 'MH2', 'MH3', 'MH4', 'MH5']);
+  });
+
+  it('adds whole later days after today, counted per day', () => {
+    const list = selectDayList(pool, { ...base, dates: ['2026-11-17', '2026-11-18', '2026-11-19'], start, setAside: true });
+    expect(list.flights.map((flight) => flight.number)).toEqual(['MH90', 'MH2', 'MH4', 'MH5', 'MH6', 'MH7']);
+    expect(list.perDate).toEqual([4, 1, 1]);
+  });
+
+  it('applies the search and the status groups over the whole span', () => {
+    expect(selectDayList(pool, { ...base, dates: ['2026-11-17', '2026-11-18'], q: 'MH6', setAside: false }).flights.map((flight) => flight.number)).toEqual(['MH6']);
+    expect(selectDayList(pool, { ...base, dates: ['2026-11-17'], start, groups: ['delayed'], setAside: false }).flights.map((flight) => flight.number)).toEqual(['MH90', 'MH2', 'MH5']);
+  });
+
+  it('counts a rebuilt list’s changes against the frozen one', () => {
+    expect(listChanges(['a', 'b', 'c'], ['a', 'b', 'c'])).toBe(0);
+    expect(listChanges(['a', 'b', 'c'], ['b', 'c'])).toBe(1);
+    expect(listChanges(['a', 'b'], ['a', 'b', 'd'])).toBe(1);
+    expect(listChanges(['a', 'b'], ['c', 'b', 'd'])).toBe(3);
+    expect(listChanges(['a', 'b', 'c'], ['a', 'c', 'b'])).toBe(2);
+  });
+
+  it('reads the later day a URL opened, within a week', () => {
+    expect(laterDays('2026-11-17', undefined)).toEqual({ days: 0, valid: true });
+    expect(laterDays('2026-11-17', '2026-11-17')).toEqual({ days: 0, valid: true });
+    expect(laterDays('2026-11-17', '2026-11-18')).toEqual({ days: 1, valid: true });
+    expect(laterDays('2026-11-17', '2026-11-24')).toEqual({ days: 7, valid: true });
+    expect(laterDays('2026-11-17', '2026-11-25')).toEqual({ days: 0, valid: false });
+    expect(laterDays('2026-11-17', '2026-11-16')).toEqual({ days: 0, valid: false });
+  });
+
+  it('keeps ?date in the URL filters and drops a malformed one', () => {
+    expect(readBoardParams(new URLSearchParams('date=2026-11-18'), ['T1']).date).toBe('2026-11-18');
+    expect(readBoardParams(new URLSearchParams('date=tomorrow'), ['T1']).date).toBeUndefined();
+    expect(boardQueryString({ direction: 'd', date: '2026-11-18' })).toBe('?dir=d&date=2026-11-18');
+    expect(boardQueryString({ direction: 'd', date: 'nope' })).toBe('?dir=d');
+  });
+
+  it('reads the flight a board URL’s fragment names', () => {
+    expect(flightIdFromHash('#mh2626-20261118-d')).toBe('mh2626-20261118-d');
+    expect(flightIdFromHash('#MH2626-20261118-D')).toBe('mh2626-20261118-d');
+    expect(flightIdFromHash('#board-end-d')).toBeNull();
+    expect(flightIdFromHash('')).toBeNull();
+  });
+
+  it('fetches tomorrow with today in the last six hours of the day', () => {
+    expect(lateInDay(at('17:59'), ZONE)).toBe(false);
+    expect(lateInDay(at('18:00'), ZONE)).toBe(true);
+    expect(lateInDay(at('23:30'), ZONE)).toBe(true);
+  });
+});
+
+describe('the first divider (round 14, F-T13)', () => {
+  const hour = (time: string, digits: string, date = '2026-11-18') => makeFlight({ digits, time, date });
+
+  it('covers whole following hours until it holds four flights', () => {
+    const flights = [hour('09:30', '1'), hour('09:45', '2'), hour('09:50', '3'), hour('10:05', '4'), hour('10:20', '5'), hour('11:00', '6')];
+    expect(headHours(flights, ZONE)).toEqual(['2026-11-18T9', '2026-11-18T10']);
+  });
+
+  it('is one hour when that hour already holds four', () => {
+    const flights = [hour('09:30', '1'), hour('09:35', '2'), hour('09:45', '3'), hour('09:50', '4'), hour('10:05', '5')];
+    expect(headHours(flights, ZONE)).toEqual(['2026-11-18T9']);
+  });
+
+  it('never runs into the next day', () => {
+    const flights = [hour('23:30', '1'), hour('06:00', '2', '2026-11-19'), hour('06:10', '3', '2026-11-19')];
+    expect(headHours(flights, ZONE)).toEqual(['2026-11-18T23']);
+    expect(headHours([], ZONE)).toEqual([]);
   });
 });

@@ -81,16 +81,16 @@ function FastTrackRow({ service, ghost }: { service: JourneyService; ghost?: boo
       <span>{pick(service.title, lang)}</span>
       {service.href ? (
         ghost ? (
-          <span className="link-action text-ink">{t('flightPages.timeline.viewFastTrack')}</span>
+          <span className="link-action">{t('flightPages.timeline.viewFastTrack')}</span>
         ) : (
-          <LocaleLink href={service.href} className="link-action text-ink">
+          <LocaleLink href={service.href} className="link-action">
             {t('flightPages.timeline.viewFastTrack')}
           </LocaleLink>
         )
       ) : null}
       {service.bookingUrl ? (
         ghost ? (
-          <span className="link-action text-ink">
+          <span className="link-action">
             {t('airportPage.fastTrackBook')}
             <Icon name="arrow-up-right" size="xs" strokeWidth={2} className="ml-0.5 inline-block align-[-0.1em]" />
           </span>
@@ -142,7 +142,7 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
         <Reserve fastTrack={fastTrack} />
         <div data-flight-summary="" data-pending="" className={PANEL}>
           <p className={SENTENCE}>
-            <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
+            <span className="type-eyebrow mr-2 text-on-midnight-dim">{t('flightPages.summary.label')}</span>
             <span role="status">
               <Skeleton className="inline-block h-4 w-48 max-w-full align-middle" />
               <span className="sr-only">{t('flightPages.summary.loading')}</span>
@@ -220,7 +220,7 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
       <Reserve fastTrack={fastTrack} />
       <div data-flight-summary="" className={PANEL}>
         <p className={SENTENCE}>
-          <span className="type-eyebrow mr-2 text-gold-bright">{t('flightPages.summary.label')}</span>
+          <span className="type-eyebrow mr-2 text-on-midnight-dim">{t('flightPages.summary.label')}</span>
           <strong className="mr-4 font-semibold">
             {keepRanges(lead, { withWord: true })}
             {estimate ? <span className="font-normal text-ink-2"> ({t('flightPages.summary.estimate')})</span> : null}
@@ -243,7 +243,7 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
         {/* Round 5 (A-14): no Demo label of its own; the demonstration banner that caps the status
             card directly below is in the same view on every screen size. */}
         <span className={LINK_ROW}>
-          <a href={`#${stepAnchor(anchor)}`} className="link-action type-body-sm text-ink">
+          <a href={`#${stepAnchor(anchor)}`} className="link-action type-body-sm">
             {t('flightPages.summary.seeStep')}
             <Icon name="arrow-down" size="sm" strokeWidth={1.75} />
           </a>

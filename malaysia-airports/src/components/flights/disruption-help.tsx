@@ -36,7 +36,7 @@ export function DisruptionHelp({ lang, airline }: DisruptionHelpProps) {
       <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
         {links.map((link) => (
           <li key={link.href}>
-            <LocaleLink href={link.href} className="link-action type-body-sm text-ink">
+            <LocaleLink href={link.href} className="link-action type-body-sm">
               {link.label}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>

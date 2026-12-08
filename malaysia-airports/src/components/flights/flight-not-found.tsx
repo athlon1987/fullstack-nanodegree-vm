@@ -60,7 +60,7 @@ export function FlightNotFound({ airport, reason, sameToday, showMessage = true 
 
       {record ? (
         <p>
-          <LocaleLink href={`/${record.slug}/flights`} className="link-action text-ink">
+          <LocaleLink href={`/${record.slug}/flights`} className="link-action">
             {t('flightPages.notFound.openBoard', { airport: record.shortName })}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>

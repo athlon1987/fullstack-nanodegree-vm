@@ -1,40 +1,50 @@
 'use client';
 
-import { Suspense, useMemo, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'next/navigation';
-import type { Source, TerminalId } from '@/content/types';
+import { Suspense, memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import type { Provenance, Source, TerminalId } from '@/content/types';
 import { cn } from '@/lib/cn';
 import { formatList } from '@/lib/format';
-import { useNow } from '@/lib/hooks';
+import { useAirportContext } from '@/lib/hooks';
+import { notifyUrlChange, useUrlSearchParams } from '@/lib/hooks/use-url';
 import { useLang, useT } from '@/lib/i18n/client';
+import { Reveal } from '@/lib/motion';
+import { AnimatePresence, DUR, EASE_OUT, LayoutGroup, RouteMotion, SPRING_LAYOUT, m, prefersReducedMotion, useMotionReady, useSiteReducedMotion } from '@/lib/motion/client';
+import { getServerNow, getTicker } from '@/lib/time-store';
 import { EmptyState } from '@/components/common/empty-state';
 import { LocaleLink } from '@/components/common/locale-link';
-import { ProvenanceTag } from '@/components/common/provenance-tag';
+import { ProvenanceDefault, ProvenanceTag } from '@/components/common/provenance-tag';
+import { sharedProvenance } from '@/components/common/shared-provenance';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Icon } from '@/components/ui/icon';
 import { NativeSelect } from '@/components/ui/native-select';
 import { SearchField } from '@/components/ui/search-field';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Switch } from '@/components/ui/switch';
 import {
+  AZ_KEYS,
   EMPTY_OUTLET_FILTERS,
   OUTLET_KINDS,
   PROXIMITY_KINDS,
   activeFilterCount,
-  categoryKeysOf,
+  azId,
+  categoryOptions,
+  compareLabels,
   effectiveSort,
   filterAvailability,
   filterOutlets,
   gateAreasFor,
   gateContextFor,
   gateProximity,
+  groupAz,
   hasMachineHours,
+  kindCounts,
   levelValue,
   parseOutletFilters,
   sortOutlets,
   withoutUnavailable,
   writeOutletFilters,
-  type FilterAvailability,
+  type AzKey,
   type OutletFilters,
   type OutletKind,
   type OutletSort,
@@ -42,18 +52,20 @@ import {
   type PriceBand,
   type UnavailableFilter,
 } from './commerce-view';
+import { FilterSheet } from './filter-sheet';
 import { GatePanel } from './gate-panel';
-import { KIND_ICONS, OutletCard } from './outlet-card';
+import { OutletTile } from './outlet-tile';
 
 export interface OutletDirectoryProps {
   airport: string;
   items: OutletView[];
-  sources: Record<string, Source>;
-  /** The airport's terminals; the terminal filter shows only when there is more than one. */
+  /** Round 13's card attribution; the round-14 tiles name no publisher (their targets do), so it is optional and unused. */
+  sources?: Record<string, Source>;
+  /** The airport's terminals; the terminal choice shows only when there is more than one. */
   terminals: { id: TerminalId; label: string }[];
   /** Link to the lounges page, when the airport has one (the "services" empty state points to it). */
   loungesHref?: string;
-  /** The honest "partial directory" note, rendered on the server. */
+  /** The honest note on where the directory comes from, rendered on the server (after the groups). */
   notice?: ReactNode;
   /** Round 13: labels of the listing's category keys in the page language (`cafes`: "Cafes"). */
   categoryLabels?: Readonly<Record<string, string>>;
@@ -62,504 +74,817 @@ export interface OutletDirectoryProps {
 }
 
 /**
- * Round 13: cards shown per group before "Show more" (six in the first group, three in the others),
- * so a phone page is not a 10,000 px list; each "Show more" adds up to PAGE_SIZE.
+ * Tiles glide to their new places only when the result has at most this many tiles both before and
+ * after a change, counted over the whole directory (spec 7.4, revised). Above it Motion measures
+ * nothing and the grid crossfades.
  */
-const PAGE_SIZE = 24;
-const firstPage = (index: number) => (index === 0 ? 6 : 3);
+export const GLIDE_LIMIT = 48;
+
+/** The id of the directory's heading. */
+const TITLE_ID = 'directory-title';
 
 /**
- * Shop and dine discovery: text search, type, category, terminal, side of security, halal,
- * open now (only where hours are published), price (only where published), sorting, and a
- * schematic "near your gate". Filters live in the URL; the static HTML lists every outlet.
+ * The shops and restaurants of an airport as a store directory (round 14, spec 6 and 7.4): a wall
+ * of equal 3:2 logo tiles in A to Z groups under a sticky A to Z jump bar, with search, kind and
+ * terminal above the tiles and the other filters in a rail (a bottom sheet on phones). Every filter
+ * lives in the URL and the static HTML lists every place; the URL is read through
+ * `useUrlSearchParams`, so the static HTML hydrates in place (no Suspense fallback thrown away).
+ *
+ * Motion (B6, `RouteMotion features="layout"`): when a filter, the kind, the terminal or the search
+ * changes and the result has at most `GLIDE_LIMIT` tiles before and after, tiles that stay glide to
+ * their new places (spring 380/38), new tiles fade and scale in from 0.96 (200 ms) and leaving tiles
+ * fade out (150 ms); otherwise the grid crossfades (160 ms). Letter groups below the fold rise into
+ * view with `Reveal`. Nothing moves under either reduced-motion setting, before the features chunk
+ * has arrived or if it never does.
  */
 export function OutletDirectory(props: OutletDirectoryProps) {
   return (
-    <Suspense fallback={<Directory {...props} filters={EMPTY_OUTLET_FILTERS} dropped={[]} live={false} />}>
-      <DirectoryFromUrl {...props} />
-    </Suspense>
+    <RouteMotion features="layout">
+      <Directory {...props} />
+    </RouteMotion>
   );
 }
 
-function DirectoryFromUrl(props: OutletDirectoryProps) {
-  const params = useSearchParams();
-  const { items, terminals, airport } = props;
-  const options = useMemo(
-    () => ({
-      categories: [...new Set(items.map((item) => item.categoryKey))],
-      cuisines: [...new Set(items.flatMap((item) => (item.cuisine ? [item.cuisine] : [])))],
-      terminals: terminals.map((terminal) => terminal.id),
-      gateIds: gateAreasFor(airport).map((area) => area.id),
-      levels: (props.levels ?? []).map((level) => level.value),
-    }),
-    [items, terminals, airport, props.levels],
-  );
-  // Filters the data cannot serve are dropped and named, so a link never lands on "0 of 8" (C-05).
-  const { filters, dropped } = useMemo(() => {
-    const result = withoutUnavailable(parseOutletFilters(params, options), filterAvailability(items));
-    // Round 13: "near your gate" needs a gate, and a gate area with published places in it;
-    // otherwise every place shows, grouped by how far it is (the link never lands on nothing).
-    const gate = gateContextFor(airport, result.filters.gate);
-    if (result.filters.near && (!gate || filterOutlets(items, { ...EMPTY_OUTLET_FILTERS, near: true }, null, gate).length === 0)) {
-      result.filters = { ...result.filters, near: false };
-    }
-    return result;
-  }, [params, options, items, airport]);
-  return <Directory {...props} filters={filters} dropped={dropped} live />;
-}
-
+/** Write filters to the URL (replacing the entry: filtering is not navigation). */
 function write(filters: OutletFilters) {
   const query = writeOutletFilters(new URLSearchParams(window.location.search), filters).toString();
-  window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  notifyUrlChange();
+}
+
+const NO_SUBSCRIBE = () => () => {};
+
+/**
+ * The clock, by the minute, only while "Open now" is on: the rest of the time the directory never
+ * re-renders on its own (spec S-T11: no long task while idle). Each tile's status line reads the
+ * clock itself.
+ */
+function useClockWhen(active: boolean): number | null {
+  const ticker = getTicker(60_000);
+  return useSyncExternalStore(active ? ticker.subscribe : NO_SUBSCRIBE, active ? ticker.getSnapshot : getServerNow, getServerNow);
 }
 
 const PRICE_BANDS: readonly PriceBand[] = [1, 2, 3, 4];
 
-function Directory({
-  airport,
-  items,
-  sources,
-  terminals,
-  loungesHref,
-  notice,
-  categoryLabels = {},
-  levels = [],
-  filters,
-  dropped,
-  live,
-}: OutletDirectoryProps & {
-  filters: OutletFilters;
-  /** Filters asked for in the link that the data cannot serve (C-05). */
-  dropped: readonly UnavailableFilter[];
-  /**
-   * False in the Suspense fallback: that HTML is replaced, never hydrated, so its phone filter
-   * toggle cannot work. It is shown disabled until the live directory takes over.
-   */
-  live: boolean;
-}) {
+/**
+ * A value that follows `value` once the browser has painted the change that set it (a frame, then a
+ * task), in a transition. The reader's tap shows at once (the pressed chip, the typed letter) and the
+ * list, whose commit and layout are the long part, follows in the next frame: INP is the tap's own
+ * work (S-T7). `useDeferredValue` alone measured 190 to 500 ms at 4x CPU, because React often
+ * finished the deferred render and committed it before that first paint.
+ */
+function useAfterPaint<T>(value: T): T {
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    if (Object.is(value, shown)) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => startTransition(() => setShown(value)), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [value, shown]);
+  return shown;
+}
+
+/** A tile entering (after a change that glides): fade and scale in. Leaving: fade out, or go at once when the change does not glide. */
+const TILE_VARIANTS = {
+  hidden: { opacity: 0, scale: 0.96 },
+  shown: { opacity: 1, scale: 1, transition: { duration: 0.2, ease: EASE_OUT } },
+  exit: (glide: boolean) => ({ opacity: 0, transition: { duration: glide ? 0.15 : 0, ease: EASE_OUT } }),
+};
+const LAYOUT_TRANSITION = { layout: SPRING_LAYOUT };
+
+interface Group {
+  id: string;
+  headingId: string;
+  title: string;
+  items: OutletView[];
+  /** Gate proximity groups: a titled section with the "Estimated" tag (round 13). */
+  estimated?: boolean;
+}
+
+function Directory({ airport, items, terminals, loungesHref, notice, categoryLabels = {}, levels = [] }: OutletDirectoryProps) {
   const t = useT();
   const lang = useLang();
-  const now = useNow();
-  const [query, setQuery] = useState(filters.query);
-  const [open, setOpen] = useState(false);
-  // Round 13: how many cards each group shows; reset when the filters change.
-  const filterKey = JSON.stringify(filters);
-  const [pages, setPages] = useState<{ key: string; limits: Record<string, number> }>({ key: filterKey, limits: {} });
-  const limits = pages.key === filterKey ? pages.limits : {};
-  const showMore = (group: string, shownCount: number) => setPages({ key: filterKey, limits: { ...limits, [group]: shownCount + PAGE_SIZE } });
+  const params = useUrlSearchParams();
   const multiTerminal = terminals.length > 1;
-  const terminalLabels = useMemo(() => Object.fromEntries(terminals.map((terminal) => [terminal.id, terminal.label])), [terminals]);
-  const current: OutletFilters = { ...filters, query };
-  const update = (patch: Partial<OutletFilters>) => write({ ...current, ...patch });
-  const gate = gateContextFor(airport, filters.gate);
-  const sort = effectiveSort(filters, gate !== undefined);
 
-  const count = (patch: Partial<OutletFilters>) => filterOutlets(items, { ...current, ...patch }, now, gate).length;
-  const shown = sortOutlets(filterOutlets(items, current, now, gate), sort, { query, gate, lang });
-  const active = activeFilterCount(filters);
-  const withHours = items.filter((item) => hasMachineHours(item.hours)).length;
-  const available: FilterAvailability = useMemo(() => filterAvailability(items), [items]);
-  const hasPrices = available.price;
+  const options = useMemo(
+    () => ({
+      categories: [...new Set(items.flatMap((item) => item.categoryKeys ?? [item.categoryKey]))],
+      cuisines: [...new Set(items.flatMap((item) => (item.cuisine ? [item.cuisine] : [])))],
+      terminals: terminals.map((terminal) => terminal.id),
+      gateIds: gateAreasFor(airport).map((area) => area.id),
+      levels: levels.map((level) => level.value),
+    }),
+    [items, terminals, airport, levels],
+  );
+  const available = useMemo(() => filterAvailability(items), [items]);
+  // Filters the data cannot serve are dropped and named, so a link never lands on "0 of 8" (C-05).
+  const { filters, dropped } = useMemo(() => {
+    const result = withoutUnavailable(parseOutletFilters(params, options), available);
+    // Round 13: "near your gate" needs a gate, and a gate area with published places in it.
+    const context = gateContextFor(airport, result.filters.gate);
+    if (result.filters.near && (!context || filterOutlets(items, { ...EMPTY_OUTLET_FILTERS, near: true }, null, context).length === 0)) {
+      result.filters = { ...result.filters, near: false };
+    }
+    return result;
+  }, [params, options, items, airport, available]);
+
+  // The search field answers at once; the URL follows it, and a URL change (Back, a link) resets it.
+  const [query, setQuery] = useState(filters.query);
+  const [urlQuery, setUrlQuery] = useState(filters.query);
+  if (filters.query !== urlQuery) {
+    setUrlQuery(filters.query);
+    setQuery(filters.query);
+  }
+  /*
+   * INP (spec S-T7): a change answers at once (the control, the URL) and the list follows after the
+   * next paint (`useAfterPaint`); everything the list and the counts show is computed from `current`,
+   * the filters as the list shows them.
+   */
+  const urgent: OutletFilters = useMemo(() => ({ ...filters, query }), [filters, query]);
+  const current = useAfterPaint(urgent);
+  const deferredQuery = current.query;
+  const now = useClockWhen(current.openNow);
+  const urgentGate = useMemo(() => gateContextFor(airport, filters.gate), [airport, filters.gate]);
+  const gate = useMemo(() => gateContextFor(airport, current.gate), [airport, current.gate]);
+  const sort = effectiveSort(current, gate !== undefined);
+  // Motion and announcements answer the reader's own changes, not the URL read after hydration.
+  const [interacted, setInteracted] = useState(false);
+  const commit = (next: OutletFilters) => {
+    setInteracted(true);
+    write(next);
+  };
+  const update = (patch: Partial<OutletFilters>) => commit({ ...filters, query, ...patch });
+
+  const shown = useMemo(() => filterOutlets(items, current, now, gate), [items, current, now, gate]);
+  // Counts for the controls, from the deferred filters and memoised, so a change's urgent render stays small.
+  const counts = useMemo(() => {
+    const result = new Map<string, number>();
+    const add = (patch: Partial<OutletFilters>) => result.set(JSON.stringify(patch), filterOutlets(items, { ...current, ...patch }, now, gate).length);
+    add({ kind: undefined, categories: [] });
+    for (const kind of OUTLET_KINDS) add({ kind, categories: [] });
+    for (const key of options.categories) add({ categories: [key] });
+    for (const cuisine of options.cuisines) add({ cuisines: [cuisine] });
+    for (const zone of ['landside', 'airside'] as const) add({ zone });
+    for (const level of options.levels) add({ level });
+    for (const band of PRICE_BANDS) add({ prices: [band] });
+    if (gate) add({ near: true });
+    return result;
+  }, [items, current, now, gate, options]);
+  const count = (patch: Partial<OutletFilters>) => counts.get(JSON.stringify(patch)) ?? 0;
+  // The list's own facts come from the deferred filters too: the urgent render never touches it.
+  const showTerminal = multiTerminal && !current.terminal;
+  const defaultProvenance = useMemo(() => sharedProvenance(items), [items]);
+
+  const groups: Group[] = useMemo(() => {
+    if (sort === 'gate' && gate) {
+      const sorted = sortOutlets(shown, 'gate', { gate, lang });
+      return PROXIMITY_KINDS.map((kind) => ({
+        id: `near-${kind}`,
+        headingId: `outlet-group-${kind}`,
+        title: t(`commercePages.gate.proximity.${kind}`),
+        estimated: true,
+        items: sorted.filter((item) => gateProximity(item, gate) === kind),
+      })).filter((group) => group.items.length > 0);
+    }
+    if (sort === 'terminal' && multiTerminal) {
+      const sorted = sortOutlets(shown, 'terminal', { lang });
+      return terminals
+        .map((terminal) => ({ id: `t-${terminal.id}`, headingId: `outlet-group-${terminal.id.toLowerCase()}`, title: terminal.label, items: sorted.filter((item) => item.terminal === terminal.id) }))
+        .filter((group) => group.items.length > 0);
+    }
+    return groupAz(shown, lang).map((group) => ({ id: group.key, headingId: azId(group.key), title: group.key, items: group.items }));
+  }, [sort, gate, shown, lang, t, multiTerminal, terminals]);
+  const azMode = groups.length > 0 && sort !== 'gate' && !(sort === 'terminal' && multiTerminal);
+  const present = useMemo(() => new Set<AzKey>(azMode ? groups.map((group) => group.id as AzKey) : []), [azMode, groups]);
+
+  /* ---- Motion: does this change glide (spec 7.4)? ---- */
+  const ready = useMotionReady();
+  const resultKey = `${sort}|${JSON.stringify(current)}|${now === null ? '' : Math.floor(now / 60_000)}`;
+  const [change, setChange] = useState({ key: resultKey, before: shown.length, after: shown.length, count: 0 });
+  if (change.key !== resultKey) setChange({ key: resultKey, before: change.after, after: shown.length, count: change.count + 1 });
+  // Either reduced-motion setting: nothing glides or fades (the variants' own durations would outlast RouteMotion's zero).
+  const motionOk = !useSiteReducedMotion();
+  const glide = motionOk && interacted && change.count > 0 && change.before <= GLIDE_LIMIT && change.after <= GLIDE_LIMIT;
+  const groupsRef = useRef<HTMLDivElement>(null);
+  const lastFaded = useRef(0);
+  useLayoutEffect(() => {
+    // A change too large to glide crossfades the grid instead (opacity only, 160 ms, motion allowed).
+    if (!interacted || change.count === 0 || glide || lastFaded.current === change.count || prefersReducedMotion()) return;
+    lastFaded.current = change.count;
+    const element = groupsRef.current;
+    if (!element || typeof element.animate !== 'function') return;
+    element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.crossfade * 1000, easing: `cubic-bezier(${EASE_OUT.join(', ')})` });
+  }, [change.count, glide, interacted]);
+
+  /*
+   * The tiles in a Suspense boundary of their own (nothing suspends): React hydrates the 214 tiles
+   * after the rest of the page, at its lowest priority and in slices between frames, instead of in
+   * the page's one hydration task (S-T11). The element is memoised: a boundary that is re-rendered
+   * with new props before it has hydrated is hydrated at once, in one task, at that render's priority
+   * (the URL and motion stores re-render the directory right after hydration).
+   */
+  const enter = ready && glide;
+  const tiles = useMemo(
+    () => (
+      <Suspense>
+        <DirectoryGroups groups={groups} glide={glide} enter={enter} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
+      </Suspense>
+    ),
+    [groups, glide, enter, showTerminal, defaultProvenance],
+  );
+
+  /* ---- The count line, and what is announced, once, 500 ms after a change (spec 6.4) ---- */
+  const kinds = kindCounts(shown);
+  const placesText =
+    shown.length === items.length
+      ? t.count('commercePages.directory.count.places', shown.length)
+      : t.count('commercePages.directory.count.placesOf', shown.length, { total: items.length });
+  const kindParts = (['shop', 'dine', 'service'] as const).filter((kind) => kinds[kind] > 0);
+  // "214 places · 120 shops · 94 places to eat"; "5 of 214 places for “satellite” · 3 shops · 2 places to eat".
+  const countText = [
+    placesText + (deferredQuery.trim() ? ` ${t('commercePages.resultsQuery', { query: deferredQuery.trim() })}` : ''),
+    ...(kindParts.length > 1 ? kindParts.map((kind) => t.count(`commercePages.directory.count.${kind}`, kinds[kind])) : []),
+  ].join(' · ');
+  const statusRegion = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!interacted || change.count === 0) return;
+    const timer = setTimeout(() => {
+      if (statusRegion.current) statusRegion.current.textContent = countText;
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [change.count, countText, interacted]);
+
+  /* ---- Filter options ---- */
+  const categories = useMemo(() => categoryOptions(items, categoryLabels, lang), [items, categoryLabels, lang]);
+  // The rail's structure follows the list (`current`), so a tap changes only the control it tapped in
+  // its first frame (S-T7: that frame's layout was a whole-document layout of about 70 ms at 4x CPU).
+  const visibleCategories = categories.filter((category) => !current.kind || category.kinds.has(current.kind) || current.categories.includes(category.key));
+  const cuisines = useMemo(() => [...new Set(items.flatMap((item) => (item.cuisine ? [item.cuisine] : [])))].sort((a, b) => compareLabels(a, b, lang)), [items, lang]);
+  const levelTerminal = current.terminal ?? (multiTerminal ? undefined : terminals[0]?.id);
+  const visibleLevels = levels.filter((level) => level.terminal === levelTerminal && items.some((item) => levelValue(item) === level.value));
   const zones = (['landside', 'airside'] as const).filter((zone) => available[zone]);
   const unavailable = (['openNow', 'halal', 'landside', 'airside'] as const).filter((key) => !available[key]);
   const unavailableText = (keys: readonly UnavailableFilter[]) => formatList(keys.map((key) => t(`commercePages.filters.unavailableNames.${key}`)), lang);
-  const cuisines = [...new Set(items.flatMap((item) => (item.cuisine ? [item.cuisine] : [])))].sort((a, b) => a.localeCompare(b, lang));
-  const categories = useMemo(() => {
-    const seen = new Map<string, { label: string; kinds: Set<OutletKind> }>();
-    for (const item of items) {
-      for (const key of categoryKeysOf(item)) {
-        const entry = seen.get(key) ?? { label: categoryLabels[key] ?? item.categoryLabel, kinds: new Set<OutletKind>() };
-        entry.kinds.add(item.kind);
-        seen.set(key, entry);
-      }
-    }
-    return [...seen.entries()].map(([key, value]) => ({ key, ...value })).sort((a, b) => a.label.localeCompare(b.label, lang));
-  }, [items, lang, categoryLabels]);
-  const visibleCategories = categories.filter((category) => !filters.kind || category.kinds.has(filters.kind) || filters.categories.includes(category.key));
-  // Round 13: levels of the chosen terminal (or of the only one) that hold places.
-  const levelTerminal = filters.terminal ?? (multiTerminal ? undefined : terminals[0]?.id);
-  const levelLabels = useMemo(() => Object.fromEntries(levels.map((level) => [level.value, level.label])), [levels]);
-  const visibleLevels = levels.filter((level) => level.terminal === levelTerminal && items.some((item) => levelValue(item) === level.value));
+  const withHours = useMemo(() => items.filter((item) => hasMachineHours(item.hours)).length, [items]);
+  const terminalLabels = useMemo(() => Object.fromEntries(terminals.map((terminal) => [terminal.id, terminal.label])), [terminals]);
+  const toggleList = <T,>(values: readonly T[], value: T, on: boolean): T[] => (on ? [...values, value] : values.filter((item) => item !== value));
+  const nearCount = gate ? count({ near: true }) : 0;
+  const active = activeFilterCount(filters);
+  // Kind and terminal sit above the tiles on every screen; the sheet holds the rest.
+  const sheetCount = active - (filters.kind ? 1 : 0) - (filters.terminal ? 1 : 0);
+  const kindsOffered = OUTLET_KINDS.filter((kind) => filters.kind === kind || items.some((item) => item.kind === kind));
+
+  // The visitor's own terminal (the airport chosen in the header, or the gate area): offered, never applied (spec 6.4).
+  const { selection } = useAirportContext();
+  const yourTerminal = multiTerminal && !filters.terminal ? ((selection?.airport === airport ? selection.terminal : undefined) ?? gate?.terminal) : undefined;
 
   const clearAll = () => {
     setQuery('');
-    write({ ...EMPTY_OUTLET_FILTERS, gate: filters.gate, sort: filters.sort });
+    commit({ ...EMPTY_OUTLET_FILTERS, gate: filters.gate, sort: filters.sort });
   };
-  const nearCount = gate ? count({ near: true }) : 0;
-  const toggleList = <T,>(values: readonly T[], value: T, pressed: boolean): T[] => (pressed ? [...values, value] : values.filter((item) => item !== value));
 
-  const groups: { id: string; title?: string; estimated?: boolean; items: OutletView[] }[] =
-    sort === 'gate' && gate
-      ? PROXIMITY_KINDS.map((kind) => ({
-          id: kind,
-          title: t(`commercePages.gate.proximity.${kind}`),
-          estimated: true,
-          items: shown.filter((item) => gateProximity(item, gate) === kind),
-        })).filter((group) => group.items.length > 0)
-      : sort === 'suggested' && multiTerminal && !filters.terminal
-        ? terminals
-            .map((terminal) => ({ id: terminal.id, title: terminal.label, items: shown.filter((item) => item.terminal === terminal.id) }))
-            .filter((group) => group.items.length > 0)
-        : [{ id: 'all', items: shown }];
-
-  const resultLine =
-    shown.length === items.length && !query.trim()
-      ? t.count('commercePages.results', shown.length)
-      : `${t.count('commercePages.resultsFiltered', shown.length, { total: items.length })}${query.trim() ? ` ${t('commercePages.resultsQuery', { query: query.trim() })}` : ''}`;
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const servicesEmpty = filters.kind === 'service' && !items.some((item) => item.kind === 'service');
 
+  const renderFilters = (prefix: string) => (
+    <div className="flex flex-col divide-y divide-line">
+      <fieldset className="min-w-0 pb-4">
+        <legend className="type-body-sm mb-2 font-semibold text-ink">{t('commercePages.filters.category')}</legend>
+        <ul className="-mx-1 flex flex-col">
+          {visibleCategories.map((category) => (
+            <li key={category.key}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-1 transition-colors duration-fast hover:bg-page-subtle lg:min-h-9">
+                <input
+                  type="checkbox"
+                  checked={filters.categories.includes(category.key)}
+                  onChange={(event) => update({ categories: toggleList(filters.categories, category.key, event.target.checked) })}
+                  className="size-[1.125rem] shrink-0 cursor-pointer accent-ink focus-visible:focus-ring"
+                />
+                <span className="type-body-sm min-w-0 flex-1 text-ink">{category.label}</span>
+                <span className="type-data-sm text-ink-2">{count({ categories: [category.key] })}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+
+      {cuisines.length > 0 ? (
+        <FilterGroup id={`${prefix}outlet-cuisine`} label={t('commercePages.filters.cuisine')}>
+          {cuisines.map((cuisine) => (
+            <FilterChip
+              key={cuisine}
+              pressed={filters.cuisines.includes(cuisine)}
+              onPressedChange={(on) => update({ cuisines: toggleList(filters.cuisines, cuisine, on) })}
+              count={count({ cuisines: [cuisine] })}
+            >
+              {cuisine}
+            </FilterChip>
+          ))}
+        </FilterGroup>
+      ) : null}
+
+      {zones.length > 0 ? (
+        <FilterGroup id={`${prefix}outlet-security`} label={t('commercePages.filters.security')}>
+          {zones.map((zone) => (
+            <FilterChip
+              key={zone}
+              icon={zone === 'airside' ? 'scan-line' : 'door-open'}
+              pressed={filters.zone === zone}
+              onPressedChange={(on) => update({ zone: on ? zone : undefined })}
+              count={count({ zone })}
+              className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
+            >
+              {t(`commercePages.card.zone.${zone}`)}
+            </FilterChip>
+          ))}
+        </FilterGroup>
+      ) : null}
+
+      {available.halal || available.openNow || gate ? (
+        <div className="flex flex-col gap-4 py-4">
+          {available.openNow ? (
+            <Switch
+              label={t('commercePages.filters.openNow')}
+              hint={t('commercePages.filters.openNowHint', { count: withHours, total: items.length })}
+              checked={filters.openNow}
+              onCheckedChange={(checked) => update({ openNow: checked })}
+            />
+          ) : null}
+          {available.halal ? (
+            <Switch label={t('commercePages.filters.halal')} hint={t('commercePages.filters.halalHint')} checked={filters.halal} onCheckedChange={(checked) => update({ halal: checked })} />
+          ) : null}
+          {gate ? (
+            <Switch
+              label={t('commercePages.filters.near')}
+              hint={t('commercePages.filters.nearHint', { count: nearCount })}
+              checked={filters.near}
+              disabled={nearCount === 0 && !filters.near}
+              onCheckedChange={(checked) => update({ near: checked })}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {levels.length > 0 ? (
+        <FilterGroup id={`${prefix}outlet-level`} label={t('commercePages.filters.level')}>
+          {visibleLevels.length > 0 ? (
+            visibleLevels.map((level) => (
+              <FilterChip
+                key={level.value}
+                icon="layers"
+                pressed={filters.level === level.value}
+                onPressedChange={(on) => update({ level: on ? level.value : undefined })}
+                count={count({ level: level.value })}
+                className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
+              >
+                {level.label}
+              </FilterChip>
+            ))
+          ) : (
+            <p className="type-body-sm text-ink-2">{t('commercePages.filters.levelHint')}</p>
+          )}
+        </FilterGroup>
+      ) : null}
+
+      {available.price ? (
+        <FilterGroup id={`${prefix}outlet-price`} label={t('commercePages.filters.price')}>
+          {PRICE_BANDS.map((band) => (
+            <FilterChip key={band} pressed={filters.prices.includes(band)} onPressedChange={(on) => update({ prices: toggleList(filters.prices, band, on) })} count={count({ prices: [band] })}>
+              {t(`commercePages.filters.band${band}`)}
+            </FilterChip>
+          ))}
+        </FilterGroup>
+      ) : (
+        <div className="py-4">
+          <p className="type-body-sm font-semibold text-ink">{t('commercePages.filters.price')}</p>
+          <p className="type-body-sm mt-1 text-ink-2">{t('commercePages.filters.priceNone')}</p>
+        </div>
+      )}
+
+      {unavailable.length > 0 ? (
+        // Filters the data cannot serve are not offered; say which and why (C-05).
+        <div data-unavailable-filters="" className="py-4">
+          <p className="type-body-sm font-semibold text-ink">{t('commercePages.filters.unavailableTitle')}</p>
+          <p className="type-body-sm mt-1 text-ink-2">{t('commercePages.filters.unavailableBody', { list: unavailableText(unavailable) })}</p>
+        </div>
+      ) : null}
+
+      <div className="pt-4">
+        <GatePanel
+          airport={airport}
+          idPrefix={prefix}
+          terminalLabels={terminalLabels}
+          value={filters.gate}
+          context={urgentGate}
+          onChange={(value) => update({ gate: value, near: value ? filters.near : false, sort: value ? undefined : filters.sort === 'gate' ? undefined : filters.sort })}
+        />
+      </div>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]">
+    <section aria-labelledby={TITLE_ID} data-outlet-directory="" className="flex flex-col gap-5">
+      <h2 id={TITLE_ID} className="type-display-md text-ink">
+        {t('commercePages.directory.title')}
+      </h2>
+
+      <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+        {/* Search: the top of the rail on desktops, the top of the directory on phones (spec 6.4). */}
         <SearchField
           label={t('commercePages.search.label')}
-          size="lg"
           value={query}
           onValueChange={(value) => {
             setQuery(value);
-            write({ ...filters, query: value });
+            commit({ ...filters, query: value });
           }}
           onClear={() => {
             setQuery('');
-            write({ ...filters, query: '' });
+            commit({ ...filters, query: '' });
           }}
           placeholder={t('commercePages.search.placeholder')}
           placeholderShort={t('commercePages.search.placeholderShort')}
+          className="lg:self-end"
         />
-        <NativeSelect
-          label={t('commercePages.sort.label')}
-          value={sort}
-          onChange={(event) => update({ sort: event.target.value as OutletSort })}
-          iconStart="list-filter"
-        >
-          <option value="suggested">{t('commercePages.sort.suggested')}</option>
-          <option value="name">{t('commercePages.sort.name')}</option>
-          <option value="gate" disabled={!gate}>
-            {t('commercePages.sort.gate')}
-          </option>
-        </NativeSelect>
-      </div>
 
-      <div role="group" aria-label={t('commercePages.filters.type')} className="-mx-1 flex flex-wrap gap-2 px-1">
-        <FilterChip pressed={!filters.kind} onPressedChange={() => update({ kind: undefined, categories: [] })} count={count({ kind: undefined, categories: [] })}>
-          {t('commercePages.kinds.all')}
-        </FilterChip>
-        {/* Review six: a type the directory has no place of is not offered ("Services 0" on KLIA's
-            page); a link that asks for it (`?kind=service`) still selects it and gets its empty state. */}
-        {OUTLET_KINDS.filter((kind) => filters.kind === kind || items.some((item) => item.kind === kind)).map((kind) => (
-          <FilterChip
-            key={kind}
-            icon={KIND_ICONS[kind]}
-            pressed={filters.kind === kind}
-            onPressedChange={(pressed) => update({ kind: pressed ? kind : undefined, categories: [] })}
-            count={count({ kind, categories: [] })}
-          >
-            {t(`commercePages.kinds.${kind}`)}
-          </FilterChip>
-        ))}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-10">
-        {/* Verification round 6 (WCAG 2.4.7, 2.4.11): scrolls within the window, so a focused filter can be scrolled into view. */}
-        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--spacing-sticky)-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-1">
-          <GatePanel
-            airport={airport}
-            terminalLabels={terminalLabels}
-            value={filters.gate}
-            context={gate}
-            onChange={(value) => update({ gate: value, sort: value ? undefined : filters.sort === 'gate' ? undefined : filters.sort })}
+        {/* Kind and terminal above the tiles on every screen (spec 6.4). */}
+        <div className="flex min-w-0 flex-wrap items-end gap-3">
+          <SegmentedControl<OutletKind | 'all'>
+            label={t('commercePages.directory.kindLegend')}
+            value={filters.kind ?? 'all'}
+            onValueChange={(value) => update({ kind: value === 'all' ? undefined : value, categories: [] })}
+            options={[
+              { value: 'all', label: <Counted label={t('commercePages.directory.kinds.all')} count={count({ kind: undefined, categories: [] })} /> },
+              ...(['shop', 'dine', 'service'] as const)
+                .filter((kind) => kindsOffered.includes(kind))
+                .map((kind) => ({ value: kind, label: <Counted label={t(`commercePages.directory.kinds.${kind}`)} count={count({ kind, categories: [] })} /> })),
+            ]}
           />
-
-          <section aria-labelledby="outlet-filters-title" className="min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="outlet-filters-title" className="type-title-sm sr-only text-ink lg:not-sr-only">
-                {t('commercePages.filters.title')}
-              </h2>
-              {active > 0 ? (
-                <Button variant="quiet" size="sm" iconStart="x" onClick={clearAll} className="max-lg:hidden">
-                  {t('commercePages.filters.clear')}
-                </Button>
-              ) : null}
-            </div>
-            {/* Review six: with a filter on, "Clear all" sat beside a full-width, non-shrinking
-                toggle and the page panned sideways on phones (509 px at 390, 578 in Malay). The
-                toggle now grows from 12rem and "Clear all" wraps under it when both do not fit. */}
-            <div className="flex flex-wrap gap-2 lg:hidden">
-              <Button
-                variant="secondary"
-                className="min-w-0 shrink grow basis-48"
-                iconStart="sliders-horizontal"
-                aria-expanded={open}
-                aria-controls="outlet-filters-panel"
-                disabled={!live}
-                onClick={() => setOpen((value) => !value)}
-              >
-                {t('commercePages.filters.toggle')}
-                {active > 0 ? ` (${active})` : null}
-              </Button>
-              {active > 0 ? (
-                <Button variant="quiet" iconStart="x" onClick={clearAll}>
-                  {t('commercePages.filters.clear')}
-                </Button>
-              ) : null}
-            </div>
-
-            <div
-              id="outlet-filters-panel"
-              className={cn('mt-3 flex-col divide-y divide-line rounded-2xl border border-line bg-surface shadow-sm px-4 lg:flex', open ? 'flex' : 'hidden')}
+          {multiTerminal ? (
+            <SegmentedControl<TerminalId | 'both'>
+              label={t('commercePages.directory.terminalLegend')}
+              value={filters.terminal ?? 'both'}
+              onValueChange={(value) => update({ terminal: value === 'both' ? undefined : value, level: undefined })}
+              options={[
+                // One line: Malay "Kedua-dua" broke at its hyphen in a narrow row.
+                { value: 'both', label: <span className="whitespace-nowrap">{t('commercePages.directory.bothTerminals')}</span> },
+                ...terminals.map((terminal) => ({
+                  value: terminal.id,
+                  // The visitor's own terminal is offered, never applied (spec 6.4): "Yours" under it, inside
+                  // the segment's 44 px, so it appears after hydration without moving anything.
+                  label: <Counted label={terminal.id} labelText={terminal.label} count={yourTerminal === terminal.id ? t('commercePages.directory.yours') : undefined} />,
+                })),
+              ]}
+              className="shrink-0"
+            />
+          ) : null}
+          {/* The order (spec 6.3). Its label is read out only: the icon and "A to Z" say what it is. Beside the
+              terminal choice on phones when there is room, at the end of the row on desktops. */}
+          <NativeSelect
+            label={t('commercePages.sort.label')}
+            hideLabel
+            value={effectiveSort(filters, urgentGate !== undefined)}
+            onChange={(event) => update({ sort: event.target.value as OutletSort })}
+            iconStart="list-filter"
+            fieldClassName="w-48 lg:ml-auto"
+          >
+            <option value="name">{t('commercePages.sort.name')}</option>
+            {multiTerminal ? <option value="terminal">{t('commercePages.sort.terminal')}</option> : null}
+            <option value="gate" disabled={!urgentGate}>
+              {t('commercePages.sort.gate')}
+            </option>
+          </NativeSelect>
+          {/* Phones and tablets: the other filters in a sheet. One row that never wraps (it scrolls sideways if it must). */}
+          <div className="flex w-full min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] lg:hidden">
+            <Button variant="secondary" iconStart="sliders-horizontal" className="shrink-0" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(true)}>
+              {t('commercePages.filters.toggle')}
+              {sheetCount > 0 ? ` (${sheetCount})` : null}
+            </Button>
+            <FilterSheet
+              open={sheetOpen}
+              onClose={() => setSheetOpen(false)}
+              title={t('commercePages.filters.title')}
+              footer={
+                <>
+                  {active > 0 ? (
+                    <Button variant="quiet" iconStart="x" onClick={clearAll}>
+                      {t('commercePages.filters.clear')}
+                    </Button>
+                  ) : null}
+                  <Button onClick={() => setSheetOpen(false)}>{t.count('commercePages.directory.showResults', shown.length)}</Button>
+                </>
+              }
             >
-              <FilterGroup id="outlet-category" label={t('commercePages.filters.category')}>
-                {visibleCategories.map((category) => (
-                  <FilterChip
-                    key={category.key}
-                    pressed={filters.categories.includes(category.key)}
-                    onPressedChange={(pressed) => update({ categories: toggleList(filters.categories, category.key, pressed) })}
-                    count={count({ categories: [category.key] })}
-                    className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
-                  >
-                    {category.label}
-                  </FilterChip>
-                ))}
-              </FilterGroup>
-
-              {cuisines.length > 0 ? (
-                <FilterGroup id="outlet-cuisine" label={t('commercePages.filters.cuisine')}>
-                  {cuisines.map((cuisine) => (
-                    <FilterChip
-                      key={cuisine}
-                      pressed={filters.cuisines.includes(cuisine)}
-                      onPressedChange={(pressed) => update({ cuisines: toggleList(filters.cuisines, cuisine, pressed) })}
-                      count={count({ cuisines: [cuisine] })}
-                    >
-                      {cuisine}
-                    </FilterChip>
-                  ))}
-                </FilterGroup>
-              ) : null}
-
-              {multiTerminal ? (
-                <FilterGroup id="outlet-terminal" label={t('commercePages.filters.terminal')}>
-                  {terminals.map((terminal) => (
-                    <FilterChip
-                      key={terminal.id}
-                      icon="building-2"
-                      pressed={filters.terminal === terminal.id}
-                      onPressedChange={(pressed) => update({ terminal: pressed ? terminal.id : undefined, level: undefined })}
-                      count={count({ terminal: terminal.id, level: undefined })}
-                    >
-                      {terminal.label}
-                    </FilterChip>
-                  ))}
-                </FilterGroup>
-              ) : null}
-
-              {levels.length > 0 ? (
-                <FilterGroup id="outlet-level" label={t('commercePages.filters.level')}>
-                  {visibleLevels.length > 0 ? (
-                    visibleLevels.map((level) => (
-                      <FilterChip
-                        key={level.value}
-                        icon="layers"
-                        pressed={filters.level === level.value}
-                        onPressedChange={(pressed) => update({ level: pressed ? level.value : undefined })}
-                        count={count({ level: level.value })}
-                        className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
-                      >
-                        {level.label}
-                      </FilterChip>
-                    ))
-                  ) : (
-                    <p className="type-body-sm text-ink-2">{t('commercePages.filters.levelHint')}</p>
-                  )}
-                </FilterGroup>
-              ) : null}
-
-              {zones.length > 0 ? (
-              <FilterGroup id="outlet-security" label={t('commercePages.filters.security')}>
-                {zones.map((zone) => (
-                  <FilterChip
-                    key={zone}
-                    icon={zone === 'airside' ? 'scan-line' : 'door-open'}
-                    pressed={filters.zone === zone}
-                    onPressedChange={(pressed) => update({ zone: pressed ? zone : undefined })}
-                    count={count({ zone })}
-                    className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
-                  >
-                    {t(`commercePages.card.zone.${zone}`)}
-                  </FilterChip>
-                ))}
-              </FilterGroup>
-              ) : null}
-
-              {available.halal || available.openNow || gate ? (
-                <div className="flex flex-col gap-4 py-4">
-                  {gate ? (
-                    <Switch
-                      label={t('commercePages.filters.near')}
-                      hint={t('commercePages.filters.nearHint', { count: nearCount })}
-                      checked={filters.near}
-                      disabled={nearCount === 0 && !filters.near}
-                      onCheckedChange={(checked) => update({ near: checked })}
-                    />
-                  ) : null}
-                  {available.halal ? (
-                    <Switch
-                      label={t('commercePages.filters.halal')}
-                      hint={t('commercePages.filters.halalHint')}
-                      checked={filters.halal}
-                      onCheckedChange={(checked) => update({ halal: checked })}
-                    />
-                  ) : null}
-                  {available.openNow ? (
-                    <Switch
-                      label={t('commercePages.filters.openNow')}
-                      hint={t('commercePages.filters.openNowHint', { count: withHours, total: items.length })}
-                      checked={filters.openNow}
-                      onCheckedChange={(checked) => update({ openNow: checked })}
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-
-              {unavailable.length > 0 ? (
-                // Filters the data cannot serve are not offered; say which and why (C-05).
-                <div data-unavailable-filters="" className="py-4">
-                  <p className="type-body-sm font-semibold text-ink">{t('commercePages.filters.unavailableTitle')}</p>
-                  <p className="type-body-sm mt-1 text-ink-2">{t('commercePages.filters.unavailableBody', { list: unavailableText(unavailable) })}</p>
-                </div>
-              ) : null}
-
-              {hasPrices ? (
-                <FilterGroup id="outlet-price" label={t('commercePages.filters.price')}>
-                  {PRICE_BANDS.map((band) => (
-                    <FilterChip
-                      key={band}
-                      pressed={filters.prices.includes(band)}
-                      onPressedChange={(pressed) => update({ prices: toggleList(filters.prices, band, pressed) })}
-                      count={count({ prices: [band] })}
-                    >
-                      {t(`commercePages.filters.band${band}`)}
-                    </FilterChip>
-                  ))}
-                </FilterGroup>
-              ) : (
-                <div className="py-4">
-                  <p className="type-body-sm font-semibold text-ink">{t('commercePages.filters.price')}</p>
-                  <p className="type-body-sm mt-1 text-ink-2">{t('commercePages.filters.priceNone')}</p>
-                </div>
-              )}
-            </div>
-          </section>
+              {renderFilters('sheet-')}
+            </FilterSheet>
+            {active > 0 ? (
+              <Button variant="quiet" iconStart="x" onClick={clearAll} className="shrink-0">
+                {t('commercePages.filters.clear')}
+              </Button>
+            ) : null}
+          </div>
         </div>
 
+        {/* The rail (desktops): sticky, scrolling on its own when taller than the window (WCAG 2.4.7, 2.4.11). */}
+        <aside
+          aria-labelledby="outlet-filters-title"
+          className="min-w-0 max-lg:hidden lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--spacing-sticky)-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-1"
+        >
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 id="outlet-filters-title" className="type-title-sm text-ink">
+              {t('commercePages.filters.title')}
+            </h3>
+            {/* Always laid out, hidden while there is nothing to clear: it appears without moving the rail. */}
+            <Button variant="quiet" size="sm" iconStart="x" onClick={clearAll} className={cn(active > 0 ? undefined : 'invisible')}>
+              {t('commercePages.filters.clear')}
+            </Button>
+          </div>
+          {renderFilters('rail-')}
+        </aside>
+
         <div className="min-w-0">
-          {notice}
           {dropped.length > 0 ? (
-            <p data-dropped-filters="" className="type-body-sm mb-3 flex gap-2 rounded-lg border border-line-strong bg-page-subtle p-3 text-ink">
+            <p data-dropped-filters="" className="type-body-sm mb-4 flex gap-2 rounded-lg border border-line-strong bg-page-subtle p-3 text-ink">
               <Icon name="info" size="sm" className="mt-0.5 shrink-0 text-ink-2" />
               <span>{t('commercePages.filters.dropped', { list: unavailableText(dropped) })}</span>
             </p>
           ) : null}
-          <p className="type-data-sm mb-4 text-ink-2" aria-live="polite" aria-atomic="true">
-            {resultLine}
-          </p>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <p data-directory-count="" className="type-body-sm tabular text-ink">
+              {countText}
+            </p>
+            {defaultProvenance ? <ProvenanceDefault provenance={defaultProvenance} /> : null}
+          </div>
+          <p ref={statusRegion} role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
+
+          {azMode ? <AzJumpBar present={present} /> : null}
 
           {shown.length === 0 ? (
-            servicesEmpty ? (
-              <EmptyState
-                icon="hand-helping"
-                headingLevel={2}
-                title={t('commercePages.empty.servicesTitle')}
-                action={
-                  loungesHref ? (
-                    <Button asChild variant="secondary" iconEnd="arrow-right">
-                      <LocaleLink href={loungesHref}>{t('commercePages.loungesLink')}</LocaleLink>
-                    </Button>
-                  ) : undefined
-                }
-              >
-                {t('commercePages.empty.servicesBody')}
-              </EmptyState>
-            ) : filters.openNow ? (
-              <EmptyState
-                icon="clock"
-                headingLevel={2}
-                title={t('commercePages.empty.openNowTitle')}
-                action={
-                  <Button variant="secondary" iconStart="x" onClick={() => update({ openNow: false })}>
-                    {t('commercePages.empty.turnOffOpenNow')}
-                  </Button>
-                }
-              >
-                {t('commercePages.empty.openNowBody')}
-              </EmptyState>
-            ) : (
-              <EmptyState
-                icon="search-x"
-                headingLevel={2}
-                title={t('commercePages.empty.title')}
-                action={
-                  <Button variant="secondary" iconStart="x" onClick={clearAll}>
-                    {t('commercePages.filters.clear')}
-                  </Button>
-                }
-              >
-                {t('commercePages.empty.body')}
-              </EmptyState>
-            )
-          ) : (
-            <div className="flex flex-col gap-10 @container">
-              {groups.map((group, index) => {
-                const limit = limits[group.id] ?? firstPage(index);
-                return (
-                <Group key={group.id} labelledBy={group.title ? `outlet-group-${group.id}` : undefined}>
-                  {group.title ? (
-                    <h2 id={`outlet-group-${group.id}`} className="type-title-md mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line pb-2 text-ink">
-                      {group.title}
-                      <span className="type-data-sm text-ink-3">{group.items.length}</span>
-                      {group.estimated ? <ProvenanceTag provenance="estimated" length="short" className="ml-auto" /> : null}
-                    </h2>
-                  ) : null}
-                  <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
-                    {group.items.slice(0, limit).map((item) => (
-                      <li key={item.id} className="flex min-w-0">
-                        <div className="flex w-full min-w-0 flex-col [&>article]:flex-1">
-                          <OutletCard
-                            outlet={item}
-                            sources={sources}
-                            showTerminal={multiTerminal}
-                            proximity={gate && sort !== 'gate' ? gateProximity(item, gate) : undefined}
-                            headingLevel={group.title ? 3 : 2}
-                            levelName={item.levelName ?? levelLabels[levelValue(item) ?? '']}
-                          />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  {group.items.length > limit ? (
-                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <Button variant="secondary" iconStart="plus" disabled={!live} onClick={() => showMore(group.id, limit)}>
-                        {t('commercePages.more.button', { count: Math.min(PAGE_SIZE, group.items.length - limit) })}
-                        {group.title ? <span className="sr-only">{` (${group.title})`}</span> : null}
+            <div className="mt-6">
+              {servicesEmpty ? (
+                <EmptyState
+                  icon="hand-helping"
+                  headingLevel={3}
+                  title={t('commercePages.empty.servicesTitle')}
+                  action={
+                    loungesHref ? (
+                      <Button asChild variant="secondary" iconEnd="arrow-right">
+                        <LocaleLink href={loungesHref}>{t('commercePages.loungesLink')}</LocaleLink>
                       </Button>
-                      <p className="type-data-sm text-ink-2">{t('commercePages.more.shown', { shown: limit, total: group.items.length })}</p>
-                    </div>
-                  ) : null}
-                </Group>
-                );
-              })}
+                    ) : undefined
+                  }
+                >
+                  {t('commercePages.empty.servicesBody')}
+                </EmptyState>
+              ) : filters.openNow ? (
+                <EmptyState
+                  icon="clock"
+                  headingLevel={3}
+                  title={t('commercePages.empty.openNowTitle')}
+                  action={
+                    <Button variant="secondary" iconStart="x" onClick={() => update({ openNow: false })}>
+                      {t('commercePages.empty.turnOffOpenNow')}
+                    </Button>
+                  }
+                >
+                  {t('commercePages.empty.openNowBody')}
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  icon="search-x"
+                  headingLevel={3}
+                  title={t('commercePages.empty.title')}
+                  action={
+                    <Button variant="secondary" iconStart="x" onClick={clearAll}>
+                      {t('commercePages.filters.clear')}
+                    </Button>
+                  }
+                >
+                  {t('commercePages.empty.body')}
+                </EmptyState>
+              )}
+            </div>
+          ) : (
+            <div ref={groupsRef} data-directory-groups="" className="relative mt-6 @container">
+              {tiles}
             </div>
           )}
+
+          {notice ? <div className="mt-12">{notice}</div> : null}
         </div>
       </div>
+    </section>
+  );
+}
+
+interface DirectoryGroupsProps {
+  groups: readonly Group[];
+  glide: boolean;
+  enter: boolean;
+  showTerminal: boolean;
+  defaultProvenance?: Provenance;
+}
+
+/**
+ * The groups and their tiles. Memoised, so a change re-renders it only in the deferred render.
+ *
+ * At most `GLIDE_LIMIT` tiles: every tile and group is an `m.li` / `m.div` with
+ * `layout="position"` in `AnimatePresence` under one `LayoutGroup` (Motion needs the place before a
+ * change to glide from it), so after a change between two small results the tiles that stay glide,
+ * new ones fade and scale in and leaving ones fade out. Above it the tiles are plain list items: no Motion
+ * component is mounted, measured or kept for an exit, which is what keeps a change among 114 or 214
+ * tiles inside the INP budget (B6, measured). Crossing the limit remounts the tiles; that change
+ * crossfades and does not glide anyway.
+ */
+const DirectoryGroups = memo(function DirectoryGroups({ groups, glide, enter, showTerminal, defaultProvenance }: DirectoryGroupsProps) {
+  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const animated = total <= GLIDE_LIMIT;
+  return (
+    <LayoutGroup>
+      <div className="flex flex-col gap-10">
+        <AnimatePresence initial={false} mode={glide ? 'popLayout' : 'sync'} custom={glide}>
+          {groups.map((group) => (
+            <GroupBox key={group.id} id={group.id} animated={animated}>
+              <GroupFrame group={group}>
+                <GroupHeading group={group} />
+                <Reveal
+                  as="ul"
+                  stagger
+                  className="relative grid grid-uniform grid-cols-[repeat(auto-fill,minmax(min(var(--size-tile-min),calc(50%-0.375rem)),1fr))] gap-3 sm:gap-4"
+                >
+                  {animated ? (
+                    <AnimatePresence initial={false} mode={glide ? 'popLayout' : 'sync'} custom={glide}>
+                      {group.items.map((item) => (
+                        <TileItem key={item.id} enter={enter}>
+                          <OutletTile outlet={item} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
+                        </TileItem>
+                      ))}
+                    </AnimatePresence>
+                  ) : (
+                    group.items.map((item) => (
+                      <li key={item.id} className={TILE_ITEM_CLASS}>
+                        <OutletTile outlet={item} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
+                      </li>
+                    ))
+                  )}
+                </Reveal>
+              </GroupFrame>
+            </GroupBox>
+          ))}
+        </AnimatePresence>
+      </div>
+    </LayoutGroup>
+  );
+});
+
+const TILE_ITEM_CLASS = 'min-w-0 scroll-mt-[calc(var(--spacing-sticky)+3.5rem)]';
+
+/**
+ * A segment's label with a second line under it: a count in tabular figures ("Shops" over "120") or
+ * "Yours". Two short lines fit the segment's 44 px and keep the three kinds on one row at 320 px in
+ * Malay (one line each wrapped to two rows). `labelText` is what is read out when the visible label
+ * is an abbreviation ("T1": "Terminal 1").
+ */
+function Counted({ label, labelText, count }: { label: string; labelText?: string; count?: number | string }) {
+  return (
+    <span className="flex flex-col items-center leading-tight">
+      {labelText ? (
+        <>
+          <span aria-hidden="true">{label}</span>
+          <span className="sr-only">{labelText}</span>
+        </>
+      ) : (
+        <span>{label}</span>
+      )}
+      {count !== undefined ? <span className="type-caption tabular font-medium">{count}</span> : null}
+    </span>
+  );
+}
+
+/**
+ * A tile's list item. It enters (fades and scales in) only when it mounts after a change that glides,
+ * with motion allowed; that is decided once, at mount, and dropped when the entry has played, so the
+ * entry never replays when `<Activity>` shows the route again (Motion resets its animation state when
+ * the route is hidden; B4 measured the replay on the board).
+ */
+function TileItem({ enter, children }: { enter: boolean; children: ReactNode }) {
+  const [initial, setInitial] = useState<'hidden' | false>(() => (enter ? 'hidden' : false));
+  return (
+    <m.li
+      // Always measured while the list is small: Motion needs the place before a change to glide from it.
+      layout="position"
+      transition={LAYOUT_TRANSITION}
+      variants={TILE_VARIANTS}
+      initial={initial}
+      // Always the shown state: when `<Activity>` shows the route again Motion resets and returns here.
+      animate="shown"
+      exit="exit"
+      onAnimationComplete={(definition) => {
+        if (definition === 'shown') setInitial(false);
+      }}
+      className={TILE_ITEM_CLASS}
+    >
+      {children}
+    </m.li>
+  );
+}
+
+/**
+ * A group's box: a Motion `div` while the list is small enough to glide, a plain one above that (no
+ * Motion context to follow, so nothing re-renders the not yet hydrated tiles when the features load).
+ */
+function GroupBox({ id, animated, children }: { id: string; animated: boolean; children: ReactNode }) {
+  return animated ? (
+    <m.div data-directory-group={id} layout="position" transition={LAYOUT_TRANSITION} exit="exit" variants={TILE_VARIANTS} className="relative">
+      {children}
+    </m.div>
+  ) : (
+    <div data-directory-group={id} className="relative">
+      {children}
     </div>
   );
 }
 
-/** A titled group of results is a section; the flat list needs no extra landmark. */
-function Group({ labelledBy, children }: { labelledBy?: string; children: ReactNode }) {
-  return labelledBy ? <section aria-labelledby={labelledBy}>{children}</section> : <div>{children}</div>;
+/** Proximity groups are titled sections (round 13); letter and terminal groups are plain blocks (no 27 region landmarks). */
+function GroupFrame({ group, children }: { group: Group; children: ReactNode }) {
+  return group.estimated ? <section aria-labelledby={group.headingId}>{children}</section> : <>{children}</>;
+}
+
+function GroupHeading({ group }: { group: Group }) {
+  const t = useT();
+  return (
+    <h3
+      id={group.headingId}
+      tabIndex={-1}
+      className={cn(
+        'mb-4 flex scroll-mt-[calc(var(--spacing-sticky)+3.5rem)] flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md text-ink outline-none focus-visible:focus-ring',
+        group.estimated ? 'type-title-md' : 'type-display-sm',
+      )}
+    >
+      {group.title}
+      <span className="type-body-sm font-normal text-ink-2">{t.count('commercePages.directory.groupCount', group.items.length)}</span>
+      {group.estimated ? <ProvenanceTag provenance="estimated" length="short" className="ml-auto" /> : null}
+    </h3>
+  );
+}
+
+/**
+ * The A to Z jump bar (spec 6.3): sticky under the header, 27 places, letters with places as links
+ * to their group (focus moves to the group's heading, which lands just under the bar; smooth only
+ * when motion is allowed), letters without places dimmed and hidden from assistive technology.
+ * Phones: one row that scrolls sideways, 44 px targets. Static where `ScrollChrome` compacts the
+ * chrome (short windows, large text), like the board's dividers.
+ */
+function AzJumpBar({ present }: { present: ReadonlySet<AzKey> }) {
+  const t = useT();
+  const bar = useRef<HTMLElement>(null);
+  const jump = (key: AzKey) => (event: MouseEvent<HTMLAnchorElement>) => {
+    const heading = document.getElementById(azId(key));
+    const element = bar.current;
+    if (!heading || !element) return;
+    event.preventDefault();
+    const style = getComputedStyle(element);
+    const stuck = style.position === 'sticky' ? (Number.parseFloat(style.top) || 0) + element.offsetHeight : 0;
+    const top = heading.getBoundingClientRect().top + window.scrollY - stuck - 12;
+    window.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    heading.focus({ preventScroll: true });
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${azId(key)}`);
+  };
+  return (
+    <nav
+      ref={bar}
+      aria-label={t('commercePages.directory.jumpLabel')}
+      data-az-bar=""
+      className="sticky top-sticky z-20 -mx-1 mt-4 border-b border-line bg-page/95 px-1 backdrop-blur-sm [html[data-compact-chrome]_&]:static"
+    >
+      <ol className="flex h-11 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:overflow-visible">
+        {AZ_KEYS.map((key) =>
+          present.has(key) ? (
+            <li key={key} className="flex min-w-11 flex-1 snap-start lg:min-w-0">
+              <a
+                href={`#${azId(key)}`}
+                onClick={jump(key)}
+                className="flex h-11 w-full items-center justify-center rounded-md text-sm font-semibold text-ink transition-colors duration-fast hover:bg-fill focus-visible:focus-ring-inset"
+              >
+                {key}
+              </a>
+            </li>
+          ) : (
+            <li key={key} aria-hidden="true" className="flex h-11 min-w-11 flex-1 snap-start items-center justify-center text-sm font-normal text-ink-3/60 lg:min-w-0">
+              {key}
+            </li>
+          ),
+        )}
+      </ol>
+    </nav>
+  );
 }
 
 function FilterGroup({ id, label, children }: { id: string; label: string; children: ReactNode }) {

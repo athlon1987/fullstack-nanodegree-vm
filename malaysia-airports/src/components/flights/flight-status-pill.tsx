@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { flightStatusMeta, type FlightStatus } from '@/lib/flights';
 import { useT } from '@/lib/i18n/client';
-import { StatusPill, flightStatusPill } from '@/components/ui/status-pill';
+import { StatusPill, flightStatusPill, type StatusPillTone } from '@/components/ui/status-pill';
 
 export interface FlightStatusPillProps {
   status: FlightStatus;
@@ -39,27 +39,35 @@ export function FlightStatusPill({ status, size = 'sm', variant, detail, classNa
   );
 }
 
-/** Three quiet tones, so neighbouring airlines are told apart at a glance (never a status colour). */
-const BADGE_TONES = ['bg-primary-soft text-primary-ink', 'bg-gold-soft text-gold-ink', 'bg-fill text-ink'] as const;
+/** The dot and the word of each tone (spec 5.4): the dot in the tone's `-solid`, the word in its `-fg`. */
+const TEXT_TONES: Record<StatusPillTone, { word: string; dot: string }> = {
+  scheduled: { word: 'text-flight-scheduled-fg', dot: 'bg-flight-scheduled-solid' },
+  ontime: { word: 'text-flight-ontime-fg', dot: 'bg-flight-ontime-solid' },
+  boarding: { word: 'text-flight-boarding-fg', dot: 'bg-flight-boarding-solid' },
+  delayed: { word: 'text-flight-delayed-fg', dot: 'bg-flight-delayed-solid' },
+  cancelled: { word: 'text-flight-cancelled-fg', dot: 'bg-flight-cancelled-solid' },
+  landed: { word: 'text-flight-landed-fg', dot: 'bg-flight-landed-solid' },
+  departed: { word: 'text-flight-departed-fg', dot: 'bg-flight-departed-solid' },
+};
 
 /**
- * The airline's two-letter code as a small badge, standing in for a logo (we have no licensed
- * airline marks). Decorative: the airline's name is always in text beside it.
+ * A flight's status as a board row shows it (round 14, spec 5.4): an 8 px dot in the tone's
+ * solid colour and the status word in the tone's foreground, 14 px semibold, on one line. No pill:
+ * the rows are a calm list, and the colour is never alone (the word is always there). Boarding
+ * and final call keep the live ring around the dot (off with reduced motion). In forced colours
+ * the dot gets a `CanvasText` ring. Carries `data-status`, as the pill does.
  */
-export function AirlineBadge({ code, size = 'md', className }: { code: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
-  let hash = 0;
-  for (const char of code) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+export function FlightStatusText({ status, className }: { status: FlightStatus; className?: string }) {
+  const t = useT();
+  const tone = TEXT_TONES[flightStatusPill(status).tone];
+  const live = LIVE_STATUSES.has(status);
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center font-mono font-semibold tracking-tight uppercase',
-        size === 'sm' ? 'size-6 rounded-md text-[0.8125rem]' : size === 'lg' ? 'size-12 rounded-xl text-sm' : 'size-8 rounded-lg text-[0.8125rem]',
-        BADGE_TONES[hash % BADGE_TONES.length],
-        className,
-      )}
-    >
-      {code}
+    <span data-status={status} className={cn('type-body-sm inline-flex items-center gap-2 font-semibold whitespace-nowrap', tone.word, className)}>
+      <span aria-hidden="true" className="relative inline-flex size-2 shrink-0">
+        {live ? <span className={cn('absolute inset-0 rounded-full opacity-0 motion-ok:animate-live-ring', tone.dot)} /> : null}
+        <span className={cn('relative size-2 rounded-full forced-colors:bg-[CanvasText] forced-colors:ring-1 forced-colors:ring-[CanvasText]', tone.dot)} />
+      </span>
+      <span>{t(flightStatusMeta(status).i18nKey)}</span>
     </span>
   );
 }

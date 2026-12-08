@@ -53,7 +53,8 @@ test.describe('flight board', () => {
     await expect(main.getByRole('tab', { name: /Arrivals/ })).toHaveAttribute('aria-selected', 'true');
     await expect(main.getByRole('searchbox', { name: 'Search this board' })).toHaveValue('MH');
     await expect(main.getByRole('heading', { level: 2, name: 'Arrivals' })).toBeVisible();
-    await expect(main.getByRole('link', { name: /^View flight MH \d+/ }).first()).toBeVisible();
+    // Round 14 (spec 5.7, intended change): a row's link reads the whole row, flight number first.
+    await expect(main.getByRole('link', { name: /^MH \d+, Malaysia Airlines, from .+ \([A-Z]{3}\), / }).first()).toBeVisible();
     await expect(main.getByRole('note', { name: 'Demonstration data' }).first()).toBeVisible();
     await expect(main.getByText('Reading this as')).toBeVisible();
     await expectNoAxeViolations(page);
@@ -63,11 +64,12 @@ test.describe('flight board', () => {
     await expect(main.getByRole('heading', { level: 2, name: 'Departures' })).toBeVisible();
   });
 
-  test('groups by hour, filters by status and moves the time window', async ({ page }) => {
+  test('groups by hour, filters by status and adds the earlier flights of the day', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d');
     const main = page.getByRole('main');
-    // Hour groups: a row header in the table (wide boards) or a heading over the cards (narrow ones).
-    await expect(main.getByText(/^From \d\d:00/).filter({ visible: true }).first()).toBeVisible();
+    // Hour groups: one heading over each group's list (round 14: one list for every width, no table).
+    await expect(main.getByRole('heading', { level: 3, name: /^From \d\d:00/ }).first()).toBeVisible();
+    await expect(main.getByRole('table')).toHaveCount(0);
     const statuses = main.getByRole('group', { name: 'Status' });
     const delayed = statuses.getByRole('button', { name: /^Delayed/ });
     await delayed.click();
@@ -76,16 +78,22 @@ test.describe('flight board', () => {
     await statuses.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page).not.toHaveURL(/s=/);
 
-    const subtitle = main.getByText(/^\d\d:\d\d to \d\d:\d\d$/);
+    // Round 14 (spec 5.5, intended change): no three-hour window; the list runs from its anchored
+    // start to the end of the day, and "Show earlier flights today" (a toggle) starts it at midnight.
+    const subtitle = main.getByText(/^From \d\d:\d\d to the end of the day$/);
     const before = await subtitle.textContent();
-    await main.getByRole('button', { name: 'Show earlier flights' }).click();
-    await expect(subtitle).not.toHaveText(before ?? '');
+    expect(before).not.toBe('From 00:00 to the end of the day');
+    const earlier = main.getByRole('button', { name: /^Show earlier flights today \(\d+\)$/ }).filter({ visible: true }).first();
+    await earlier.click();
+    await expect(earlier).toHaveAttribute('aria-pressed', 'true');
+    await expect(earlier).toBeFocused();
+    await expect(subtitle).toHaveText('From 00:00 to the end of the day');
   });
 
   test('the KLIA terminal filter in the URL narrows the board', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d&t=T2');
     const main = page.getByRole('main');
-    await expect(main.getByText(/^KLIA Terminal 2, \d\d:\d\d to/)).toBeVisible();
+    await expect(main.getByText(/^KLIA Terminal 2, from \d\d:\d\d to the end of the day$/)).toBeVisible();
     await main.getByRole('button', { name: /Showing KLIA Terminal 2 only/ }).click();
     await expect(page).not.toHaveURL(/t=T2/);
   });
@@ -96,13 +104,13 @@ test.describe('flight board', () => {
     await expect(main.getByRole('heading', { name: 'No flights match “zzzz”' })).toBeVisible();
     await main.getByRole('button', { name: 'Clear search' }).click();
     await expect(main.getByRole('searchbox', { name: 'Search this board' })).toHaveValue('');
-    await expect(main.getByRole('link', { name: /^View flight / }).first()).toBeVisible();
+    await expect(main.locator('[data-flight-row]').getByRole('link').first()).toBeVisible();
   });
 
   test('fits a 360 px screen without sideways scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/en/kul/flights?dir=d');
-    await expect(page.getByRole('main').getByRole('link', { name: /^View flight / }).first()).toBeVisible();
+    await expect(page.getByRole('main').locator('[data-flight-row]').getByRole('link').first()).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 });
@@ -260,16 +268,22 @@ test.describe('fix round B: flight board', () => {
     await expect(main.locator('[data-status="departed"]').filter({ visible: true }).first()).toBeVisible();
   });
 
-  test('renders at most 40 rows until Show more, and typing stays responsive', async ({ page }) => {
+  test('renders pages of 30 rows until "Show 30 more", one element per flight, and typing stays responsive', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d&q=MH');
     const main = page.getByRole('main');
-    await expect(main.locator('[data-status]').filter({ visible: true }).first()).toBeVisible();
-    expect(await main.locator('[data-status]').filter({ visible: true }).count()).toBeLessThanOrEqual(40);
-    const more = main.getByRole('button', { name: /^Show \d+ more flights?$/ });
-    if (await more.isVisible()) {
-      await more.click();
-      expect(await main.locator('[data-status]').filter({ visible: true }).count()).toBeGreaterThan(40);
-    }
+    const rows = main.locator('[data-flight-row]');
+    await expect(rows.first()).toBeVisible();
+    // Round 14 (spec 5.1): one row element per flight at every width (round 13 rendered a table
+    // row and a card for each, one of them hidden), so every row counts and is visible. Spec 5.5:
+    // pages of 30 (round 13 capped the list at 40 until "Show more").
+    const count = await rows.count();
+    expect(count).toBe(30);
+    expect(await rows.filter({ visible: true }).count()).toBe(count);
+    const more = main.getByRole('button', { name: /^Show \d+ more \(\d+ left( today)?\)$/ });
+    await expect(more).toBeVisible();
+    await more.click();
+    await expect.poll(() => rows.count()).toBeGreaterThan(30);
+    await expect(more.or(main.getByText('End of the matches for today and tomorrow.'))).toBeVisible();
     const field = main.getByRole('searchbox', { name: 'Search this board' });
     await field.fill('');
     const started = Date.now();
@@ -281,17 +295,27 @@ test.describe('fix round B: flight board', () => {
   test('says when the scheduled time has changed, in words, for assistive technology', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d&s=delayed');
     const main = page.getByRole('main');
-    await expect(main.locator('[data-status="delayed"]').filter({ visible: true }).first()).toBeVisible();
-    await expect(main.getByText(/^Scheduled \d\d:\d\d, now \d\d:\d\d$/).first()).toBeAttached();
+    await expect(main.locator('[data-status="delayed"]').first()).toBeVisible();
+    // Round 14 (spec 5.7, intended change): the row's link reads the old and the new time.
+    await expect(main.getByRole('link', { name: /, \d\d:\d\d, delayed to \d\d:\d\d, .*, Delayed$/ }).first()).toBeVisible();
 
     // The accessibility tree of the board (arrivals have both on this timetable): the struck
     // times are hidden and the words say which time is old (accessibility-03).
     await page.goto('/en/kul/flights?dir=a&s=delayed,cancelled');
-    await expect(main.locator('[data-status="cancelled"]').filter({ visible: true }).first()).toBeVisible();
+    await expect(main.locator('[data-status="cancelled"]').first()).toBeVisible();
     const tree = await main.ariaSnapshot();
-    expect(tree).toMatch(/Scheduled \d\d:\d\d, now \d\d:\d\d/);
-    expect(tree).toMatch(/Cancelled, was \d\d:\d\d/);
+    expect(tree).toMatch(/, \d\d:\d\d, delayed to \d\d:\d\d, /);
+    expect(tree).toMatch(/, \d\d:\d\d, Terminal \d(?: belt [^,]+|, belt not yet assigned), Cancelled/);
     expect(tree).not.toMatch(/^\s*- (?:text|deletion): "?\d\d:\d\d"?\s*$/m);
+    // The visible cells (times, plate, gate, status) are hidden: each row exposes its link and its save button only.
+    const list = await main.locator('[data-board-list]').ariaSnapshot();
+    const items = (list.match(/^\s*- listitem:/gm) ?? []).length;
+    expect(items).toBeGreaterThan(0);
+    expect((list.match(/^\s*- link "/gm) ?? []).length).toBe(items);
+    expect((list.match(/^\s*- button "Save /gm) ?? []).length).toBe(items);
+    // Nothing else beside them in a row (the link's own text, the place, is nested under the link).
+    const rowLevel = list.match(/^(\s*)- link "/m)?.[1].length ?? -1;
+    expect(list.split('\n').filter((line) => /^\s*- (?:text|deletion|img|paragraph)\b/.test(line) && (line.match(/^\s*/)?.[0].length ?? 0) <= rowLevel)).toEqual([]);
   });
 
   test('live updates can be paused and resumed, and the change is announced', async ({ page }) => {
@@ -340,7 +364,7 @@ test.describe('fix round B: flight board', () => {
       localStorage.setItem('ma:journey:v1', JSON.stringify({ flights: [saved], places: [], parkedCar: null }));
     });
     await page.goto('/en/kul/flights?dir=d&q=MH2626');
-    await expect(page.getByRole('main').getByRole('link', { name: /^View flight MH 2626/ }).first()).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: /^MH 2626, Malaysia Airlines, to Singapore \(SIN\), / }).first()).toBeVisible();
     await expect(page.getByRole('main').getByRole('button', { name: 'Save MH 2626 to My journey' }).first()).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('status').filter({ hasText: /MH 2626 to Singapore: now Boarding/ })).toHaveCount(0);
     // Updates wait while the pointer rests on a row (WCAG 2.2.2): keep it off the board.

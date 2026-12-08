@@ -7,7 +7,7 @@ import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { LocaleLink } from '@/components/common/locale-link';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { coverage } from '@/components/commerce/commerce-view';
-import { directoryLevels, directoryViews, floorPlanListings, listingAsOf, listingCategoryLabels, listingCount, needsTranslationNotice, officialDirectory, sourceLookup } from '@/components/commerce/commerce-view.server';
+import { directoryLevels, directoryViews, floorPlanListings, listingAsOf, listingCategoryLabels, listingCount, needsTranslationNotice, officialDirectory } from '@/components/commerce/commerce-view.server';
 import { Coverage, ListingNote, PartialNote } from '@/components/commerce/directory-notes';
 import { OutletDirectory } from '@/components/commerce/outlet-directory';
 import { sectionPath } from '@/components/shell/sections';
@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
 import { servicePlace } from '@/components/facilities/service-place';
 import { GlancePanel } from '@/components/commerce/glance-panel';
-import { KIND_ICONS } from '@/components/commerce/category-art';
+import { KIND_ICONS } from '@/components/commerce/kind-icons';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
 /** Airports with content for this section: they get the page below. */
@@ -111,7 +111,6 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
         <OutletDirectory
           airport={airport.slug}
           items={items}
-          sources={sourceLookup(items.flatMap((item) => item.sourceIds))}
           terminals={terminals}
           loungesHref={loungesHref}
           categoryLabels={listedAsOf ? listingCategoryLabels(lang) : undefined}

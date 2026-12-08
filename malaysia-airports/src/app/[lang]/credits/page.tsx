@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { lang as routeLang } from 'next/root-params';
@@ -13,10 +14,17 @@ import { PageHeader } from '@/components/common/page-header';
 import { Callout } from '@/components/ui/callout';
 import { Container } from '@/components/ui/container';
 import { MahbLogo } from '@/components/art/mahb-logo';
+import { getAirlineLogos, getBrandLogos, type LogoRecord } from '@/content/logos';
+import { logoCreditParts } from '@/lib/logos/credits';
+import { BOXES, fitPercent } from '@/lib/logos/fit';
+import { srcOf } from '@/lib/logos/marks';
+import { cn } from '@/lib/cn';
 
 /** Where the logo was traced from (round 10), and the licence of the map's coastlines. */
 const MAHB_LOGO_FILE = 'https://www.malaysiaairports.com.my/Logo.png';
 const NATURAL_EARTH_TERMS = 'https://www.naturalearthdata.com/about/terms-of-use/';
+/** The licence of the site's typeface (round 14, spec 8.3); its text ships beside the font file (`src/fonts/OFL-Inter.txt`). */
+const OFL_URL = 'https://openfontlicense.org';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -28,11 +36,21 @@ export async function generateMetadata(): Promise<Metadata> {
  * (linked), the original on Wikimedia Commons and what we changed. Round 10: first, whose the
  * Malaysia Airports name and logo are and where the logo file came from, and the map data. Static: everything comes from
  * `src/content/images.ts`, so the page is fully in the static shell (no clock, no Suspense).
+ *
+ * Round 14 (spec 8.3, L-T2, L-T5): after the photographs, every airline and shop mark in the logo
+ * manifest (`getLogos()`, so a mark added by the pipeline is credited without touching this page),
+ * one line each in the words of the spec, then the typeface.
  */
 export default async function CreditsPage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
   const groups = imagesByGroup();
+  const logoGroups = [
+    { key: 'airlines', logos: getAirlineLogos() },
+    { key: 'brands', logos: getBrandLogos() },
+  ] as const;
+  const logoCount = logoGroups.reduce((sum, group) => sum + group.logos.length, 0);
+  const [typefaceBefore, typefaceAfter = ''] = t('creditsPages.logos.typeface').split(t('creditsPages.logos.typefaceLicence'));
 
   return (
     <>
@@ -131,6 +149,40 @@ export default async function CreditsPage() {
             <p className="type-body mt-3 text-ink-2">{t('creditsPages.reuse.replace')}</p>
           </section>
         ) : null}
+
+        {/* Round 14 (spec 8.3): the airline and shop marks, as trademarks, from the manifest. */}
+        {logoCount > 0 ? (
+          <section aria-labelledby="credits-logos" data-credits-logos="">
+            <h2 id="credits-logos" className="type-title-md text-ink">
+              {t('creditsPages.logos.heading')}
+            </h2>
+            <p className="type-body mt-3 max-w-reading text-ink-2">{t('creditsPages.logos.intro')}</p>
+            <p className="type-body-sm mt-2 text-ink-2">{t.count('creditsPages.logos.count', logoCount)}</p>
+            {logoGroups.map(({ key, logos }) =>
+              logos.length > 0 ? (
+                <div key={key} className="mt-8">
+                  <h3 className="type-title-sm text-ink">{t(`creditsPages.logos.${key}`)}</h3>
+                  <ul className="mt-3 grid gap-x-10 border-t border-line lg:grid-cols-2">
+                    {logos.map((logo) => (
+                      <LogoCreditItem key={logo.id} logo={logo} lang={lang} />
+                    ))}
+                  </ul>
+                </div>
+              ) : null,
+            )}
+          </section>
+        ) : null}
+
+        <section aria-labelledby="credits-typeface" className="max-w-reading">
+          <h2 id="credits-typeface" className="type-title-md text-ink">
+            {t('creditsPages.logos.typefaceHeading')}
+          </h2>
+          <p data-credits-typeface="" className="type-body mt-3 text-ink-2">
+            {typefaceBefore}
+            <ExternalLink href={OFL_URL}>{t('creditsPages.logos.typefaceLicence')}</ExternalLink>
+            {typefaceAfter}
+          </p>
+        </section>
       </Container>
     </>
   );
@@ -234,6 +286,43 @@ function VideoCreditItem({ video, lang, t }: { video: SiteVideo; lang: Lang; t: 
           </ExternalLink>
         </p>
       </div>
+    </li>
+  );
+}
+
+/**
+ * One mark's credit (spec 8.3): the mark as the site shows it (airlines in colour on the white
+ * plate, shop marks in one ink or, where `mono` is false, in colour), then the line, its file page
+ * linked. The thumbnail is decorative: the line names the brand.
+ */
+function LogoCreditItem({ logo, lang }: { logo: LogoRecord; lang: Lang }) {
+  const { before, link, url, after } = logoCreditParts(logo, lang);
+  const src = srcOf(logo.src);
+  // The directory tile's optical size; a wordmark too wide for a tile still shows, at most 78 % wide.
+  const width = fitPercent(logo.ratio, BOXES.tile)?.width ?? 78;
+  return (
+    <li data-logo-credit={logo.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-4 border-b border-line py-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'grid aspect-[3/2] w-full place-items-center rounded-md border border-line forced-colors:border-[CanvasText]',
+          logo.kind === 'airline' ? 'logo-plate' : 'bg-surface text-ink',
+        )}
+      >
+        {logo.mono ? (
+          <span className="relative block" style={{ width: `${width}%`, aspectRatio: `${logo.width} / ${logo.height}` }}>
+            <span className="logo-ink absolute inset-0" style={{ '--logo-mask': `url(${src})` } as CSSProperties} />
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- a static SVG (spec 8.2: never next/image for SVG)
+          <img src={src} alt="" width={logo.width} height={logo.height} loading="lazy" decoding="async" className="block h-auto" style={{ width: `${width}%` }} />
+        )}
+      </span>
+      <p className="type-body-sm min-w-0 break-words text-ink-2">
+        {before}
+        <ExternalLink href={url}>{link}</ExternalLink>
+        {after}
+      </p>
     </li>
   );
 }

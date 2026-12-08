@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/cn';
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { terminalLabel } from '@/content/airports';
 import type { Airport, TerminalId } from '@/content/types';
 import type { FlightDirection } from '@/lib/flights';
@@ -29,6 +29,14 @@ export interface BoardToolbarProps {
   onGroupsChange: (groups: StatusGroupId[]) => void;
   /** Flights per status group for the current search, or `null` while loading. */
   counts: Partial<Record<StatusGroupId, number>> | null;
+  /**
+   * Round 14: phones only, the board's own controls, so the board needs no header row there
+   * (its 92 px rows would otherwise leave three rows on the first screen, F-T13).
+   * `phoneSearchAction` sits after the search field ("Earlier"), `phoneFilterAction` after the
+   * status chips ("Pause"). Pass them already hidden from `sm` up.
+   */
+  phoneSearchAction?: ReactNode;
+  phoneFilterAction?: ReactNode;
 }
 
 /**
@@ -37,7 +45,7 @@ export interface BoardToolbarProps {
  * chip that clears it. Every control is a real form control or toggle button; nothing depends
  * on colour alone.
  */
-export function BoardToolbar({ airport, direction, query, initialQuery, searchKey = 0, onQueryChange, terminal, onTerminalChange, groups, onGroupsChange, counts }: BoardToolbarProps) {
+export function BoardToolbar({ airport, direction, query, initialQuery, searchKey = 0, onQueryChange, terminal, onTerminalChange, groups, onGroupsChange, counts, phoneSearchAction, phoneFilterAction }: BoardToolbarProps) {
   const t = useT();
   const lang = useLang();
   const id = useId();
@@ -67,61 +75,68 @@ export function BoardToolbar({ airport, direction, query, initialQuery, searchKe
     // 200% they stack again instead of squeezing the chips off the page (12 px at 1280 px).
     <div className="@container">
       <div className="flex flex-col gap-2 sm:gap-4 @[70rem]:flex-row @[70rem]:flex-wrap @[70rem]:items-center @[70rem]:gap-x-5">
-        <div className="flex flex-wrap items-end gap-3 @[70rem]:min-w-64 @[70rem]:flex-1">
-          <form role="search" aria-label={t('flightPages.board.searchLabel')} className="min-w-0 flex-1 basis-80" onSubmit={(event: FormEvent) => event.preventDefault()}>
+        <div className="flex flex-wrap items-end gap-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-2 @[70rem]:min-w-64 @[70rem]:flex-1">
+          <form role="search" aria-label={t('flightPages.board.searchLabel')} className="min-w-0 flex-1 basis-80 max-sm:basis-0" onSubmit={(event: FormEvent) => event.preventDefault()}>
             <BoardSearchField key={searchKey} initial={initialQuery} onQueryChange={onQueryChange} />
           </form>
+          {phoneSearchAction}
         </div>
 
         {/* One row that scrolls sideways on phones, so the board stays near the top of the screen.
             Round 5: as tall as a chip even when no status has flights (at night), so the board under
             it does not move up when the feed answers. Round 6 (review-3 9.1 item 7): an edge fade
-            on each side that has more chips, as on the section tabs, so the row reads as scrollable. */}
-        <div
-          ref={strip}
-          // Redesign round one (critique item 1): with no status to filter by (a quiet night) the
-          // strip keeps its height but shows nothing, not an orphan "Status" label, and is not a
-          // scroll region (an empty one failed axe scrollable-region-focusable on phones).
-          role={visibleGroups.length === 0 && !terminal ? undefined : 'group'}
-          aria-labelledby={visibleGroups.length === 0 && !terminal ? undefined : statusLabelId}
-          aria-hidden={visibleGroups.length === 0 && !terminal ? true : undefined}
-          data-overflow-start={edges.start || undefined}
-          data-overflow-end={edges.end || undefined}
-          style={{ '--fade-start': edges.start ? '2.5rem' : '0px', '--fade-end': edges.end ? '2.5rem' : '0px' } as CSSProperties}
-          className={cn(
-            'flex min-h-9 items-center gap-2 max-sm:-mx-gutter max-sm:min-h-10 max-sm:px-gutter max-sm:pb-1 sm:flex-wrap touch:min-h-11 max-sm:touch:min-h-12',
-            // Beside the search (wide toolbars): a fixed width that scrolls sideways like the phone
-            // row, so the chips arriving never resize the search or wrap the toolbar.
-            // One fixed height too, so the row's vertical centre does not move when the chips arrive.
-            '@[70rem]:h-11 @[70rem]:w-[min(56rem,64%)] @[70rem]:shrink-0 @[70rem]:flex-nowrap @[70rem]:py-0',
-            noFlights || !counts ? 'overflow-hidden' : 'max-sm:scroll-fade-x max-sm:overflow-x-auto @[70rem]:scroll-fade-x @[70rem]:overflow-x-auto',
-          )}
-        >
-          <span id={statusLabelId} className={cn('type-eyebrow mr-1 shrink-0 text-ink-2', visibleGroups.length === 0 && !terminal && 'invisible')}>
-            {t('flightPages.board.statusLabel')}
-          </span>
-          {terminal ? (
-            <FilterChip pressed onPressedChange={() => onTerminalChange(undefined)} aria-label={t('flightPages.board.terminalChip', { terminal: terminalLabel(airport, terminal, lang) })}>
-              {terminalLabel(airport, terminal, lang, { short: true })}
-            </FilterChip>
-          ) : null}
-          {visibleGroups.map((group) => (
-            <FilterChip
-              key={group.id}
-              pressed={groups.includes(group.id)}
-              onPressedChange={(pressed) => toggle(group.id, pressed)}
-              icon={group.icon}
-              className="shrink-0"
-              count={counts ? (counts[group.id] ?? 0) : undefined}
-            >
-              {t(group.labelKey)}
-            </FilterChip>
-          ))}
-          {groups.length > 0 ? (
-            <Button variant="quiet" size="sm" iconStart="x" className="shrink-0" onClick={() => onGroupsChange([])}>
-              {t('flightPages.board.clearFilters')}
-            </Button>
-          ) : null}
+            on each side that has more chips, as on the section tabs, so the row reads as scrollable.
+            Round 14: on phones the row ends with the board's "Pause" (the board has no header row
+            there), and the "Status" label is read out only, so more chips show. */}
+        <div className="flex min-w-0 items-center max-sm:-mx-gutter max-sm:pr-gutter @[70rem]:contents">
+          <div
+            ref={strip}
+            // Redesign round one (critique item 1): with no status to filter by (a quiet night) the
+            // strip keeps its height but shows nothing, not an orphan "Status" label, and is not a
+            // scroll region (an empty one failed axe scrollable-region-focusable on phones).
+            role={visibleGroups.length === 0 && !terminal ? undefined : 'group'}
+            aria-labelledby={visibleGroups.length === 0 && !terminal ? undefined : statusLabelId}
+            aria-hidden={visibleGroups.length === 0 && !terminal ? true : undefined}
+            data-overflow-start={edges.start || undefined}
+            data-overflow-end={edges.end || undefined}
+            style={{ '--fade-start': edges.start ? '2.5rem' : '0px', '--fade-end': edges.end ? '2.5rem' : '0px' } as CSSProperties}
+            className={cn(
+              'flex min-h-9 min-w-0 flex-1 items-center gap-2 max-sm:min-h-10 max-sm:pb-1 max-sm:pl-gutter sm:flex-wrap touch:min-h-11 max-sm:touch:min-h-12',
+              phoneFilterAction ? 'max-sm:pr-2' : 'max-sm:pr-0',
+              // Beside the search (wide toolbars): a fixed width that scrolls sideways like the phone
+              // row, so the chips arriving never resize the search or wrap the toolbar.
+              // One fixed height too, so the row's vertical centre does not move when the chips arrive.
+              '@[70rem]:h-11 @[70rem]:w-[min(56rem,64%)] @[70rem]:flex-none @[70rem]:flex-nowrap @[70rem]:py-0',
+              noFlights || !counts ? 'overflow-hidden' : 'max-sm:scroll-fade-x max-sm:overflow-x-auto @[70rem]:scroll-fade-x @[70rem]:overflow-x-auto',
+            )}
+          >
+            <span id={statusLabelId} className={cn('type-eyebrow mr-1 shrink-0 text-ink-2', phoneFilterAction && 'max-sm:sr-only', visibleGroups.length === 0 && !terminal && 'invisible')}>
+              {t('flightPages.board.statusLabel')}
+            </span>
+            {terminal ? (
+              <FilterChip pressed onPressedChange={() => onTerminalChange(undefined)} aria-label={t('flightPages.board.terminalChip', { terminal: terminalLabel(airport, terminal, lang) })}>
+                {terminalLabel(airport, terminal, lang, { short: true })}
+              </FilterChip>
+            ) : null}
+            {visibleGroups.map((group) => (
+              <FilterChip
+                key={group.id}
+                pressed={groups.includes(group.id)}
+                onPressedChange={(pressed) => toggle(group.id, pressed)}
+                icon={group.icon}
+                className="shrink-0"
+                count={counts ? (counts[group.id] ?? 0) : undefined}
+              >
+                {t(group.labelKey)}
+              </FilterChip>
+            ))}
+            {groups.length > 0 ? (
+              <Button variant="quiet" size="sm" iconStart="x" className="shrink-0" onClick={() => onGroupsChange([])}>
+                {t('flightPages.board.clearFilters')}
+              </Button>
+            ) : null}
+          </div>
+          {phoneFilterAction}
         </div>
 
         {reading ? (

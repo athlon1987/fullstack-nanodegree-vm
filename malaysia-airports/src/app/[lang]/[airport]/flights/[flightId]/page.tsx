@@ -83,7 +83,10 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
   if (!flight) return <MissingPage />;
   const crumbs = [
     { label: airport.shortName, href: `/${airport.slug}` },
-    { label: t('nav.flights'), href: `/${airport.slug}/flights` },
+    // Round 14 (spec 5.5): the way back to the board opens this flight's direction and names the
+    // flight in the fragment, so the board renders pages until its row exists, centres it and
+    // focuses its link.
+    { label: t('nav.flights'), href: `/${airport.slug}/flights?dir=${flight.direction}#${flight.id}` },
   ];
 
   const title = flightTitle(flight, t);
@@ -135,7 +138,7 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
             <div data-flight-page="" className="mb-2 sm:mb-4">
               <Breadcrumbs items={[...crumbs, { label: formatFlightNumber(flight) }]} />
             </div>
-            <p className="type-caption font-semibold text-gold-bright">{airlineLabel}</p>
+            <p className="type-caption font-semibold text-on-midnight-dim">{airlineLabel}</p>
             {/* Lining, tabular figures for the flight number in the display face (ux-frequent-20). */}
             <h1 className="type-display-md mt-2 text-balance text-ink">
               <span className="lining-nums tabular-nums">{title}</span>

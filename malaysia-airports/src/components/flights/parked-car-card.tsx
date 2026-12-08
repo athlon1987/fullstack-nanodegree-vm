@@ -198,7 +198,7 @@ export function ParkedCarCard({ carParks }: { carParks: readonly CarParkOption[]
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3">
             <p className="type-caption text-ink-2">{t('journey.saved.parkedCar.savedAt', { time: formatDateTime(note.savedAt, lang) })}</p>
             {note.airport && airport && hasSection(availability, note.airport, 'parking') ? (
-              <LocaleLink href={`/${note.airport}/parking`} className="link-action type-body-sm text-ink">
+              <LocaleLink href={`/${note.airport}/parking`} className="link-action type-body-sm">
                 {t('flightPages.journey.parked.seeParking', { airport: airport.shortName })}
                 <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
               </LocaleLink>
