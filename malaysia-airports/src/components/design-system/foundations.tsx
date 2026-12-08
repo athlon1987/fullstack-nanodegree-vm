@@ -331,13 +331,16 @@ const DENSE = [
 ] as const;
 
 const MOTION = [
-  { name: 'duration-fast', value: '140ms', use: 'Button, FilterChip, Tabs' },
-  { name: 'duration-base', value: '240ms', use: 'Card lift, Popover, Accordion' },
+  { name: 'duration-fast', value: '140ms', use: 'Button, FilterChip, Tabs, link chevron' },
+  { name: 'duration-base', value: '240ms', use: 'Card lift, Popover, board row entry' },
   { name: 'duration-slow', value: '420ms', use: 'Dialog, Sheet' },
-  { name: 'duration-slower', value: '700ms', use: 'Image zoom on hover' },
+  { name: 'duration-reveal', value: '700ms', use: 'Reveal: fade and 24 px rise below the fold' },
+  { name: 'duration-crossfade', value: '160ms', use: 'A list replaced by a filter' },
+  { name: 'duration-flash', value: '1200ms', use: 'A board row whose status changed' },
   { name: 'ease-out', value: 'cubic-bezier(.22,1,.36,1)', use: 'Entrances, hover' },
   { name: 'ease-in-out', value: 'cubic-bezier(.65,0,.35,1)', use: 'Exits' },
   { name: 'motion-ok:', value: 'variant', use: 'Movement only when allowed' },
+  { name: '@/lib/motion', value: 'motion@14.14.0', use: 'Reveal (site-wide), RouteMotion (board, directory)' },
 ] as const;
 
 const WIDTHS = [
@@ -417,6 +420,26 @@ export function LayoutTokens({ t, c }: { t: Translator; c: DsCopy }) {
             </li>
           ))}
         </Reveal>
+      </DsGroup>
+      <DsGroup title={c.groups.equalBoxes} note={c.notes.equalBoxes} className="lg:col-span-2">
+        {/* Round 14 (spec 4.2): reserved slots plus grid-uniform. The title is the slot element
+            itself (its own line height), never clamped: it is authored copy. */}
+        <ul id="ds-equal-boxes" data-proportion="ds-equal" className="grid-uniform gap-4 sm:grid-cols-3">
+          {c.samples.equal.map((card) => (
+            <li key={card.title} className="card-uniform rounded-xl border border-line bg-surface p-5 shadow-sm">
+              <p className="type-title-sm slot-2 text-ink">{card.title}</p>
+              <p className="type-body-sm slot-2 mt-1 text-ink-2">{card.body}</p>
+              <p className="type-caption mt-auto pt-3 text-ink-3">slot-2 · slot-2 · mt-auto</p>
+            </li>
+          ))}
+        </ul>
+      </DsGroup>
+      <DsGroup title={c.groups.ornaments} note={c.notes.ornaments} className="lg:col-span-2">
+        {/* Round 14 (spec 2.5, 2.6): the eyebrow stands alone, 8 px above its heading. */}
+        <div className="rounded-xl border border-line bg-surface p-6 shadow-sm">
+          <p className="type-eyebrow mb-2 text-ink-2">{c.samples.eyebrow}</p>
+          <p className="type-display-sm text-ink">{c.samples.heading}</p>
+        </div>
       </DsGroup>
     </DemoGrid>
   );

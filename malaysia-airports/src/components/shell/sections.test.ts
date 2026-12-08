@@ -138,7 +138,6 @@ describe('Malay wording (A-25)', () => {
   it('uses one Malay name for the concierge: "Tanya Kami"', () => {
     expect(shell.filter((value) => /konsierj|concierge/i.test(value))).toEqual([]);
     expect(ms.concierge.title).toBe('Tanya Kami');
-    expect(ms.nav.concierge).toBe('Tanya Kami');
     expect(ms.conciergePage.title).toBe('Tanya Kami');
     expect(strings(ms.conciergePage).filter((value) => /\bconcierge\b/i.test(value))).toEqual([]);
   });

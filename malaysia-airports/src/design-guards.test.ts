@@ -15,10 +15,8 @@
  * and ring (a state), the guide hero's gold ring art (an illustration), gold-soft badges and
  * chips, the gold button, airport code pills and count badges.
  *
- * **Switched off by default until step A7.** Stream B's files still carry `font-mono`, a serif
- * monogram and gold eyebrows until B's own steps remove them, so the scan of the whole tree is
- * skipped until the two streams merge; A7 sets `ENFORCED` to `true`. Until then it runs on
- * demand with a path filter, and the rule tests below always run:
+ * **On for every run since step A7 (integration, both streams merged).** The whole of `src/` is
+ * scanned; a path filter still narrows a run on demand, and the rule tests below always run:
  *
  *   DESIGN_GUARDS=stream-a npx vitest run src/design-guards.test.ts   Stream A's files (spec 9.1)
  *   DESIGN_GUARDS=all npx vitest run src/design-guards.test.ts        the whole of src/
@@ -30,8 +28,8 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-/** Step A7 (integration, with Stream B merged) turns the whole-tree scan on for every run. */
-const ENFORCED = false;
+/** Step A7 (integration, with Stream B merged) turned the whole-tree scan on for every run. */
+const ENFORCED = true;
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
 const SELF = 'src/design-guards.test.ts';
@@ -310,7 +308,7 @@ describe('design guards: the rules (always on)', () => {
   });
 });
 
-describe.skipIf(!scanSpec)(`design guards: T-T6, no ornament, serif or mono class under src/ (${scanSpec || 'off until A7'})`, () => {
+describe.skipIf(!scanSpec)(`design guards: T-T6, no ornament, serif or mono class under src/ (${scanSpec || 'off'})`, () => {
   it('finds none', () => {
     const keep = pathFilter(scanSpec);
     const files = sourceFiles().filter(keep);

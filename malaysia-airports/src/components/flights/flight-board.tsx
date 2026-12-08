@@ -109,15 +109,15 @@ const STATE_BLOCK = 'relative flex flex-col';
  * `--row-h`: the row height of the layout in force (spec 5.9), set on the board's children (a
  * container query never matches the container itself). It sizes the loading placeholder and the
  * hour groups' `contain-intrinsic-size`. Narrow rows are five lines, 8.625rem (round14-b.md, B2),
- * not A's starting value of 7.125rem.
+ * now the value of `--spacing-row-board-narrow` (integration, round 14).
  */
-const ROW_H = '[--row-h:8.625rem] @min-[17rem]/board:row-h-stacked @min-[58rem]/board:row-h-wide';
+const ROW_H = 'row-h-narrow @min-[17rem]/board:row-h-stacked @min-[58rem]/board:row-h-wide';
 /**
- * The loading and empty blocks keep the height they had in B2 (eight of A's narrow-row token,
- * 57rem), which reaches below the fold at every tested size: the rows replace the block without
- * moving anything below it into view (round 5's night-board CLS rule).
+ * The loading and empty blocks keep the height they had in B2 (eight times 7.125rem, the narrow
+ * token's starting value: 57rem), which reaches below the fold at every tested size: the rows
+ * replace the block without moving anything below it into view (round 5's night-board CLS rule).
  */
-const STATE_ROW = 'var(--spacing-row-board-narrow)';
+const STATE_ROW = '7.125rem';
 
 /**
  * The flight board: the hazard-striped demonstration banner, then a neutral dark surface (the

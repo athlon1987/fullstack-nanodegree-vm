@@ -52,9 +52,18 @@ export function LoungeCard({ item, lang, showTerminal, headingLevel = 4, default
       <div className="grid grid-cols-[clamp(5rem,30%,8rem)_minmax(0,1fr)] items-center gap-4">
         <LogoPlate box="tile" name={item.operator ?? item.name} className="bg-page" />
         <div className="min-w-0">
-          <Heading id={`${item.id}-title`} data-clamp="listing" className="type-title-md clamp-3 text-ink lg:clamp-2">
-            {item.name}
-          </Heading>
+          {/* Integration (round 14, spec 4.3): a listing name clamps only where the card's link reaches the
+              full name (the floor-plan link's label carries it). A card without that link (Kepler,
+              DaySleeper, Travel Club) reserves the same lines and shows its name whole. */}
+          {item.mapHref ? (
+            <Heading id={`${item.id}-title`} data-clamp="listing" className="type-title-md clamp-3 text-ink lg:clamp-2">
+              {item.name}
+            </Heading>
+          ) : (
+            <Heading id={`${item.id}-title`} className="type-title-md slot-3 text-ink lg:slot-2">
+              {item.name}
+            </Heading>
+          )}
           {/* A provenance that differs from the group's leads the meta line, so no card gains a row. */}
           <div className="mt-1 flex min-w-0 items-center gap-2">
             {item.provenance !== defaultProvenance ? <ProvenanceTag provenance={item.provenance} length="short" className="shrink-0" /> : null}
@@ -65,13 +74,16 @@ export function LoungeCard({ item, lang, showTerminal, headingLevel = 4, default
         </div>
       </div>
       <dl className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
-        <Fact label={t('commercePages.lounges.location')} lines={2} missing={t('commercePages.card.locationNotPublished')}>
+        {/* Integration (round 14): "where" and "who may use it" reserve three lines below lg. On a phone
+            and in the two columns from md, "Contact Pier, International Departures, Level 2, near Gate G"
+            and the Malay "access not published" line take three (round14-proportion.spec.ts, P-T3). */}
+        <Fact label={t('commercePages.lounges.location')} lines={2} narrowLines={3} missing={t('commercePages.card.locationNotPublished')}>
           {item.locationNote}
         </Fact>
         <Fact label={t('commercePages.lounges.hours')} lines={1} missing={t('commercePages.card.hoursNotPublished')}>
           {hours}
         </Fact>
-        <Fact label={t('commercePages.lounges.access')} lines={2} missing={t('commercePages.lounges.accessNotPublished')}>
+        <Fact label={t('commercePages.lounges.access')} lines={2} narrowLines={3} missing={t('commercePages.lounges.accessNotPublished')}>
           {item.access}
         </Fact>
         {/* No operator publishes prices here yet (C-11, OOS-04). */}
@@ -101,13 +113,16 @@ export function LoungeCard({ item, lang, showTerminal, headingLevel = 4, default
   );
 }
 
-/** One fact in a reserved slot of `lines` lines of its own line height (never clamped: spec 4.2). */
-function Fact({ label, lines, missing, children }: { label: string; lines: 1 | 2; missing: string; children?: ReactNode }) {
+/**
+ * One fact in a reserved slot of `lines` lines of its own line height (never clamped: spec 4.2);
+ * `narrowLines` is the reservation below lg, where a long location needs one more line.
+ */
+function Fact({ label, lines, narrowLines, missing, children }: { label: string; lines: 1 | 2; narrowLines?: 3; missing: string; children?: ReactNode }) {
   const present = children !== undefined && children !== null && children !== '';
   return (
     <div className="min-w-0">
       <dt className="type-caption text-ink-2">{label}</dt>
-      <dd className={cn('type-body-sm mt-0.5', lines === 2 ? 'slot-2' : 'slot-1', present ? 'font-medium text-ink' : 'text-ink-2')}>{present ? children : missing}</dd>
+      <dd className={cn('type-body-sm mt-0.5', narrowLines ? 'slot-3 lg:slot-2' : lines === 2 ? 'slot-2' : 'slot-1', present ? 'font-medium text-ink' : 'text-ink-2')}>{present ? children : missing}</dd>
     </div>
   );
 }

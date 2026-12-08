@@ -109,6 +109,11 @@ describe('structured data', () => {
     expect(data.itemListElement.map((item) => item.position)).toEqual([1, 2]);
     expect(data.itemListElement[1].item).toMatch(/^https?:\/\/[^/]+\/ms\/kul$/);
   });
+
+  it('lists only the page address of a crumb that carries a query and a fragment (round 14)', () => {
+    const data = breadcrumbJsonLd('en', [{ name: 'Flights', path: '/kul/flights?dir=d#mh2626-20261118-d' }]) as { itemListElement: { item: string }[] };
+    expect(data.itemListElement[1].item).toMatch(/^https?:\/\/[^/]+\/en\/kul\/flights$/);
+  });
 });
 
 describe('page metadata helper', () => {

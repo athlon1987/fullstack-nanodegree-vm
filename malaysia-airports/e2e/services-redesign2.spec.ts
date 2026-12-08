@@ -5,6 +5,8 @@ import { expectNoAxeViolations } from './support/axe';
  * Redesign stage two (docs/qa/fixes/redesign2-services.md): the service-page frame. Each page leads
  * with its answer, photographs appear only where the library holds the place's or service's own
  * picture, and outlets and lounges without one get category art, never a stand-in photograph.
+ * Round 14 (spec 6.2, 8): the category art became the logo plate: a brand's own mark (a static SVG
+ * from Wikimedia Commons, credited) or its name in type, still never a photograph.
  */
 
 test.describe('service pages, Direction v2 frame', () => {
@@ -46,8 +48,17 @@ test.describe('service pages, Direction v2 frame', () => {
       await page.goto(path);
       const main = page.getByRole('main');
       await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
-      // Cards (outlets, lounges) have category art only: no image inside any card.
-      await expect(main.getByRole('article').locator('img')).toHaveCount(0);
+      // Round 14 (spec 6.2, 6.5, 6.6): outlets and lounges show a logo plate, never a photograph. A
+      // plate holds the brand's mark (a static SVG under /_next/static/media/, `alt=""`) or the name
+      // in type; the outlet page's Eraman plate is type (no usable mark, D-5).
+      const plates = main.locator('[data-logo-plate]');
+      await expect(plates.first()).toBeVisible();
+      const images = await plates.locator('img').evaluateAll((list) => list.map((img) => ({ src: img.getAttribute('src') ?? '', alt: img.getAttribute('alt') })));
+      for (const image of images) {
+        expect(image.src, path).toMatch(/^\/_next\/static\/media\/[^/]+\.svg$/);
+        expect(image.alt, path).toBe('');
+      }
+      if (path.endsWith('terminal-1')) await expect(main.locator('[data-logo-plate="type"]').first()).toBeVisible();
     }
     // Intended change (critique-redesign2 item 7, polish round): the shops panel no longer shows a
     // plate of nasi lemak (not taken at KLIA, and it over-promised a food hall over "1 place to eat

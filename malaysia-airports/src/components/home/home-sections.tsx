@@ -172,7 +172,7 @@ export function HomeHero({ lang, notices, shownInStrip }: { lang: Lang; notices:
                 id="flight-search"
                 examplesOnFocus
                 className={cn(
-                  'max-w-[60rem] [&_.pattern-rebung]:hidden',
+                  'max-w-[60rem]',
                   '[&>div]:rounded-3xl [&>div]:border-[rgb(255_255_255/0.5)] [&>div]:shadow-xl [&>div]:backdrop-blur-[20px] [&>div]:backdrop-saturate-150',
                   '[&>div]:bg-[color-mix(in_srgb,var(--color-surface)_94%,transparent)]',
                   'hc:[&>div]:bg-surface [@media(prefers-reduced-transparency:reduce)]:[&>div]:bg-surface',

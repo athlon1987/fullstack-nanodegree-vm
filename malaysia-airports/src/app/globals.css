@@ -27,6 +27,11 @@
 @source not '../../docs';
 @source not '../../e2e';
 @source not '../../scripts';
+/* Integration (round 14): nor do the unit tests. `design-guards.test.ts` quotes every retired
+   ornament as a fixture (`h-px w-5 bg-gold`, `after:bg-gold-ink`, `rotate-45 bg-gold-bright`, ...),
+   which made the CSS of the very classes the round removed. */
+@source not '../**/*.test.ts';
+@source not '../**/*.test.tsx';
 
 /* ------------------------------------------------------------------------------------------
  * Variants
@@ -227,19 +232,15 @@
      `BlinkMacSystemFont` in Chrome on macOS); we ship no SF file. Every other platform draws
      self-hosted Inter. `system-ui` is deliberately NOT before Inter: it would give Windows
      Segoe UI and Android Roboto.
-     sans / heading  the stack above: headings, interface, body text and data
-     mono            the same stack with tabular, lining figures (Geist Mono is retired; the
-                     token goes in step A7, when no `font-mono` is left)
-     serif           Fraunces: rare editorial accents (`type-serif-*`) until step A2 moves them to
-                     the sans scale. `font-display` is kept as an alias of `font-serif`. */
+     sans / heading  the stack above: headings, interface, body text and data (times, gates and
+                     codes use its tabular figures: `type-data-*` or `tabular-nums`).
+     Fraunces (`--font-serif`, `--font-display`, `type-serif-*`) and Geist Mono (`--font-mono`)
+     were retired in round 14 (spec 2.7); `src/design-guards.test.ts` keeps them out, and
+     `--font-*: initial` drops Tailwind's default serif and mono families too, so `font-serif`
+     and `font-mono` generate nothing (integration). */
+  --font-*: initial;
   --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-heading: var(--font-sans);
-  --font-serif: var(--font-fraunces), 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-serif--font-variation-settings: 'opsz' 144;
-  --font-display: var(--font-fraunces), 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-display--font-variation-settings: 'opsz' 144;
-  --font-mono: var(--font-sans);
-  --font-mono--font-feature-settings: 'tnum' 1, 'lnum' 1;
 
   /* --- Type sizes (prefer the composite `type-*` utilities below). Round 14: the plain sizes
          sit on the scale's steps (12, 14, 17, 19, 21, 24 px), so a stray `text-base` adds no
@@ -502,13 +503,14 @@
 
   /* --- Round 14 (spec 5.2, 5.3, 5.9, 6.2; tokens for the board and the directory). In rem, so
          they follow the text-size setting (125 % text: 80 px wide rows, 115 px stacked). ---
-     Board rows: one line, 64 px, where the board container is 60rem or wider; three lines, 92 px,
-     below it; the narrow variant (below 17.5rem of board, 200 % zoom: four lines) starts at
-     114 px and is re-measured by the board's owner. Utilities: `min-h-row-board`,
+     Board rows: one line, 64 px, where the board container is 58rem or wider; three lines, 92 px,
+     below it; the narrow variant (below 17rem of board, 200 % zoom: five lines) is 138 px,
+     measured by the board's owner (round14-b.md, B2: the spec's 60rem and 17.5rem and its
+     four-line 114 px starting value, moved for the reasons given there). Utilities: `min-h-row-board`,
      `min-h-row-board-stacked`, `min-h-row-board-narrow`, `h-board-divider`, `top-board-divider`. */
   --spacing-row-board: 4rem;
   --spacing-row-board-stacked: 5.75rem;
-  --spacing-row-board-narrow: 7.125rem;
+  --spacing-row-board-narrow: 8.625rem;
   /* The sticky hour divider of the board (2.25rem). */
   --spacing-board-divider: 2.25rem;
   /* The airline mark's white plate: 7rem x 1.375rem stacked, 7.5rem x 2.25rem wide. Use them as
@@ -543,8 +545,6 @@
     --scrim-header-alpha: 60%;
     --glass-blur: 20px;
     /* Patterns are masks, so they take any token colour. */
-    --pattern-rebung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 6 6 .5l6 5.5' fill='none' stroke='%23000'/%3E%3C/svg%3E");
-    --pattern-rebung-lg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='20'%3E%3Cpath d='M1 20 12 2l11 18M6.5 20 12 11l5.5 9M12 20v-4' fill='none' stroke='%23000'/%3E%3C/svg%3E");
     --pattern-tabur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M11 6.5 12.2 9.8 15.5 11 12.2 12.2 11 15.5 9.8 12.2 6.5 11 9.8 9.8zM33 28.5 34.2 31.8 37.5 33 34.2 34.2 33 37.5 31.8 34.2 28.5 33 31.8 31.8z'/%3E%3Ccircle cx='33' cy='11' r='1'/%3E%3Ccircle cx='11' cy='33' r='1'/%3E%3C/svg%3E");
     --pattern-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M0 3h12M0 9h12M15 0v12M21 0v12M3 12v12M9 12v12M12 15h12M12 21h12' fill='none' stroke='%23000'/%3E%3C/svg%3E");
     /* Round 14: the action link's trailing chevron (Lucide `chevron-right`), a mask over currentColor. */
@@ -1097,32 +1097,6 @@
   letter-spacing: var(--tracking-display-sm);
   font-weight: 600;
 }
-/* Editorial serif accents (Fraunces). Retired in round 14: step A2 moves the last call sites to
-   type-display-xl / md / sm, and step A7 deletes these three utilities with the serif token. */
-@utility type-serif-xl {
-  font-family: var(--font-serif);
-  font-variation-settings: 'opsz' 144;
-  font-size: min(clamp(2.25rem, 1.3rem + 3.8vw, 4.25rem), 10.5cqi);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  font-weight: 360;
-}
-@utility type-serif-lg {
-  font-family: var(--font-serif);
-  font-variation-settings: 'opsz' 144;
-  font-size: min(clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem), 10.5cqi);
-  line-height: 1.08;
-  letter-spacing: -0.016em;
-  font-weight: 380;
-}
-@utility type-serif-md {
-  font-family: var(--font-serif);
-  font-variation-settings: 'opsz' 72;
-  font-size: min(clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem), 10.5cqi);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  font-weight: 400;
-}
 @utility type-title-lg {
   font-family: var(--font-heading);
   font-size: min(1.3125rem, 10.5cqi);
@@ -1180,8 +1154,8 @@
 }
 /* `type-overline` (the capitalised, tracked kicker) was retired in round 14, step A2: every call
    site is `type-eyebrow` now. */
-/* Data: times, gates, flight numbers, codes and amounts. The same family as the text (Geist
-   Mono is retired), with tabular, lining figures so columns of times line up. */
+/* Data: times, gates, flight numbers, codes and amounts. The same family as the text, with
+   tabular, lining figures so columns of times line up. */
 @utility type-data-xl {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
@@ -1291,8 +1265,9 @@
  * --------------------------------------------------------------------------------------- */
 /* `--row-h`: the row height of the board layout in force, for `contain-intrinsic-size` estimates
    (`calc(var(--rows) * var(--row-h) + var(--spacing-board-divider))`). Stacked by default; the
-   board's container queries switch it: `row-h-narrow @min-[17.5rem]:row-h-stacked
-   @min-[60rem]:row-h-wide`. */
+   board's container queries switch it: `row-h-narrow @min-[17rem]/board:row-h-stacked
+   @min-[58rem]/board:row-h-wide`. They only work on a descendant of the `@container/board`
+   element: a container query never matches the container itself. */
 @layer base {
   :root {
     --row-h: var(--spacing-row-board-stacked);
@@ -1355,20 +1330,6 @@
   outline-offset: -2px;
 }
 
-/* Pucuk rebung (bamboo shoot) hairline: a 6px zig-zag rule in the current text colour. */
-@utility pattern-rebung {
-  height: 6px;
-  background-color: currentColor;
-  -webkit-mask: var(--pattern-rebung) repeat-x left center / 12px 6px;
-  mask: var(--pattern-rebung) repeat-x left center / 12px 6px;
-}
-/* Larger pucuk rebung border, for band edges. */
-@utility pattern-rebung-lg {
-  height: 20px;
-  background-color: currentColor;
-  -webkit-mask: var(--pattern-rebung-lg) repeat-x left bottom / 24px 20px;
-  mask: var(--pattern-rebung-lg) repeat-x left bottom / 24px 20px;
-}
 /* Bunga tabur (scattered flowers) field. Size the element; it fills with the motif. */
 @utility pattern-tabur {
   background-color: currentColor;
@@ -1408,9 +1369,6 @@
 /* Hazard stripes for demonstration data. Paint it on an amber block. */
 /* Demonstration data: quiet diagonal threads in the demo border colour. The words carry the
    meaning; the stripes only make the block recognisable at a glance. */
-@utility hazard-stripes {
-  background-image: repeating-linear-gradient(-45deg, var(--color-demo-border) 0 3px, transparent 3px 9px);
-}
 
 /* ------------------------------------------------------------------------------------------
  * Glass, scrims and media (Direction v2)
@@ -1698,6 +1656,9 @@ body {
     --duration-reveal: 0ms;
     --duration-draw: 0ms;
     --duration-hero: 0ms;
+    /* Round 14 (integration; round14-b.md, B6 request 3): the round-14 tokens drop to zero too. */
+    --duration-crossfade: 0ms;
+    --duration-flash: 0ms;
   }
   *,
   *::before,
@@ -1722,6 +1683,8 @@ html:where([data-motion='reduce'], [data-motion='reduced']) {
   --duration-reveal: 0ms;
   --duration-draw: 0ms;
   --duration-hero: 0ms;
+  --duration-crossfade: 0ms;
+  --duration-flash: 0ms;
 }
 html:where([data-motion='reduce'], [data-motion='reduced']) *,
 html:where([data-motion='reduce'], [data-motion='reduced']) *::before,
@@ -1780,10 +1743,8 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
  *   hero-exit     round 14: the home hero's picture (`[data-hero-picture]`) grows to 1.06 and its words
  *                 (`[data-hero-words]`) rise 32 px as the hero scrolls out (view timeline `--home-hero`)
  *   reveal-scope  the trigger above, with no motion of its own (the network map)
- *   reveal-group  its children rise into place, 60 ms apart, when it scrolls into view. Round 14: kept
- *                 only for Stream B's `ops-status.tsx` until it moves to `Reveal` (A7 deletes it)
- *   arrive-flip   a board row arrives like a split-flap board (on mount). Round 14: kept only for Stream
- *                 B's `flight-board.tsx` until B removes it (A7 deletes it); never inside a `Reveal`
+ *   (round 14: `reveal-group`, `reveal-photo`, `arrive-flip`, `reveal-rule` and `draw-in` are retired;
+ *   scroll reveals are `Reveal` in src/lib/motion, appended board rows ease in with Web Animations)
  *   bubble-in     a chat bubble rises from its corner (on mount)
  *   unfurl        an answer is wiped in from its top (on mount)
  *   stagger-in    the children of an opening panel rise one after another (on mount)
@@ -1837,11 +1798,6 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     transform: translateY(var(--motion-hero-exit-rise));
   }
 }
-@keyframes arrive-flip {
-  from {
-    transform: perspective(40rem) rotateX(-72deg);
-  }
-}
 @keyframes bubble-in {
   from {
     transform: translateY(var(--motion-nudge)) scale(0.96);
@@ -1890,57 +1846,25 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
 }
 
 @layer components {
-  /* Siblings are 70 ms apart, up to the sixth (later ones keep the sixth's delay). */
-  :is(.reveal-group, .stagger-in) > :nth-child(1) {
+  /* Siblings are 45 ms apart, up to the sixth (later ones keep the sixth's delay). */
+  .stagger-in > :nth-child(1) {
     --reveal-i: 0;
   }
-  :is(.reveal-group, .stagger-in) > :nth-child(2) {
+  .stagger-in > :nth-child(2) {
     --reveal-i: 1;
   }
-  :is(.reveal-group, .stagger-in) > :nth-child(3) {
+  .stagger-in > :nth-child(3) {
     --reveal-i: 2;
   }
-  :is(.reveal-group, .stagger-in) > :nth-child(4) {
+  .stagger-in > :nth-child(4) {
     --reveal-i: 3;
   }
-  :is(.reveal-group, .stagger-in) > :nth-child(5) {
+  .stagger-in > :nth-child(5) {
     --reveal-i: 4;
   }
-  :is(.reveal-group, .stagger-in) > :nth-child(n + 6) {
+  .stagger-in > :nth-child(n + 6) {
     --reveal-i: 5;
   }
-  /* Flight rows flip in 40 ms apart, up to the eleventh. */
-  .arrive-flip:nth-child(2) {
-    --arrive-i: 1;
-  }
-  .arrive-flip:nth-child(3) {
-    --arrive-i: 2;
-  }
-  .arrive-flip:nth-child(4) {
-    --arrive-i: 3;
-  }
-  .arrive-flip:nth-child(5) {
-    --arrive-i: 4;
-  }
-  .arrive-flip:nth-child(6) {
-    --arrive-i: 5;
-  }
-  .arrive-flip:nth-child(7) {
-    --arrive-i: 6;
-  }
-  .arrive-flip:nth-child(8) {
-    --arrive-i: 7;
-  }
-  .arrive-flip:nth-child(9) {
-    --arrive-i: 8;
-  }
-  .arrive-flip:nth-child(10) {
-    --arrive-i: 9;
-  }
-  .arrive-flip:nth-child(n + 11) {
-    --arrive-i: 10;
-  }
-
   /* Round 11 (design-system.md 7.8): a key page's clip, over its poster (the same frame), fades in
      on its first frame (`data-ready`, set by HeroVideo); a photograph, not text, changes opacity.
      The Pause/Play button shows only where motion is allowed (below). */
@@ -2032,23 +1956,7 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
         animation: reveal-rise var(--duration-reveal) var(--ease-settle) 160ms backwards;
       }
 
-      /* On mount: a flight row, a chat bubble, an answer, an opening panel's sections. A row in a
-         reveal scope waits for it (the home's board preview); elsewhere it plays at once. */
-      & .arrive-flip {
-        transform-origin: 50% 0;
-        animation: arrive-flip var(--duration-slow) var(--ease-settle) backwards;
-        animation-delay: calc(min(var(--arrive-i, 0), 10) * 40ms);
-      }
-      /* Polish 2 (critique round 10-2, item 15): a row that has arrived (flight-board.tsx marks
-         both its copies) does not flip again when the board's layout switches with its width. */
-      & .arrive-flip[data-arrived] {
-        animation: none;
-      }
-      /* Round 14 (spec 7.6): a board preview inside a `Reveal` (the home's, the airport overview's)
-         settles as one block; its rows do not flip in as well. */
-      & [data-reveal] .arrive-flip {
-        animation: none;
-      }
+      /* On mount: a chat bubble, an answer, an opening panel's sections. */
       & .bubble-in {
         transform-origin: 100% 100%;
         animation: bubble-in var(--duration-base) var(--ease-settle) backwards;
@@ -2067,17 +1975,13 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
       }
 
       @supports (animation-timeline: view()) {
-        & :is(.reveal-group, .reveal-scope) {
+        & .reveal-scope {
           animation-name: reveal-trigger;
           animation-duration: auto;
           animation-timing-function: linear;
           animation-fill-mode: both;
           animation-timeline: view(block 0px var(--spacing-sticky-bottom));
           animation-range: entry 0% entry 6rem;
-        }
-        & .reveal-group > * {
-          animation: reveal-rise var(--duration-reveal) var(--ease-settle) backwards;
-          animation-delay: calc(var(--reveal-i, 0) * var(--motion-stagger));
         }
 
         /* Round 14 (spec 7.4, M-T13): the home hero as it scrolls out. The hero names its view
@@ -2159,7 +2063,7 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     @supports (animation-timeline: view()) {
       @container style(--reveal-play: paused) {
         :root:not([data-motion='reduce'], [data-motion='reduced'])
-          :is(.reveal-group > *, .arrive-flip, .network-route, .network-marker > *) {
+          :is(.network-route, .network-marker > *) {
           /* Important: it must win over each animation's own shorthand, whatever its specificity. */
           animation-play-state: paused !important;
         }
@@ -2208,10 +2112,7 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   [data-hero-picture],
   [data-hero-words],
   .answer-rise,
-  .reveal-group,
-  .reveal-group > *,
   .reveal-scope,
-  .arrive-flip,
   .route-draw,
   .network-route,
   .network-marker > * {
@@ -2471,18 +2372,11 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     outline-offset: 2px;
   }
   /* Patterns are masks over a background colour, which forced colours would repaint. */
-  .pattern-rebung,
-  .pattern-rebung-lg,
   .pattern-tabur,
   .pattern-tabur-fade,
   .pattern-weave {
     forced-color-adjust: none;
     background-color: CanvasText;
-  }
-  .hazard-stripes {
-    forced-color-adjust: none;
-    background-color: Canvas;
-    background-image: repeating-linear-gradient(-45deg, CanvasText 0 6px, Canvas 6px 12px);
   }
   /* Selected and pressed states get a system highlight instead of a tint. */
   [aria-pressed='true'],
@@ -2775,16 +2669,17 @@ html[data-compact-chrome='true'] [data-mobile-bar] [data-bar-label] {
 /* Round 2: the airport overview renders its own full banner as part of its static HTML
    (AirportBanner), so the layout's compact airport bar and its placeholder are not shown there.
    Hidden with CSS rather than chosen with a router hook, which needed a Suspense boundary that
-   React revealed only after the page body (late LCP and a layout shift on /en/kul). */
-main:has([data-airport-chrome='full']) :is([data-airport-chrome='compact'], [data-airport-header-skeleton]) {
-  display: none;
-}
-
-/* Redesign round one (critique items 4 and 18): a flight page leads with its own midnight band
+   React revealed only after the page body (late LCP and a layout shift on /en/kul).
+   Redesign round one (critique items 4 and 18): a flight page leads with its own midnight band
    (breadcrumb, flight, time, status and gate), so the compact airport bar and the section tabs are
    not repeated above it (they took 100 px on a desktop and 52 px on a phone before the answer).
-   The marker is in the band's first flush, with the h1. Nothing sticks under a missing tab bar. */
-main:has([data-flight-page]) :is([data-airport-chrome='compact'], [data-airport-header-skeleton]) {
+   The marker is in the band's first flush, with the h1. Nothing sticks under a missing tab bar.
+   Round 14 (integration; round14-b.md, B4 request 2 and B6 request 1): the `:has()` is anchored on
+   the bar itself, which the layout renders as a sibling before `[data-airport-page]`, not on
+   `<main>`. `main:has(…) :is(…)` made every insertion in the page (a board page of rows, the
+   directory's tiles, a clock in the header) invalidate the whole of `<main>`'s subtree; with the
+   bar as the subject only the bar is restyled. */
+:is([data-airport-chrome='compact'], [data-airport-header-skeleton]):has(~ [data-airport-page] :is([data-airport-chrome='full'], [data-flight-page])) {
   display: none;
 }
 @media (width >= 48rem) {

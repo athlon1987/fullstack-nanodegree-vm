@@ -15,6 +15,7 @@ const en = {
   sections: {
     media: 'Photography, glass and media',
     flight: 'Flight status',
+    directory: 'Shops directory',
   },
   intro: {
     colour: 'Midnight navy is the base, gold is used sparingly, surfaces are white and cool grey, and the status colours are tuned for flights. Each swatch shows its light and dark value.',
@@ -24,6 +25,7 @@ const en = {
     media:
       'Full-bleed photography behind scrims, frosted glass panels and rounded media. Words over a photograph always sit on a scrim or a glass panel, so they meet 4.5:1 even over a white picture.',
     flight: 'Seven tones tuned for flight status, as soft and solid pills, readable on light, dark and the board. Words and an icon or dot always carry the meaning, never colour alone.',
+    directory: 'Shops and restaurants as a store directory: equal logo tiles in A to Z groups, a sticky A to Z bar and quick filters. A brand mark in one ink, or the name in type where there is no usable mark.',
   },
   groups: {
     surfaces: 'Surfaces and fills',
@@ -45,21 +47,30 @@ const en = {
     motion: 'Motion',
     reveal: 'Scroll reveal',
     quote: 'Pull quote',
+    plates: 'Airline plates',
+    tiles: 'Directory plates',
+    equalBoxes: 'Equal boxes',
+    ornaments: 'Labels without ornaments',
   },
   notes: {
-    gold: 'Gold is an accent, never a status: one gold action or rule per view.',
+    gold: 'Gold is an accent, never a status or a label: the one premium action of a view, a badge or chip, a code pill. Never a dash, diamond, bar or rule beside a label.',
     focus: 'The focus ring is orchid, never a brand or status colour; over media it turns light orchid.',
     scrims: 'The text zone of each scrim holds 78 % midnight, so white text meets 4.5:1 over a pure white picture. Beyond it the photograph breathes.',
     worstCase: 'Synthetic test image: a white, high-key field, the hardest case for light text.',
     glass: 'Glass is decoration over a strong fill: 84 % surface (theme) or 72 % midnight (dark). It turns solid with reduce transparency, without backdrop-filter, and in high contrast.',
     pills: 'Soft for lists and boards; solid for the one status that matters most on a view (final call).',
-    mapping: 'Each status of the flight model and the pill it becomes. The board keeps its own chip until the page designers move it over.',
+    mapping: 'Each status of the flight model and the pill it becomes. On the board the status is a dot and the word in the tone (spec 5.4).',
     motion: 'Lifts and image zooms use the motion-ok variant: off with the system setting and with the site’s own reduced-motion setting.',
     reveal: 'Content wholly below the fold fades in and rises as it scrolls into view, once. Text over photographs only rises.',
     display: 'One family for everything: San Francisco on Apple devices (their own system font), Inter everywhere else. Display sizes are semibold 600 with tight tracking: 44 to 80 px for a hero, 40 to 64 px for a page title.',
     quote: 'A pull quote is set in the same family at its section’s heading size and weight. There is no serif and no italic.',
     mono: 'Times, gates, codes and amounts use the same family with tabular figures, so columns line up.',
     sample: 'Sample',
+    board: 'One row per flight: one 64 px line where the board is 58rem or wider, three 92 px lines below. The whole day scrolls in pages of 30 under sticky hour dividers, each with the Demo label; a refresh never adds, drops or moves a row (an updates pill holds the changes).',
+    plates: 'A white plate of one size in every row: the airline’s own logo in full colour where Wikimedia Commons has a usable file, otherwise its short name in the site font. Credited on the credits page.',
+    tiles: 'Each tile is a 3:2 plate, the name in two lines, one meta line and one status line, so every tile in a grid is the same size. The plate holds the brand mark in one ink (colour on hover), a solid mark in colour, or the name in type. A curated outlet opens its page, a listing place the floor plan.',
+    equalBoxes: 'Every box of a grid is the same size: each slot reserves its lines (slot-2: two lines), rows grow together (grid-uniform), and only listing names may clamp. The middle card has the longest title; the others keep its height.',
+    ornaments: 'A label or heading stands alone, separated by space: no gold dash before an eyebrow, no diamond, no gold bar on a box’s edge, no gold hairline. An eyebrow is 14 px, sentence case, ink-2, 8 px above its heading.',
   },
   samples: {
     heroTitle: 'Every journey, beautifully connected',
@@ -81,6 +92,14 @@ const en = {
     glassAuto: 'Theme glass',
     glassDark: 'Midnight glass',
     sizes: 'sm 24 · md 32 · lg 40',
+    equal: [
+      { title: 'A short title', body: 'A body of one line.' },
+      { title: 'A much longer title, which runs to two lines', body: 'A body of one line.' },
+      { title: 'A medium title', body: 'A body that runs on to a second line at most widths.' },
+    ],
+    eyebrow: 'Eyebrow',
+    heading: 'A section heading',
+    boardLink: 'See the KLIA board',
     reveal: [
       { title: 'Fade and rise', body: 'Opacity 0 to 1 and 24 px up, 700 ms, ease-out.' },
       { title: 'In turn', body: 'Children 60 ms apart; the sixth and later move together.' },
@@ -100,6 +119,8 @@ const ms: Copy = {
   sections: {
     media: 'Fotografi, kaca dan media',
     flight: 'Status penerbangan',
+    // Draft (round 14).
+    directory: 'Direktori kedai',
   },
   intro: {
     colour: 'Biru tengah malam ialah asasnya, emas digunakan dengan berhemat, permukaan putih dan kelabu sejuk, dan warna status ditala untuk penerbangan. Setiap sampel menunjukkan nilai cerah dan gelapnya.',
@@ -109,6 +130,8 @@ const ms: Copy = {
     media:
       'Fotografi penuh di sebalik lapisan gelap, panel kaca beku dan media berbucu bulat. Perkataan di atas gambar sentiasa berada pada lapisan gelap atau panel kaca, jadi ia mencapai 4.5:1 walaupun di atas gambar putih.',
     flight: 'Tujuh ton yang ditala untuk status penerbangan, sebagai pil lembut dan padu, mudah dibaca pada latar cerah, gelap dan papan. Perkataan dan ikon atau titik sentiasa membawa maksudnya, bukan warna sahaja.',
+    // Draft (round 14).
+    directory: 'Kedai dan restoran sebagai direktori: jubin logo yang sama saiz dalam kumpulan A hingga Z, bar A hingga Z yang melekat dan penapis pantas. Tanda jenama dalam satu warna dakwat, atau nama dalam huruf jika tiada tanda yang boleh digunakan.',
   },
   groups: {
     surfaces: 'Permukaan dan isian',
@@ -132,15 +155,22 @@ const ms: Copy = {
     reveal: 'Muncul semasa menatal',
     // Draft (round 14).
     quote: 'Petikan utama',
+    // Draft (round 14, integration).
+    plates: 'Plat syarikat penerbangan',
+    tiles: 'Plat direktori',
+    equalBoxes: 'Kotak yang sama saiz',
+    ornaments: 'Label tanpa hiasan',
   },
   notes: {
-    gold: 'Emas ialah aksen, bukan status: satu tindakan atau garis emas bagi setiap paparan.',
+    // Draft (round 14).
+    gold: 'Emas ialah aksen, bukan status atau label: satu tindakan premium bagi setiap paparan, lencana atau cip, pil kod. Tidak sekali-kali sengkang, berlian, bar atau garis di sebelah label.',
     focus: 'Gelang fokus berwarna orkid, bukan warna jenama atau status; di atas media ia menjadi orkid cerah.',
     scrims: 'Zon teks setiap lapisan gelap memegang 78 % biru tengah malam, jadi teks putih mencapai 4.5:1 di atas gambar putih sepenuhnya. Di luarnya gambar kekal jelas.',
     worstCase: 'Imej ujian sintetik: medan putih yang terang, kes paling sukar untuk teks cerah.',
     glass: 'Kaca ialah hiasan di atas isian yang kuat: 84 % permukaan (tema) atau 72 % tengah malam (gelap). Ia menjadi padu apabila ketelusan dikurangkan, tanpa backdrop-filter, dan dalam kontras tinggi.',
     pills: 'Lembut untuk senarai dan papan; padu untuk satu status yang paling penting pada sesuatu paparan (panggilan terakhir).',
-    mapping: 'Setiap status model penerbangan dan pil yang dipaparkan. Papan mengekalkan cipnya sendiri sehingga pereka halaman memindahkannya.',
+    // Draft (round 14).
+    mapping: 'Setiap status model penerbangan dan pil yang dipaparkan. Pada papan, status ialah titik dan perkataan dalam tonnya (spesifikasi 5.4).',
     motion: 'Angkatan dan zum imej menggunakan varian motion-ok: dimatikan oleh tetapan sistem dan oleh tetapan gerakan dikurangkan laman ini.',
     // Draft (round 14).
     reveal: 'Kandungan yang sepenuhnya di bawah lipatan muncul perlahan dan naik apabila ditatal ke dalam paparan, sekali sahaja. Teks di atas gambar hanya naik.',
@@ -149,6 +179,12 @@ const ms: Copy = {
     quote: 'Petikan utama menggunakan keluarga fon yang sama pada saiz dan ketebalan tajuk bahagiannya. Tiada serif dan tiada huruf condong.',
     mono: 'Masa, pintu, kod dan jumlah menggunakan keluarga fon yang sama dengan angka jadual, supaya lajur sejajar.',
     sample: 'Contoh',
+    // Draft (round 14, integration).
+    board: 'Satu baris bagi setiap penerbangan: satu baris 64 px apabila papan selebar 58rem atau lebih, tiga baris 92 px apabila lebih sempit. Sepanjang hari ditatal dalam halaman 30 baris di bawah pembahagi jam yang melekat, setiap satu dengan label Demo; muat semula tidak menambah, membuang atau mengalihkan baris (pil kemas kini memegang perubahan).',
+    plates: 'Plat putih yang sama saiz dalam setiap baris: logo syarikat penerbangan dalam warna penuh jika Wikimedia Commons mempunyai fail yang boleh digunakan, atau nama pendeknya dalam fon laman. Dikreditkan pada halaman kredit.',
+    tiles: 'Setiap jubin ialah plat 3:2, nama dalam dua baris, satu baris maklumat dan satu baris status, supaya setiap jubin dalam grid sama saiz. Plat memegang tanda jenama dalam satu warna dakwat (berwarna apabila dihalakan), tanda padu dalam warna, atau nama dalam huruf. Premis pilihan membuka halamannya, tempat dalam senarai membuka pelan lantai.',
+    equalBoxes: 'Setiap kotak dalam grid sama saiz: setiap slot menempah barisnya (slot-2: dua baris), baris membesar bersama (grid-uniform), dan hanya nama senarai boleh dipotong. Kad tengah mempunyai tajuk paling panjang; yang lain mengikut tingginya.',
+    ornaments: 'Label atau tajuk berdiri sendiri, dipisahkan oleh ruang: tiada sengkang emas sebelum label kecil, tiada berlian, tiada bar emas di tepi kotak, tiada garis halus emas. Label kecil 14 px, huruf ayat, ink-2, 8 px di atas tajuknya.',
   },
   samples: {
     heroTitle: 'Setiap perjalanan, terhubung dengan indah',
@@ -170,6 +206,15 @@ const ms: Copy = {
     glassAuto: 'Kaca tema',
     glassDark: 'Kaca tengah malam',
     sizes: 'sm 24 · md 32 · lg 40',
+    // Draft (round 14, integration).
+    equal: [
+      { title: 'Tajuk pendek', body: 'Isi satu baris.' },
+      { title: 'Tajuk yang jauh lebih panjang, sehingga dua baris', body: 'Isi satu baris.' },
+      { title: 'Tajuk sederhana', body: 'Isi yang bersambung ke baris kedua pada kebanyakan lebar.' },
+    ],
+    eyebrow: 'Label kecil',
+    heading: 'Tajuk bahagian',
+    boardLink: 'Lihat papan KLIA',
     // Draft (round 14).
     reveal: [
       { title: 'Muncul dan naik', body: 'Kelegapan 0 ke 1 dan naik 24 px, 700 ms, ease-out.' },

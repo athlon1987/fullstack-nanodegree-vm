@@ -130,20 +130,20 @@ function networkMap() {
 const font = (file) => `url(data:font/woff2;base64,${readFileSync(join(fonts, file)).toString('base64')}) format('woff2')`;
 
 const ogHtml = `<!doctype html><html><head><style>
-@font-face { font-family: Fraunces; src: ${font('fraunces-latin-opsz-normal.woff2')}; font-weight: 100 900; font-style: normal; }
-@font-face { font-family: Fraunces; src: ${font('fraunces-latin-opsz-italic.woff2')}; font-weight: 100 900; font-style: italic; }
-@font-face { font-family: Hanken; src: ${font('hanken-grotesk-latin-wght-normal.woff2')}; font-weight: 100 900; }
+@font-face { font-family: Inter; src: ${font('inter-latin-wght-normal.woff2')}; font-weight: 100 900; font-style: normal; }
 * { margin: 0; box-sizing: border-box; }
-body { width: 1200px; height: 630px; overflow: hidden; color: ${C.ink}; font-family: Hanken;
+body { width: 1200px; height: 630px; overflow: hidden; color: ${C.ink}; font-family: Inter;
   background: radial-gradient(70% 90% at 92% 8%, ${C.midnight2} 0%, transparent 70%), radial-gradient(50% 60% at 0% 110%, #0d1636 0%, transparent 60%), ${C.midnight}; }
 .frame { position: relative; width: 1200px; height: 630px; padding: 60px 72px 56px; display: flex; flex-direction: column; }
 /* The logo 64 px tall on a white plate whose 16 px padding is its clear space (a quarter of its height). */
 .plate { position: relative; align-self: flex-start; padding: 16px; border-radius: 18px; background: #fff; box-shadow: 0 18px 40px -22px #000; }
 .logo { display: block; width: ${Math.round((logo.width / logo.height) * 64)}px; height: 64px; }
-h1 { position: relative; margin-top: auto; max-width: 520px; font-family: Hanken; font-weight: 650; font-size: 70px; line-height: 1; letter-spacing: -0.035em; }
-.ms { position: relative; margin-top: 20px; font-family: Fraunces; font-style: italic; font-variation-settings: 'opsz' 72; font-weight: 360; font-size: 30px; color: ${C.inkDim}; letter-spacing: -0.01em; }
-.foot { position: relative; margin-top: 40px; display: flex; align-items: center; gap: 18px; font-size: 19px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: ${C.goldBright}; }
-.foot i { width: 56px; height: 2px; background: ${C.goldBright}; }
+/* Round 14 (spec 2): one family (Inter, as on every page where SF is not the system font), semibold
+   headline with tight tracking, the Malay line in the same family (no serif, no italic), and the
+   concept label in sentence case with no gold dash before it (spec 2.6). */
+h1 { position: relative; margin-top: auto; max-width: 540px; font-family: Inter; font-weight: 600; font-size: 70px; line-height: 1.05; letter-spacing: -0.025em; }
+.ms { position: relative; margin-top: 20px; font-family: Inter; font-weight: 400; font-size: 30px; color: ${C.inkDim}; letter-spacing: -0.012em; }
+.foot { position: relative; margin-top: 40px; font-size: 20px; font-weight: 600; letter-spacing: -0.006em; color: ${C.inkDim}; }
 /* Polish 0 (critique round 10, item 11): the map in the right half, clear of the text column
    (520 px), so no line starts behind a word. Polish 1: at 0.9 of that size and with a 40 px right
    margin, so Borneo and Sabah's east coast are inside the card (they ran off its right edge). */
@@ -155,7 +155,7 @@ ${networkMap()}
 <div class="plate"><svg class="logo" viewBox="0 0 ${logo.width} ${logo.height}" role="img" aria-label="Malaysia Airports">${logo.inner}</svg></div>
 <h1>Your journey, beautifully connected.</h1>
 <p class="ms" lang="ms">Perjalanan anda, terhubung dengan indah.</p>
-<div class="foot"><i></i>Concept prototype · Prototaip konsep</div>
+<div class="foot">Concept prototype · Prototaip konsep</div>
 </div></body></html>`;
 
 const browser = await chromium.launch();

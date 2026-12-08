@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /**
  * Round 10, polish 2 (docs/qa/fixes/round10-motion.md, "Polish 2"; critique round 10-2). Measured
@@ -89,21 +89,7 @@ test.describe('polish 2 (critique round 10-2)', () => {
     expect(overlaps).toEqual([]);
   });
 
-  // Item 15: the split-flap means "this row changed", never "the window changed".
-  test('board rows do not flip again when the board switches layout', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-12-05T09:10:00+08:00') });
-    await page.goto('/en/kul/flights');
-    await page.locator('tr.arrive-flip').first().waitFor();
-    await expect.poll(() => flipping(page), { timeout: 10_000 }).toBe(0);
-    await page.setViewportSize({ width: 800, height: 900 });
-    await page.waitForTimeout(100);
-    expect(await flipping(page)).toBe(0);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.waitForTimeout(100);
-    expect(await flipping(page)).toBe(0);
-  });
+  // Item 15 ("board rows do not flip again when the board switches layout") read the round-10
+  // `arrive-flip` rows, which spec 7.6 removed; its replacement (F-T14) is "an appended row animates
+  // once and never replays after a layout switch" in `round14-board.spec.ts`.
 });
-
-function flipping(page: Page) {
-  return page.evaluate(() => document.getAnimations().filter((animation) => (animation as CSSAnimation).animationName === 'arrive-flip' && animation.playState === 'running').length);
-}

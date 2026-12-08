@@ -19,6 +19,7 @@ import { KeyFact } from '@/components/common/key-fact';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { NotPublished } from '@/components/common/not-published';
+import { AddressText } from '@/components/common/address-text';
 import { SectionHeading } from '@/components/common/section-heading';
 import { SourceNote } from '@/components/common/source-note';
 import { AIRPORT_SECTIONS, sectionPath, type AirportSectionId } from '@/components/shell/sections';
@@ -390,10 +391,12 @@ async function Overview({ params }: { params: AirportPageParams }) {
                 <p className={cn('type-body [overflow-wrap:anywhere] text-ink', CONTACT_SLOTS.value)}>
                   {contact.href ? (
                     contact.href.startsWith('http') ? (
-                      <ExternalLink href={contact.href}>{contact.value}</ExternalLink>
+                      <ExternalLink href={contact.href}>
+                        <AddressText value={contact.value} />
+                      </ExternalLink>
                     ) : (
                       <a href={contact.href} className="link inline-flex min-h-8 items-center touch:min-h-11">
-                        {contact.value}
+                        {contact.href.startsWith('mailto:') ? <AddressText value={contact.value} /> : contact.value}
                       </a>
                     )
                   ) : (

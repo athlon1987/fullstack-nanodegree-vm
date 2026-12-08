@@ -133,7 +133,9 @@ test.describe('6.1.6 placement', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const lang of ['en', 'ms']) {
       await page.goto(`/${lang}/kul/flights`);
-      const row = page.getByRole('main').locator('tbody tr', { has: page.locator('[data-status]') }).first();
+      // Round 14 (spec 5.1, D-12): one list row per flight (`[data-flight-row]`), no table; the
+      // demonstration alert strip stays visible here (the first row must clear the fold with it).
+      const row = page.getByRole('main').locator('[data-flight-row]', { has: page.locator('[data-status]') }).first();
       await expect(row).toBeVisible();
       const box = await row.boundingBox();
       expect(box, lang).not.toBeNull();

@@ -56,6 +56,9 @@ const LISTED: Listed[] = [
   { path: '/corporate', grids: ['corporate-sections', 'news-teasers', 'corporate-facts'], specGrids: '16, 17 and the section index' },
   { path: '/corporate/about', grids: ['corporate-facts'], specGrids: '17' },
   { path: '/kul/map', grids: ['map-unplaced'], specGrids: '18' },
+  // Integration (round 14, A7): Stream B's grids 7 and 8, each letter group of the directory a grid.
+  { path: '/kul/lounges', grids: ['lounges'], specGrids: '7' },
+  { path: '/kul/shop-dine', grids: ['directory'], specGrids: '8' },
   // The same components with other airports' content: reservations are measured on these too.
   { path: '/pen/parking', grids: ['car-parks'], specGrids: '1, Penang' },
   { path: '/pen/facilities', grids: ['place-list', 'facility-cards', 'facility-placeholders'], specGrids: '9, 10, Penang', prepare: openPlaceGroups },
@@ -161,13 +164,21 @@ function measureGrids(page: Page): Promise<GridReport[]> {
         }
         if (classes.some((name) => /(^|:)clamp-\d+$/.test(name))) {
           if (element.dataset.clamp !== 'listing') report.unmarked.push(text.slice(0, 60));
-          // P-T6: the card's link names the whole text (visible words or a screen-reader suffix).
+          // P-T6: where the clamp cuts text, the card's link names the whole text (visible words or a
+          // screen-reader suffix). Integration (B's grids 7 and 8): a clamp that cuts nothing hides
+          // nothing ("Rest area" on a lounge card without a link), and a one-line meta made of listing
+          // data ("Cafe · T1 · After security", a `clamp-1` of parts joined by " · ") is exempt: spec 4.3
+          // lets it clamp because each part is repeated on the link's target.
+          const cut = element.scrollHeight > element.clientHeight + 1 || element.scrollWidth > element.clientWidth + 1;
+          const meta = classes.some((name) => /(^|:)clamp-1$/.test(name)) && text.includes(' · ');
           const card = [...grid.children].find((child) => child.contains(element));
           const links = card ? [...card.querySelectorAll('a')] : [];
           const named = links.some((link) => `${link.textContent ?? ''} ${link.getAttribute('aria-label') ?? ''}`.replace(/\s+/g, ' ').includes(text));
-          if (!named) report.orphanClamps.push(text.slice(0, 60));
+          if (cut && !named && !meta) report.orphanClamps.push(text.slice(0, 60));
         }
-        if (/^H[1-6]$/.test(element.tagName)) {
+        // Curated titles never clamp (spec 4.3); a heading that is a listing name from Malaysia Airports'
+        // listing (`data-clamp="listing"`, the lounge cards of grid 7) may, under the rule above.
+        if (/^H[1-6]$/.test(element.tagName) && element.dataset.clamp !== 'listing') {
           const clamp = computed.getPropertyValue('-webkit-line-clamp');
           if ((clamp && clamp !== 'none') || (computed.textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth + 1)) report.clampedTitles.push(text.slice(0, 60));
         }
@@ -184,7 +195,9 @@ function measureGrids(page: Page): Promise<GridReport[]> {
  */
 function cutEssentials(page: Page, root: string): Promise<string[]> {
   return page.evaluate((selector) => {
-    const essential = /\b\d{1,2}:\d{2}\b|\bRM\s?\d|@|\+?\d[\d -]{6,}\d/;
+    // An e-mail address is "name@domain.tld"; a place name such as "gateway@klia2" (a mall's own
+    // spelling, listing data) is not one (integration: the shops directory, grid 8).
+    const essential = /\b\d{1,2}:\d{2}\b|\bRM\s?\d|[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d[\d -]{6,}\d/;
     const found: string[] = [];
     for (const scope of document.querySelectorAll(selector)) {
       for (const element of [scope, ...scope.querySelectorAll<HTMLElement>('*')] as HTMLElement[]) {

@@ -4,6 +4,7 @@ import { lang as routeLang } from 'next/root-params';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { dsCopy } from '@/components/design-system/copy';
 import { BoardSample } from '@/components/design-system/board-sample';
+import { DirectorySample } from '@/components/design-system/directory-sample';
 import { ColourTokens, ContrastTables, IconSamples, LayoutTokens, TypeSpecimens } from '@/components/design-system/foundations';
 import { DsSection } from '@/components/design-system/parts';
 import { styleGuideMedia } from '@/components/design-system/sample-media';
@@ -31,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { alternates: languageAlternates(lang, '/design-system'), title: getT(lang)('designSystem.eyebrow'), description: c.lead };
 }
 
-const SECTIONS = ['principles', 'colour', 'contrast', 'type', 'layout', 'media', 'icons', 'actions', 'forms', 'containers', 'data', 'flight', 'status', 'board', 'page', 'art'] as const;
+const SECTIONS = ['principles', 'colour', 'contrast', 'type', 'layout', 'media', 'icons', 'actions', 'forms', 'containers', 'data', 'flight', 'status', 'board', 'directory', 'page', 'art'] as const;
 type SectionId = (typeof SECTIONS)[number];
 
 const PRINCIPLES: { key: 'calm' | 'honest' | 'inclusive' | 'malaysian'; icon: IconName }[] = [
@@ -47,7 +48,7 @@ export default async function DesignSystemPage() {
   const t = getT(lang);
   const c = dsCopy(lang);
   const props = { t, lang, c };
-  const title = (id: SectionId) => (id === 'media' || id === 'flight' ? c.sections[id] : t(`designSystem.sections.${id}`));
+  const title = (id: SectionId) => (id === 'media' || id === 'flight' || id === 'directory' ? c.sections[id] : t(`designSystem.sections.${id}`));
   const number = (id: SectionId) => SECTIONS.indexOf(id) + 1;
   const media = styleGuideMedia(lang);
   const lowestText = Math.min(...CONTRAST_PAIRS.filter((pair) => pair.kind === 'text').flatMap((pair) => Object.values(pair.ratios))).toFixed(2);
@@ -162,11 +163,15 @@ export default async function DesignSystemPage() {
         <BoardSample {...props} />
       </DsSection>
 
-      <DsSection id="page" number={number('page')} title={title('page')} intro={t('designSystem.intro.page')}>
+      <DsSection id="directory" number={number('directory')} title={title('directory')} intro={c.intro.directory}>
+        <DirectorySample {...props} />
+      </DsSection>
+
+      <DsSection id="page" number={number('page')} tone="subtle" title={title('page')} intro={t('designSystem.intro.page')}>
         <PageFurnitureShowcase {...props} />
       </DsSection>
 
-      <DsSection id="art" number={number('art')} tone="subtle" title={title('art')} intro={t('designSystem.intro.art')}>
+      <DsSection id="art" number={number('art')} title={title('art')} intro={t('designSystem.intro.art')}>
         <ArtShowcase {...props} />
       </DsSection>
     </I18nScope>

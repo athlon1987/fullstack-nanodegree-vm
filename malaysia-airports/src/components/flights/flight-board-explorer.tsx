@@ -1066,7 +1066,9 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     // Round 14: not a scroll anchor. Rows the reader adds (a page, the earlier flights, the next
     // day, the way back to a row) appear where they are added; Chrome otherwise anchored to an
     // element below a page being added and scrolled a focused row out of view (B3, measured).
-    <div className="flex flex-col [overflow-anchor:none]" data-answer-task="flight-board" data-answer-state="demo">
+    // `data-owns-fragment` (integration): `#flightId` names a row, not an element id, so the shell's
+    // `RouteFocus` leaves focus to the way back below instead of focusing the h1 first.
+    <div className="flex flex-col [overflow-anchor:none]" data-answer-task="flight-board" data-answer-state="demo" data-owns-fragment="">
       <Tabs value={chosenDirection} onValueChange={onDirectionChange}>
         <TabsList aria-label={t('flightPages.board.tabsLabel')} className="max-sm:p-0.5">
           {tab('d')}

@@ -225,7 +225,10 @@ test.describe('replacements for round-13 board tests', () => {
         for (let y = 0; y < end - innerHeight / 2; y += Math.round(innerHeight / 2)) {
           window.scrollTo(0, y);
           await new Promise((resolve) => setTimeout(resolve, 250));
-          const cover = Math.max(0, ...[...document.querySelectorAll('header, [data-airport-chrome]')].filter((el) => !main.contains(el) && ['sticky', 'fixed'].includes(getComputedStyle(el).position)).map((el) => el.getBoundingClientRect().bottom));
+          // Integration (round 14): the airport section pill bar sticks under the header from md up and
+          // sits inside <main>; what is under it is covered too. With the alert strip above the page,
+          // the board's banner ends 10 px below the header and under the bar at one scroll position.
+          const cover = Math.max(0, ...[...document.querySelectorAll('header, [data-airport-chrome], [data-airport-tabs]')].filter((el) => (el.matches('[data-airport-tabs]') || !main.contains(el)) && ['sticky', 'fixed'].includes(getComputedStyle(el).position)).map((el) => el.getBoundingClientRect().bottom));
           counts.push([...main.querySelectorAll('[data-demo-marker]')].filter((e) => shown(e) && e.getBoundingClientRect().bottom > cover + 2 && e.getBoundingClientRect().top < innerHeight).length);
         }
         return counts;

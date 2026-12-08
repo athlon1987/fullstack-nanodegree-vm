@@ -19,7 +19,7 @@ import { FilterChip } from '@/components/ui/filter-chip';
 import { Switch } from '@/components/ui/switch';
 import { MoreOnPhones } from '@/components/common/more-on-phones';
 import { AllDetails } from '@/components/common/all-details';
-import { FacilityCard, FacilityDetails, whereSlotFor } from './facility-card';
+import { FacilityCard, FacilityDetails, footerRowsFor, whereSlotFor } from './facility-card';
 import { AsOf } from './facility-values';
 import {
   EMPTY_FACILITY_FILTERS,
@@ -269,10 +269,12 @@ function Directory({
               // Round 14 (spec 4.3): hours a source gives in words are never cut, so their group's grid reserves more lines.
               const longHours = group.items.some((item) => item.hours?.kind === 'text' && item.hours.text.length > 40);
               const whereSlot = whereSlotFor(group.items);
+              const footerRows = footerRowsFor(group.items, { defaultProvenance, showAsOf: !sameDate });
               const card = (item: FacilityView) => (
                 <FacilityCard
                   longHours={longHours}
                   whereSlot={whereSlot}
+                  footerRows={footerRows}
                   key={item.id}
                   facility={item}
                   sources={sources}

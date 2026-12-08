@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { datesInRange } from '@/components/flights/board-model';
 import { useFlightDirection } from '@/components/flights/flight-direction';
 import { FlightStatusPill } from '@/components/flights/flight-status-pill';
-import { flightHref, rowDayLabel } from '@/components/flights/flight-row';
+import { flightHref, flightRowName, rowDayLabel } from '@/components/flights/flight-row';
 import { sectionPath } from '@/components/shell/sections';
 import { previewSpread } from './preview-filter';
 
@@ -115,7 +115,9 @@ export function DepartingNow({ className }: { className?: string }) {
                 <LocaleLink
                   href={flightHref(flight)}
                   className="type-body leading-tight font-semibold [overflow-wrap:anywhere] text-ink outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:focus-ring"
-                  aria-label={`${t('flights.search.viewFlight', { number: formatFlightNumber(flight) })}, ${placeCity(place, lang)}`}
+                  // Round 14 (spec 5.7; round14-b.md, B2 request 6): the board row's own name, flight first
+                  // ("MH 2610, Malaysia Airlines, to Penang (PEN), 09:40, …"), so every list of flights reads alike.
+                  aria-label={flightRowName(flight, t, { day })}
                 >
                   {placeCity(place, lang)}
                 </LocaleLink>

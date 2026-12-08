@@ -17,6 +17,13 @@ current screens in `docs/prototype/screenshots/`. The living specification is
   photography, no depth, no hierarchy of drama. The client is right.
 - **v2 (this document)** keeps every structural, data and accessibility rule of v1 and replaces the
   visual language.
+- **v2.3 (round 14, 8 December 2026)** answers the owner's five round-14 requests (type like
+  apple.com, an alert strip for anything critical, every box of a grid in proportion with airline
+  logos on a seamless board, shops listed like a store directory, Motion) and the earlier complaint
+  that short gold dashes and gold bars make the site look machine-generated. The colour palette, imagery,
+  surfaces and controls below are unchanged; type, ornament, proportion and motion change. The
+  binding spec is `docs/design/round14-spec.md`; what was built and measured is in
+  `docs/qa/fixes/round14.md`. The sections changed in v2.3 say so.
 
 ## The idea in one line
 
@@ -48,9 +55,12 @@ finish, never through ornament.
 - **Midnight navy is the brand base** (`midnight` #070c22, `primary` #0b1640). Hero bands, the
   footer, primary buttons, the board. In the dark theme the page itself becomes midnight and the
   primary action turns near-white.
-- **Gold is the accent, used sparingly** (`gold` #c49a50, `gold-bright` on midnight). One gold
-  action or one gold rule per view: a hero call to action, a kicker line, a hairline under a
-  number. Gold is never a status colour.
+- **Gold is the accent, used sparingly** (`gold` #c49a50, `gold-bright` on midnight). Gold is never a
+  status colour. v2.3: gold marks a thing, never a label: the gold button (one premium action per
+  view), gold-soft badges and chips, airport code pills, count badges, the journey timeline's
+  current step, figures on midnight. It is never a short dash before an eyebrow, a diamond, a bar on
+  a box's edge, a hairline rule or an eyebrow's colour (spec 2.5, 2.6; `src/design-guards.test.ts`
+  keeps them out).
 - **Surfaces are white and cool grey** (`page` #f6f7f9, `surface` #ffffff, `page-subtle`
   #eceef3). Warm ivory (`ivory` #faf7f0) survives as one editorial band per page at most. Beige is
   retired.
@@ -62,6 +72,17 @@ finish, never through ornament.
 - **Focus stays orchid**, its own colour, light orchid over media.
 
 ## Type
+
+**v2.3 (round 14), replacing the bullets below:** one family, as on an Apple product page.
+`-apple-system, BlinkMacSystemFont` first, so Apple devices draw San Francisco from their own system
+(we ship, embed and serve no SF file: Apple's licence forbids it), then self-hosted **Inter** (OFL
+1.1, a 43 KB subset, preloaded, `display: optional`) everywhere else. Semibold 600 headings with
+tight tracking (44 to 80 px for a hero, 40 to 64 px for a page title), a calm 17 px body, 14 px
+secondary text, a 12 px floor; ten named steps, at most eight on any page. Times, gates, codes and
+amounts use the same family with tabular figures. Fraunces, Hanken Grotesk and Geist Mono are
+retired: one font file per page. Eyebrows are 14 px, sentence case, `ink-2`, and stand alone.
+
+*Before v2.3:*
 
 - **Hanken Grotesk (licensed, already self-hosted) for headings and the interface.** Display sizes
   are big and tight: 44 to 88 px for a hero (`type-display-2xl`), 38 to 72 px for a page title,
@@ -107,6 +128,18 @@ finish, never through ornament.
 
 ## Motion
 
+**v2.3 (round 14):** Motion (`motion@14.14.0`, the open-source library, pinned and imported only
+through `src/lib/motion`) makes the site feel finished. Content wholly below the fold fades in and
+rises 24 px as it is scrolled to, once (`Reveal`, about 2 to 3.5 KB on a page; text over photographs
+only rises); the home hero's picture grows a little and its words rise as it scrolls out (CSS view
+timeline); board rows appended by scrolling ease in, filters crossfade the list, and directory tiles
+glide to their new places when a filter changes (`RouteMotion`, features loaded after hydration,
+only on those two pages). Nothing in the first viewport ever starts hidden, and both reduced-motion
+settings make everything static. This relaxes the earlier "no scroll-triggered reveals, ever" and
+"text never changes opacity" for plain surfaces only (owner decision D-4).
+
+*Before v2.3:*
+
 - Smooth and short: 140 ms for controls, 240 ms for lifts and popovers, 420 ms for sheets, 700 ms
   for an image easing in on hover. One easing family (`cubic-bezier(0.22, 1, 0.36, 1)`).
 - Movement only where it explains: a card lifts 2 px on hover, a photograph eases in 4 %, a sheet
@@ -117,6 +150,12 @@ finish, never through ornament.
 
 ## Stop doing
 
+- v2.3: ornaments. No short gold dash before a label, no gold diamond, no gold bar on a box's left
+  edge, no gold hairline or underline under a heading or figure. A label or heading stands alone,
+  separated by space and weight.
+- v2.3: boxes of different heights in one grid. Every box of a listed grid is the same size in both
+  languages: reserved lines per slot, `grid-uniform` rows, fixed media ratios; only listing names
+  with a full-text target may clamp.
 - Beige everywhere. One ivory band per page at most.
 - Outline-only cards and icon tiles where a photograph or a real preview belongs.
 - Too many labels: eyebrows on every block, numbered section prefixes, three tags on one card.
@@ -125,6 +164,20 @@ finish, never through ornament.
 - Hairlines as the main way to separate content.
 - Hazard stripes that shout. Demonstration data stays labelled on every view that shows it (the
   words never go), but the label is quiet and elegant.
+
+## v2.3 additions (round 14)
+
+- **Critical alert strip.** A server-rendered pink band above the concept banner on every page, for
+  `critical` notices only: the octagon, "Alert", one line of text never cut, "Details ›" to the
+  notice. Not sticky, not dismissible, no live region. A labelled demonstration alert ("Example
+  only", Demo tag) shows what it looks like while `MA_DEMO_ALERT` is on (the default).
+- **The board as a timetable.** One row per flight (64 px and one line on desktop, 92 px and three
+  lines on phones), the airline's logo in full colour on a white plate first (or its name where
+  there is no usable public mark), the whole day in time order in pages of 30 under sticky hour
+  dividers that each carry the Demo label. Refreshes update rows in place and never move one.
+- **Shops as a store directory.** Equal 3:2 logo tiles in A to Z groups with a sticky A to Z bar,
+  quick filters and search. Shop marks in one ink (colour on hover); brands without a usable mark
+  show their name in type. Every mark is credited as a trademark of its owner.
 
 ## Keep (non-negotiable)
 

@@ -2,24 +2,11 @@ import type { HTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
 /*
- * Woven motifs. All three are decoration: hidden from assistive technology, one colour, and
- * never placed behind body text. See docs/design/design-system.md for the cultural notes.
+ * Woven motifs. Both are decoration: hidden from assistive technology, one colour, and never placed
+ * behind body text. See docs/design/design-system.md for the cultural notes. Round 14 (spec 2.6):
+ * the pucuk rebung rule (a gold zig-zag hairline under a hero or card) is retired with the other
+ * gold rules; no page used it.
  */
-
-export interface RebungRuleProps extends HTMLAttributes<HTMLDivElement> {
-  /** `sm` is the 6px gold-thread hairline; `lg` is the 20px border for band edges. */
-  size?: 'sm' | 'lg';
-}
-
-/**
- * Pucuk rebung (bamboo shoot): the row of triangles found on the border of songket and batik
- * cloth. Gold by default; set a text colour utility to change it.
- *
- * @example <RebungRule />
- */
-export function RebungRule({ size = 'sm', className, ...rest }: RebungRuleProps) {
-  return <div aria-hidden="true" className={cn('w-full text-gold', size === 'lg' ? 'pattern-rebung-lg' : 'pattern-rebung', className)} {...rest} />;
-}
 
 export interface TaburFieldProps extends HTMLAttributes<HTMLDivElement> {
   /** Fade the field out towards the left, for a corner of a hero. */

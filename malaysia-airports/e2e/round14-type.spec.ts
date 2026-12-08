@@ -19,11 +19,31 @@ import { expect, test, type Page } from '@playwright/test';
  * (`bg-gold/60`) count. Gold-soft badges and chips, the gold button and the code pills are things,
  * not labels, and are bigger than the dash rule; they are allowed (spec 2.5).
  *
- * Pages: spec 10's listed pages that Stream A owns. The board, the directory, the lounges, the outlet
- * page and the credits page are Stream B's until the integration step (A7), which adds them here.
+ * Pages: spec 10's listed pages; the integration step (A7) added Stream B's board, directory,
+ * lounges, outlet and credits pages.
  */
 
-const PAGES = ['/en', '/ms', '/en/kul', '/en/pen', '/en/kul/facilities', '/en/kul/parking', '/en/kul/transit', '/en/help', '/en/corporate/leadership', '/en/guides', '/en/notices', '/en/about-this-prototype'];
+const PAGES = [
+  '/en',
+  '/ms',
+  '/en/kul',
+  '/en/pen',
+  '/en/kul/flights',
+  '/ms/kul/flights',
+  '/en/kul/shop-dine',
+  '/ms/kul/shop-dine',
+  '/en/kul/shop-dine/paul-le-cafe',
+  '/en/kul/lounges',
+  '/en/kul/facilities',
+  '/en/kul/parking',
+  '/en/kul/transit',
+  '/en/help',
+  '/en/corporate/leadership',
+  '/en/guides',
+  '/en/notices',
+  '/en/credits',
+  '/en/about-this-prototype',
+];
 
 const BANNER = {
   en: { long: 'Concept prototype, not an official Malaysia Airports website', short: 'Concept prototype, not official' },

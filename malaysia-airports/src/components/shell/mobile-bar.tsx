@@ -114,7 +114,7 @@ function Bar() {
           {/* One of the few likely next steps that is prefetched before the click (A-19), once the
               page has loaded; until then on intent, like every other link. */}
           <LocaleLink prefetch={prefetch} href={sectionHref('flights', selection, availability)} aria-current={onFlights ? 'true' : undefined} className={ITEM}>
-            <Label icon="plane-takeoff">{t('nav.flights')}</Label>
+            <Label icon="plane-takeoff">{t('shellExtras.bottomBar.flights')}</Label>
           </LocaleLink>
         </li>
         <li>

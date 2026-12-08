@@ -31,6 +31,13 @@ export interface FacilityCardProps {
   longHours?: boolean;
   /** Round 14: the reservation of "Location", the same for every card of the group, by its longest (`whereSlotFor`). */
   whereSlot?: 'short' | 'medium' | 'long';
+  /**
+   * Round 14 (integration): the footer's two rows, reserved for every card of a group when any card
+   * of the group has them (`footerRowsFor`). On phones a group shows its first card and keeps the
+   * rest behind "Show N more" in a grid of their own; without the reservation a card with a map
+   * link (a 44 px row) and one without stood 24 px apart across the two grids (fix log A6).
+   */
+  footerRows?: { actions: boolean; meta: boolean };
 }
 
 /** The location line of a facility: level (unless the location names it) and the published note. */
@@ -67,7 +74,15 @@ const SLOTS = {
  * same size whatever it publishes. The whole description, who can use it, the area and the operator
  * are in `FacilityDetails`, in the "All details" disclosure below the group.
  */
-export function FacilityCard({ facility, sources, showTerminal, airport, defaultProvenance, groupedSources = false, showAsOf = false, longHours = false, whereSlot = 'long' }: FacilityCardProps) {
+/** The footer rows a group's cards reserve: links (map, booking) and the meta line (tag, "As of"). */
+export function footerRowsFor(items: readonly FacilityView[], options: { defaultProvenance?: FacilityView['provenance']; showAsOf: boolean }): { actions: boolean; meta: boolean } {
+  return {
+    actions: items.some((item) => Boolean(item.mapHref || item.bookingUrl)),
+    meta: items.some((item) => item.provenance !== options.defaultProvenance || (options.showAsOf && Boolean(item.asOf))),
+  };
+}
+
+export function FacilityCard({ facility, sources, showTerminal, airport, defaultProvenance, groupedSources = false, showAsOf = false, longHours = false, whereSlot = 'long', footerRows }: FacilityCardProps) {
   const t = useT();
   const where = whereText(facility);
   const row = 'grid gap-x-4 gap-y-0.5 py-2 @sm:grid-cols-[7.5rem_minmax(0,1fr)]';
@@ -112,32 +127,38 @@ export function FacilityCard({ facility, sources, showTerminal, airport, default
         </div>
       </dl>
 
-      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-3 sm:pt-4">
-        {facility.mapHref ? (
-          <LocaleLink
-            href={facility.mapHref}
-            aria-label={`${t('mapPages.facilities.showOnMap')}: ${facility.name}`}
-            className="link-action type-body-sm inline-flex items-center gap-1.5"
-          >
-            <Icon name="map" size="sm" />
-            {t('mapPages.facilities.showOnMap')}
-          </LocaleLink>
-        ) : null}
-        {facility.bookingUrl ? (
-          // E-17 (round 4): commercial sites are measured hand-offs with campaign parameters (named like the
-          // overview's Fast Track link); official airport pages such as Lost & Found are not.
-          <ExternalLink
-            href={facility.bookingUrl}
-            variant="action"
-            className="type-body-sm"
-            data-handoff={handoffName(facility)}
-          >
-            {t('common.actions.openOfficialSite')}
-          </ExternalLink>
-        ) : null}
-        {/* Round 4 (A-16): a tag only where it differs from the section's, never clipped. */}
-        {facility.provenance !== defaultProvenance ? <ProvenanceTag provenance={facility.provenance} className="ml-auto" /> : null}
-        {groupedSources && showAsOf && facility.asOf ? <AsOf value={facility.asOf} className="py-0" /> : null}
+      {/* Below md (where a group's later cards sit behind "Show N more") two rows, each reserved when
+          the group has it; from md one wrapped row, as before (the inner rows are `contents`). */}
+      <div className="mt-auto flex flex-col gap-y-1 pt-3 sm:pt-4 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
+        <div className={cn('flex flex-wrap items-center gap-x-5 gap-y-1 md:contents', footerRows?.actions ? 'max-md:min-h-11' : 'max-md:empty:hidden')}>
+          {facility.mapHref ? (
+            <LocaleLink
+              href={facility.mapHref}
+              aria-label={`${t('mapPages.facilities.showOnMap')}: ${facility.name}`}
+              className="link-action type-body-sm inline-flex items-center gap-1.5"
+            >
+              <Icon name="map" size="sm" />
+              {t('mapPages.facilities.showOnMap')}
+            </LocaleLink>
+          ) : null}
+          {facility.bookingUrl ? (
+            // E-17 (round 4): commercial sites are measured hand-offs with campaign parameters (named like the
+            // overview's Fast Track link); official airport pages such as Lost & Found are not.
+            <ExternalLink
+              href={facility.bookingUrl}
+              variant="action"
+              className="type-body-sm"
+              data-handoff={handoffName(facility)}
+            >
+              {t('common.actions.openOfficialSite')}
+            </ExternalLink>
+          ) : null}
+        </div>
+        <div className={cn('flex flex-wrap items-center gap-x-5 gap-y-1 md:contents', footerRows?.meta ? 'max-md:min-h-8' : 'max-md:empty:hidden')}>
+          {/* Round 4 (A-16): a tag only where it differs from the section's, never clipped. */}
+          {facility.provenance !== defaultProvenance ? <ProvenanceTag provenance={facility.provenance} className="md:ml-auto" /> : null}
+          {groupedSources && showAsOf && facility.asOf ? <AsOf value={facility.asOf} className="py-0" /> : null}
+        </div>
       </div>
       {groupedSources ? null : (
         <div className="mt-1 flex flex-wrap items-center gap-x-4">

@@ -1,5 +1,4 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { hideAlertStrip } from './support/alert-strip';
 
 /**
  * Round 6, package "access" (docs/qa/fixes/round6-access.md; review-3 section 9.1 items 1, 3, 5,
@@ -156,47 +155,9 @@ test.describe('item 3: hierarchy and density', () => {
     expect(search && search.y + search.height).toBeLessThan(844);
   });
 
-  for (const lang of ['en', 'ms'] as const) {
-    test(`five board rows above a 900 px desktop fold (${lang})`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'a desktop fold: touch screens get taller rows');
-      // Round 14 (spec 3.3, A-T3): the fold rule is the first screen without an alert; the
-      // demonstration strip is hidden before first paint (`e2e/support/alert-strip.ts`), not budgeted.
-      await hideAlertStrip(page);
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(`/${lang}/kul/flights`);
-      const rows = page.locator('main table tbody tr').filter({ has: page.locator('a[href*="/flights/"]') });
-      await expect(rows.nth(4)).toBeVisible();
-      const fifth = await rows.nth(4).boundingBox();
-      expect(fifth && fifth.y + fifth.height).toBeLessThanOrEqual(900);
-    });
-  }
-
-  for (const width of [390, 1440]) {
-    test(`one Demo marker in every view of a filtered board (${width} px)`, async ({ page }) => {
-      await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
-      await page.goto('/en/kul/flights?q=penang');
-      await expect(page.getByRole('main').getByRole('link', { name: /^View flight/ }).first()).toBeVisible();
-      const views = await page.evaluate(async () => {
-        const main = document.querySelector('main')!;
-        const shown = (e: Element) => {
-          const b = e.getBoundingClientRect();
-          return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden';
-        };
-        const board = document.querySelector('.surface-board')!;
-        const counts: number[] = [];
-        const end = board.getBoundingClientRect().bottom + scrollY;
-        for (let y = 0; y < end - innerHeight / 2; y += Math.round(innerHeight / 2)) {
-          window.scrollTo(0, y);
-          await new Promise((resolve) => setTimeout(resolve, 250));
-          const cover = Math.max(0, ...[...document.querySelectorAll('header, [data-airport-chrome]')].filter((el) => !main.contains(el) && ['sticky', 'fixed'].includes(getComputedStyle(el).position)).map((el) => el.getBoundingClientRect().bottom));
-          counts.push([...main.querySelectorAll('[data-demo-marker]')].filter((e) => shown(e) && e.getBoundingClientRect().bottom > cover + 2 && e.getBoundingClientRect().top < innerHeight).length);
-        }
-        return counts;
-      });
-      expect(Math.max(...views)).toBe(1);
-      expect(Math.min(...views)).toBe(1);
-    });
-  }
+  // Round 14 (spec 5.1, D-12; F-T14): the board is one list row per flight, so "five board rows
+  // above a 900 px desktop fold" and "one Demo marker in every view of a filtered board" read the
+  // round-13 table and moved to `round14-board.spec.ts` ("replacements for round-13 board tests").
 
   test('the status filter strip shows that it scrolls on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -296,14 +257,9 @@ test.describe('items 8 and 9: Malay words stay whole, and device text at 200%', 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
-  test('a Malay flight page names Pulau Pinang as the board does', async ({ page }) => {
-    await page.clock.setFixedTime(MORNING);
-    await page.goto('/ms/kul/flights?q=penang');
-    const link = page.getByRole('main').getByRole('link', { name: /^Lihat penerbangan .*Pulau Pinang/ }).first();
-    await expect(link).toBeVisible();
-    await link.click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('ke Pulau Pinang');
-  });
+  // Round 14: "a Malay flight page names Pulau Pinang as the board does" read the round-13 link
+  // name ("Lihat penerbangan …"); its replacement, "a Malay board row names Pulau Pinang and opens
+  // its flight page", is in `round14-board.spec.ts` with the row's new name (spec 5.7).
 
   for (const [width, height] of [
     [390, 844],

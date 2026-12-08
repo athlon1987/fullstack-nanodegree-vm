@@ -81,7 +81,10 @@ export function SiteHeader({ lang }: { lang: Lang }) {
               <Icon name="accessibility" size="xs" strokeWidth={2} />
               {t('shellExtras.nav.assistance')}
             </LocaleLink>
-            <LocaleLink href="/corporate" className={STRIP_LINK}>
+            {/* Integration (round 14): from lg only. At 768 px the 14 px banner label (spec 1.2) and
+                the Malay utility links did not fit one row, and "Prototaip konsep, bukan rasmi"
+                wrapped to two lines; the corporate site stays one tap away in the menu and footer. */}
+            <LocaleLink href="/corporate" className={cn(STRIP_LINK, 'max-lg:hidden')}>
               {t('shell.corporateSite')}
               <Icon name="arrow-up-right" size="xs" strokeWidth={2} />
             </LocaleLink>

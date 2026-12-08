@@ -100,7 +100,8 @@ export function breadcrumbJsonLd(lang: Lang, items: { name: string; path: string
       '@type': 'ListItem',
       position: index + 1,
       name: item.name,
-      item: absoluteUrl(localeHref(lang, item.path)),
+      // The page's address only (round 14): a query or fragment does not name a page in the trail.
+      item: absoluteUrl(localeHref(lang, item.path.replace(/[?#].*$/, ''))),
     })),
   };
 }

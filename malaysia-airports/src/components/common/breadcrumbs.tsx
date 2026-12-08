@@ -43,7 +43,10 @@ export function Breadcrumbs({ items, hideHome = false, className }: BreadcrumbsP
       '@type': 'ListItem',
       position: index + 1,
       name: item.label,
-      ...(item.href ? { item: absoluteUrl(localeHref(lang, item.href)) } : {}),
+      // Round 14 (integration; round14-b.md, B4 request 5): the page's address only. A crumb may
+      // carry a query and a fragment for the visitor (the flight page's way back to its board row,
+      // `/kul/flights?dir=d#mh2626-…`), which do not name a page in the trail.
+      ...(item.href ? { item: absoluteUrl(localeHref(lang, item.href.replace(/[?#].*$/, ''))) } : {}),
     })),
   };
   return (

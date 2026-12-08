@@ -717,6 +717,8 @@ const DirectoryGroups = memo(function DirectoryGroups({ groups, glide, enter, sh
                 <Reveal
                   as="ul"
                   stagger
+                  // Integration (round14-a.md, A6 request 2): the proportion spec reads every letter group.
+                  data-proportion="directory"
                   className="relative grid grid-uniform grid-cols-[repeat(auto-fill,minmax(min(var(--size-tile-min),calc(50%-0.375rem)),1fr))] gap-3 sm:gap-4"
                 >
                   {animated ? (

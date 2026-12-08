@@ -105,7 +105,8 @@ test.describe('home', () => {
     // Results appear as you type; Enter now opens the site search (A-03), covered in shell.spec.ts.
     await desk.getByRole('searchbox', { name: 'Search flights' }).fill('MH');
     const results = desk.getByRole('list', { name: 'Matching flights' });
-    await expect(results.getByRole('link', { name: /^View flight MH \d+/ }).first()).toBeVisible();
+    // Round 14 (spec 5.7): a result is a board row whose link reads the whole row, flight first.
+    await expect(results.getByRole('link', { name: /^MH \d+, Malaysia Airlines, to .+ \([A-Z]{3}\), / }).first()).toBeVisible();
     await expect(desk.getByText('Demo', { exact: true })).toBeVisible();
     // Round 2 (B-09 hand-off): the search reads the flight feed, so the desk also holds the feed's
     // (empty) status region; the results count is the status that names the flights found.

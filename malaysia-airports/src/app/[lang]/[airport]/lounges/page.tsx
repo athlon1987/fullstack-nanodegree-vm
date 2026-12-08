@@ -97,7 +97,7 @@ function SideGroups({ items, lang, level, idPrefix, showTerminal }: { items: Res
             </div>
             {/* Round 14 (spec 4.4 grid 7, 6.6): equal cards with the directory's plate, 1 / 2 / 2 columns;
                 what they leave out is in "All details" under the grid. */}
-            <Reveal as="ul" stagger className="grid grid-uniform gap-4 md:grid-cols-2">
+            <Reveal as="ul" stagger data-proportion="lounges" className="grid grid-uniform gap-4 md:grid-cols-2">
               {group.map((item) => (
                 <li key={item.id} className="min-w-0">
                   <LoungeCard item={item} lang={lang} showTerminal={showTerminal} headingLevel={level === 2 ? 3 : 4} defaultProvenance={shared} />

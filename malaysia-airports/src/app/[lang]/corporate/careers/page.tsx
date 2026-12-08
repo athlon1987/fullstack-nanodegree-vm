@@ -11,7 +11,6 @@ import { FactMeta } from '@/components/corporate/fact-meta';
 import { MissingFact } from '@/components/corporate/missing-fact';
 import { LinkOutCard } from '@/components/corporate/link-out-card';
 import { PrototypeNote } from '@/components/corporate/prototype-note';
-import { RebungRule } from '@/components/art/patterns';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
 import { Reveal } from '@/lib/motion';
@@ -32,7 +31,6 @@ export default async function CorporateCareersPage() {
       <CorporateHeader t={t} current="careers" title={t('corporatePages.careers.title')} lead={t('corporatePages.careers.lead')} />
       <Container className="flex flex-col gap-12 pt-12 pb-section sm:pt-16">
         <section aria-labelledby="careers-portal" className="relative overflow-hidden rounded-xl bg-inverse px-5 py-8 text-on-inverse sm:px-10 sm:py-12">
-          <RebungRule size="lg" className="absolute inset-x-0 top-0 opacity-70" />
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
             <div className="min-w-0">
               <span aria-hidden="true" className="mb-5 flex size-12 items-center justify-center rounded-md border border-on-inverse-dim/40">

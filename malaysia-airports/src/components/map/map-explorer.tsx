@@ -206,7 +206,15 @@ export function MapTerminalSwitch({ terminals }: { terminals: (TerminalPlan & { 
         value: item.terminal,
         label: (
           <span className="whitespace-nowrap">
-            <span aria-hidden="true">{item.short}</span>
+            {/* Integration (round 14): on phones the switch reads "T1 | T2", so it sits on the title's
+                row and the plan starts 48 px higher (layout-round4.spec.ts: the drawing at or above
+                y 300 at 390 x 844; with the 17 px body of round 14 it had slipped to 314). */}
+            <span aria-hidden="true" className="sm:hidden">
+              {item.terminal}
+            </span>
+            <span aria-hidden="true" className="max-sm:hidden">
+              {item.short}
+            </span>
             <span className="sr-only">{item.label}</span>
           </span>
         ),

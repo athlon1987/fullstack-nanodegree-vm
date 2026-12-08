@@ -111,7 +111,7 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
                   className={cn(
                     // Redesign round one: app-like pills; the current section is an ink pill (a strong
                     // selected state, never a tint alone) and is also marked with aria-current.
-                    'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium lg:px-3 whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
+                    'relative inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium lg:px-2.5 whitespace-nowrap text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink focus-visible:focus-ring-inset touch:h-11',
                     'aria-[current]:bg-ink aria-[current]:font-semibold aria-[current]:text-page aria-[current]:shadow-sm aria-[current]:hover:bg-ink aria-[current]:hover:text-page',
                     // Round 10: a section that is coming soon is a dashed pill (shape, not colour alone);
                     // still a link, to its coming-soon page.

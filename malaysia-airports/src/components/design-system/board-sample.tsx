@@ -1,27 +1,10 @@
-import { AIRPORTS, getAirport } from '@/content/airports';
 import type { Lang } from '@/content/types';
-import { cn } from '@/lib/cn';
-import { flightStatusLabel, flightStatusMeta, formatFlightNumber, type FlightStatus } from '@/lib/flights';
 import type { Translator } from '@/lib/i18n/translate';
 import { boardWindow, createDemoProvider } from '@/lib/providers';
-import { formatDate, formatTime } from '@/lib/time';
-import { WeaveTexture } from '@/components/art/patterns';
-import { AirportCode } from '@/components/common/airport-code';
-import { DemoDataBanner } from '@/components/common/demo-data-banner';
-import { Freshness } from '@/components/common/freshness';
-import { TerminalBadge } from '@/components/common/terminal-badge';
-import { StatusPill, flightStatusPill } from '@/components/ui/status-pill';
-import { Table, TableScroll, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
-
-/** Direction v2 preview: the board's status as a StatusPill (the live board still uses FlightStatusChip). */
-function BoardStatus({ status, lang, size = 'md' }: { status: FlightStatus; lang: Lang; size?: 'sm' | 'md' }) {
-  const pill = flightStatusPill(status);
-  return (
-    <StatusPill tone={pill.tone} variant={pill.variant} size={size} icon={flightStatusMeta(status).icon}>
-      {flightStatusLabel(status, lang)}
-    </StatusPill>
-  );
-}
+import { AirlineMark } from '@/components/flights/airline-mark';
+import { LocaleLink } from '@/components/common/locale-link';
+import type { DsCopy } from './copy';
+import { Demo, DemoGrid, DsGroup } from './parts';
 
 /**
  * A fixed instant, so this server-rendered specimen is deterministic (Server Components never
@@ -40,127 +23,35 @@ export function sampleFlights(limit = 7) {
   return { provider, flights: [...varied, ...rest].slice(0, limit).sort((a, b) => a.scheduled.localeCompare(b.scheduled)) };
 }
 
-export function BoardSample({ t, lang }: { t: Translator; lang: Lang }) {
-  const { provider, flights } = sampleFlights();
-  const airport = getAirport('kul') ?? AIRPORTS[0];
-  const gateOf = (gate: string | undefined) =>
-    gate ?? (
-      <span className="text-ink-2">
-        <span aria-hidden="true">–</span>
-        <span className="sr-only">{t('flights.board.gateNotAssigned')}</span>
-      </span>
-    );
+/** Airlines for the plate specimens: three logo marks (a disc, a wordmark, a long wordmark) and a name plate (no usable mark, D-5). */
+const PLATE_SAMPLES = ['AK', 'JL', 'SQ', 'MH'] as const;
+
+/**
+ * Round 14 (spec 5): the airline plates as they ship (`AirlineMark` is server-safe), at both sizes on
+ * the board's surface: a logo in full colour on white, or the airline's short name where Wikimedia
+ * Commons has no usable mark. The board itself (one row per flight, the whole day in pages under
+ * sticky hour dividers) is a Client Component fed by the flight feed; it is shown live on the board
+ * page, linked below, rather than here, so the style guide stays within spec 7.3's +6 KB route budget
+ * (a live `FlightBoard` here measured +10.4 KB).
+ */
+export function BoardSample({ c, lang }: { t: Translator; lang: Lang; c: DsCopy }) {
   return (
-    <div>
-      <DemoDataBanner attached />
-      <div className="surface-board @container relative overflow-hidden rounded-b-xl border border-t-0 border-line">
-        <WeaveTexture className="absolute right-0 bottom-0 h-14 w-2/5 max-sm:hidden" />
-        <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line px-4 py-4 sm:px-5">
-          <div>
-            <h3 className="type-title-lg text-ink">{t('flights.board.departuresTitle')}</h3>
-            <p className="type-body-sm mt-0.5 text-ink-2">{airport.name}</p>
-          </div>
-          <Freshness
-            live="off"
-            updatedAt={provider.meta().generatedAt}
-            refreshSeconds={provider.meta().refreshSeconds}
-            context={
-              <>
-                <AirportCode code={airport.code} size="sm" /> · {formatDate(SAMPLE_INSTANT, lang, 'weekday')}
-              </>
-            }
-          />
-        </div>
-        {/* Narrow boards (phones, small tablets, large text): each flight is a stacked row and nothing
-            scrolls sideways. The switch is a container query, so it also follows the text-size setting. */}
-        <ul aria-label={t('flights.board.departuresTitle')} className="relative @4xl:hidden">
-          {flights.map((flight) => {
-            const moved = flight.estimated !== flight.scheduled;
-            const cancelled = flight.status === 'cancelled';
-            return (
-              <li key={flight.id} className={cn('flex gap-3 border-b border-line px-4 py-3 sm:px-5', cancelled && 'text-ink-3')}>
-                <p className="flex w-[4.25rem] shrink-0 flex-col">
-                  <span className="sr-only">{t('common.labels.time')}: </span>
-                  {moved ? <s className="type-data-sm text-ink-2">{formatTime(flight.scheduled)}</s> : null}
-                  <span className={cn('type-data-lg', !cancelled && 'text-board-accent')}>{formatTime(moved ? flight.estimated : flight.scheduled)}</span>
-                </p>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-5 gap-y-2">
-                  <div className="min-w-0 grow basis-52">
-                    <p className="type-title-sm">
-                      {flight.destination.city} <AirportCode code={flight.destination.code} size="sm" className="ml-1 text-ink-2" />
-                    </p>
-                    <p className="type-data-sm mt-0.5 text-ink-2">
-                      {formatFlightNumber(flight)} <span aria-hidden="true">·</span> <span className="font-sans">{flight.airline.name}</span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 @max-lg:basis-full">
-                    <span className="type-data-md inline-flex items-center gap-2">
-                      <span className="sr-only">{t('common.labels.gate')}: </span>
-                      <TerminalBadge terminal={flight.terminal} size="sm" />
-                      {gateOf(flight.gate)}
-                    </span>
-                    <BoardStatus status={flight.status} lang={lang} size="sm" />
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        <TableScroll label={t('flights.board.departuresTitle')} className="relative @max-4xl:hidden">
-          <Table density="default">
-            <caption className="sr-only">
-              {t('flights.board.departuresTitle')}: {airport.name}. {t('demo.badge')}.
-            </caption>
-            <THead>
-              <Tr>
-                <Th>{t('common.labels.time')}</Th>
-                <Th>{t('common.labels.flight')}</Th>
-                <Th>{t('flights.board.destination')}</Th>
-                <Th>{t('common.labels.airline')}</Th>
-                <Th>{t('common.labels.gate')}</Th>
-                <Th>{t('common.labels.status')}</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {flights.map((flight) => {
-                const moved = flight.estimated !== flight.scheduled;
-                const cancelled = flight.status === 'cancelled';
-                return (
-                  <Tr key={flight.id} muted={cancelled}>
-                    <Td mono className="whitespace-nowrap">
-                      {moved ? (
-                        <>
-                          <s className="type-data-md text-ink-2">{formatTime(flight.scheduled)}</s>{' '}
-                          <span className="type-data-lg text-board-accent">{formatTime(flight.estimated)}</span>
-                        </>
-                      ) : (
-                        <span className={cancelled ? 'type-data-lg' : 'type-data-lg text-board-accent'}>{formatTime(flight.scheduled)}</span>
-                      )}
-                    </Td>
-                    <Td mono className="whitespace-nowrap">
-                      {formatFlightNumber(flight)}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      <span className="font-semibold">{flight.destination.city}</span> <AirportCode code={flight.destination.code} size="sm" className="ml-1 text-ink-2" />
-                    </Td>
-                    <Td className="whitespace-nowrap text-ink-2">{flight.airline.name}</Td>
-                    <Td mono className="whitespace-nowrap">
-                      <span className="inline-flex items-center gap-2">
-                        <TerminalBadge terminal={flight.terminal} size="sm" />
-                        {gateOf(flight.gate)}
-                      </span>
-                    </Td>
-                    <Td>
-                      <BoardStatus status={flight.status} lang={lang} />
-                    </Td>
-                  </Tr>
-                );
-              })}
-            </TBody>
-          </Table>
-        </TableScroll>
-        <p className="type-caption relative px-4 py-3 text-ink-2 sm:px-5">{t('designSystem.notes.boardSample')}</p>
-      </div>
-    </div>
+    <DsGroup title={c.groups.plates} note={c.notes.plates}>
+      <DemoGrid cols={2}>
+        {(['sm', 'lg'] as const).map((size) => (
+          <Demo key={size} name={size === 'sm' ? 'AirlineMark size="sm" · 7rem × 1.375rem' : 'AirlineMark size="lg" · 7.5rem × 2.25rem'} className="surface-board">
+            {PLATE_SAMPLES.map((code) => (
+              <AirlineMark key={code} code={code} size={size} loading="eager" />
+            ))}
+          </Demo>
+        ))}
+      </DemoGrid>
+      <p className="type-body-sm mt-4 max-w-reading text-ink-2">
+        {c.notes.board}{' '}
+        <LocaleLink href="/kul/flights" className="link-action" lang={lang}>
+          {c.samples.boardLink}
+        </LocaleLink>
+      </p>
+    </DsGroup>
   );
 }

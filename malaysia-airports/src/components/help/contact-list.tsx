@@ -1,3 +1,4 @@
+import { AddressText } from '@/components/common/address-text';
 import { ExternalLink } from '@/components/common/external-link';
 import { SourceNote } from '@/components/common/source-note';
 import { cn } from '@/lib/cn';
@@ -23,10 +24,12 @@ export function ContactList({ contacts }: { contacts: readonly ContactView[] }) 
             <p className={cn('type-caption text-ink-2', CONTACT_SLOTS.label)}>{contact.label}</p>
             <p className={cn('type-title-sm mt-0.5 [overflow-wrap:anywhere] text-ink', CONTACT_SLOTS.value)}>
               {contact.href?.startsWith('https:') ? (
-                <ExternalLink href={contact.href}>{contact.value}</ExternalLink>
+                <ExternalLink href={contact.href}>
+                  <AddressText value={contact.value} />
+                </ExternalLink>
               ) : contact.href ? (
                 <a href={contact.href} className="link">
-                  {contact.value}
+                  {contact.href.startsWith('mailto:') ? <AddressText value={contact.value} /> : contact.value}
                 </a>
               ) : (
                 contact.value

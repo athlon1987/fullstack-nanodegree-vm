@@ -12,16 +12,15 @@
  * `system-ui` is deliberately not before Inter: it would give Windows Segoe UI and Android Roboto.
  *
  *   sans      Inter (OFL 1.1)  headings, interface, body and data (times, gates and codes use its
- *                              tabular figures through `type-data-*` and the `--font-mono` token)
- *   serif     Fraunces         kept until its last call sites move to the sans scale (round 14
- *                              step A2); not preloaded, fetched only by the pages that still set
- *                              text in it
- *   mono      Geist Mono       retired: `--font-mono` now points at the sans stack with tabular
- *                              figures, so nothing requests this file; the export and the file go
- *                              in step A7
+ *                              tabular figures through `type-data-*` and `tabular-nums`)
  *
- * The root layout puts `fontVariables` on <html>; `globals.css` maps the CSS variables to the
- * `--font-sans`, `--font-heading`, `--font-serif` / `--font-display` and `--font-mono` tokens.
+ * Fraunces (serif) and Geist Mono were retired in round 14 (spec 2.7): their files, exports and
+ * the `--font-serif`, `--font-display` and `--font-mono` tokens are gone, and
+ * `src/design-guards.test.ts` fails on any `font-serif`, `font-display` or `font-mono` class.
+ * Every page requests exactly one font file, this one (T-T2).
+ *
+ * The root layout puts `fontVariables` on <html>; `globals.css` maps `--font-inter` into the
+ * `--font-sans` and `--font-heading` tokens.
  *
  * Inter: `inter-latin-wght-normal.woff2` (43 KB), cut by `scripts/fonts/subset-inter.py` from
  * `@fontsource-variable/inter@5.3.1` (wght 100-900, no opsz axis, the code points of the content
@@ -29,19 +28,6 @@
  * Licence: `OFL-Inter.txt` beside it.
  */
 import localFont from 'next/font/local';
-
-export const fontDisplay = localFont({
-  src: './fraunces-latin-opsz-normal.woff2',
-  weight: '100 900',
-  style: 'normal',
-  // Not preloaded (only rare accents use it). `optional` never swaps the face after first
-  // paint, so a serif accent cannot rewrap and shift the page.
-  display: 'optional',
-  variable: '--font-fraunces',
-  fallback: ['Iowan Old Style', 'Palatino Linotype', 'Georgia', 'serif'],
-  adjustFontFallback: 'Times New Roman',
-  preload: false,
-});
 
 export const fontSans = localFont({
   src: './inter-latin-wght-normal.woff2',
@@ -58,18 +44,5 @@ export const fontSans = localFont({
   fallback: ['Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
 });
 
-export const fontMono = localFont({
-  // Retired in round 14: no token points at `--font-geist-mono` any more, so the browser never
-  // requests this file. Kept until step A7 deletes it with the `--font-mono` token.
-  src: './geist-mono-basic-wght-normal.woff2',
-  weight: '100 900',
-  style: 'normal',
-  display: 'swap',
-  variable: '--font-geist-mono',
-  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
-  adjustFontFallback: false,
-  preload: false,
-});
-
 /** Class names that define the font CSS variables. Put them on `<html>`. */
-export const fontVariables = `${fontDisplay.variable} ${fontSans.variable} ${fontMono.variable}`;
+export const fontVariables = fontSans.variable;

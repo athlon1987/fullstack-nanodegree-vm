@@ -6,7 +6,7 @@ import { FLIGHT_STATUSES, flightStatusLabel, flightStatusMeta, formatFlightNumbe
 import type { Translator } from '@/lib/i18n/translate';
 import { addMinutes, formatTime } from '@/lib/time';
 import { AirportVignette, VIGNETTE_KEYS } from '@/components/art/airport-vignette';
-import { RebungRule, TaburField, WeaveTexture } from '@/components/art/patterns';
+import { TaburField, WeaveTexture } from '@/components/art/patterns';
 import { MahbLogo } from '@/components/art/mahb-logo';
 import { AirportCode } from '@/components/common/airport-code';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
@@ -287,8 +287,7 @@ export function ContainersShowcase({ t, c }: ShowcaseProps) {
           <SkeletonText lines={3} />
         </div>
         <Separator className="my-5" />
-        <Separator variant="strong" className="mb-5" />
-        <Separator variant="rebung" />
+        <Separator variant="strong" />
       </Demo>
       <Demo name="EmptyState" className="block">
         <EmptyState icon="search-x" title={t('flights.board.noFlights')} headingLevel={4} action={<Button variant="secondary">{t('flights.filters.clearFilters')}</Button>}>
@@ -824,10 +823,6 @@ export function ArtShowcase({ t }: ShowcaseProps) {
       </DsGroup>
       <DsGroup title={t('designSystem.groups.patterns')} note={t('designSystem.notes.motifs')}>
         <DemoGrid cols={3}>
-          <Demo name="RebungRule · sm · lg" className="block">
-            <RebungRule />
-            <RebungRule size="lg" className="mt-8" />
-          </Demo>
           <Demo name="TaburField · fade" bare className="relative min-h-40">
             <TaburField className="absolute inset-y-0 left-0 w-1/2" />
             <TaburField fade className="absolute inset-y-0 right-0 w-1/2" />

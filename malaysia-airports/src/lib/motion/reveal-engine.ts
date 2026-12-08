@@ -196,7 +196,13 @@ function createController(root: HTMLElement, { stagger, photo, rise }: RevealOpt
     for (const [element, [values, attribute]] of saved) {
       MOVED.forEach((name, i) => (values[i] ? element.style.setProperty(name, values[i]) : element.style.removeProperty(name)));
       // Leave the element as the server sent it: no empty `style=""` where there was no attribute.
-      if (!attribute && element.style.length === 0) element.removeAttribute('style');
+      if (!attribute && element.style.length === 0) {
+        // Read it first (integration, round 14; M-T6): Chromium writes a changed inline style into the
+        // attribute lazily, so `removeAttribute` alone can find nothing to remove, and the next read
+        // then writes back an empty `style=""` (seen once Motion's `onfinish` sets the final values).
+        element.getAttribute('style');
+        element.removeAttribute('style');
+      }
     }
     saved.clear();
     settle();

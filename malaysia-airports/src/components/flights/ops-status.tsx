@@ -154,8 +154,11 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
       </div>
     ) : (
       <>
-        {/* Polish 2 (critique round 10-2, item 12): the service rows rise into place on first view. */}
-        <ul className="reveal-group flex flex-col divide-y divide-line">{lines.map(line)}</ul>
+        {/* Round 14 (spec 7.6, integration): the CSS `reveal-group` rise is retired. These lines are
+            live data that replace a skeleton after hydration, so a `Reveal` would hide skeletons, not
+            them, and would add its engine to the flight page and My journey (over spec 7.3's
+            +6 KB); the section's heading still settles into place where the page reveals it. */}
+        <ul className="flex flex-col divide-y divide-line">{lines.map(line)}</ul>
         {where}
       </>
     );

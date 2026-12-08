@@ -7,6 +7,22 @@ const HEADING = 'main h1';
 /** How long to wait for the new page's heading (streamed sections can arrive a little later). */
 const WAIT_MS = 2000;
 
+/**
+ * Round 14 (integration; round14-b.md, B4 request 4): a page whose fragments name no element id
+ * (the flight board's `#mh2626-20261118-d` names a row found by `data-flight-id`) marks its root
+ * `data-owns-fragment`. RouteFocus then leaves the move to the page instead of focusing the `h1`
+ * first and having the page take focus back a frame later (two moves, two announcements). If the
+ * page has not placed focus within `OWNED_WAIT_MS` (a fragment that names no row), the `h1` gets it.
+ */
+const OWNER = 'main [data-owns-fragment]';
+const OWNED_WAIT_MS = 1500;
+
+function fragmentOwnedByPage(): boolean {
+  const hash = decodeURIComponent(window.location.hash.slice(1));
+  if (!hash || document.getElementById(hash)) return false;
+  return Array.from(document.querySelectorAll(OWNER)).some((owner) => owner.getClientRects().length > 0);
+}
+
 function focusTarget(previous: Element | null): HTMLElement | null {
   const hash = decodeURIComponent(window.location.hash.slice(1));
   if (hash) {
@@ -51,7 +67,19 @@ export function RouteFocus() {
     const previous = heading.current;
     const started = performance.now();
     let frame = 0;
+    let owned = false;
     const attempt = () => {
+      // The new page claims the fragment: wait for it to place focus (it takes the row's link).
+      if (!owned && fragmentOwnedByPage()) {
+        owned = true;
+        const fallback = window.setTimeout(() => {
+          // Still on <body>, or on the link just followed inside the route now hidden (Activity).
+          const active = document.activeElement;
+          if (!active || active === document.body || active.getClientRects().length === 0) frame = requestAnimationFrame(attempt);
+        }, OWNED_WAIT_MS);
+        cleanupOwned = () => window.clearTimeout(fallback);
+        return;
+      }
       const target = focusTarget(previous);
       if (!target && performance.now() - started < WAIT_MS) {
         frame = requestAnimationFrame(attempt);
@@ -63,8 +91,12 @@ export function RouteFocus() {
       if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
       element.focus({ preventScroll: true });
     };
+    let cleanupOwned = () => {};
     frame = requestAnimationFrame(attempt);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      cleanupOwned();
+    };
   }, [pathname]);
 
   return null;

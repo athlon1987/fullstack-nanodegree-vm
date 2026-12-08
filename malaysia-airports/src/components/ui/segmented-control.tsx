@@ -99,7 +99,9 @@ export function SegmentedControl<T extends string = string>({
             {option.icon ? <Icon name={option.icon} size="sm" strokeWidth={1.75} /> : null}
             <span className="flex flex-col leading-tight">
               <span>{option.label}</span>
-              {option.hint ? <span className="type-caption mt-0.5 font-medium opacity-80">{option.hint}</span> : null}
+              {/* Round 14 (integration; round14-b.md, B6 request 2): the hint is text, so it keeps the
+                  segment's full colour; at 80 % opacity axe measured it below 4.5:1. */}
+              {option.hint ? <span className="type-caption mt-0.5 font-medium">{option.hint}</span> : null}
             </span>
           </label>
         ))}
