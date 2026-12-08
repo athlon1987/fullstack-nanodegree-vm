@@ -19,8 +19,8 @@ cache). Every mark is a trademark of its owner; the credits are on `/[lang]/cred
 # 2. Fetch (behind the session proxy Node's fetch needs NODE_USE_ENV_PROXY=1). Commons rate-limits
 #    shared addresses hard: the script waits out 429s; --reuse-checks skips the API on a rerun.
 NODE_USE_ENV_PROXY=1 node scripts/logos/fetch.mjs [--reuse-checks] [--deadline-minutes=120]
-# 3. Build (svgo@4.1.0 from the app, or a scratch install on NODE_PATH until it is in package.json)
-NODE_PATH=<dir>/node_modules node scripts/logos/build.mjs
+# 3. Build (the app's svgo@4.1.0 devDependency; the script refuses any other version)
+node scripts/logos/build.mjs
 # Check by eye, then test
 node --import ./scripts/logos/register-ts.mjs scripts/logos/contact-sheet.mjs <out-dir>
 npx vitest run src/content/logos.test.ts src/lib/logos

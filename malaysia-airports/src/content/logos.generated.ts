@@ -8,8 +8,14 @@
  */
 import logo_ak from '@/assets/logos/airlines/ak.svg';
 import logo_d7 from '@/assets/logos/airlines/d7.svg';
+import logo_fy from '@/assets/logos/airlines/fy.svg';
 import logo_sq from '@/assets/logos/airlines/sq.svg';
+import logo_tr from '@/assets/logos/airlines/tr.svg';
 import logo_qr from '@/assets/logos/airlines/qr.svg';
+import logo_jl from '@/assets/logos/airlines/jl.svg';
+import logo_kl from '@/assets/logos/airlines/kl.svg';
+import logo_nh from '@/assets/logos/airlines/nh.svg';
+import logo_tk from '@/assets/logos/airlines/tk.svg';
 import logo_ai from '@/assets/logos/airlines/ai.svg';
 
 /** Every airline mark in sources.json (the IATA code in lower case), built or not. */
@@ -31,13 +37,20 @@ export const BRAND_LOGO_IDS = [
  * fetch.mjs and this script to add them.
  */
 export const PENDING_LOGO_IDS: readonly string[] = [
-  'fy', 'my', 'tr', 'ek', 'jl', 'kl', 'nh', 'tk', 'ba', 'ke', 'ey', 'bi', 'ci', 'burger-king',
-  'mcdonalds', 'kfc', 'subway', 'dunkin', 'krispy-kreme', 'jollibee', 'hard-rock-cafe',
-  'starbucks', 'coffee-bean', 'illy', 'arabica', 'zus-coffee', 'tealive', 'kopi-kenangan',
-  '7-eleven', 'familymart', 'whsmith', 'heinemann', 'sony', 'boss', 'bvlgari', 'coach',
-  'michael-kors', 'tory-burch', 'bath-body-works', 'victorias-secret', 'dior', 'lancome',
-  'charles-keith', 'furla', 'giordano', 'ralph-lauren', 'charlotte-tilbury',
+  'my', 'ba', 'ke', 'ey', 'bi', 'ci', 'burger-king', 'mcdonalds', 'kfc', 'subway', 'dunkin',
+  'krispy-kreme', 'jollibee', 'hard-rock-cafe', 'starbucks', 'coffee-bean', 'illy', 'arabica',
+  'zus-coffee', 'tealive', 'kopi-kenangan', '7-eleven', 'familymart', 'whsmith', 'heinemann',
+  'sony', 'boss', 'bvlgari', 'coach', 'michael-kors', 'tory-burch', 'bath-body-works',
+  'victorias-secret', 'dior', 'lancome', 'charles-keith', 'furla', 'giordano', 'ralph-lauren',
+  'charlotte-tilbury',
 ];
+/**
+ * Fetched originals that are not shipped, with the reason (round 14 B2: Emirates' file is 16 KB
+ * after optimising, over the 6 KB limit). Their airlines and shops show the typographic plate.
+ */
+export const UNBUILT_LOGOS: Readonly<Record<string, string>> = {
+  ek: 'SVG is 16114 B after optimising, over 6144',
+};
 
 export interface GeneratedLogoFile {
   /** The static import: Next.js gives `{ src, width, height }`, other tools the URL. */
@@ -65,8 +78,14 @@ export interface GeneratedLogoSource {
 export const AIRLINE_LOGO_FILES: Partial<Record<(typeof AIRLINE_LOGO_IDS)[number], GeneratedLogoFile>> = {
   ak: { src: logo_ak, file: 'airlines/ak.svg', ratio: 1, width: 295.86, height: 295.86, bytes: 3950 },
   d7: { src: logo_d7, file: 'airlines/d7.svg', ratio: 1.0355, width: 296.06, height: 285.92, bytes: 3413 },
+  fy: { src: logo_fy, file: 'airlines/fy.svg', ratio: 2.2662, width: 306.24, height: 135.13, bytes: 5311 },
   sq: { src: logo_sq, file: 'airlines/sq.svg', ratio: 10.5166, width: 473.82, height: 45.05, bytes: 4426 },
+  tr: { src: logo_tr, file: 'airlines/tr.svg', ratio: 1.1331, width: 48.53, height: 42.83, bytes: 1333 },
   qr: { src: logo_qr, file: 'airlines/qr.svg', ratio: 2.9498, width: 101.17, height: 34.3, bytes: 5663 },
+  jl: { src: logo_jl, file: 'airlines/jl.svg', ratio: 3.7123, width: 240.07, height: 64.67, bytes: 391 },
+  kl: { src: logo_kl, file: 'airlines/kl.svg', ratio: 1.7204, width: 357, height: 207.51, bytes: 1812 },
+  nh: { src: logo_nh, file: 'airlines/nh.svg', ratio: 3.9163, width: 304.09, height: 77.65, bytes: 925 },
+  tk: { src: logo_tk, file: 'airlines/tk.svg', ratio: 3.7176, width: 59.96, height: 16.13, bytes: 3639 },
   ai: { src: logo_ai, file: 'airlines/ai.svg', ratio: 4.336, width: 171.7, height: 39.6, bytes: 2003 },
 };
 
@@ -79,7 +98,13 @@ export const BRAND_LOGO_FILES: Partial<Record<(typeof BRAND_LOGO_IDS)[number], G
 export const LOGO_SOURCES: Partial<Record<(typeof AIRLINE_LOGO_IDS)[number] | (typeof BRAND_LOGO_IDS)[number], GeneratedLogoSource>> = {
   ak: { kind: 'airline', iata: 'AK', owner: 'Capital A Berhad', commonsTitle: 'AirAsia New Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-03-12', retrieved: '2026-12-08', sha1: '0bd5b0d1269ba0f21854a4c6793a96c577e17af9' },
   d7: { kind: 'airline', iata: 'D7', owner: 'AirAsia X Berhad', commonsTitle: 'AirAsia X Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2013-08-20', retrieved: '2026-12-08', sha1: 'b65d8822199f6047409cc2969d7408d8b9365276' },
+  fy: { kind: 'airline', iata: 'FY', owner: 'Firefly Sdn Bhd', commonsTitle: 'Firefly Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2011-08-19', retrieved: '2026-12-08', sha1: '10da1138ec88e2dd3c5c3e3e49b7f1778ad54de3' },
   sq: { kind: 'airline', iata: 'SQ', owner: 'Singapore Airlines Limited', commonsTitle: 'Singapore Airlines Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2019-08-31', retrieved: '2026-12-08', sha1: '0ee331f5c78bdc6c2c303a4978138d8f5431e8c7' },
+  tr: { kind: 'airline', iata: 'TR', owner: 'Scoot Pte Ltd', commonsTitle: 'Scoot logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2024-10-07', retrieved: '2026-12-08', sha1: '41eefbce2dae0585cae85f5b076458546fdf20d4' },
   qr: { kind: 'airline', iata: 'QR', owner: 'Qatar Airways Group', commonsTitle: 'Qatar Airways logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2023-05-12', retrieved: '2026-12-08', sha1: '0b1b95f1d0ffa59f36d8fe9b6995898e84e5049a' },
+  jl: { kind: 'airline', iata: 'JL', owner: 'Japan Airlines Co., Ltd.', commonsTitle: 'Japan Airlines ”JAL" Wordmark (2011).svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-03-07', retrieved: '2026-12-08', sha1: 'd0999472685af5e8412610c9e4a57ed0b61b3bb4' },
+  kl: { kind: 'airline', iata: 'KL', owner: 'KLM Royal Dutch Airlines', commonsTitle: 'KLM logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2022-07-18', retrieved: '2026-12-08', sha1: '72f74ee7f90816422beab1ddfa5338f9ebcf84e2' },
+  nh: { kind: 'airline', iata: 'NH', owner: 'All Nippon Airways Co., Ltd.', commonsTitle: 'All Nippon Airways Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2016-11-25', retrieved: '2026-12-08', sha1: 'aec7849a2713e2401aa3cbb39b3d420c2d27f589' },
+  tk: { kind: 'airline', iata: 'TK', owner: 'Turkish Airlines', commonsTitle: 'Turkish Airlines logo 2019 compact.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2020-11-24', retrieved: '2026-12-08', sha1: '5d542504a0d353979cb4c1c30f892a8c91bc9835' },
   ai: { kind: 'airline', iata: 'AI', owner: 'Air India Limited', commonsTitle: 'Air India 2023.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2024-01-27', retrieved: '2026-12-08', sha1: '23a9c932765f1a5c1425b2fc70bce39ba9986625' },
 };

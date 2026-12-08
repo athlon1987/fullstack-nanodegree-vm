@@ -145,7 +145,7 @@ test.describe('round 5: the board at night', () => {
     await page.goto('/en/pen/flights?dir=d');
     const board = page.locator('main .surface-board');
     await expect(board.getByText(/^No departures between \d\d:\d\d and \d\d:\d\d\. The next departures:$/)).toBeVisible({ timeout: FEED_DELAY_MS + 15_000 });
-    await expect(board.getByRole('link', { name: /^View flight / }).filter({ visible: true }).first()).toBeVisible();
+    await expect(board.locator('[data-flight-row]').getByRole('link').first()).toBeVisible();
     await expect(board.getByRole('button', { name: 'Show earlier flights' }).filter({ visible: true }).first()).toBeVisible();
     await expect(board.getByRole('button', { name: 'Show later flights' }).filter({ visible: true }).first()).toBeVisible();
     const result = await page.evaluate(() => {

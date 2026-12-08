@@ -81,16 +81,16 @@ function FastTrackRow({ service, ghost }: { service: JourneyService; ghost?: boo
       <span>{pick(service.title, lang)}</span>
       {service.href ? (
         ghost ? (
-          <span className="link-action text-ink">{t('flightPages.timeline.viewFastTrack')}</span>
+          <span className="link-action">{t('flightPages.timeline.viewFastTrack')}</span>
         ) : (
-          <LocaleLink href={service.href} className="link-action text-ink">
+          <LocaleLink href={service.href} className="link-action">
             {t('flightPages.timeline.viewFastTrack')}
           </LocaleLink>
         )
       ) : null}
       {service.bookingUrl ? (
         ghost ? (
-          <span className="link-action text-ink">
+          <span className="link-action">
             {t('airportPage.fastTrackBook')}
             <Icon name="arrow-up-right" size="xs" strokeWidth={2} className="ml-0.5 inline-block align-[-0.1em]" />
           </span>
@@ -243,7 +243,7 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
         {/* Round 5 (A-14): no Demo label of its own; the demonstration banner that caps the status
             card directly below is in the same view on every screen size. */}
         <span className={LINK_ROW}>
-          <a href={`#${stepAnchor(anchor)}`} className="link-action type-body-sm text-ink">
+          <a href={`#${stepAnchor(anchor)}`} className="link-action type-body-sm">
             {t('flightPages.summary.seeStep')}
             <Icon name="arrow-down" size="sm" strokeWidth={1.75} />
           </a>

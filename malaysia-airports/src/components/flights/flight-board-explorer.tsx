@@ -339,6 +339,13 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
       {t('flights.board.later')}
     </Button>
   );
+  // Short visible label on phones ("Pause"); the name is the full phrase, which contains it (WCAG 2.5.3).
+  const pauseButton = (
+    <Button variant="quiet" size="sm" aria-pressed={userPaused} aria-label={userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')} onClick={togglePause} className="shrink-0">
+      <span className="sm:hidden">{userPaused ? t('flightPages.feed.resumeShort') : t('flightPages.feed.pauseShort')}</span>
+      <span className="max-sm:hidden">{userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')}</span>
+    </Button>
+  );
   const earlierInHeader = !searching && !extended && shift.earlier < MAX_EARLIER_STEPS && (shown?.length ?? 0) > 0;
   const edge = (canMove: boolean, button: ReactNode, limit: string) => (
     <div className="flex justify-center px-4 py-0.5 sm:px-5 sm:py-1.5 lg:py-0.5">{canMove ? button : <p className="type-body-sm py-2 text-ink-2">{limit}</p>}</div>
@@ -427,6 +434,15 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
         groups={params.groups}
         onGroupsChange={(groups) => write({ groups })}
         counts={counts}
+        // Round 14: on phones the board's header row goes (its 92 px rows need the room, F-T13);
+        // "Earlier" sits beside the search and "Pause" ends the status row instead.
+        phoneSearchAction={!provider ? <Skeleton className="h-11 w-24 flex-none rounded-md sm:hidden" /> : earlierInHeader ? (
+            <span className="flex-none sm:hidden">
+              {selected && selected.finished > 0 ? <span className="sr-only">{t.count(direction === 'd' ? 'flightPages.rows.departedHidden' : 'flightPages.rows.arrivedHidden', selected.finished)}</span> : null}
+              {earlierButton}
+            </span>
+          ) : undefined}
+        phoneFilterAction={provider ? <span className="flex-none pl-1 sm:hidden">{pauseButton}</span> : <Skeleton className="h-11 w-20 flex-none rounded-md sm:hidden" />}
       />
 
       {/* The live region stays in the page; while empty it takes no gap of its own. */}
@@ -439,7 +455,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
             <strong className="font-semibold text-ink">{t.count('flightPages.board.savedHere', savedOnBoard)}</strong>{' '}
             <span className="max-md:sr-only">{t('flightPages.board.savedHint')}</span>
           </span>
-          <LocaleLink href="/journey" className="link-action px-2 text-ink">
+          <LocaleLink href="/journey" className="link-action px-2">
             {t('flightPages.board.openJourney')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>
@@ -473,21 +489,18 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
                     of a row of its own above the rows, so more flights reach the first screen. Round 13:
                     on phones too (the compact phone header), short-labelled. */}
                 {earlierInHeader ? (
-                  <span className="mr-1 sm:max-lg:hidden">
+                  <span className="mr-1 max-lg:hidden">
                     {selected && selected.finished > 0 ? (
                       <span className="sr-only">{t.count(direction === 'd' ? 'flightPages.rows.departedHidden' : 'flightPages.rows.arrivedHidden', selected.finished)}</span>
                     ) : null}
                     {earlierButton}
                   </span>
                 ) : null}
-                <Button variant="quiet" size="sm" aria-pressed={userPaused} aria-label={userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')} onClick={togglePause} className="shrink-0">
-                  <span className="sm:hidden">{userPaused ? t('flightPages.feed.resumeShort') : t('flightPages.feed.pauseShort')}</span>
-                  <span className="max-sm:hidden">{userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')}</span>
-                </Button>
+                <span className="max-sm:hidden">{pauseButton}</span>
               </>
             ) : (
               // Round 5: the size of the Pause button, so the header does not grow when it appears.
-              <Skeleton className="h-9 w-36 shrink-0 rounded-md touch:h-11" />
+              <Skeleton className="h-9 w-36 shrink-0 rounded-md max-sm:hidden touch:h-11" />
             )
           }
           context={

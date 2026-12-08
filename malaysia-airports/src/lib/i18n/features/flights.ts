@@ -65,6 +65,35 @@ export const flightPagesEn = {
     },
     savedHint: 'Changes to saved flights are announced as they happen.',
     openJourney: 'Open My journey',
+    /**
+     * Round 14 (spec 5.2 to 5.7): one row per flight. The row's link reads the whole row in one
+     * name ("MH 2626, Malaysia Airlines, to Kota Kinabalu (BKI), 09:15, Terminal 1 gate C12,
+     * Boarding"), assembled from these parts in this order; the visible cells are hidden from
+     * assistive technology.
+     */
+    row: {
+      to: 'to {city} ({code})',
+      from: 'from {city} ({code})',
+      /** Lists that span airports (the home preview): the airport whose board the row is on. */
+      atAirport: 'at {airport}',
+      delayedTo: '{scheduled}, delayed to {estimated}',
+      earlierTo: '{scheduled}, now {estimated}',
+      /** A time on another day than today or its hour group: "09:15 tomorrow". */
+      onDay: '{time} {day}',
+      gate: '{terminal} gate {gate}',
+      belt: '{terminal} belt {belt}',
+      /** Single-terminal airports. */
+      gateOnly: 'Gate {gate}',
+      beltOnly: 'Belt {belt}',
+      gateNotAssigned: '{terminal}, gate not yet assigned',
+      beltNotAssigned: '{terminal}, belt not yet assigned',
+      codeshares: { one: 'and {count} codeshare flight: {numbers}', other: 'and {count} codeshare flights: {numbers}' },
+      /** Visible labels in the row: "Gate C12", "Belt 7". */
+      gateLabel: 'Gate',
+      beltLabel: 'Belt',
+      /** The status line of a moved flight: "Delayed · was 09:15". */
+      was: 'was {time}',
+    },
   },
   detail: {
     titleDeparture: '{number} to {city}',
@@ -472,6 +501,24 @@ export const flightPagesMs: typeof flightPagesEn = {
     },
     savedHint: 'Perubahan pada penerbangan yang disimpan diumumkan sebaik berlaku.',
     openJourney: 'Buka Perjalanan saya',
+    row: {
+      to: 'ke {city} ({code})',
+      from: 'dari {city} ({code})',
+      atAirport: 'di {airport}',
+      delayedTo: '{scheduled}, lewat ke {estimated}',
+      earlierTo: '{scheduled}, kini {estimated}',
+      onDay: '{time} {day}',
+      gate: '{terminal} pintu {gate}',
+      belt: '{terminal} karusel {belt}',
+      gateOnly: 'Pintu {gate}',
+      beltOnly: 'Karusel {belt}',
+      gateNotAssigned: '{terminal}, pintu belum ditetapkan',
+      beltNotAssigned: '{terminal}, karusel belum ditetapkan',
+      codeshares: { one: 'dan {count} penerbangan kongsi kod: {numbers}', other: 'dan {count} penerbangan kongsi kod: {numbers}' },
+      gateLabel: 'Pintu',
+      beltLabel: 'Karusel',
+      was: 'asal {time}',
+    },
   },
   detail: {
     titleDeparture: '{number} ke {city}',

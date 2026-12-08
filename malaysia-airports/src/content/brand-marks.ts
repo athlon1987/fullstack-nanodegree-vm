@@ -24,8 +24,8 @@ import type { BrandLogoId } from './logos';
 export function normaliseBrandName(name: string): string {
   return name
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[‘’ʼ]/g, "'")
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019\u02BC]/g, "'") // curly quotes and the modifier apostrophe, escaped (the Inter subset's coverage test reads source text)
     .toLowerCase()
     .replace(/\s*\([^)]*\)\s*$/, '')
     .replace(/\s+/g, ' ')

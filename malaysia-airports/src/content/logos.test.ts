@@ -11,7 +11,7 @@ import { LogoRecordSchema } from '@/lib/logos/schema';
 import { DEMO_AIRLINES } from '@/lib/providers/demo-routes';
 import { BRAND_NAMES, brandIdForName, normaliseBrandName } from './brand-marks';
 import { AIRLINES_WITHOUT_MARK, AIRLINE_PLATE_NAMES, AUTHORED, airlineLogo, authoredLogo, commonsUrl, getAirlineLogos, getBrandLogos, getLogos } from './logos';
-import { AIRLINE_LOGO_IDS, BRAND_LOGO_IDS, PENDING_LOGO_IDS } from './logos.generated';
+import { AIRLINE_LOGO_IDS, BRAND_LOGO_IDS, PENDING_LOGO_IDS, UNBUILT_LOGOS } from './logos.generated';
 
 const LOGOS = getLogos();
 const AIRLINE_LOGOS = getAirlineLogos();
@@ -69,7 +69,14 @@ describe('logo manifest', () => {
 
   it('builds every fetched original, and only those; the rest are listed as pending', () => {
     const fetched = Object.keys(FETCHED.files).sort();
-    expect(LOGOS.map((logo) => logo.id).sort()).toEqual(fetched);
+    // A fetched original that cannot ship (over the size limit) is listed with its reason and
+    // shows the typographic plate (round 14 B2: Emirates).
+    expect(LOGOS.map((logo) => logo.id).sort()).toEqual(fetched.filter((id) => !(id in UNBUILT_LOGOS)));
+    for (const [id, reason] of Object.entries(UNBUILT_LOGOS)) {
+      expect(fetched, id).toContain(id);
+      expect(reason, id).toMatch(/over \d+|rejected|sanitis/i);
+    }
+    console.info(`logos not built: ${JSON.stringify(UNBUILT_LOGOS)}`);
     const planned = SOURCES.logos.map((logo) => logo.id);
     expect([...PENDING_LOGO_IDS].sort()).toEqual(planned.filter((id) => !fetched.includes(id)).sort());
     // Recorded in docs/qa/fixes/round14-b.md (B0): built and pending counts.
@@ -214,8 +221,9 @@ describe('airline marks on the board (spec 5.3)', () => {
       const listed = (AIRLINE_LOGO_IDS as readonly string[]).includes(code.toLowerCase());
       const typographic = (AIRLINES_WITHOUT_MARK as readonly string[]).includes(code);
       expect(listed !== typographic, `${code}: exactly one of mark or typographic plate`).toBe(true);
-      // A listed mark is drawn once built; until then (pending) the airline has its plate name.
-      expect(airlineLogo(code) !== undefined, `${code} built`).toBe(listed && !PENDING_LOGO_IDS.includes(code.toLowerCase()));
+      // A listed mark is drawn once built; until then (pending, or fetched but not shippable) the airline has its plate name.
+      const id = code.toLowerCase();
+      expect(airlineLogo(code) !== undefined, `${code} built`).toBe(listed && !PENDING_LOGO_IDS.includes(id) && !(id in UNBUILT_LOGOS));
     }
     expect(AIRLINE_LOGO_IDS.every((id) => codes.includes(id.toUpperCase()))).toBe(true);
     expect([...AIRLINES_WITHOUT_MARK].sort()).toEqual(['CX', 'MH', 'OD']);

@@ -30,10 +30,8 @@
  * Finally `src/content/logos.generated.ts` imports every file statically and records its ratio,
  * size, Commons facts and owner.
  *
- * SVGO: `svgo@4.1.0` is an exact devDependency (spec 9.2, Stream A's step A0). Until it is
- * installed in this app, run with a scratch install on NODE_PATH:
- *   npm install --prefix /tmp/svgo-tools svgo@4.1.0
- *   NODE_PATH=/tmp/svgo-tools/node_modules node scripts/logos/build.mjs
+ * SVGO: the app's own `svgo@4.1.0`, an exact devDependency (spec 9.2, installed by Stream A in
+ * A0); the script refuses any other version.
  *
  * Usage: node scripts/logos/build.mjs   (rebuilds every mark; about a minute)
  *        node scripts/logos/build.mjs --check <out-dir> airline|brand <file.svg>…
@@ -47,7 +45,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const svgo = require('svgo');
-if (svgo.VERSION !== undefined && svgo.VERSION !== '4.1.0') throw new Error(`svgo 4.1.0 required, found ${svgo.VERSION}`);
+if (svgo.VERSION !== '4.1.0') throw new Error(`svgo 4.1.0 required (the app's devDependency), found ${svgo.VERSION}`);
 const sharp = require('sharp');
 const { chromium } = require('playwright');
 const { BOXES, fitLogo } = await import('../../src/lib/logos/fit.ts');
@@ -294,6 +292,8 @@ async function main() {
   const results = new Map();
   const failures = [];
   const pending = [];
+  /** Fetched originals that could not be shipped (over the size limit, rejected by the sanitiser): id → reason. */
+  const unbuilt = new Map();
 
   for (const logo of SOURCES.logos) {
     const fetched = FETCHED.files[logo.id];
@@ -324,6 +324,7 @@ async function main() {
       }
     } catch (error) {
       failures.push(`${logo.id} (${fetched.title}): ${error.message}`);
+      unbuilt.set(logo.id, error.message);
     }
   }
   await browser.close();
@@ -336,7 +337,7 @@ async function main() {
     for (const name of readdirSync(full)) if (!wanted.has(`${dir}/${name}`)) rmSync(join(full, name));
   }
 
-  writeGenerated(results);
+  writeGenerated(results, unbuilt);
   console.log(`\n${results.size} marks written to ${relative(root, ASSETS)} and ${relative(root, GENERATED)}`);
   if (pending.length) console.log(`${pending.length} pending (not in fetched.json; rerun fetch.mjs): ${pending.join(', ')}`);
   if (failures.length) {
@@ -345,7 +346,7 @@ async function main() {
   }
 }
 
-function writeGenerated(results) {
+function writeGenerated(results, unbuilt) {
   const logos = SOURCES.logos.filter((logo) => results.has(logo.id));
   const imports = logos.map((logo) => `import ${identifier(logo.id)} from '@/assets/logos/${results.get(logo.id).file}';`);
   const asset = (logo) => {
@@ -391,6 +392,11 @@ export const BRAND_LOGO_IDS = [${ids('brand')}] as const;
  * fetch.mjs and this script to add them.
  */
 export const PENDING_LOGO_IDS: readonly string[] = [${pending}];
+/**
+ * Fetched originals that are not shipped, with the reason (round 14 B2: Emirates' file is 16 KB
+ * after optimising, over the 6 KB limit). Their airlines and shops show the typographic plate.
+ */
+export const UNBUILT_LOGOS: Readonly<Record<string, string>> = {${[...unbuilt].map(([id, reason]) => `\n  ${key(id)}: ${quote(reason)},`).join('')}${unbuilt.size ? '\n' : ''}};
 
 export interface GeneratedLogoFile {
   /** The static import: Next.js gives \`{ src, width, height }\`, other tools the URL. */

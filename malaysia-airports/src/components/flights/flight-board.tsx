@@ -1,15 +1,14 @@
 'use client';
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { groupFlightsByHour, type Flight, type FlightDirection, type FlightHourGroup } from '@/lib/flights';
 import { useT } from '@/lib/i18n/client';
-import type { Instant } from '@/lib/time';
+import { dateKey, type Instant } from '@/lib/time';
 import { WeaveTexture } from '@/components/art/patterns';
 import { DemoDataBanner } from '@/components/common/demo-data-banner';
 import { Freshness } from '@/components/common/freshness';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableScroll, TBody, Th, THead, Tr } from '@/components/ui/table';
 import { DemoMark } from './demo-mark';
 import { FlightRow } from './flight-row';
 
@@ -87,15 +86,14 @@ export interface FlightBoardProps {
 /** The block that holds the loading message or the empty state (one element for both, see `loading`); top-aligned, so a longer message grows downwards. */
 const STATE_BLOCK = 'relative flex flex-col';
 
-/** Round 11: headings wrap; under a 70rem board the cells are 12 px apart instead of 16 px. */
-const BOARD_TABLE_FIT = '[&_th]:whitespace-normal @max-[70rem]:[&_td]:px-3 @max-[70rem]:[&_th]:px-3';
-
 /**
  * The flight board: the hazard-striped demonstration banner, then a neutral dark surface (the
  * same in both themes) with a heading, a freshness row and the flights.
  *
- * It responds to its own width, not the window: a table when wide, stacked rows when narrow or
- * when the text size is large, so nothing scrolls sideways on a phone.
+ * Round 14 (spec 5.1): one DOM row per flight (`FlightRow`), in an `<ol>` per hour group under a
+ * sticky `<h3>` divider (a plain `<div>` per group, not a landmark). Each row follows its own
+ * width: one 64 px line from 58rem, three 92 px lines below, so nothing scrolls sideways on a
+ * phone and there is no second copy of the list for the other layout.
  *
  * @example
  * const feed = useFlightFeed((at) => [{ airport, date: dateKey(at), direction }]);
@@ -137,33 +135,37 @@ export function FlightBoard({
   const t = useT();
   const Heading = `h${headingLevel}` as 'h2' | 'h3';
   const GroupHeading = `h${headingLevel + 1}` as 'h3' | 'h4';
-  const placeLabel = direction === 'd' ? t('flights.board.destination') : t('flights.board.origin');
-  const standLabel = direction === 'd' ? t('common.labels.gate') : t('common.labels.belt');
-  const columns = 6 + (showAirport ? 1 : 0) + (onSaveChange ? 1 : 0);
   const groups: FlightHourGroup[] | null = flights && groupByHour ? groupFlightsByHour(flights, timeZone) : null;
 
-  const row = (flight: Flight, layout: 'card' | 'table') => (
+  /** `index`: the row's place on the board, so the first rows load their airline marks at once (spec 5.9). */
+  const row = (flight: Flight, index: number, day: string | undefined, dayAsMark = false) => (
     <FlightRow
       key={flight.id}
       flight={flight}
-      layout={layout}
       showAirport={showAirport}
       saved={savedIds?.has(flight.id) ?? false}
       onSaveChange={onSaveChange ? (saved) => onSaveChange(flight, saved) : undefined}
-      day={rowDay?.(flight)}
+      day={day}
+      dayAsMark={dayAsMark}
+      eager={index < EAGER_MARKS}
       // Round 10 (motion): each row arrives like a split-flap board when it first appears (the
       // board loading, a filter showing new flights); a row that stays is not replayed. A rotation
-      // only: its words are never faded or hidden.
+      // only: its words are never faded or hidden. Round 14: one element per flight, so a layout
+      // switch no longer shows a hidden copy (and replays nothing); Motion takes over in B4.
       className="arrive-flip"
     />
   );
+  /** A row in an hour group whose time now falls on another day than the group's ("+1"). */
+  const dayInGroup = (flight: Flight, group: FlightHourGroup) => {
+    const shown = dateKey(flight.status === 'cancelled' ? flight.scheduled : flight.estimated, timeZone);
+    return shown === group.date ? undefined : (dayLabel?.(shown) ?? undefined);
+  };
   const groupLabel = (group: FlightHourGroup) => {
     const day = dayLabel?.(group.date);
     return day ? t('flightPages.board.hourGroupDay', { time: group.label, day }) : t('flightPages.board.hourGroup', { time: group.label });
   };
   const groupCount = (group: FlightHourGroup) => t.count('flights.board.count', group.flights.length);
   const trackBanner = useBannerOutFlag(!hideBanner);
-  const settleRows = useArrivedRows();
   /*
    * Round 6 (review-3 9.1 item 7, A-14: one Demo marker per view). Every hour header carried its
    * own Demo label, so a view of a filtered board showed up to 18. Now one label floats over
@@ -177,7 +179,7 @@ export function FlightBoard({
    * in which the timeline lags a jump scroll and for browsers without scroll-driven animations.
    */
   const groupMarker = (
-    <div data-board-demo-marker="" className="pointer-events-none sticky top-sticky z-30 -mb-8 flex h-8 items-center justify-end px-4 sm:px-5">
+    <div data-board-demo-marker="" className="pointer-events-none sticky top-sticky z-30 -mb-board-divider flex h-board-divider items-center justify-end px-4">
       <DemoMark />
     </div>
   );
@@ -200,9 +202,11 @@ export function FlightBoard({
       {/* Polish 1b (critique-redesign1b item 17): in dark mode the board is one step above the
           midnight page, with a fine top highlight, so it reads as an object instead of dissolving. */}
       <div
-        ref={settleRows}
         className={cn(
-          'surface-board @container relative overflow-clip border border-line',
+          // `@container/board`: the rows' layout in force sets `--row-h` (A's tokens), which sizes the
+          // loading placeholder like the rows that replace it.
+          'surface-board @container/board relative overflow-clip border border-line',
+          'row-h-narrow @min-[17rem]/board:row-h-stacked @min-[58rem]/board:row-h-wide',
           'dark:[--color-page:#0c1430] dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.09)]',
           hideBanner ? 'rounded-2xl' : 'rounded-b-2xl border-t-0',
         )}
@@ -211,7 +215,10 @@ export function FlightBoard({
         <div
           className={cn(
             'relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line px-4 py-4 sm:px-5',
-            compactHeader && 'max-sm:grid max-sm:grid-cols-[minmax(min-content,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-0 max-sm:py-0 sm:items-center sm:justify-start sm:py-2.5 lg:py-1.5',
+            // Round 14: on phones the compact header is read out only (its 92 px rows need the room:
+            // four on the first screen, F-T13); the board's own controls sit in the filter row above
+            // (`BoardToolbar`'s phone slots), and the hour dividers name the times.
+            compactHeader && 'max-sm:sr-only sm:items-center sm:justify-start sm:py-2.5 lg:py-1.5',
           )}
         >
           {/* Redesign round one: in the compact header the time window keeps a minimum width, so the
@@ -233,7 +240,9 @@ export function FlightBoard({
               updatedAt={updatedAt}
               refreshSeconds={refreshSeconds}
               // The Pause button beside it says the board updates itself; the interval is read out.
-              intervalClassName={compactHeader ? 'max-sm:sr-only' : undefined}
+              // Round 14: read out below 96rem too, so the Malay header stays one row at 1440 px
+              // (it wrapped to two and pushed the fifth 64 px row below the 900 px fold).
+              intervalClassName={compactHeader ? 'max-2xl:sr-only' : undefined}
               context={context}
               className={compactHeader ? 'max-sm:col-start-1 max-sm:row-start-1' : undefined}
             />
@@ -248,15 +257,11 @@ export function FlightBoard({
           // largest-paint rule) and placeholder rows (static markup, no clock) fill the rest of
           // the block, clipped to it, so its height is unchanged; at night the "No departures"
           // state fills the same block, as before.
-          <div role="status" data-board-state="loading" className={STATE_BLOCK} style={{ minHeight: `calc(var(--spacing-row) * ${skeletonRows})` }}>
+          <div role="status" data-board-state="loading" className={STATE_BLOCK} style={{ minHeight: `calc(var(--row-h) * ${skeletonRows})` }}>
             <div className="shrink-0">{loading}</div>
             <div aria-hidden="true" className="min-h-0 flex-1 basis-0 overflow-clip border-t border-line">
               {Array.from({ length: skeletonRows }, (_, index) => (
-                <div key={index} className="flex h-row items-center gap-4 border-b border-line px-4 sm:px-5">
-                  <Skeleton className="h-5 w-14" />
-                  <Skeleton className="h-5 w-2/5" />
-                  <Skeleton className="ml-auto h-5 w-20" />
-                </div>
+                <PlaceholderRow key={index} />
               ))}
             </div>
           </div>
@@ -264,16 +269,12 @@ export function FlightBoard({
           <div role="status" className="relative flex flex-col">
             <span className="sr-only">{t('common.labels.loading')}</span>
             {Array.from({ length: skeletonRows }, (_, index) => (
-              <div key={index} className="flex h-row items-center gap-4 border-b border-line px-4 sm:px-5">
-                <Skeleton className="h-5 w-14" />
-                <Skeleton className="h-5 w-2/5" />
-                <Skeleton className="ml-auto h-5 w-20" />
-              </div>
+              <PlaceholderRow key={index} />
             ))}
           </div>
         ) : flights.length === 0 ? (
           empty ? (
-            <div data-board-state="empty" className={STATE_BLOCK} style={loading ? { minHeight: `calc(var(--spacing-row) * ${skeletonRows})` } : undefined}>
+            <div data-board-state="empty" className={STATE_BLOCK} style={loading ? { minHeight: `calc(var(--row-h) * ${skeletonRows})` } : undefined}>
               {empty}
             </div>
           ) : (
@@ -283,83 +284,35 @@ export function FlightBoard({
           <>
             {before ? <div className={cn('relative border-b border-line', beforeClassName)}>{before}</div> : null}
             {groups ? (
-              <div className="relative @4xl:hidden">
+              <div data-board-list="" className="relative">
                 {groupMarker}
-                {groups.map((group) => {
-                  const id = `board-${direction}-${group.date}-${group.hour}`;
-                  return (
-                    <section key={id} aria-labelledby={id}>
-                      {/* Sticky, with a demo label: every scrolled view of the board shows one (content-integrity-01). */}
-                      <GroupHeading id={id} className="sticky top-sticky z-20 flex items-center justify-between gap-3 border-y border-line bg-board-raised/95 px-4 py-0.5 backdrop-blur-sm sm:px-5 sm:py-1.5">
-                        <span className="type-data-sm font-semibold text-board-accent">{groupLabel(group)}</span>
-                        <span className="flex items-center gap-2">
-                          <span className="type-caption text-ink-2">{groupCount(group)}</span>
+                {(() => {
+                  let index = 0;
+                  return groups.map((group) => {
+                    const id = `board-${direction}-${group.date}-${group.hour}`;
+                    return (
+                      // A plain block, not a named section: a day's board would otherwise add about 20
+                      // region landmarks (spec 5.7). The divider is the group's heading.
+                      <div key={id} data-board-group="">
+                        {/* Sticky, with a demo label: every scrolled view of the board shows one (content-integrity-01). */}
+                        <GroupHeading id={id} className="sticky top-sticky z-20 flex h-board-divider items-center justify-between gap-3 border-b border-line bg-board-raised/95 px-4 backdrop-blur-sm">
+                          <span className="flex min-w-0 items-baseline gap-2.5">
+                            <span className="type-data-sm font-semibold whitespace-nowrap text-board-accent">{groupLabel(group)}</span>
+                            <span className="type-caption truncate text-ink-2">{groupCount(group)}</span>
+                          </span>
                           {markerSpace}
-                        </span>
-                      </GroupHeading>
-                      <ul aria-labelledby={id} className="@container flex flex-col gap-1.5 p-2 sm:gap-2 sm:p-3">
-                        {group.flights.map((flight) => row(flight, 'card'))}
-                      </ul>
-                    </section>
-                  );
-                })}
+                        </GroupHeading>
+                        <ol aria-labelledby={id}>{group.flights.map((flight) => row(flight, index++, dayInGroup(flight, group), true))}</ol>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             ) : (
-              <ul aria-label={title} className="relative flex flex-col gap-2 p-2.5 sm:p-3 @4xl:hidden">
-                {flights.map((flight) => row(flight, 'card'))}
-              </ul>
+              <ol data-board-list="" aria-label={title} className="relative">
+                {flights.map((flight, index) => row(flight, index, rowDay?.(flight)))}
+              </ol>
             )}
-            {/* The table only shows when the board is wide enough for it, so it never needs to scroll
-                sideways; visible overflow lets its hour headers stick while the page scrolls. */}
-            <TableScroll label={title} className="relative overflow-x-visible @max-4xl:hidden">
-              {groups ? groupMarker : null}
-              {/* Round 11: the table always fits its board. Column headings may wrap (Malay's
-                  "Syarikat penerbangan" and "Lapangan terbang" set the widths of short columns),
-                  and on a board under 70rem (a 1024 px window) the cells are tighter and the
-                  place and the status may take two lines (`flight-row.tsx`). The home's Malay
-                  preview was 1,209 px wide in a 1,142 px board and cut its status chips. */}
-              <Table density="default" className={BOARD_TABLE_FIT}>
-                <caption className="sr-only">
-                  {title}
-                  {typeof subtitle === 'string' ? `: ${subtitle}` : ''}. {t('demo.badge')}.
-                </caption>
-                <THead>
-                  <Tr>
-                    <Th>{t('common.labels.time')}</Th>
-                    <Th>{t('common.labels.flight')}</Th>
-                    <Th>{placeLabel}</Th>
-                    <Th>{t('common.labels.airline')}</Th>
-                    {showAirport ? <Th>{t('common.labels.airport')}</Th> : null}
-                    <Th>{standLabel}</Th>
-                    <Th>{t('common.labels.status')}</Th>
-                    {onSaveChange ? (
-                      <Th>
-                        <span className="sr-only">{t('common.actions.save')}</span>
-                      </Th>
-                    ) : null}
-                  </Tr>
-                </THead>
-                {groups ? (
-                  groups.map((group) => (
-                    <Fragment key={`${group.date}-${group.hour}`}>
-                      <TBody>
-                        <tr className="border-b border-line bg-board-raised">
-                          <th scope="rowgroup" colSpan={columns} className="sticky top-sticky z-20 bg-board-raised px-4 py-1.5 text-left font-normal sm:px-5">
-                            <span className="flex items-center gap-2">
-                              <span className="type-data-sm font-semibold text-board-accent">{groupLabel(group)}</span>
-                              <span className="type-caption text-ink-2">{groupCount(group)}</span>
-                            </span>
-                          </th>
-                        </tr>
-                        {group.flights.map((flight) => row(flight, 'table'))}
-                      </TBody>
-                    </Fragment>
-                  ))
-                ) : (
-                  <TBody>{flights.map((flight) => row(flight, 'table'))}</TBody>
-                )}
-              </Table>
-            </TableScroll>
           </>
         )}
 
@@ -370,33 +323,19 @@ export function FlightBoard({
   );
 }
 
-/**
- * Polish 2 (critique round 10-2, item 15): a flight row flips in once. The board renders each row
- * twice, as a card and as a table row, and CSS shows one of them by the board's width; an element
- * that goes from `display: none` to shown starts its animations again, so a resize across the
- * breakpoint (or a capture that resizes the window) replayed the flip on every row. When a row's
- * flip ends (or is cut short by the switch), both copies of that flight are marked
- * `data-arrived`, which turns the flip off for them (globals.css). A flight that newly appears
- * after a filter or a refresh is a new element without the mark, so it still flips.
- */
-function useArrivedRows() {
-  const [node, setNode] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!node) return;
-    const settle = (event: AnimationEvent) => {
-      if (event.animationName !== 'arrive-flip' || !(event.target instanceof HTMLElement)) return;
-      const id = event.target.dataset.flightId;
-      if (!id) return;
-      for (const row of node.querySelectorAll<HTMLElement>(`[data-flight-id="${CSS.escape(id)}"]`)) row.dataset.arrived = '';
-    };
-    node.addEventListener('animationend', settle);
-    node.addEventListener('animationcancel', settle);
-    return () => {
-      node.removeEventListener('animationend', settle);
-      node.removeEventListener('animationcancel', settle);
-    };
-  }, [node]);
-  return setNode;
+/** Rows whose airline marks load at once; the rest load lazily as they near the window (spec 5.9). */
+const EAGER_MARKS = 8;
+
+/** A loading placeholder the height of a board row in the layout in force (`--row-h`). */
+function PlaceholderRow() {
+  return (
+    <div className="flex h-(--row-h) items-center gap-4 border-b border-line px-4">
+      <Skeleton className="h-5 w-14" />
+      <Skeleton className="h-5.5 w-28 max-sm:hidden" />
+      <Skeleton className="h-5 w-2/5" />
+      <Skeleton className="ml-auto h-5 w-20" />
+    </div>
+  );
 }
 
 /**

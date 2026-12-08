@@ -255,7 +255,7 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
               {publishedUpTo ? t('flightPages.ops.leadDated', { date: formatAsOf(publishedUpTo, lang) }) : t('flightPages.ops.lead')}
             </p>
           </div>
-          <LocaleLink href="/notices" className="link-action type-body-sm text-ink">
+          <LocaleLink href="/notices" className="link-action type-body-sm">
             {t('flightPages.ops.allNotices')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>

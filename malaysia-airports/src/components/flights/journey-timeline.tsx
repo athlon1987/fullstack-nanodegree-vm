@@ -146,7 +146,7 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
                           {t(action.labelKey)}
                         </ExternalLink>
                       ) : (
-                        <LocaleLink key={`${action.labelKey}-${action.href}`} href={action.href} className="link-action type-body-sm text-ink">
+                        <LocaleLink key={`${action.labelKey}-${action.href}`} href={action.href} className="link-action type-body-sm">
                           {t(action.labelKey)}
                           <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                         </LocaleLink>

@@ -242,7 +242,7 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
             {showAirportSelector ? <AirportSwitcherButton variant="desk" className="w-full sm:w-auto sm:min-w-72 sm:flex-none" /> : null}
             {/* The journey mode sets the direction (A-17); one small link switches it. */}
-            <p className="type-body-sm min-w-0 flex-1 basis-44 text-ink-2 max-sm:text-[0.8125rem] max-sm:leading-snug" data-flight-scope="">
+            <p className="type-body-sm min-w-0 flex-1 basis-44 text-ink-2 max-sm:text-xs max-sm:leading-snug" data-flight-scope="">
               {scopeSentence}
             </p>
             <button
@@ -381,12 +381,12 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
                     {more > 0 ? <> {t.count('flights.search.moreOnBoard', more)}.</> : null}
                   </p>
                   {boardHref && scope ? (
-                    <LocaleLink href={boardHref} className="link-action type-body-sm text-ink">
+                    <LocaleLink href={boardHref} className="link-action type-body-sm">
                       {t('flights.search.fullBoardAt', { airport: scope.shortName })}
                       <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                     </LocaleLink>
                   ) : (
-                    <button type="button" onClick={() => overlays.openAirportSwitcher('flights')} className="link-action type-body-sm text-ink">
+                    <button type="button" onClick={() => overlays.openAirportSwitcher('flights')} className="link-action type-body-sm">
                       {t('flights.search.chooseAirportForBoard')}
                       <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                     </button>

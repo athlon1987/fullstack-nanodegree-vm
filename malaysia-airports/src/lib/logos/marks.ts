@@ -36,16 +36,22 @@ export interface MarkImage<Box extends LogoBoxName> {
 
 type FileEntry = { src: LogoSrc; ratio: number; width: number; height: number };
 
-function image<Box extends LogoBoxName>(id: LogoId, file: FileEntry, boxes: readonly Box[]): MarkImage<Box> {
-  const authored = authoredLogo(id);
+/**
+ * Airlines are always full colour with no hover change (decision D-3), so their path never reads
+ * the authored table: a board then ships no shop facts (round 14 B2 measured the authored table at
+ * about 0.7 KB gzip on every page with a board preview).
+ */
+const AIRLINE_LOOK = { mono: false, hoverColour: false } as const;
+
+function image<Box extends LogoBoxName>(id: LogoId, file: FileEntry, boxes: readonly Box[], look: { mono: boolean; hoverColour: boolean }): MarkImage<Box> {
   return {
     id,
     src: srcOf(file.src),
     width: file.width,
     height: file.height,
     ratio: file.ratio,
-    mono: authored.mono,
-    hoverColour: authored.hoverColour,
+    mono: look.mono,
+    hoverColour: look.hoverColour,
     fit: Object.fromEntries(boxes.map((box) => [box, fitPercent(file.ratio, BOXES[box])])) as Record<Box, LogoPercent | null>,
   };
 }
@@ -75,7 +81,7 @@ export function airlineMark(code: string): AirlineMark {
   if (!mark) {
     const id = key.toLowerCase();
     const file = AIRLINE_FILES[id];
-    mark = { code: key, plateName: AIRLINE_PLATE_NAMES[key] ?? key, ...(file ? { image: image(id as LogoId, file, AIRLINE_BOXES) } : {}) };
+    mark = { code: key, plateName: AIRLINE_PLATE_NAMES[key] ?? key, ...(file ? { image: image(id as LogoId, file, AIRLINE_BOXES, AIRLINE_LOOK) } : {}) };
     airlineCache.set(key, mark);
   }
   return mark;
@@ -84,7 +90,7 @@ export function airlineMark(code: string): AirlineMark {
 /** A shop or restaurant brand's mark by brand id (see `src/content/brand-marks.ts`), or undefined. */
 export function brandMark(id: string | undefined): MarkImage<BrandBox> | undefined {
   const file = id ? BRAND_FILES[id] : undefined;
-  return file ? image(id as LogoId, file, BRAND_BOXES) : undefined;
+  return file ? image(id as LogoId, file, BRAND_BOXES, authoredLogo(id as LogoId)) : undefined;
 }
 
 /** Every brand mark, for the design-system page and the contact sheet. */

@@ -3,17 +3,16 @@
 import { memo } from 'react';
 import { getAirport, localizeAirport } from '@/content/airports';
 import { cn } from '@/lib/cn';
-import { Icon } from '@/components/ui/icon';
-import { formatFlightNumber, placeCity, remotePlace, type Flight } from '@/lib/flights';
+import { flightStatusMeta, formatFlightNumber, placeCity, remotePlace, type Flight } from '@/lib/flights';
 import { useT } from '@/lib/i18n/client';
 import { dateKey, formatDate, formatTime, shiftDateKey, type Instant } from '@/lib/time';
 import type { Translator } from '@/lib/i18n/translate';
-import { AirportCode } from '@/components/common/airport-code';
 import { LocaleLink } from '@/components/common/locale-link';
 import { TerminalBadge } from '@/components/common/terminal-badge';
 import { IconButton } from '@/components/ui/icon-button';
-import { Td, Tr } from '@/components/ui/table';
-import { AirlineBadge, FlightStatusPill } from './flight-status-pill';
+import { airlineMark } from '@/lib/logos/marks';
+import { AirlineMark } from './airline-mark';
+import { FlightStatusText } from './flight-status-pill';
 
 /**
  * The day of the time a row shows, when it is not today at the airport: "Tomorrow", "Yesterday"
@@ -36,16 +35,65 @@ export function flightHref(flight: Pick<Flight, 'airport' | 'id'>): string {
   return `/${flight.airport}/flights/${flight.id}`;
 }
 
-/** Round 11: the table's status pill may wrap to two lines on a board under 70rem, left-aligned and growing in height. */
-const TABLE_PILL_FIT = '@max-[70rem]:h-auto @max-[70rem]:min-h-8 @max-[70rem]:py-1 @max-[70rem]:leading-tight @max-[70rem]:whitespace-normal';
+/** The visible day mark after a row's time (spec 5.2): "+1" for tomorrow, "−1" for yesterday, else the short date. */
+function dayMarkOf(day: string, t: Translator): string {
+  if (day === t('common.labels.tomorrow')) return '+1';
+  if (day === t('common.labels.yesterday')) return '−1';
+  return day;
+}
+
+/** "Terminal 1", or `undefined` at a single-terminal airport. */
+function terminalWords(flight: Pick<Flight, 'terminal'>, t: Translator): string | undefined {
+  return flight.terminal === 'MAIN' ? undefined : `${t('common.labels.terminal')} ${flight.terminal.slice(1)}`;
+}
+
+/**
+ * The accessible name of a board row's link (spec 5.7): the whole row as one sentence, in the
+ * order a passenger reads a board. "MH 2626, Malaysia Airlines, to Kota Kinabalu (BKI), 09:15,
+ * Terminal 1 gate C12, Boarding"; "…, 09:15, delayed to 09:40, …"; "…, and 2 codeshare flights:
+ * QR 8452, KL 4102". It contains the link's visible text, the city (WCAG 2.5.3).
+ */
+export function flightRowName(flight: Flight, t: Translator, options: { day?: string; boardAirport?: string } = {}): string {
+  const place = remotePlace(flight);
+  const city = placeCity(place, t.lang);
+  const cancelled = flight.status === 'cancelled';
+  const scheduled = formatTime(flight.scheduled);
+  const estimated = formatTime(flight.estimated);
+  let time = scheduled;
+  if (!cancelled && flight.estimated !== flight.scheduled) {
+    time = Date.parse(flight.estimated) > Date.parse(flight.scheduled) ? t('flightPages.board.row.delayedTo', { scheduled, estimated }) : t('flightPages.board.row.earlierTo', { scheduled, estimated });
+  }
+  if (options.day) time = t('flightPages.board.row.onDay', { time, day: options.day.toLocaleLowerCase(t.lang) });
+  const terminal = terminalWords(flight, t);
+  const departing = flight.direction === 'd';
+  const stand = departing ? flight.gate : flight.belt;
+  let standWords: string;
+  if (stand && terminal) standWords = departing ? t('flightPages.board.row.gate', { terminal, gate: stand }) : t('flightPages.board.row.belt', { terminal, belt: stand });
+  else if (stand) standWords = departing ? t('flightPages.board.row.gateOnly', { gate: stand }) : t('flightPages.board.row.beltOnly', { belt: stand });
+  else if (terminal) standWords = departing ? t('flightPages.board.row.gateNotAssigned', { terminal }) : t('flightPages.board.row.beltNotAssigned', { terminal });
+  else standWords = departing ? t('flights.board.gateNotAssigned') : t('flights.board.beltNotAssigned');
+  const parts = [
+    formatFlightNumber(flight),
+    flight.airline.name,
+    departing ? t('flightPages.board.row.to', { city, code: place.code }) : t('flightPages.board.row.from', { city, code: place.code }),
+    ...(options.boardAirport ? [t('flightPages.board.row.atAirport', { airport: options.boardAirport })] : []),
+    time,
+    standWords,
+    t(flightStatusMeta(flight.status).i18nKey),
+  ];
+  const shares = flight.codeshares ?? [];
+  if (shares.length > 0) parts.push(t.count('flightPages.board.row.codeshares', shares.length, { numbers: shares.join(', ') }));
+  return parts.join(', ');
+}
 
 export interface FlightRowProps {
   flight: Flight;
   /**
-   * `card`: a stacked row inside a `<ul>` (phones, narrow boards, search results).
-   * `table`: a `<tr>` inside the board table.
+   * Kept for the callers of round 13 (`card` in search results, `table` on the old board): the
+   * row now lays itself out by its own width (one DOM row, spec 5.1), so every value gives the
+   * same row: stacked below 58rem of row, one line from there.
    */
-  layout?: 'card' | 'table';
+  layout?: 'card' | 'table' | 'auto';
   /** Show the code of the airport whose board the flight is on (lists that span airports). */
   showAirport?: boolean;
   /** Called when the link to the flight is followed (for closing an overlay). */
@@ -54,212 +102,221 @@ export interface FlightRowProps {
   saved?: boolean;
   /** Show a save toggle (a bookmark button) and report presses. Omit for rows without one. */
   onSaveChange?: (saved: boolean) => void;
-  /** The day of the time shown when it is not today ("Tomorrow"), from `rowDayLabel`. */
+  /** The day of the time shown when it is not today or its hour group's day ("Tomorrow"), from `rowDayLabel`. */
   day?: string;
+  /**
+   * Show `day` as "+1" (or "−1") after the time: in hour groups, whose divider names the day
+   * (spec 5.2). Otherwise the word itself ("Tomorrow"), for short lists without dividers (round 4).
+   */
+  dayAsMark?: boolean;
+  /** Load the airline mark at once: the first rows a board renders (spec 5.9). */
+  eager?: boolean;
   className?: string;
 }
 
+/*
+ * Layout (round 14, spec 5.1 to 5.4). One `<li data-flight-row>` per flight. The row is a size
+ * container (`@container/row`), so it follows its own width wherever it is listed:
+ *
+ * - Stacked (below 58rem of row: phones, tablets, search results), 92 px, three lines:
+ *     09:15  Kota Kinabalu  BKI                    [save]
+ *     [ plate ]  MH 2626 · Malaysia Airlines
+ *     ● Boarding · was 09:05               [T1] Gate C12
+ * - Wide (58rem and up: 1024 px windows and wider), 64 px, one line on a grid:
+ *     time | plate | flight (+2) | destination (and the airline from 69rem) | [airport] | gate | status | save
+ * - Narrow (below 17rem of row: 200 % zoom on a phone), five lines: the time, the code and the
+ *   save button; the city alone; the flight and the airline (no plate); the status; the gate.
+ *
+ * Each line is one line (no wrapping): every part is `flex: none` except the one that may
+ * truncate (the city; the airline name and the "was" note truncate first). Heights are minimums
+ * in rem from A's tokens (`min-h-row-board`, `-stacked`, `-narrow`) and every line has a fixed
+ * minimum height, so every row of a layout is the same height at any text size and they grow
+ * together under WCAG 1.4.12 spacing.
+ *
+ * The wide line is the same DOM as the stacked lines: the line wrappers become `display:
+ * contents` and their parts are placed on named grid areas. The classes are written out in full
+ * (no template strings) so Tailwind finds them.
+ */
+
 /**
- * One flight. Times are mono and tabular; a delayed flight shows the old time struck through
- * beside the new one; a cancelled flight is dimmed and its time struck. Assistive technology
- * hears the times in words ("Scheduled 17:25, now 18:20"; "Cancelled, was 17:25"). The airline is always
- * shown, in both layouts. Place it on the board surface (`FlightBoard` does).
+ * Wide grid templates by (save button, airport column). The spec's columns (5.2), tightened so a
+ * 1024 px window (a 940 px board: the page gutter is 4vw) keeps 236 px for the place, which the
+ * longest demo place needs ("Bangkok (Don Mueang)" 193 px and its code 33 px at 17 and 14 px):
+ * time 6rem (a moved time and the struck old one), flight 5.75rem ("MH 2822 +1"), status 10rem
+ * ("Daftar masuk ditutup" and its dot, 158 px), 10 px between columns, and the save button
+ * reaching into the row's right padding.
+ */
+const WIDE_GRID = {
+  plain: '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_7rem_10rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_gate_status"]',
+  save: '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_7rem_10rem_2.75rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_gate_status_save"] @min-[58rem]/row:pr-1',
+  airport: '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_3.5rem_7rem_10rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_airport_gate_status"]',
+  airportSave:
+    '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_3.5rem_7rem_10rem_2.75rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_airport_gate_status_save"] @min-[58rem]/row:pr-1',
+} as const;
+
+/** Where a focused link or save button stops below the sticky header and the hour divider (WCAG 2.4.11). */
+const SCROLL_MARGIN = 'scroll-mt-[calc(var(--spacing-sticky)+var(--spacing-board-divider)+0.5rem)]';
+
+/**
+ * One flight. The time leads (tabular figures), then the airline's plate, the flight number, the
+ * place, the gate or belt and the status as a dot and a word. A moved flight shows the time that
+ * now applies in the delayed colour (wide: after the old time struck through; stacked: "was 09:15"
+ * on the status line); a cancelled flight has its time and place struck through. The row's link
+ * (on the place, stretched over the row) carries the whole row as its name (`flightRowName`); the
+ * visible cells are hidden from assistive technology.
  *
  * Every flight in this prototype is simulated: whatever lists these rows must carry the
- * demonstration label.
+ * demonstration label. Place it on the board surface (`FlightBoard` does).
  */
-function FlightRowView({ flight, layout = 'card', showAirport = false, onNavigate, saved = false, onSaveChange, day, className }: FlightRowProps) {
+function FlightRowView({ flight, showAirport = false, onNavigate, saved = false, onSaveChange, day, dayAsMark = false, eager = false, className }: FlightRowProps) {
   const t = useT();
   const remote = remotePlace(flight);
   // City in the page language (D-09, round 2).
-  const place = { ...remote, city: placeCity(remote, t.lang) };
+  const city = placeCity(remote, t.lang);
   const moved = flight.estimated !== flight.scheduled;
   const cancelled = flight.status === 'cancelled';
   const number = formatFlightNumber(flight);
-  const stand = flight.direction === 'd' ? flight.gate : flight.belt;
-  const standLabel = flight.direction === 'd' ? t('common.labels.gate') : t('common.labels.belt');
-  const notAssigned = flight.direction === 'd' ? t('flights.board.gateNotAssigned') : t('flights.board.beltNotAssigned');
+  const departing = flight.direction === 'd';
+  const stand = departing ? flight.gate : flight.belt;
   const boardRecord = showAirport ? getAirport(flight.airport) : undefined;
   const boardAirport = boardRecord ? localizeAirport(boardRecord, t.lang) : undefined;
-  const linkLabel = `${t('flights.search.viewFlight', { number })}, ${place.city}`;
-  // The time in words for assistive technology: <s> is not announced (accessibility-03).
-  const timeWords = cancelled
-    ? t('flightPages.times.cancelled', { scheduled: formatTime(flight.scheduled) })
-    : moved
-      ? t('flightPages.times.moved', { scheduled: formatTime(flight.scheduled), estimated: formatTime(flight.estimated) })
-      : t('flightPages.times.onTime', { scheduled: formatTime(flight.scheduled) });
-  const timeWordsWithDay = day ? `${day}, ${timeWords}` : timeWords;
-  const dayMark = day ? (
-    <span aria-hidden="true" data-row-day="" className="type-caption block font-sans font-semibold whitespace-nowrap text-ink">
-      {day}
-    </span>
-  ) : null;
+  const name = flightRowName(flight, t, { day, boardAirport: boardAirport?.shortName });
+  const shares = flight.codeshares ?? [];
+  const namePlate = !airlineMark(flight.airline.code).image;
+  const grid = WIDE_GRID[boardAirport ? (onSaveChange ? 'airportSave' : 'airport') : onSaveChange ? 'save' : 'plain'];
 
-  const saveButton = onSaveChange ? (
-    <IconButton
-      icon={saved ? 'bookmark-check' : 'bookmark'}
-      label={t('flightPages.board.saveFlight', { number })}
-      pressed={saved}
-      size="sm"
-      variant={saved ? 'secondary' : 'quiet'}
-      onClick={() => onSaveChange(!saved)}
-      className="relative z-10 shrink-0"
-    />
-  ) : null;
-
-  const standValue = stand ?? (
-    <span className="text-ink-2">
-      <span aria-hidden="true">–</span>
-      <span className="sr-only">{notAssigned}</span>
-    </span>
-  );
-
-  if (layout === 'table') {
-    // Redesign round one: the airline's code badge with the flight number, the place in large
-    // type, the gate with its terminal, and a colour status pill (icon and words always).
-    return (
-      <Tr muted={cancelled} data-flight-id={flight.id} className={className}>
-        <Td mono className="whitespace-nowrap">
-          <span aria-hidden="true">
-            {moved && !cancelled ? (
-              <>
-                <s className="type-data-md text-ink-2">{formatTime(flight.scheduled)}</s>{' '}
-                <span className="type-data-lg text-board-accent">{formatTime(flight.estimated)}</span>
-              </>
-            ) : cancelled ? (
-              <s className="type-data-lg">{formatTime(flight.scheduled)}</s>
-            ) : (
-              <span className="type-data-lg text-board-accent">{formatTime(flight.scheduled)}</span>
-            )}
-          </span>
-          {dayMark}
-          <span className="sr-only">{timeWordsWithDay}</span>
-        </Td>
-        <Td mono className="whitespace-nowrap">
-          <span className="inline-flex items-center gap-2.5">
-            <AirlineBadge code={flight.airline.code} />
-            <LocaleLink
-              href={flightHref(flight)}
-              aria-label={linkLabel}
-              onClick={onNavigate}
-              className="group/num inline-flex items-center gap-1 rounded-xs font-semibold underline decoration-transparent decoration-1 underline-offset-4 hover:decoration-current"
-            >
-              {number}
-              <Icon name="chevron-right" size="xs" strokeWidth={2} className="text-ink-3 transition-transform duration-fast group-hover/num:translate-x-0.5 motion-reduce:transition-none" />
-            </LocaleLink>
-          </span>
-        </Td>
-        <Td className="whitespace-nowrap @max-[70rem]:whitespace-normal">
-          <span className={cn('type-title-md', cancelled && 'line-through')}>{place.city}</span>{' '}
-          <AirportCode code={place.code} size="sm" className="ml-1 text-ink-2" />
-        </Td>
-        <Td className="text-ink-2">{flight.airline.name}</Td>
-        {showAirport ? (
-          <Td mono className="whitespace-nowrap">
-            {boardAirport ? <AirportCode code={boardAirport.code} name={boardAirport.name} size="sm" /> : null}
-          </Td>
-        ) : null}
-        <Td mono className="whitespace-nowrap">
-          <span className="inline-flex items-center gap-2">
-            <TerminalBadge terminal={flight.terminal} size="sm" />
-            <span className="type-data-lg">{standValue}</span>
-          </span>
-        </Td>
-        <Td>
-          {/* Round 11: on a board under 70rem a long status ("Panggilan terakhir") may take two lines. */}
-          <FlightStatusPill status={flight.status} size="md" className={TABLE_PILL_FIT} />
-        </Td>
-        {saveButton ? <Td className="w-px">{saveButton}</Td> : null}
-      </Tr>
-    );
-  }
-
-  // Phones and narrow boards: one card per flight.
-  // Redesign round one (critique item 9): a fixed two-row grid, about 76 px instead of 120 to 150.
-  // [time | city and code ... status pill pinned right], [day or old time | flight · airline
-  // (the airline truncates first) ... terminal and gate, save]. The pill no longer drops to a
-  // second line for long city names, so the status column does not zig-zag.
   return (
     <li
+      data-flight-row=""
       data-flight-id={flight.id}
       className={cn(
-        'relative grid grid-cols-[minmax(3.75rem,max-content)_minmax(0,1fr)] @max-[16rem]:grid-cols-1 gap-x-2.5 gap-y-0.5 rounded-xl border border-line bg-surface px-3.5 py-1 sm:py-2 transition-[border-color,background-color,box-shadow,translate] duration-fast hover:border-line-strong hover:bg-surface-raised has-[a:focus-visible]:focus-ring motion-ok:hover:-translate-y-px sm:px-4',
-        cancelled && 'text-ink-3',
+        // Every row ends in a 1 px hairline, inside its height (the inner grid is 1 px shorter).
+        '@container/row relative border-b border-line',
+        'transition-colors duration-fast hover:bg-surface-raised/60 has-[a:focus-visible]:focus-ring-inset forced-colors:border-[CanvasText]',
         className,
       )}
     >
-      {/* Round 13 (review five, WCAG 1.4.12): a time never wraps inside the number under text
-          spacing; its column (at least 3.75rem) grows instead. */}
-      {/* Round 13 (review five, inclusion D): from about 150 % text on a phone (a list narrower than
-          16rem) the time sits above the place, so a city name is never split mid-word. */}
-      <p className="row-span-2 flex flex-col pt-0.5 @max-[16rem]:row-span-1 @max-[16rem]:flex-row @max-[16rem]:items-baseline @max-[16rem]:gap-2">
-        <span className="sr-only">{timeWordsWithDay}</span>
-        {cancelled ? (
-          <s aria-hidden="true" className="type-data-lg whitespace-nowrap">
-            {formatTime(flight.scheduled)}
-          </s>
-        ) : (
-          <span aria-hidden="true" className="type-data-lg whitespace-nowrap text-board-accent">
-            {formatTime(moved ? flight.estimated : flight.scheduled)}
-          </span>
+      <div
+        className={cn(
+          // Stacked: three lines, 10 px above and 9 px plus the hairline below, 4 px then 2 px
+          // between them (92 px with the hairline).
+          'flex min-h-[calc(var(--spacing-row-board-stacked)-1px)] flex-col justify-center px-4 pt-2.5 pb-[calc(0.625rem-1px)]',
+          // Narrow (200 % zoom): 8 px at each end, so the longest status word ("Dalam penerbangan",
+          // 152 px with its dot) stays inside a 161 px row.
+          '@max-[20rem]/row:px-3 @max-[17rem]/row:min-h-[calc(var(--spacing-row-board-narrow)-1px)] @max-[17rem]/row:px-2',
+          // Wide: one 64 px line on the grid (with the hairline), 16 px at each end.
+          '@min-[58rem]/row:grid @min-[58rem]/row:min-h-[calc(var(--spacing-row-board)-1px)] @min-[58rem]/row:items-center @min-[58rem]/row:gap-x-2.5 @min-[58rem]/row:py-0',
+          grid,
         )}
-        {moved && !cancelled ? (
-          <s aria-hidden="true" className="type-data-sm mt-0.5 whitespace-nowrap text-ink-2">
-            {formatTime(flight.scheduled)}
-          </s>
-        ) : null}
-        {dayMark}
-      </p>
-      {/* Each line keeps room for its fixed parts (the code; the airline badge and flight number) and
-          wraps instead of overlapping: when the pill or the gate block does not fit beside them (a
-          360 px phone, or 125% text), it moves to the next line, right-aligned. At 390 px with
-          normal text both lines stay as designed. */}
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        {/* Polish 1b (critique-redesign1b item 5): the destination is the answer, so it is never cut
-            ("Langk…", "Tokyo (…"). It keeps its whole width (and wraps if it must); the status pill
-            moves to the next line, right-aligned, when the two do not fit side by side. The link is
-            the whole city name, so its own target is never squeezed under 24 px. */}
-        <p className="type-title-md flex max-w-full min-w-0 flex-none items-baseline gap-1.5 leading-snug">
-          <LocaleLink
-            href={flightHref(flight)}
-            aria-label={linkLabel}
-            onClick={onNavigate}
-            className={cn('min-w-0 [overflow-wrap:anywhere] outline-none after:absolute after:inset-0 after:rounded-xl', cancelled && 'line-through')}
-          >
-            {place.city}
-          </LocaleLink>
-          <AirportCode code={place.code} size="sm" className="shrink-0 text-ink-2" />
-        </p>
-        {/* Alone on its line and still wider than it (320 px, large text), the label wraps. */}
-        <FlightStatusPill status={flight.status} className="ml-auto h-auto min-h-6 max-w-full shrink-0 py-0.5 whitespace-normal" />
-      </div>
-      {/* Three items: the badge and flight number (never shrink), the airline with its dot (no width
-          of its own, `w-0 grow`: it fills what is left and truncates first), and the gate block
-          with the save button (moves to the next line, right-aligned, when it does not fit). */}
-      <div className="flex min-w-0 flex-wrap items-center gap-y-1">
-        <p className="type-body-sm inline-flex shrink-0 items-center gap-1.5 text-ink-2">
-          <AirlineBadge code={flight.airline.code} size="sm" />
-          <span className="font-mono tabular-nums">{number}</span>
-        </p>
-        {/* Phones: the badge and the number say which airline; the name stays for screen readers. */}
-        <span className="type-body-sm w-0 min-w-0 grow truncate text-ink-2 max-sm:sr-only">
-          <span aria-hidden="true" className="mx-1.5">
-            ·
+      >
+        {/* Line 1: the time, the place and its code, the save button. */}
+        <div
+          className={cn(
+            // Tight gaps, and the save button reaching into the row's padding, so line 1 keeps
+            // 190 px for the place at 390 px ("Bangkok (Don Mueang)" is 189 px at 17/600).
+            'flex min-h-6 min-w-0 items-center gap-2',
+            '@max-[17rem]/row:grid @max-[17rem]/row:grid-cols-[auto_minmax(0,1fr)_auto] @max-[17rem]/row:grid-rows-[minmax(1.5rem,auto)_minmax(1.375rem,auto)] @max-[17rem]/row:gap-x-2 @max-[17rem]/row:gap-y-1',
+            '@min-[58rem]/row:contents',
+          )}
+        >
+          <span aria-hidden="true" data-row-time="" className="flex flex-none items-baseline gap-1.5 whitespace-nowrap @min-[58rem]/row:[grid-area:time]">
+            {moved && !cancelled ? <s className="type-data-sm hidden text-ink-2 @min-[58rem]/row:inline">{formatTime(flight.scheduled)}</s> : null}
+            <span className={cn('type-data-lg', cancelled ? 'text-ink-2 line-through' : moved ? 'text-flight-delayed-fg' : 'text-board-accent')}>
+              {formatTime(cancelled || !moved ? flight.scheduled : flight.estimated)}
+            </span>
+            {day ? (
+              <span data-row-day="" className="type-data-xs text-ink-2">
+                {dayAsMark ? dayMarkOf(day, t) : day}
+              </span>
+            ) : null}
           </span>
-          {flight.airline.name}
-        </span>
-        <span className="ml-auto inline-flex max-w-full shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1 pl-2 max-sm:grow">
-          <span className="type-data-md inline-flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-            {boardAirport ? <AirportCode code={boardAirport.code} name={boardAirport.name} size="sm" variant="boxed" /> : null}
-            <span className="inline-flex items-center gap-1.5">
-              <TerminalBadge terminal={flight.terminal} size="sm" />
-              {/* Visible on cards: a bare "2" next to an airport code does not say it is a gate. */}
-              <span className="type-caption font-sans text-ink-2">{standLabel}</span>
-              <span className="font-semibold">{standValue}</span>
+          <span className="flex min-w-0 flex-1 items-baseline gap-2 @max-[17rem]/row:contents @min-[58rem]/row:flex @min-[58rem]/row:[grid-area:dest] @min-[69rem]/row:grid @min-[69rem]/row:grid-cols-[minmax(0,1fr)_9.5rem] @min-[69rem]/row:gap-x-3">
+            <span className="flex min-w-0 items-baseline gap-2 @max-[17rem]/row:contents @min-[58rem]/row:gap-1.5">
+              <LocaleLink
+                href={flightHref(flight)}
+                aria-label={name}
+                onClick={onNavigate}
+                className={cn(
+                  // The one part of line 1 that may truncate (spec 5.2); the code stays.
+                  'type-title-sm min-w-0 flex-[0_1_auto] truncate text-ink outline-none after:absolute after:inset-0',
+                  '@max-[17rem]/row:col-span-2 @max-[17rem]/row:row-start-2',
+                  SCROLL_MARGIN,
+                  cancelled && 'text-ink-2 line-through',
+                )}
+              >
+                {city}
+              </LocaleLink>
+              <span aria-hidden="true" data-row-code="" className="type-data-sm flex-none font-semibold text-ink-2 @max-[17rem]/row:col-start-2 @max-[17rem]/row:row-start-1">
+                {remote.code}
+              </span>
+            </span>
+            {/* Wide rows from 69rem: the airline's name in a column of its own (it truncates first). */}
+            <span aria-hidden="true" className="type-body-sm hidden min-w-0 truncate text-ink-2 @min-[69rem]/row:block">
+              {flight.airline.name}
             </span>
           </span>
-          {saveButton ? <span className="-my-2 -mr-1.5 flex shrink-0 items-center sm:-mr-2">{saveButton}</span> : null}
-        </span>
+          {onSaveChange ? (
+            <span className="relative z-10 -my-2.5 -mr-4 -ml-1 flex flex-none items-center @max-[20rem]/row:-mr-3 @max-[17rem]/row:col-start-3 @max-[17rem]/row:row-span-2 @max-[17rem]/row:row-start-1 @max-[17rem]/row:my-0 @max-[17rem]/row:-mr-2 @min-[58rem]/row:m-0 @min-[58rem]/row:justify-self-end @min-[58rem]/row:[grid-area:save]">
+              <IconButton
+                icon={saved ? 'bookmark-check' : 'bookmark'}
+                label={t('flightPages.board.saveFlight', { number })}
+                pressed={saved}
+                size="md"
+                variant={saved ? 'secondary' : 'quiet'}
+                onClick={() => onSaveChange(!saved)}
+                className={SCROLL_MARGIN}
+              />
+            </span>
+          ) : null}
+        </div>
+
+        {/* Line 2: the airline's plate, the flight number (with its codeshares when wide), the airline. */}
+        <div aria-hidden="true" className="mt-1 flex min-h-[1.375rem] min-w-0 items-center gap-2.5 @max-[17rem]/row:min-h-5 @min-[58rem]/row:contents">
+          <AirlineMark code={flight.airline.code} size="row" loading={eager ? 'eager' : 'lazy'} className="@max-[17rem]/row:hidden @min-[58rem]/row:[grid-area:mark]" />
+          <span data-row-flight="" className="type-data-sm flex flex-none items-center gap-1.5 font-semibold whitespace-nowrap text-ink @min-[58rem]/row:[grid-area:flight]">
+            {number}
+            {shares.length > 0 ? (
+              <span data-row-codeshares="" className="type-data-xs hidden h-5 items-center rounded-pill bg-fill px-1.5 text-ink-2 @min-[58rem]/row:inline-flex">
+                +{shares.length}
+              </span>
+            ) : null}
+          </span>
+          {/* The airline's name after the number, unless the plate already shows it (a name plate). */}
+          {namePlate ? null : (
+            <span className="type-body-sm min-w-0 flex-[0_1_auto] truncate text-ink-2 @min-[58rem]/row:hidden">
+              <span className="mr-2.5">·</span>
+              {flight.airline.name}
+            </span>
+          )}
+        </div>
+
+        {/* Line 3: the status (and, stacked, the time it replaced), the airport, the terminal and gate or belt. */}
+        <div aria-hidden="true" className="mt-0.5 flex min-h-5 min-w-0 items-center gap-3 @max-[17rem]/row:flex-col @max-[17rem]/row:items-start @max-[17rem]/row:gap-0.5 @min-[58rem]/row:contents">
+          <span className="flex min-h-5 min-w-0 flex-[0_1_auto] items-center gap-2 @max-[17rem]/row:w-full @min-[58rem]/row:[grid-area:status]">
+            {/* 20 px lines (14 px text at 1.43 would be 20.02 px and make the row 92.02 px). */}
+            <FlightStatusText status={flight.status} className="flex-none leading-5" />
+            {moved && !cancelled ? (
+              <span className="type-body-sm min-w-0 truncate leading-5 text-ink-2 @min-[58rem]/row:hidden">
+                <span className="mr-2">·</span>
+                {t('flightPages.board.row.was', { time: formatTime(flight.scheduled) })}
+              </span>
+            ) : null}
+          </span>
+          <span className="ml-auto flex min-h-5 flex-none items-center gap-2 whitespace-nowrap @max-[17rem]/row:ml-0 @min-[58rem]/row:contents">
+            {boardAirport ? (
+              <abbr title={boardAirport.name} className="type-data-xs flex-none rounded-xs border border-line-control px-1 text-ink no-underline @min-[58rem]/row:justify-self-start @min-[58rem]/row:[grid-area:airport]">
+                {boardAirport.code}
+              </abbr>
+            ) : null}
+            <span data-row-stand="" className="type-data-sm flex flex-none items-center gap-1.5 @min-[58rem]/row:[grid-area:gate]">
+              <TerminalBadge terminal={flight.terminal} size="sm" />
+              {/* Below 19rem of row (320 px phones, 125 % text) the word goes, so the status and the
+                  gate still share line 3 ("Daftar masuk dibuka" is 155 px with its dot). */}
+              <span className="text-ink-2 @max-[19rem]/row:hidden">{departing ? t('flightPages.board.row.gateLabel') : t('flightPages.board.row.beltLabel')}</span>
+              <span className="font-semibold text-ink">{stand ?? '–'}</span>
+            </span>
+          </span>
+        </div>
       </div>
     </li>
   );
@@ -275,11 +332,12 @@ export const FlightRow = memo(
   FlightRowView,
   (before, after) =>
     before.flight === after.flight &&
-    before.layout === after.layout &&
     before.showAirport === after.showAirport &&
     before.saved === after.saved &&
     before.className === after.className &&
     before.day === after.day &&
+    before.dayAsMark === after.dayAsMark &&
+    before.eager === after.eager &&
     before.onNavigate === after.onNavigate &&
     Boolean(before.onSaveChange) === Boolean(after.onSaveChange),
 );

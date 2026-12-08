@@ -18,7 +18,9 @@ import { SourceNote } from '@/components/common/source-note';
 import { TerminalBadge } from '@/components/common/terminal-badge';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AirlineBadge, FlightStatusPill } from './flight-status-pill';
+import { airlineMark } from '@/lib/logos/marks';
+import { AirlineMark } from './airline-mark';
+import { FlightStatusPill } from './flight-status-pill';
 import type { FlightIdentity } from './flight-identity';
 
 /** The airline's published check-in area, shown when the flight has no row yet (B-12). */
@@ -187,10 +189,15 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
                 )}
                 <span className="type-caption mt-0.5 text-ink-2">{live && moved ? t.count('flightPages.detail.minutesLateShort', late) : live && !cancelled ? t('flightPages.detail.onSchedule') : `${t('common.labels.scheduled')} ${time(flight.scheduled)}`}</span>
               </span>
-              <span className="type-body-sm inline-flex items-center gap-2 text-ink-2 max-sm:basis-full">
-                <AirlineBadge code={flight.airline.code} />
+              {/* Round 14 (spec 5.3): the airline's plate, as on the board. A name plate already shows
+                  the airline's name, so the text after it is then for screen readers only. */}
+              <span className="type-body-sm inline-flex items-center gap-2.5 text-ink-2 max-sm:basis-full">
+                <AirlineMark code={flight.airline.code} size="sm" loading="eager" />
                 <span>
-                  {flight.airline.name} <span aria-hidden="true">·</span> <span className="font-mono tabular-nums">{formatFlightNumber(flight)}</span>
+                  <span className={cn(!airlineMark(flight.airline.code).image && 'sr-only')}>
+                    {flight.airline.name} <span aria-hidden="true">·</span>{' '}
+                  </span>
+                  <span className="font-semibold text-ink tabular-nums">{formatFlightNumber(flight)}</span>
                 </span>
               </span>
             </div>
