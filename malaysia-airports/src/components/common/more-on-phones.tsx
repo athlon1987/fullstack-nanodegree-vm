@@ -42,7 +42,7 @@ export function MoreOnPhones({ summary, children, from = 'md', className, conten
   }, []);
   return (
     <details ref={ref} open data-more-on-phones={from} className={cn('group/more min-w-0', className)}>
-      <summary className="link-action type-body-sm inline-flex min-h-11 items-center gap-1.5 rounded-sm font-semibold text-ink focus-visible:focus-ring">
+      <summary className="link-action type-body-sm inline-flex min-h-11 items-center gap-1.5 rounded-sm focus-visible:focus-ring">
         <Icon name="chevron-down" size="sm" strokeWidth={1.75} className="shrink-0 transition-transform duration-fast group-open/more:rotate-180" />
         {summary}
       </summary>

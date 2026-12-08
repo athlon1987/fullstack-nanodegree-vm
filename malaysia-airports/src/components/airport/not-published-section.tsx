@@ -46,7 +46,7 @@ export function NotPublishedSection({ officialUrl, phone }: NotPublishedSectionP
       <>
         <NotPublishedSectionFallback />
         <p className="type-body-lg mt-4 max-w-reading text-ink-2">{t('shellExtras.notPublished.missing')}</p>
-        <LocaleLink href="/airports" className="link-action mt-4 text-ink">
+        <LocaleLink href="/airports" className="link-action mt-4">
           {t('nav.airports')}
           <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
         </LocaleLink>
@@ -81,7 +81,7 @@ export function NotPublishedSection({ officialUrl, phone }: NotPublishedSectionP
             <li className="flex flex-wrap items-center gap-x-2">
               <Icon name="phone" size="sm" className="text-primary-ink" />
               <span className="type-body-sm text-ink-2">{phone.label}:</span>
-              <a href={phone.href} className="link-action text-ink">
+              <a href={phone.href} className="link-action">
                 {phone.value}
               </a>
             </li>

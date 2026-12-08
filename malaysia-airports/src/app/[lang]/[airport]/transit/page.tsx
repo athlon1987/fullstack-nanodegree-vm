@@ -145,7 +145,7 @@ async function Transit({ params }: { params: AirportPageParams }) {
               </h2>
               <p className="type-body-sm mt-1 text-ink-2">{t('guidePages.transit.simple.kliaBody')}</p>
             </div>
-            <LocaleLink href="/kul/transit" className="link-action type-body-sm text-ink">
+            <LocaleLink href="/kul/transit" className="link-action type-body-sm">
               {t('guidePages.transit.simple.kliaAction')}
               <Icon name="arrow-right" size="sm" />
             </LocaleLink>
@@ -269,7 +269,7 @@ function RestSection({ t, data }: { t: Translator; data: TransitData }) {
        
         action={
           data.hasLounges ? (
-            <LocaleLink href={`/${data.airportSlug}/lounges`} className="link-action type-body-sm text-ink">
+            <LocaleLink href={`/${data.airportSlug}/lounges`} className="link-action type-body-sm">
               {t('guidePages.transit.rest.lounges', { airport: data.airportName })}
               <Icon name="arrow-right" size="sm" />
             </LocaleLink>
@@ -316,7 +316,7 @@ function LateSection({ t, facts }: { t: Translator; facts: readonly FactView[] }
         lead={t('guidePages.transit.late.lead')}
        
         action={
-          <LocaleLink href="/notices" className="link-action type-body-sm text-ink">
+          <LocaleLink href="/notices" className="link-action type-body-sm">
             {t('guidePages.transit.late.notices')}
             <Icon name="arrow-right" size="sm" />
           </LocaleLink>
@@ -330,7 +330,7 @@ function LateSection({ t, facts }: { t: Translator; facts: readonly FactView[] }
         ))}
       </ul>
       <SectionSourceList className="mt-3" items={facts.map((fact) => ({ name: fact.title, sources: fact.sources }))} />
-      <LocaleLink href="/help/flights" className="link-action type-body-sm mt-4 text-ink">
+      <LocaleLink href="/help/flights" className="link-action type-body-sm mt-4">
         {t('guidePages.transit.late.rights')}
         <Icon name="arrow-right" size="sm" />
       </LocaleLink>

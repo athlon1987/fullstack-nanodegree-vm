@@ -19,7 +19,7 @@ const en = {
   intro: {
     colour: 'Midnight navy is the base, gold is used sparingly, surfaces are white and cool grey, and the status colours are tuned for flights. Each swatch shows its light and dark value.',
     contrast: 'Every text and boundary pair, measured in each theme, including text over glass and scrims composited on a pure white and a pure black photograph. Text needs 4.5:1, boundaries and focus 3:1.',
-    type: 'Hanken Grotesk for big, confident headings and the whole interface; Fraunces for rare editorial accents; Geist Mono for times, gates and codes.',
+    type: 'One family, as on an Apple product page: San Francisco on Apple devices, self-hosted Inter everywhere else. Semibold headings with tight tracking, a calm 17 px body, and tabular figures for times, gates and codes.',
     layout: 'Generous space, soft corners from 12 to 28 px, layered shadows, and smooth, short motion that switches off with reduced motion.',
     media:
       'Full-bleed photography behind scrims, frosted glass panels and rounded media. Words over a photograph always sit on a scrim or a glass panel, so they meet 4.5:1 even over a white picture.',
@@ -43,6 +43,7 @@ const en = {
     radii: 'Radius',
     elevation: 'Elevation',
     motion: 'Motion',
+    reveal: 'Scroll reveal',
     serif: 'Editorial serif',
   },
   notes: {
@@ -54,9 +55,10 @@ const en = {
     pills: 'Soft for lists and boards; solid for the one status that matters most on a view (final call).',
     mapping: 'Each status of the flight model and the pill it becomes. The board keeps its own chip until the page designers move it over.',
     motion: 'Lifts and image zooms use the motion-ok variant: off with the system setting and with the site’s own reduced-motion setting.',
-    display: 'Display sizes are set in Hanken Grotesk 650 with tight tracking: 44 to 88 px for a hero, 38 to 72 px for a page title.',
+    reveal: 'Content wholly below the fold fades in and rises as it scrolls into view, once. Text over photographs only rises.',
+    display: 'One family for everything: San Francisco on Apple devices (their own system font), Inter everywhere else. Display sizes are semibold 600 with tight tracking: 44 to 80 px for a hero, 40 to 64 px for a page title.',
     serif: 'Fraunces is for an occasional phrase or quote. Never a whole page of headings.',
-    mono: 'Mono figures are for times, gates, codes and amounts.',
+    mono: 'Times, gates, codes and amounts use the same family with tabular figures, so columns line up.',
     sample: 'Sample',
   },
   samples: {
@@ -79,6 +81,11 @@ const en = {
     glassAuto: 'Theme glass',
     glassDark: 'Midnight glass',
     sizes: 'sm 24 · md 32 · lg 40',
+    reveal: [
+      { title: 'Fade and rise', body: 'Opacity 0 to 1 and 24 px up, 700 ms, ease-out.' },
+      { title: 'In turn', body: 'Children 60 ms apart; the sixth and later move together.' },
+      { title: 'Once, below the fold only', body: 'Anything in view at load, keyboard focus, printing and reduced motion show it at once.' },
+    ],
   },
 };
 
@@ -97,7 +104,7 @@ const ms: Copy = {
   intro: {
     colour: 'Biru tengah malam ialah asasnya, emas digunakan dengan berhemat, permukaan putih dan kelabu sejuk, dan warna status ditala untuk penerbangan. Setiap sampel menunjukkan nilai cerah dan gelapnya.',
     contrast: 'Setiap pasangan teks dan sempadan, diukur dalam setiap tema, termasuk teks di atas kaca dan lapisan gelap yang digabungkan pada gambar putih dan gambar hitam. Teks memerlukan 4.5:1, sempadan dan fokus 3:1.',
-    type: 'Hanken Grotesk untuk tajuk yang besar dan yakin serta seluruh antara muka; Fraunces untuk aksen editorial yang jarang; Geist Mono untuk masa, pintu dan kod.',
+    type: 'Satu keluarga fon, seperti halaman produk Apple: San Francisco pada peranti Apple, Inter yang dihoskan sendiri di tempat lain. Tajuk separa tebal dengan jarak huruf rapat, teks 17 px yang tenang, dan angka jadual untuk masa, pintu dan kod.',
     layout: 'Ruang yang lapang, bucu lembut dari 12 hingga 28 px, bayang berlapis, dan gerakan yang licin dan pendek yang dimatikan apabila gerakan dikurangkan.',
     media:
       'Fotografi penuh di sebalik lapisan gelap, panel kaca beku dan media berbucu bulat. Perkataan di atas gambar sentiasa berada pada lapisan gelap atau panel kaca, jadi ia mencapai 4.5:1 walaupun di atas gambar putih.',
@@ -121,6 +128,8 @@ const ms: Copy = {
     radii: 'Jejari',
     elevation: 'Ketinggian',
     motion: 'Gerakan',
+    // Round 14: draft Malay pending a native editor, like the rest of this file's Malay (src/lib/i18n/ms.ts).
+    reveal: 'Muncul semasa menatal',
     serif: 'Serif editorial',
   },
   notes: {
@@ -132,9 +141,11 @@ const ms: Copy = {
     pills: 'Lembut untuk senarai dan papan; padu untuk satu status yang paling penting pada sesuatu paparan (panggilan terakhir).',
     mapping: 'Setiap status model penerbangan dan pil yang dipaparkan. Papan mengekalkan cipnya sendiri sehingga pereka halaman memindahkannya.',
     motion: 'Angkatan dan zum imej menggunakan varian motion-ok: dimatikan oleh tetapan sistem dan oleh tetapan gerakan dikurangkan laman ini.',
-    display: 'Saiz paparan menggunakan Hanken Grotesk 650 dengan jarak huruf yang rapat: 44 hingga 88 px untuk bahagian utama, 38 hingga 72 px untuk tajuk halaman.',
+    // Draft (round 14).
+    reveal: 'Kandungan yang sepenuhnya di bawah lipatan muncul perlahan dan naik apabila ditatal ke dalam paparan, sekali sahaja. Teks di atas gambar hanya naik.',
+    display: 'Satu keluarga fon untuk semua: San Francisco pada peranti Apple (fon sistemnya sendiri), Inter di tempat lain. Saiz paparan separa tebal 600 dengan jarak huruf yang rapat: 44 hingga 80 px untuk bahagian utama, 40 hingga 64 px untuk tajuk halaman.',
     serif: 'Fraunces untuk frasa atau petikan sekali-sekala. Bukan untuk semua tajuk halaman.',
-    mono: 'Angka mono untuk masa, pintu, kod dan jumlah.',
+    mono: 'Masa, pintu, kod dan jumlah menggunakan keluarga fon yang sama dengan angka jadual, supaya lajur sejajar.',
     sample: 'Contoh',
   },
   samples: {
@@ -157,6 +168,12 @@ const ms: Copy = {
     glassAuto: 'Kaca tema',
     glassDark: 'Kaca tengah malam',
     sizes: 'sm 24 · md 32 · lg 40',
+    // Draft (round 14).
+    reveal: [
+      { title: 'Muncul dan naik', body: 'Kelegapan 0 ke 1 dan naik 24 px, 700 ms, ease-out.' },
+      { title: 'Bergilir-gilir', body: 'Setiap anak berselang 60 ms; yang keenam dan seterusnya bergerak serentak.' },
+      { title: 'Sekali, di bawah lipatan sahaja', body: 'Apa-apa yang sudah kelihatan semasa dimuatkan, fokus papan kekunci, cetakan dan gerakan dikurangkan memaparkannya serta-merta.' },
+    ],
   },
 };
 

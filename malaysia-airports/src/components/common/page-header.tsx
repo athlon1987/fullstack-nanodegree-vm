@@ -15,7 +15,8 @@ export interface PageHeaderProps {
   tightOnPhones?: boolean;
   /**
    * From `lg` up, the lead on the title's line instead of under it, and a smaller title: for a
-   * page whose tool must reach the first screen (the flight board, round 6).
+   * page whose tool must reach the first screen (the flight board, round 6). Round 14: there the
+   * lead is set in the 17 px body size, so the Malay lead stays on one line beside the title.
    */
   compactOnDesktop?: boolean;
   /** `<Breadcrumbs>` for the page. */
@@ -59,7 +60,7 @@ export function PageHeader({ eyebrow, title, lead, leadClassName, tightOnPhones 
               </p>
             ) : null}
             <h1 className={cn('text-ink', size === 'lg' ? 'type-display-xl' : compactOnDesktop ? 'type-display-lg lg:shrink-0 lg:type-display-md' : 'type-display-lg')}>{title}</h1>
-            {lead ? <p className={cn('type-body-lg mt-4 max-w-reading text-ink-2', compactOnDesktop && 'lg:mt-0 lg:min-w-0', leadClassName)}>{lead}</p> : null}
+            {lead ? <p className={cn('type-body-lg mt-4 max-w-reading text-ink-2', compactOnDesktop && 'lg:mt-0 lg:min-w-0 lg:type-body', leadClassName)}>{lead}</p> : null}
             {meta ? <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">{meta}</div> : null}
             {actions ? <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div> : null}
           </div>

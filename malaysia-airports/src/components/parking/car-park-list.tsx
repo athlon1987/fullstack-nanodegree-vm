@@ -75,7 +75,7 @@ export function CarParkList({ data, terminal, allHref }: CarParkListProps) {
                 <Icon name="list-filter" size="sm" />
                 {t('transportPages.parking.terminalFilter', { terminal: terminalLabel })}
                 {allHref ? (
-                  <Link href={allHref} scroll={false} className="link-action text-ink">
+                  <Link href={allHref} scroll={false} className="link-action">
                     {t('transportPages.parking.showAll')}
                   </Link>
                 ) : null}

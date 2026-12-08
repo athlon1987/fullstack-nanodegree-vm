@@ -70,7 +70,7 @@ export default async function CorporateNetworkPage() {
           title={t('corporatePages.network.structureTitle')}
           lead={t('corporatePages.network.structureLead')}
           action={
-            <LocaleLink href="/airports" className="link-action text-ink">
+            <LocaleLink href="/airports" className="link-action">
               {t('corporatePages.network.browseAction', { count: AIRPORTS.length })}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>
@@ -107,7 +107,7 @@ export default async function CorporateNetworkPage() {
           title={t('corporatePages.network.trafficTitle')}
           lead={t('corporatePages.network.trafficLead')}
           action={
-            <LocaleLink href="/corporate/news#statistics" className="link-action text-ink">
+            <LocaleLink href="/corporate/news#statistics" className="link-action">
               {t('corporatePages.network.trafficAction')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>
@@ -153,7 +153,7 @@ export default async function CorporateNetworkPage() {
                 </div>
                 <p className="type-body text-ink-2">{kotaBharu.summary}</p>
                 <FactMeta provenance={kotaBharu.provenance} dateLabel={kotaBharu.dateLabel} sources={kotaBharu.sources} />
-                <LocaleLink href={`/corporate/news/${kotaBharu.slug}`} className="link-action type-body-sm mt-auto text-ink">
+                <LocaleLink href={`/corporate/news/${kotaBharu.slug}`} className="link-action type-body-sm mt-auto">
                   {t('corporatePages.common.readMore')}
                   <span className="sr-only">: {kotaBharu.title}</span>
                   <Icon name="arrow-right" size="sm" strokeWidth={1.75} />

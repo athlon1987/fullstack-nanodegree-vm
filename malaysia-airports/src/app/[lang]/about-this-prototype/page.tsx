@@ -175,7 +175,7 @@ export default async function AboutPrototypePage() {
               <li key={airport.slug} id={`gaps-${airport.slug}`} className="scroll-mt-32 py-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                   <h3 className="type-title-md text-ink">{airport.name}</h3>
-                  <LocaleLink href={`/${airport.slug}`} className="link-action type-body-sm text-ink">
+                  <LocaleLink href={`/${airport.slug}`} className="link-action type-body-sm">
                     {t('corporatePages.prototype.gaps.open', { airport: airport.name })}
                     <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                   </LocaleLink>
@@ -237,7 +237,7 @@ export default async function AboutPrototypePage() {
           title={t('corporatePages.prototype.targets.title')}
           lead={t('corporatePages.prototype.targets.lead')}
           action={
-            <LocaleLink href="/accessibility#statement" className="link-action text-ink">
+            <LocaleLink href="/accessibility#statement" className="link-action">
               {t('corporatePages.prototype.targets.statementAction')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>
@@ -278,11 +278,11 @@ export default async function AboutPrototypePage() {
             ))}
           </ul>
           <div className="mt-8 flex flex-wrap gap-x-8 gap-y-2">
-            <LocaleLink href="/privacy" className="link-action text-ink">
+            <LocaleLink href="/privacy" className="link-action">
               {t('footer.privacy')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>
-            <LocaleLink href="/terms" className="link-action text-ink">
+            <LocaleLink href="/terms" className="link-action">
               {t('footer.terms')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>

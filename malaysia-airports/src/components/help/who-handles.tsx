@@ -47,7 +47,7 @@ export function WhoHandles({ t, faqs, only }: WhoHandlesProps) {
                     <LocaleLink
                       href={`/help/${faq.topic}#${faq.id}`}
                       aria-label={`${t('guidePages.help.readAnswer')}: ${faq.question}`}
-                      className="link-action type-body-sm text-ink"
+                      className="link-action type-body-sm"
                     >
                       {t('guidePages.help.readAnswer')}
                     </LocaleLink>

@@ -131,12 +131,12 @@ export function BoardPreview({ airport, terminal, rows = 8, headingLevel = 2, cl
         <>
           <p className="type-body-sm text-ink-2">{t('home.board.preview', { count: flights?.length || rows })}</p>
           {scopeSlug && !noBoard ? (
-            <LocaleLink href={`${sectionPath(scopeSlug, 'flights', scopeTerminal)}${scopeTerminal ? '&' : '?'}dir=${direction}`} className="link-action text-ink">
+            <LocaleLink href={`${sectionPath(scopeSlug, 'flights', scopeTerminal)}${scopeTerminal ? '&' : '?'}dir=${direction}`} className="link-action">
               {t('home.board.fullBoard')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>
           ) : scopeSlug ? null : (
-            <button type="button" onClick={() => overlays.openAirportSwitcher('flights')} className="link-action text-ink">
+            <button type="button" onClick={() => overlays.openAirportSwitcher('flights')} className="link-action">
               {t('home.board.chooseAirport')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </button>

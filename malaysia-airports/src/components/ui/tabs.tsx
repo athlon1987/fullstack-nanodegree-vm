@@ -66,7 +66,7 @@ export function TabsTrigger({ className, ...rest }: ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'relative inline-flex h-9 shrink-0 items-center gap-2 rounded-pill px-4 text-[0.9375rem] font-semibold whitespace-nowrap text-ink-2 transition-[background-color,color,box-shadow] duration-fast touch:h-11 sm:px-5',
+        'relative inline-flex h-9 shrink-0 items-center gap-2 rounded-pill px-4 text-sm font-semibold whitespace-nowrap text-ink-2 transition-[background-color,color,box-shadow] duration-fast touch:h-11 sm:px-5',
         'hover:bg-fill-hover hover:text-ink focus-visible:focus-ring-inset',
         'data-[state=active]:bg-ink data-[state=active]:text-page data-[state=active]:shadow-sm disabled:text-ink-3',
         className,

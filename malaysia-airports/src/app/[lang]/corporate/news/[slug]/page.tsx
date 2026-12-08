@@ -101,7 +101,7 @@ async function NewsItem({ params }: { params: Params }) {
                 </ul>
               </div>
             ) : null}
-            <LocaleLink href="/corporate/news" className="link-action type-body-sm mt-10 text-ink">
+            <LocaleLink href="/corporate/news" className="link-action type-body-sm mt-10">
               <Icon name="arrow-left" size="sm" strokeWidth={1.75} />
               {t('corporatePages.media.back')}
             </LocaleLink>

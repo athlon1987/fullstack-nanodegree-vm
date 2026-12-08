@@ -165,7 +165,7 @@ export function JourneyTeaser({ facts, arrival, fallback }: JourneyTeaserProps) 
           {saved ? t('home.journey.saved') : t('home.journey.save')}
         </Button>
         {saved ? (
-          <LocaleLink href="/journey" className="link-action type-body-sm text-ink">
+          <LocaleLink href="/journey" className="link-action type-body-sm">
             {t('home.journey.open')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>

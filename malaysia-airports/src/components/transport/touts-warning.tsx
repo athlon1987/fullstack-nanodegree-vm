@@ -27,7 +27,7 @@ export function ToutsWarning({ context, variant = 'banner', mode = 'taxi', class
   const touts = context.touts;
   if (!touts) return null;
   const help = (
-    <LocaleLink href={touts.helpHref} className="link-action type-body-sm text-ink">
+    <LocaleLink href={touts.helpHref} className="link-action type-body-sm">
       {t('transportPages.touts.help')}
       <Icon name="arrow-right" size="sm" />
     </LocaleLink>

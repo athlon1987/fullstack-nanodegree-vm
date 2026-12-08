@@ -64,7 +64,7 @@ export function PlaceDetails({ poi, level, sources, facilitiesHref, isDestinatio
             {poi.kindLabel}
             {level && position.level ? <span className="text-ink-3"> · {level.label}</span> : null}
           </p>
-          <h2 id={DETAILS_HEADING_ID} tabIndex={-1} className="type-title-lg mt-1 text-ink outline-none">
+          <h2 id={DETAILS_HEADING_ID} tabIndex={-1} className="type-title-md mt-1 text-ink outline-none">
             {poi.name}
           </h2>
         </div>

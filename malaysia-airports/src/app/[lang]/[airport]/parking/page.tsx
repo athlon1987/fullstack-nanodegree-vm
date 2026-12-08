@@ -105,7 +105,7 @@ async function Parking({ params }: { params: AirportPageParams }) {
           lang={lang}
           transportLink={
             sections.includes('transport') ? (
-              <LocaleLink href={`/${airport.slug}/transport`} className="link-action type-body-sm text-ink">
+              <LocaleLink href={`/${airport.slug}/transport`} className="link-action type-body-sm">
                 <Icon name="train-front" size="sm" />
                 {t('transportPages.parking.seeTransport')}
               </LocaleLink>

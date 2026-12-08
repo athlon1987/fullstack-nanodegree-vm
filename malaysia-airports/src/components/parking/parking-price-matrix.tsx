@@ -123,7 +123,7 @@ export function ParkingPriceMatrix({ data, t, lang, transportLink }: ParkingPric
           <ExternalLink href={data.officialUrl} variant="plain" className={cn(buttonClasses({ variant: 'primary' }), '[overflow-wrap:anywhere]')} data-handoff="parking-booking">
             {t('transportPages.parking.bookAction', { host: hostOf(data.officialUrl) })}
           </ExternalLink>
-          <a href="#parking-calculator-title" className="link-action type-body-sm text-ink">
+          <a href="#parking-calculator-title" className="link-action type-body-sm">
             {t('transportPages.matrix.estimateYours')}
             <Icon name="arrow-down" size="sm" />
           </a>
@@ -179,7 +179,7 @@ export function ParkingKeyAnswer({ data, t, lang }: Omit<ParkingPriceMatrixProps
         <ExternalLink href={data.officialUrl} variant="plain" className={cn(buttonClasses({ variant: 'primary' }), '[overflow-wrap:anywhere]')} data-handoff="parking-booking">
           {t('transportPages.parking.bookAction', { host: hostOf(data.officialUrl) })}
         </ExternalLink>
-        <a href="#parking-prices-title" className="link-action type-body-sm text-ink">
+        <a href="#parking-prices-title" className="link-action type-body-sm">
           {t('transportPages.frame.parkingAnswerCompare')}
           <Icon name="arrow-down" size="sm" />
         </a>

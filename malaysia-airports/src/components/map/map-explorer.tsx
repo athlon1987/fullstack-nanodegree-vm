@@ -157,7 +157,7 @@ function TerminalWithoutMap({ terminal, terminals, airportSlug, terminalLabels, 
       <span className="flex size-12 items-center justify-center rounded-lg bg-page-subtle text-ink-2">
         <Icon name="map" size="lg" />
       </span>
-      <h2 className="type-title-lg mt-4 text-ink">{t('mapPages.terminalNoMapTitle', { terminal: label })}</h2>
+      <h2 className="type-title-md mt-4 text-ink">{t('mapPages.terminalNoMapTitle', { terminal: label })}</h2>
       <p className="type-body mt-2 text-ink-2">{t('mapPages.terminalNoMapBody')}</p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {other ? (
@@ -1042,7 +1042,7 @@ function MapWorkspace({
 
       {map.unplaced.length > 0 ? (
         <section aria-labelledby="map-unplaced-title" className="border-t border-line pt-10">
-          <h2 id="map-unplaced-title" className="type-title-lg text-ink">
+          <h2 id="map-unplaced-title" className="type-title-md text-ink">
             {t('mapPages.plan.unplacedTitle')}
           </h2>
           <p className="type-body mt-2 max-w-reading text-ink-2">{t('mapPages.plan.unplacedLead')}</p>
@@ -1083,7 +1083,7 @@ function MapWorkspace({
 
       <section aria-labelledby="map-about-title" className="grid gap-8 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <h2 id="map-about-title" className="type-title-lg text-ink">
+          <h2 id="map-about-title" className="type-title-md text-ink">
             {t('mapPages.about.title')}
           </h2>
           {map.basis ? (

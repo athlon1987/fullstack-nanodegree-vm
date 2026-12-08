@@ -91,7 +91,7 @@ export function HelpSearch({ items }: { items: readonly HelpSearchItem[] }) {
         ) : (
           <div className="rounded-2xl bg-page-subtle p-4 sm:p-5">
             <p className="type-body-sm text-ink-2">{t('guidePages.help.noResultsHint')}</p>
-            <LocaleLink href={`/search?q=${encodeURIComponent(query.trim())}`} className="link-action type-body-sm mt-1 text-ink">
+            <LocaleLink href={`/search?q=${encodeURIComponent(query.trim())}`} className="link-action type-body-sm mt-1">
               {t('guidePages.help.searchSite', { query: query.trim() })}
               <Icon name="arrow-right" size="sm" />
             </LocaleLink>

@@ -96,7 +96,7 @@ export function JourneyModes({ className, tone = 'default' }: { className?: stri
               />
               <Icon name={mode} size="md" strokeWidth={1.75} className="sm:size-4" />
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="text-[0.8125rem] sm:text-base">{t(`journey.modes.${mode}.label`)}</span>
+                <span className="text-sm sm:text-base">{t(`journey.modes.${mode}.label`)}</span>
                 {/* Dropped on phones and on short windows (720 px laptops), like the quick actions' hints. */}
                 <span className="type-caption mt-0.5 font-medium opacity-80 max-sm:hidden [@media(max-height:50rem)]:hidden">{t(`home.modes.sub.${mode}`)}</span>
               </span>

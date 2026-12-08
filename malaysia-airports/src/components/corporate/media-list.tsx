@@ -73,7 +73,7 @@ export function MediaList({ items, t, variant = 'list', headingLevel = 3 }: Medi
             </Heading>
             <p className="type-body mt-2 max-w-reading text-ink-2">{item.summary}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-              <LocaleLink href={`/corporate/news/${item.slug}`} className="link-action type-body-sm text-ink">
+              <LocaleLink href={`/corporate/news/${item.slug}`} className="link-action type-body-sm">
                 {t('corporatePages.common.readMore')}
                 <span className="sr-only">: {item.title}</span>
                 <Icon name="arrow-right" size="sm" strokeWidth={1.75} />

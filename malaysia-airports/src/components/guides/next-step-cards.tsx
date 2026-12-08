@@ -27,7 +27,7 @@ export function NextStepCards({ t }: { t: Translator }) {
             <h2 className="type-title-lg text-ink">{t(card.title)}</h2>
             <p className="type-body-sm mt-1.5 text-ink-2">{t(card.body)}</p>
           </div>
-          <LocaleLink href={card.href} className="link-action type-body-sm mt-auto text-ink outline-none after:absolute after:inset-0 after:rounded-2xl">
+          <LocaleLink href={card.href} className="link-action type-body-sm mt-auto outline-none after:absolute after:inset-0 after:rounded-2xl">
             {t(card.action)}
             <Icon name="arrow-right" size="sm" />
           </LocaleLink>

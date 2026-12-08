@@ -151,7 +151,7 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
                       cap (10.5 % of the width) keeps a long Malay word whole at 200 % text. */}
                   <h1
                     id="home-title"
-                    className="font-heading text-[min(clamp(1.875rem,min(5vw,6.8vh),4.5rem),10.5cqi)] leading-[1.02] font-[650] tracking-[-0.04em] text-balance text-ink"
+                    className="font-heading text-[min(clamp(1.875rem,min(5vw,6.8vh),4.5rem),10.5cqi)] leading-[1.04] font-semibold tracking-display-2xl text-balance text-ink"
                   >
                     {t('home.headlineTaskLead')} <span className="text-gold-bright">{t('home.headlineTaskAccent')}</span>
                   </h1>
@@ -319,7 +319,7 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
         title={t('home.v2.discoverTitle')}
         lead={t('home.v2.discoverLead')}
         action={
-          <LocaleLink href="/airports" className="link-action text-ink">
+          <LocaleLink href="/airports" className="link-action">
             {t('nav.airports')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>
@@ -341,7 +341,7 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
         ))}
       </ul>
 
-      <h3 id="home-gateways-title" className="type-title-lg mt-12 mb-5 text-[1.25rem] text-ink sm:mt-14">
+      <h3 id="home-gateways-title" className="type-title-lg mt-12 mb-5 text-ink sm:mt-14">
         {t('home.v2.gatewaysTitle')}
       </h3>
       <ul aria-labelledby="home-gateways-title" className="reveal-group grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-5">

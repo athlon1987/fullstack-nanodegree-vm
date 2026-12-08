@@ -1,27 +1,8 @@
-'use client';
-
-import { useSyncExternalStore } from 'react';
-
-const QUERY = '(prefers-reduced-motion: reduce)';
-
-function subscribe(onChange: () => void): () => void {
-  const media = window.matchMedia(QUERY);
-  media.addEventListener('change', onChange);
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
-  return () => {
-    media.removeEventListener('change', onChange);
-    observer.disconnect();
-  };
-}
-
-/** Reads the in-app setting (`data-motion` on `<html>`) and the system preference. */
-export function prefersReducedMotion(): boolean {
-  const setting = document.documentElement.dataset.motion;
-  return setting === 'reduce' || setting === 'reduced' || window.matchMedia(QUERY).matches;
-}
-
-/** True when motion should be avoided. The server render assumes it should (no animation in static HTML). */
-export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, prefersReducedMotion, () => true);
-}
+/**
+ * Moved to the motion library in round 14 (spec 7.2 item 3): the reduced-motion store is
+ * `useSiteReducedMotion` / `prefersReducedMotion` in `@/lib/motion`. This file keeps the floor plan's
+ * and the transport planner's imports working. It imports the store's own module, the smallest path
+ * (A4 builds): through the main barrel these two pages also shipped `Reveal` (+6.6 KB gzip on the
+ * floor plan), through `@/lib/motion/client` RouteMotion's two chunk loaders (+0.3 KB).
+ */
+export { prefersReducedMotion, useSiteReducedMotion as useReducedMotion } from '@/lib/motion/use-site-reduced-motion';

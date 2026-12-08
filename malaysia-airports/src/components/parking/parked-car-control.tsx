@@ -203,7 +203,7 @@ export function ParkedCarControl({ slug, timezone, carParks, premiumWarning }: P
           <Icon name="shield-check" size="sm" className="mt-0.5 shrink-0 text-ink" />
           {t('transportPages.parked.deviceOnly')}
         </p>
-        <LocaleLink href="/journey" className="link-action type-body-sm text-ink">
+        <LocaleLink href="/journey" className="link-action type-body-sm">
           {t('transportPages.parked.openJourney')}
           <Icon name="arrow-right" size="sm" />
         </LocaleLink>

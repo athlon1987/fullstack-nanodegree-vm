@@ -40,7 +40,7 @@ export function LinkOutCard({ icon, title, children, links = [], sources = [], n
           {links.map((link) => (
             <li key={link.href}>
               {link.href.startsWith('/') ? (
-                <LocaleLink href={link.href} className="link-action type-body-sm text-ink">
+                <LocaleLink href={link.href} className="link-action type-body-sm">
                   {link.label}
                   <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                 </LocaleLink>

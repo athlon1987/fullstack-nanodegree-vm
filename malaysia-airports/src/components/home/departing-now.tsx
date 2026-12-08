@@ -147,7 +147,7 @@ export function DepartingNow({ className }: { className?: string }) {
             <strong className="font-semibold text-ink">{t('provenance.demo.short')}</strong> · {t('shellExtras.demo.notLive')}
           </span>
         </p>
-        <LocaleLink href={`${sectionPath(slug, 'flights')}?dir=${direction}`} className="link-action type-body-sm text-ink">
+        <LocaleLink href={`${sectionPath(slug, 'flights')}?dir=${direction}`} className="link-action type-body-sm">
           {t('home.board.fullBoard')}
           <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
         </LocaleLink>

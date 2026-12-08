@@ -49,7 +49,7 @@ export function ArrivalChecklist({ item }: { item: ArrivalChecklistItem }) {
             {item.action.label}
           </ExternalLink>
         ) : null}
-        <LocaleLink href={item.guideHref} className="link-action type-body-sm text-ink">
+        <LocaleLink href={item.guideHref} className="link-action type-body-sm">
           {t('shellExtras.arriving.guide')}
           <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
         </LocaleLink>

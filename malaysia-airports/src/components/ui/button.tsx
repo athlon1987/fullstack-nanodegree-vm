@@ -7,7 +7,8 @@ const BASE =
   // Labels wrap instead of running off the screen at 320 px and 125% text (A-16; design-system
   // rule: never truncate, use min heights). One-line buttons keep their exact height.
   // Direction v2: pill shaped, a soft press on click (only when motion is allowed).
-  'relative inline-flex max-w-full shrink-0 items-center justify-center rounded-pill border border-transparent text-center font-semibold tracking-[-0.006em] select-none ' +
+  // Round 14 (spec 2.5): labels in weight 500, sentence case, tracked like the text around them.
+  'relative inline-flex max-w-full shrink-0 items-center justify-center rounded-pill border border-transparent text-center font-medium select-none ' +
   'transition-[background-color,border-color,color,box-shadow,scale] duration-fast ease-out motion-ok:active:scale-[0.97] ' +
   'disabled:border-transparent disabled:bg-fill disabled:text-ink-3 disabled:shadow-none disabled:backdrop-blur-none motion-ok:disabled:active:scale-100 ' +
   'aria-disabled:cursor-not-allowed data-[loading=true]:cursor-progress';
@@ -30,10 +31,11 @@ const VARIANTS = {
   danger: 'bg-critical-fg text-page shadow-xs hover:brightness-90',
 } as const;
 
+/** Round 14: 14 px labels at `sm`, 17 px (the body size) at `md` and `lg`; `lg` is only taller. */
 const SIZES = {
-  sm: 'min-h-9 gap-1.5 px-3.5 py-1 text-sm touch:min-h-11',
-  md: 'min-h-11 gap-2 px-5 py-1.5 text-base',
-  lg: 'min-h-13 gap-2.5 px-7 py-2 text-[1.0625rem]',
+  sm: 'min-h-9 gap-1.5 px-3.5 py-1 text-sm tracking-body-sm touch:min-h-11',
+  md: 'min-h-11 gap-2 px-5 py-1.5 text-base tracking-body',
+  lg: 'min-h-13 gap-2.5 px-7 py-2 text-base tracking-body',
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;

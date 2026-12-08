@@ -88,7 +88,7 @@ export function SavedFlightCard({ flights }: { flights: readonly SavedFlight[] }
           {t('shellExtras.savedFlight.title')}
         </h2>
         <DemoTag />
-        <LocaleLink href="/journey" className="link-action type-body-sm ml-auto text-ink">
+        <LocaleLink href="/journey" className="link-action type-body-sm ml-auto">
           {others > 0 ? t.count('shellExtras.savedFlight.more', others) : t('shellExtras.savedFlight.journey')}
           <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
         </LocaleLink>
