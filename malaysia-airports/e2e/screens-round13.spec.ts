@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hideAlertStrip } from './support/alert-strip';
 import { expectNoAxeViolations } from './support/axe';
 
 /**
@@ -62,6 +63,10 @@ async function splitWords(page: Page, selector: string): Promise<string[]> {
 test.describe('phone board: a compact header (review five, flight lift)', () => {
   for (const lang of ['en', 'ms'] as const) {
     test(`${lang}: four rows above the bottom bar at 390 x 844, and a row on the first screen at 125 % text`, async ({ page }) => {
+      // Round 14 (spec 3.3, A-T3; F-T13): four rows is the rule with no alert, so the demonstration
+      // strip is hidden before first paint (`e2e/support/alert-strip.ts`); with it, F-T13 asks for
+      // three, which Stream B's round14-board spec checks. On the context: the 125 % check opens a second page.
+      await hideAlertStrip(page.context());
       await page.clock.setFixedTime(KL_MORNING);
       await page.setViewportSize({ width: 390, height: 844 });
       await preferences(page);

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { fontVariables } from '@/fonts';
 import { getT } from '@/lib/i18n';
 import { PREFERENCES_INIT_SCRIPT } from '@/lib/preferences';
+import { GlobalAlertStrip } from '@/components/alerts/alert-strip';
 import { NotFoundContent } from '@/components/platform/not-found-content';
 import { ShortSharedCache } from '@/components/platform/short-cache';
 import './globals.css';
@@ -30,6 +31,8 @@ export default function GlobalNotFound() {
       </head>
       <body className="flex min-h-dvh flex-col bg-page text-ink">
         <ShortSharedCache />
+        {/* Round 14 (spec 3.4): the critical alert strip here too, in both languages like the rest of the page. */}
+        <GlobalAlertStrip />
         <NotFoundContent />
       </body>
     </html>

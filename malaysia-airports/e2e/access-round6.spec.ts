@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { hideAlertStrip } from './support/alert-strip';
 
 /**
  * Round 6, package "access" (docs/qa/fixes/round6-access.md; review-3 section 9.1 items 1, 3, 5,
@@ -158,6 +159,9 @@ test.describe('item 3: hierarchy and density', () => {
   for (const lang of ['en', 'ms'] as const) {
     test(`five board rows above a 900 px desktop fold (${lang})`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'a desktop fold: touch screens get taller rows');
+      // Round 14 (spec 3.3, A-T3): the fold rule is the first screen without an alert; the
+      // demonstration strip is hidden before first paint (`e2e/support/alert-strip.ts`), not budgeted.
+      await hideAlertStrip(page);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/${lang}/kul/flights`);
       const rows = page.locator('main table tbody tr').filter({ has: page.locator('a[href*="/flights/"]') });

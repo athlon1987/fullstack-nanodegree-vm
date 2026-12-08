@@ -31,6 +31,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#0b1640",
     "primary-hover": "#1b2a63",
     "on-primary": "#ffffff",
@@ -120,7 +121,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "surface": "#10172e",
     "surface-raised": "#172040",
     "surface-sunken": "#04060f",
-    "ivory": "#0f1426",
+    "ivory": "#141c3a",
     "ink": "#f4f6fb",
     "ink-2": "#c2c8db",
     "ink-3": "#9aa2ba",
@@ -136,6 +137,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#eef1fa",
     "primary-hover": "#ffffff",
     "on-primary": "#0b1230",
@@ -225,7 +227,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "surface": "#0f1530",
     "surface-raised": "#172042",
     "surface-sunken": "#04060f",
-    "ivory": "#0f1426",
+    "ivory": "#141c3a",
     "ink": "#f4f6fb",
     "ink-2": "#aab1c8",
     "ink-3": "#aab1c8",
@@ -241,6 +243,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#eef1fa",
     "primary-hover": "#ffffff",
     "on-primary": "#0b1230",
@@ -346,6 +349,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#050b2a",
     "primary-hover": "#000000",
     "on-primary": "#ffffff",
@@ -451,6 +455,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#ffffff",
     "primary-hover": "#e8eaf3",
     "on-primary": "#0b1230",
@@ -556,6 +561,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#ffffff",
     "primary-hover": "#e8eaf3",
     "on-primary": "#0b1230",
@@ -645,7 +651,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "surface": "#10172e",
     "surface-raised": "#172040",
     "surface-sunken": "#04060f",
-    "ivory": "#0f1426",
+    "ivory": "#141c3a",
     "ink": "#ffffff",
     "ink-2": "#e3e7f2",
     "ink-3": "#d6dbe9",
@@ -661,6 +667,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#eef1fa",
     "primary-hover": "#ffffff",
     "on-primary": "#0b1230",
@@ -766,6 +773,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
     "midnight-2": "#0f1a3d",
     "on-midnight": "#ffffff",
     "on-midnight-dim": "#d6dbe9",
+    "logo-plate": "#ffffff",
     "primary": "#ffffff",
     "primary-hover": "#e8eaf3",
     "on-primary": "#0b1230",
@@ -853,7 +861,7 @@ export const TOKEN_VALUES: Record<TokenThemeId, Record<string, string>> = {
 
 export type ContrastKind = 'text' | 'ui' | 'deco';
 
-export type ContrastGroup = 'ink' | 'brand' | 'surfaces' | 'accents' | 'lines' | 'status' | 'provenance' | 'flight' | 'glass' | 'media' | 'board';
+export type ContrastGroup = 'ink' | 'brand' | 'surfaces' | 'accents' | 'lines' | 'status' | 'alertStrip' | 'provenance' | 'flight' | 'glass' | 'media' | 'board';
 
 export interface ContrastPair {
   group: ContrastGroup;
@@ -1353,12 +1361,12 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     "kind": "text",
     "ratios": {
       "light": 17.16,
-      "dark": 16.91,
-      "board": 16.91,
+      "dark": 15.45,
+      "board": 15.45,
       "hc-light": 19.8,
       "hc-dark": 19.48,
       "hc-board": 19.48,
-      "media": 18.28,
+      "media": 16.7,
       "hc-media": 19.48
     }
   },
@@ -1369,12 +1377,12 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
     "kind": "text",
     "ratios": {
       "light": 8.84,
-      "dark": 10.95,
-      "board": 8.56,
+      "dark": 10,
+      "board": 7.82,
       "hc-light": 15.69,
       "hc-dark": 16.23,
       "hc-board": 13.84,
-      "media": 14.78,
+      "media": 13.5,
       "hc-media": 16.23
     }
   },
@@ -2304,6 +2312,70 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
       "hc-board": 13.83,
       "media": 10.16,
       "hc-media": 14.27
+    }
+  },
+  {
+    "group": "alertStrip",
+    "fg": "ink",
+    "bg": "critical-bg",
+    "kind": "text",
+    "ratios": {
+      "light": 15.65,
+      "dark": 13.65,
+      "board": 13.65,
+      "hc-light": 16.87,
+      "hc-dark": 14.76,
+      "hc-board": 14.76,
+      "media": 14.76,
+      "hc-media": 14.76
+    }
+  },
+  {
+    "group": "alertStrip",
+    "fg": "demo-fg",
+    "bg": "critical-bg",
+    "kind": "text",
+    "ratios": {
+      "light": 10.24,
+      "dark": 11.16,
+      "board": 11.16,
+      "hc-light": 13.63,
+      "hc-dark": 11.88,
+      "hc-board": 11.88,
+      "media": 11.16,
+      "hc-media": 11.88
+    }
+  },
+  {
+    "group": "alertStrip",
+    "fg": "demo-border",
+    "bg": "critical-bg",
+    "kind": "ui",
+    "ratios": {
+      "light": 3.27,
+      "dark": 5.72,
+      "board": 5.72,
+      "hc-light": 13.63,
+      "hc-dark": 10.87,
+      "hc-board": 10.87,
+      "media": 5.72,
+      "hc-media": 10.87
+    }
+  },
+  {
+    "group": "alertStrip",
+    "fg": "focus",
+    "bg": "critical-bg",
+    "kind": "ui",
+    "ratios": {
+      "light": 5.89,
+      "dark": 7.9,
+      "board": 7.9,
+      "hc-light": 8.06,
+      "hc-dark": 9.94,
+      "hc-board": 9.94,
+      "media": 9.32,
+      "hc-media": 9.94
     }
   },
   {

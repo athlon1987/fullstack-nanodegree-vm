@@ -657,3 +657,210 @@ monogram still uses them), turning `ENFORCED` on in `design-guards.test.ts`, and
    spec 9.1 asks, and A removes or rewrites it in A7.
 7. To see what is left at any time: `DESIGN_GUARDS=all npx vitest run src/design-guards.test.ts` (14 hits today, all
    yours).
+
+## A3: critical alert strip (spec 3, 8.3's footer line, the A-T token pairs)
+
+Builds `.next-r14a3` of this working copy (four builds; the numbers are from the last, which has every change), served by
+`next start -p 3664`; one more build with `MA_DEMO_ALERT=off` (`.next-r14a3off`, port 3665) for A-T3's optional check. Nothing was left unfinished by A0, A1, A4 or A2 ("Unfinished: nothing"); A2's 17 pre-existing
+failures were left for the steps that own their areas, and the ones my runs touched are listed under "Tests run".
+
+### What changed
+
+1. **Data model (3.2).** `NoticeSchema` (`src/content/types.ts`) gains `stripText` (both languages) and `updatedAt`. A
+   `superRefine` makes a `critical` notice carry `stripText.en` and `stripText.ms` of at most `STRIP_TEXT_MAX` = 110
+   characters each and, unless it is a demonstration, `updatedAt` (one source was already required of every notice).
+   Zod 4 attaches the refinement to the object itself, so `z.infer`, `strictObject` and the airport content schema are
+   unchanged.
+2. **`stripAlerts(notices, buildTime)`** (`src/content/notices.ts`, pure): critical notices not ended at the build time,
+   whatever their start (the revised 3.2: no 24 h horizon), all of them when the time is `NaN`; most recent `updatedAt`
+   first (a notice without one, the demonstration, after every real one), ties in `sortNotices` order.
+3. **Build time shared.** `src/lib/build-time.server.ts` (new, `server-only`) holds `BUILD_TIME` (from `MA_BUILD_TIME`);
+   `notice-views.server.ts`'s `liveAtBuild` and the strip both read it (spec 3.7: no second parse). `scopeOf` is exported
+   from `notice-views.server.ts` for the strip's scope words.
+4. **The demonstration alert (3.3, D-1).** `DEMO_ALERTS` in `notices.ts`, not in `NETWORK_NOTICES`: the table's id, texts,
+   `provenance: 'demo'`, `sources: ['prototype-method']`, no dates. `SHOW_DEMO_ALERT = process.env.MA_DEMO_ALERT !== 'off'`;
+   `next.config.ts` inlines `MA_DEMO_ALERT: process.env.MA_DEMO_ALERT ?? 'on'` beside `MA_BUILD_TIME`. Only the strip and the
+   notices page's example panel read it (`getNotices()` does not include it, so the concierge, search, the airport
+   pages, the home hero strip and the notices list never see it); `validateAllContent()` validates it with the network
+   notices.
+5. **`src/components/alerts/`** (new):
+   - `alert-data.server.ts`: `currentStripAlerts()` (`stripAlerts([...getNotices(), ...DEMO_ALERTS], BUILD_TIME)`),
+     `stripShownId()`, `alertWhen` / `alertPeriod` (the period in fixed words, Malaysia time named once: "From Sun 13 Dec,
+     06:00 until 18:00 (Malaysia time)" / "Dari Ahd 13 Dis, 06:00 hingga 18:00 (waktu Malaysia)"), `toStripView` (one
+     language's plain data for the strip) and `noticesPageInputs` (the notices page's list and its example, A-T11).
+   - `alert-strip.tsx`: `AlertStrip` (root layout), `AlertStripView` (also the design-system specimens) and
+     `GlobalAlertStrip` (the global 404). A Server Component: `<section data-alert-strip aria-label="Critical alerts">`
+     ("Amaran kritikal"), no heading, no live region. Band `critical-bg` with a 1 px `critical-border` foot, 44 px tall for
+     one line with the border inside (`flex min-h-11 flex-col justify-center`, `py-2`), `max-w-wide`, `px-4 sm:px-6`;
+     the octagon (20 px, `critical-fg`, `aria-hidden`) in its own column level with the first line; "Alert" 14 px 600
+     `critical-fg`; the scope for airport and terminal alerts only ("KLIA Terminal 1:", 600); `stripText` 14 px 400 `ink`,
+     never clamped, then " · " and the period; the demo `ProvenanceTag` (short); "Details ›" (`link-action` in
+     `critical-fg`, named "Details: {title}"); "+n more" to `/notices` when there are several. High contrast: a 2 px
+     `critical-fg` border and the label underlined; forced colours: a CanvasText border, the icon left to the browser.
+     Printed (no `data-print="hidden"`).
+   - `alert-time-state.tsx` (`'use client'`): both lines in one grid cell (`[grid-area:1/1]`), the one not in force
+     `invisible` and `aria-hidden`; the server HTML shows the alert line; rendered only for an alert with a `validTo`, so on
+     today's content no client code runs in the strip. The ended line ("Ended Sun 13 Dec, 18:00. See notices.") replaces
+     the words and the period and keeps the label, scope, Demo tag and links, so the cell is the height of the taller.
+   - `demo-alert-panel.tsx`: the notices page's example (3.3): `<section id="demo-critical-alert"
+     aria-labelledby="demo-critical-alert-title">`, the octagon, "Alert · Whole network", the Demo tag, the `h2` "Example of a
+     critical alert" / "Contoh amaran kritikal", the body and a note that it is not listed or counted, all visible with no
+     disclosure; `scroll-mt-[calc(var(--spacing-sticky)+1rem)]` and a 2 px `critical-border` ring as `:target`.
+6. **Placement (3.4).** `src/app/[lang]/layout.tsx`: `SkipLink` → `AlertStrip` → `SiteHeader` (concept banner, sticky
+   header). Not sticky. `src/app/global-not-found.tsx` renders `GlobalAlertStrip` (spec 3.4's "should"): the English line,
+   the Malay line beside it in `lang="ms"`, "Details" to `/en/notices#…` and "Butiran" to `/ms/notices#…`.
+7. **Details leads to `/{lang}/notices#{id}` (3.8)** by a plain `<a>`, not `LocaleLink`: the app router moves with
+   `history.pushState`, which never updates `:target`, so the arrival ring would not show after a client navigation
+   (probe on this build, `scripts/target-probe.cjs` in the scratch folder: `router.push('/en/notices#demo-critical-alert')`
+   scrolls to the panel, y 352, but `:target` is false; the strip's anchor gives the same scroll and `:target` true). A document navigation sets `:target`,
+   honours the target's `scroll-margin`, works before hydration and, on the notices page itself, is a fragment jump; the
+   notices page is prerendered (`○`). It also leaves the strip with no client component, so it renders on the global 404,
+   which has no `I18nProvider`.
+8. **Notices page (3.3, 3.8).** The list, the status card and the severity filter receive `getNotices()` only; the example
+   panel sits above the filters. In `notice-list.tsx`: a critical notice's `<details>` is `open` in the server HTML, its
+   closed line says "Alert" in `critical-fg` (the octagon badge was already there), "Updated {date, time}" follows the
+   period when `updatedAt` is set; every demo notice shows its Demo tag on the closed line too (today: the "simulated
+   flight information" notice); each item has `scroll-mt-[calc(var(--spacing-sticky)+1rem)]` (was `scroll-mt-28`) and a
+   2 px `critical-border` ring while it is `:target` (inset in the compact list). `NoticeView` carries `updatedAt`.
+9. **Home hero strip (3.5).** `pickHeadlineNotice(notices, now, airport, shownInStrip)` skips the alert the strip shows;
+   the home page passes `stripShownId()` through `HomeHero` → `HomeHeroBand` → `NoticeStrip`.
+10. **About this prototype.** A row "Critical alert strip: demonstration example" / "Jalur amaran kritikal: contoh
+    demonstrasi" (status: the Demo tag; "Marked "Example only" and Demo; no disruption is real"), shown while
+    `SHOW_DEMO_ALERT` is on (`corporate.spec.ts:264` still passes).
+11. **Footer trademark line (8.3).** `footer.logoTrademarks` after the Malaysia Airports line, both languages, verbatim
+    from the spec. (B's credits section is B8.)
+12. **`ProvenanceTagView`** (`common/provenance-tag-view.tsx`, new): the tag's markup without hooks; `ProvenanceTag` now
+    renders it with `useT()`. The strip and the panel render it with the server translator. Same classes and
+    `data-*` attributes as before; the unused `PROVENANCE_ICONS` export moved with it.
+13. **Strings.** A scoped namespace `alertStrip` (in `SCOPED_NAMESPACES`: read only by Server Components, never sent with
+    every page's client dictionary; `i18n.test.ts` lists it with no client readers), `noticesPage.alert` / `.updated`,
+    `footer.logoTrademarks`, `designSystem.groups.alertStrip`, `designSystem.notes.alertStrip`, the about row in
+    `features/corporate.ts`. Malay in both draft-marked files, as elsewhere.
+14. **Design-system specimens (A-T7).** In the status section: "Critical alert strip", two `AlertStripView`s from one
+    fixture (a planned KLIA T1 closure, `provenance: 'demo'`, "+1 more"), one forced active, one forced ended; plain
+    blocks (`data-alert-strip-specimen`, no landmark).
+15. **Contrast (A-T9).** `scripts/design-tokens.mjs` group `alertStrip` (label from `designSystem.groups.alertStrip` on the
+    design-system page): `ink`, `demo-fg` on `critical-bg` (text), `demo-border` and `focus` on `critical-bg` (UI);
+    `critical-fg` on `critical-bg` and `critical-border` on `page` were already in the status group. `token-data.ts`
+    regenerated (it also picks up the stale values A1 noted: `logo-plate`, the dark `ivory`).
+16. **Tests.** `src/content/notices.test.ts` (new, 18), `src/components/alerts/alert-strip.test.tsx` (new, 15, jsdom),
+    `e2e/round14-alert.spec.ts` (new), `e2e/support/alert-strip.ts` (new: `hideAlertStrip`, the A-T3 injected style), and
+    the injected style in seven first-screen tests of six A files (`shell`, `layout-round4`, `access-round6`, `map`,
+    `corporate`, `screens-round13`; below).
+
+### Decisions and deviations
+
+- **Plain anchors for Details** (item 7), with the reason measured.
+- **"Until" names the day** ("Until Sun 13 Dec, 18:00"), not the spec's "Until 18:00": the strip is built once per deploy
+  and cannot know which day a bare time means to the reader. With both ends on one day the end is the time alone
+  ("From Sun 13 Dec, 06:00 until 18:00").
+- **"Ended {time}" is "Ended Sun 13 Dec, 18:00. See notices."** for the same reason, and drops the period.
+- **The band's 1 px border is inside the 44 px** so a one-line strip is 44 px, not 45 (A-T6 "<= 44 px").
+- **Details' target** is a `::before`, not the link's own box: 67 x 28 px (en; 69 in Malay) with a fine pointer, 44 px
+  tall on phones and touch screens (16 px above the 20 px line, 8 px below, inside the band's padding, never over the concept banner);
+  `link-action`'s own 44 px minimum would have made the phone strip a 44 px line plus a 20 px line.
+- **`critical-border` against the page: 3.38:1 light, 5.04:1 dark** (10.96 and 14.27:1 in high contrast), so the strip's
+  edge is carried by its border as well as the tint; kept at 1 px.
+- **The home hero leaves room for the strip** (not in the spec's step list; found by `motion-round11.spec.ts:224`). The
+  hero is sized to the window (`--hero-min: calc(100svh - 2rem)` from 768 px), so the strip pushed its foot 44 px below
+  the fold: at 1440 x 900 the credit sat at y 901 to 945 and the quick actions ended at 897. `globals.css` now has
+  `--alert-strip-h` (0, or `2.75rem` under `html[data-alert-strip-shown]`, which the root layout sets when it renders a
+  strip) and the hero subtracts it: hero foot at 901 (as with no strip), quick actions end at 853 (1440 x 900) and 673
+  (1280 x 720). The hero's content leaves 81 to 267 px of slack under the new minimum at 768 to 1440 px in both languages,
+  day and night (measured), so the minimum still decides its height and nothing parsed later moves it.
+- **Not dismissible** (D-2), **one alert, no rotation**, **network-wide** (D-16): as specified.
+
+### Measurements (final build `.next-r14a3`, port 3664)
+
+| Check | A2 / A0 | A3 |
+|---|---|---|
+| Route table (A-T12) | A0: 185 route lines (103 `○`, 64 `◐`, 10 `ƒ`, 8 `●`) | **identical marker on all 185** (all four A3 builds and the `MA_DEMO_ALERT=off` build) |
+| Strip height, demo alert, 100 % text | | 1440 and 768: **44 px, one line** (en and ms); 390: **57 px, two lines** (58 in high contrast, 2 px border); 320: 77 px, three lines; 195 px (200 % zoom) and 125 % text: every word, the Demo tag and Details inside the window, no horizontal scroll |
+| Details target | | the link 59 x 20 px (en) / 61 x 20 (ms); its hit area **67 x 28 px** with a fine pointer and **44 px tall** on phones and touch |
+| Contrast, `alertStrip` group (light / dark / HC light / HC dark) | | `ink` on `critical-bg` 15.65 / 13.65 / 16.87 / 14.76; `demo-fg` 10.24 / 11.16 / 13.63 / 11.88; `demo-border` (UI) 3.27 / 5.72 / 13.63 / 10.87; `focus` (UI) 5.89 / 7.90 / 8.06 / 9.94; with the existing `critical-fg` on `critical-bg` 6.06 / 7.60 / 9.34 / 10.03 and `critical-border` on `page` 3.38 / 5.04 / 10.96 / 14.27. `scripts/design-tokens.mjs`: **151 pairs x 8 themes, all pass** (lowest text 4.84, UI 3.08, unchanged) |
+| First-load JS, gzip -9 | A2 | **+147 to +314 B per page route** (median +168 B on every route: the root layout's new client reference, `AlertTimeState`, and the `ProvenanceTag` split, not traced further; the notice list's changes add to `/notices` +314 and the airport page +309). Shared 128.7 KB unchanged. **No new crossing of 170 KB**: 28 of 50 page routes over it, as in A2 (D-13 asks for each crossing to be listed: none); nearest below: `/corporate/business` 134 B, `/about-this-prototype` 167 B under. None over 250 KB |
+| First-load CSS, gzip -9 | 41,111 B | **41,399 B (+288 B)**: the strip, the target rings, the hit areas, the hero variable. This is **132 B over** the 40.3 KB end-of-round budget (41,267 B) that A2 had met; A5 and A7 delete the CSS reveal block, `arrive-flip` and the serif and mono tokens (A1's list), which is several KB |
+| `scripts/qa/layout-shift.mjs`, 3 runs | A1 worst 0 | **worst 0** (all 18 loads) |
+| the same at `CPU=4` | A0 0.0106, A1 0.0011 (`/ms` desktop) | **0.0119** (`/ms` desktop, one run of three: 0 / 0.0119 / 0); a probe with sources (8 loads) shows it is the home's quick actions row moving up 8 px at about 0.5 to 0.8 s (0.001 in 3 of 8 loads), the same row as A0's 0.0106; the strip is above it and static. Under W-T3's 0.028 |
+| A-14 type sizes (`type-sizes.mjs`, pages A3 changed: `/en`, `/ms`, notices, about, `/kul`, `/pen`, `/bki`, both languages) | | 0 over 8 at 390 and 1440; every page has A2's count, except two airport overviews at 1440 where a 13 px size flickers between runs as A2 recorded (`/en/kul` 7 to 8, `/ms/pen` 8 to 7). The strip sits outside `main`, which the rule counts |
+| `MA_DEMO_ALERT=off` build (`.next-r14a3off`, port 3665; A-T3's optional job, run once) | | **0 of 306 sitemap pages** have a strip element, the `data-alert-strip-shown` attribute or the example panel; `/en/notices` has no `demo-critical-alert`, the about page no strip row, the global 404 no strip; the footer's logo line stays |
+
+**By eye** (`r14/build/a/a3/shots/` in the scratch folder): `strip-{320,390,768,1440}-{en,ms}-{light,dark,hc,hcdark}`
+and `-forced` (contact sheets `a3/sheet-*.png`), `notices-target-*`, `notices-ms-top-*`, `ds-specimens-*`,
+`global-404-*`, `about-row-*`, `footer-*`, `home-*`. A quiet pink band above the navy concept banner: the red octagon,
+"Alert" in red semibold, the sentence in navy, the amber Demo pill and a red "Details ›"; one line from 768 px, two at
+390, three at 320, wrapping under the text and never under the icon; nothing cut in any language. Dark: deep maroon with
+pale pink label and link. High contrast: the label underlined, a 2 px red foot. Forced colours: white band, black text,
+a blue link and a black rule. Following Details lands on the example panel below the sticky header with a 2 px coral
+ring. The specimens' active and ended strips are the same height. The global 404 shows the English line over the Malay
+one. The home's first screen at 1440 x 900 keeps the hero whole with the strip (quick actions and credit visible).
+Found, not A3's: at 768 px in Malay the concept banner's short label ("Prototaip konsep, bukan rasmi") wraps to two lines
+beside the utility links (the banner's 14 px since A1; the strip does not touch it); noted for A6/A7.
+
+### Tests run
+
+- `npx tsc --noEmit` 0 errors; `npx eslint` 0 problems; `npx vitest run` **66 files, 987 passed, 1 skipped** (A2: 64 and
+  954; +2 files, +33 tests: `notices.test.ts` 18, `alert-strip.test.tsx` 15). `DESIGN_GUARDS=stream-a`: 0 hits.
+- Unit coverage of the A-T items the e2e run cannot see: A-T3 (`vi.stubEnv('MA_DEMO_ALERT', 'off')`: `DEMO_ALERTS` empty,
+  `AlertStrip` and `GlobalAlertStrip` render nothing), A-T2 (no `role` alert/status, no `aria-live`, no heading), A-T4
+  (`NoticeList` with a critical fixture: `<details open>`, "Alert", "Updated 8 Dec, 08:00", the ring and scroll margin;
+  a demo notice's tag on its closed line), A-T7 (`AlertTimeState` with the clock before and after `validTo`: the text
+  becomes "Ended …", both lines stay in one grid cell, the inactive one `invisible` and `aria-hidden`), A-T8 (severity,
+  ended before the build, future start kept, `NaN`, `updatedAt` order with `sortNotices` ties, the three scopes, zod
+  rejects a missing or over-110 line in either language and a missing `updatedAt`, `DEMO_ALERTS` not in `getNotices()`),
+  A-T10 (`pickHeadlineNotice` returns the next notice or none), A-T11 (`noticesPageInputs` equal with the demo on and
+  off), the period words in both languages.
+- `e2e/round14-alert.spec.ts` (new): **85 passed, 3 skipped** (the three server-HTML tests run on one project), both
+  projects: A-T1 (all 306 sitemap pages' server HTML: skip link, then the named strip, then the header; the global 404;
+  a not-found page), A-T2, A-T3 (Example only first, Demo tag; the injected style removes the strip before first paint,
+  the page starts exactly the strip's height higher, no shift), A-T4 (en and ms: from Details to the panel, `:target`,
+  below the sticky header, ringed, body and tag visible, no disclosure), A-T5 (skip link, Details, banner, then the logo;
+  the focus ring), A-T6 (1440, 768, 390, 320, 195 px and 125 % text at 390 and 1440, en and ms: nothing clamped or
+  clipped, words, tag and Details inside the window; one line and <= 44 px at 1440, <= 2 lines at 390), the targets,
+  A-T7 (design-system specimens equal at 390 and 1440, en and ms), A-T9 (axe on the 19 listed pages with the strip,
+  light; the strip alone in dark and both high-contrast themes: 0 violations), A-T11 (en and ms), high contrast, forced
+  colours, print.
+- First-screen and A3-named specs on the final build (`e2e-a3-big.txt` and `e2e-a3-rerun.txt` in the scratch folder):
+  every spec except `ask-round13` and `speed-round5` (31 files, 1,104 tests, 2 workers, 34.8 min): **1,002 passed, 26
+  failed, 76 skipped**; then, on the final build, `round14-alert`, `shell`, `motion-round11` and
+  `layout-round4.spec.ts:60`: **206 passed, 6 skipped, 2 failed** (`layout-round4.spec.ts:60`, below), and the four
+  changed first-screen tests by title (`access-round6` fold en and ms, `corporate` leadership, `map` route plan,
+  `screens-round13` four rows): **8 passed, 2 skipped (desktop-only tests on the phone project), 2 failed** (the Malay
+  four-row case, 816.5 px against 786, exactly A2's pre-existing value). Of the 26:
+  - **Caused by the strip, fixed in A3** (first-screen rules of earlier rounds, now measured with A-T3's injected style
+    from `e2e/support/alert-strip.ts`; no threshold changed): `access-round6.spec.ts:159` (five board rows above a
+    900 px fold, ms), `corporate.spec.ts:164` (leadership faces on the first screen, both projects), `map.spec.ts:69`
+    (480 px of plan at 1440 x 900: 443 with the strip, 487 without), `screens-round13.spec.ts:64` en (four phone board
+    rows, both projects; F-T13 asks for three with the alert, Stream B's spec; the helper is applied to the browser
+    context because the test opens a second page for its 125 % check). Before this run, the core run of the four
+    named files had failed `shell.spec.ts:49` (x3 sizes) and `:70` (A-01: the h1 within 200 px on phones) in both
+    projects for the same reason; fixed the same way. `layout-round4.spec.ts:60` hides it too (it still fails, below).
+  - **Fixed in A3 in the product**: `motion-round11.spec.ts:224` en and ms (the home hero's credit below the fold; the
+    hero now leaves room for the strip, see decisions). Passes unchanged.
+  - **Flaky under load**: `shell.spec.ts:577` (ms, night, 4x CPU) measured 0.0174 once (the quick actions row, as above)
+    while Stream B was building; it passed in the core run and in the re-run (all 8 CLS cases, both projects).
+  - **Pre-existing, identical to A2's list, not A3's** (the strip hidden where it is a first-screen rule):
+    `layout-round4.spec.ts:60` (plan top 312.8 / 313.8 px on a phone with the strip hidden, as in A2) and `:112`, the
+    nine `polish2-round10.spec.ts:16` Malay section bars, `screens-round13.spec.ts:64` ms (the phone board, F-T13) and
+    `:155` (Malay bar labels at 112 and 125 %).
+- `shell.spec.ts`, `layout-round4.spec.ts`, `polish-round5.spec.ts`, `trust.spec.ts` (the four the step names): all pass
+  except the two pre-existing `layout-round4` tests. `shell.spec.ts:577` (A-T6's CLS <= 0.01 on the home at 4x CPU,
+  this file's `:572` before A3 added lines) passes unchanged in both projects.
+
+### Unfinished
+
+Nothing of A3. Carried, not A3's: `layout-round4.spec.ts:60` (the floor plan's top on a phone, 313 px against 300, with
+or without the strip) and the other A2 pre-existing failures above; the Malay concept banner wrapping at 768 px; CSS 132 B
+over the end-of-round budget until A5/A7 delete the old reveal CSS.
+
+### Requests to Stream B
+
+1. **F-T13 with the alert**: `screens-round13.spec.ts:64` now measures the no-alert board (strip hidden with
+   `hideAlertStrip` from `e2e/support/alert-strip.ts`). Please assert F-T13's "at least three complete rows with the demo
+   alert" in `round14-board.spec.ts`, and use `hideAlertStrip(page)` (before `goto`) in any of B's tests that measure the
+   first screen without an alert, rather than changing a threshold. The helper also zeroes `--alert-strip-h`.
+2. **Credits page (8.3, B8)**: the footer's logo trademark line is in (`footer.logoTrademarks`); the credits section and
+   the Inter line are yours. A page of yours that links to `/notices#…` should use a plain `<a>` if it wants `:target`
+   (the router's `pushState` does not set it).
+3. The strip is in every page's first screen: your screenshots and first-screen numbers for the board and the directory
+   now include 44 px (desktop) or 57 px (390 phone) above the concept banner while `MA_DEMO_ALERT` is on.

@@ -2620,6 +2620,18 @@ html[data-connection-notice] [data-site-footer] {
   }
 }
 
+/* Round 14 (spec 3.4): the critical alert strip's height when it is one line (44 px; in rem, so it
+   follows the text size), for a first screen sized to the window: the home hero subtracts it, so its
+   quick actions and credit stay above the fold under an alert. The root layout marks <html> with
+   `data-alert-strip-shown` when it renders a strip; otherwise it is 0. A real alert that wraps at
+   md and up makes the hero taller than the window by the extra lines, never shorter. */
+:root {
+  --alert-strip-h: 0px;
+}
+[data-alert-strip-shown] {
+  --alert-strip-h: 2.75rem;
+}
+
 /* The phone bottom bar's height while it shows; 0 while it is slid away (or on wider screens).
    Content stuck to the bottom of the window (the concierge composer) sits on top of it. */
 :root {

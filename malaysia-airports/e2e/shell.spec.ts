@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { hideAlertStrip } from './support/alert-strip';
 import { AXE_TAGS as SHARED_AXE_TAGS } from './support/axe';
 
 /**
@@ -46,6 +47,9 @@ test.describe('A-01 airport chrome on a phone', () => {
     [390, 844],
   ] as const) {
     test(`section pages start with their own heading at ${width}x${height}`, async ({ page }) => {
+      // Round 14 (spec 3.3, A-T3): the 200 px rule is the first screen without an alert; the
+      // demonstration strip is hidden before first paint (`e2e/support/alert-strip.ts`), not budgeted.
+      await hideAlertStrip(page);
       await page.setViewportSize({ width, height });
       for (const lang of ['en', 'ms']) {
         for (const section of SUB_PAGES) {
@@ -64,6 +68,7 @@ test.describe('A-01 airport chrome on a phone', () => {
   // Verification round two: A-01 names the flight page too. Round 2's outlet back link (globals.css)
   // also showed "< Flights" above this h1 on phones (244 px), which the section loop above missed.
   test('a flight page starts with its own heading on a phone', async ({ page, request }) => {
+    await hideAlertStrip(page); // round 14: the no-alert first screen (A-T3), as above
     const board = await request.get('/api/flights?airport=kul&dir=d&limit=1');
     const { flights } = (await board.json()) as { flights: { id: string }[] };
     for (const [width, height] of [

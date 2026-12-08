@@ -141,7 +141,7 @@ export function ContrastTables({ t, c }: { t: Translator; c: DsCopy }) {
   const groupLabel = (group: string) =>
     (LOCAL_GROUPS as readonly string[]).includes(group)
       ? c.groups[group as (typeof LOCAL_GROUPS)[number]]
-      : t(`designSystem.groups.${group as 'surfaces' | 'ink' | 'lines' | 'brand' | 'accents' | 'board' | 'status' | 'provenance'}`);
+      : t(`designSystem.groups.${group as 'surfaces' | 'ink' | 'lines' | 'brand' | 'accents' | 'board' | 'status' | 'provenance' | 'alertStrip'}`);
   const measured = CONTRAST_PAIRS.filter((pair) => pair.kind !== 'deco');
   const lowest = (kind: 'text' | 'ui') =>
     Math.min(...measured.filter((pair) => pair.kind === kind).flatMap((pair) => Object.values(pair.ratios))).toFixed(2);

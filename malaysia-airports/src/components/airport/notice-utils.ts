@@ -21,6 +21,8 @@ export interface NoticeView {
   validTo?: string;
   /** When the announced change takes effect, if later than `validFrom` (round 6). */
   appliesFrom?: string;
+  /** Round 14 (spec 3.8): when the notice was last changed ("Updated 13 Dec, 14:05"); critical notices carry it. */
+  updatedAt?: string;
   sources?: Source[];
   /** False when the page language had to fall back to English for this notice. */
   translated: boolean;
@@ -76,13 +78,17 @@ export function currentNoticeViews<T extends Pick<NoticeView, 'severity' | 'vali
 /**
  * The one notice for a first screen: the chosen airport's own notices first, then the network's,
  * most serious first. Simulated (`demo`) notices come last: the demonstration banner already says it.
+ *
+ * Round 14 (spec 3.5): `shownInStrip` is the id of the notice the alert strip at the top of the
+ * page already shows; it is skipped, so the same alert is never shown twice on the first screen.
  */
 export function pickHeadlineNotice<T extends Pick<NoticeView, 'severity' | 'validFrom' | 'validTo' | 'id' | 'airport' | 'provenance'>>(
   notices: readonly T[],
   now: number | null,
   airport?: string,
+  shownInStrip?: string,
 ): T | undefined {
-  const relevant = currentNoticeViews(notices, now).filter((notice) => !airport || !notice.airport || notice.airport === airport);
+  const relevant = currentNoticeViews(notices, now).filter((notice) => notice.id !== shownInStrip && (!airport || !notice.airport || notice.airport === airport));
   const rank = (notice: T): number => (notice.provenance === 'demo' ? 2 : airport && notice.airport === airport ? 0 : 1);
   return [...relevant].sort((a, b) => rank(a) - rank(b))[0];
 }

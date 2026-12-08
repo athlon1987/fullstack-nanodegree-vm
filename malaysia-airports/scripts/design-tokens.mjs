@@ -143,6 +143,15 @@ for (const tone of STATUS) {
   add('status', `${tone}-border`, 'surface', 'ui');
 }
 add('status', 'page', 'critical-fg', 'text', 'danger button label');
+// Round 14 (spec 3.4, A-T9): the critical alert strip at the top of every page. Its text is `ink` and
+// its label and links `critical-fg` on `critical-bg` (that pair is in the status group above); the
+// Demo tag's text against the band itself (the worst case if its own ground were lost); the focus ring
+// (the strip's links are the first focus stops after the skip link); and the band's foot edge against
+// the page (in the status group: `critical-border` on `page`, 3:1).
+add('alertStrip', 'ink', 'critical-bg', 'text', 'alert strip text');
+add('alertStrip', 'demo-fg', 'critical-bg', 'text', 'Demo tag on the alert strip');
+add('alertStrip', 'demo-border', 'critical-bg', 'ui', 'Demo tag edge on the alert strip');
+add('alertStrip', 'focus', 'critical-bg', 'ui', 'focus ring on the alert strip');
 for (const tone of PROVENANCE) {
   add('provenance', `${tone}-fg`, `${tone}-bg`, 'text');
   if (tone !== 'official') {

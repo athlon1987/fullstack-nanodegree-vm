@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { lang as routeLang } from 'next/root-params';
 import { getSource } from '@/content';
+import { currentStripAlerts } from '@/components/alerts/alert-data.server';
+import { AlertStrip } from '@/components/alerts/alert-strip';
 import { SkipLink } from '@/components/common/skip-link';
 import { GlobalOverlays } from '@/components/shell/global-overlays';
 import { MobileBar } from '@/components/shell/mobile-bar';
@@ -57,8 +59,8 @@ export const viewport: Viewport = {
  * `<html>` before first paint (hence `suppressHydrationWarning`). Without JavaScript no attribute
  * is set and `globals.css` follows `prefers-color-scheme`.
  *
- * The shell: skip link, utility bar and sticky header, `<main>`, footer, the phone bottom bar
- * and the global overlays (airport switcher, search palette, concierge, display settings, menu).
+ * The shell: skip link, the critical alert strip (round 14), utility bar and sticky header,
+ * `<main>`, footer, the phone bottom bar and the global overlays (airport switcher, search palette, concierge, display settings, menu).
  * On phones the page keeps clear of the fixed bottom bar: the footer pads itself and scroll
  * padding stops focus from landing underneath it.
  */
@@ -66,9 +68,11 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   const lang = await routeLang();
   if (!isLang(lang)) notFound();
   const t = getT(lang);
+  // Round 14 (spec 3.4): a first screen sized to the window (the home hero) leaves room for the strip.
+  const alertStrip = currentStripAlerts().length > 0;
 
   return (
-    <html lang={lang} className={`${fontVariables} max-md:[scroll-padding-bottom:5.5rem]`} suppressHydrationWarning>
+    <html lang={lang} className={`${fontVariables} max-md:[scroll-padding-bottom:5.5rem]`} data-alert-strip-shown={alertStrip ? '' : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCES_INIT_SCRIPT }} />
       </head>
@@ -76,6 +80,10 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
         <I18nProvider lang={lang} dictionary={clientDictionary(lang)}>
           <ShellProvider sections={sectionAvailability()} officialSiteUrl={getSource('mahb-airports-site')?.url}>
             <SkipLink label={t('common.actions.skipToContent')} />
+            {/* Round 14 (spec 3.4): the critical alert strip, the first thing seen, before the concept
+                banner and the sticky header; server-rendered from build-time data, so every page stays
+                prerendered and the strip's height is in the first paint. */}
+            <AlertStrip lang={lang} />
             <SiteHeader lang={lang} />
             <main id="main" tabIndex={-1} className="flex min-h-[60dvh] flex-1 flex-col">
               {children}

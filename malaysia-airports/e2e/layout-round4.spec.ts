@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { hideAlertStrip } from './support/alert-strip';
 import { expectNoAxeViolations } from './support/axe';
 
 /**
@@ -57,6 +58,9 @@ test.describe('answer first and placement (6.1.6)', () => {
   // first, on the first screen, with From and To right under it; round 4 had put the form first,
   // which left a deep link's route two screens down (y 1,173 at 390 x 844).
   test('map on a phone: the drawing is on the first screen, From and To follow it, and no chip covers the disclaimer', async ({ page }) => {
+    // Round 14 (spec 3.3, A-T3): the y 300 rule is the first screen without an alert; the
+    // demonstration strip is hidden before first paint (`e2e/support/alert-strip.ts`), not budgeted.
+    await hideAlertStrip(page);
     await page.setViewportSize(phone);
     // Round 12 (critique 11-1, issue 1): on the plan's own page the drawing starts at or above y 300
     // and fills 60 % of the first screen above the phone bar (it started at y 555).

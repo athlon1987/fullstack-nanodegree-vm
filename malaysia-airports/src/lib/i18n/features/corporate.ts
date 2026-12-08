@@ -371,6 +371,8 @@ export const corporatePagesEn = {
         waits: { area: 'Wait times and car park availability', label: 'Demonstration label beside each value' },
         maps: { area: 'Terminal maps', label: 'Places Malaysia Airports publishes are labelled Official, drawn at approximate positions on a schematic plan; the few illustrative points say so' },
         alerts: { area: 'Flight alerts and notifications', label: 'Each notification is labelled as a demonstration' },
+        // Round 14 (spec 3.3): the alert strip at the top of every page shows a demonstration example.
+        criticalAlert: { area: 'Critical alert strip: demonstration example', label: 'Marked "Example only" and Demo; no disruption is real' },
         concierge: { area: 'Concierge answers', label: 'Each answer cites its sources and labels its guidance' },
       },
     },
@@ -1033,6 +1035,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
         waits: { area: 'Masa menunggu dan kekosongan tempat letak kereta', label: 'Label demonstrasi di sebelah setiap nilai' },
         maps: { area: 'Peta terminal', label: 'Tempat yang diterbitkan oleh Malaysia Airports berlabel Rasmi, dilukis pada kedudukan anggaran dalam pelan skematik; beberapa titik ilustrasi dinyatakan sedemikian' },
         alerts: { area: 'Amaran penerbangan dan pemberitahuan', label: 'Setiap pemberitahuan dilabel sebagai demonstrasi' },
+        criticalAlert: { area: 'Jalur amaran kritikal: contoh demonstrasi', label: 'Ditanda "Contoh sahaja" dan Demo; tiada gangguan sebenar' },
         concierge: { area: 'Jawapan Tanya Kami', label: 'Setiap jawapan memetik sumber dan melabel panduannya' },
       },
     },

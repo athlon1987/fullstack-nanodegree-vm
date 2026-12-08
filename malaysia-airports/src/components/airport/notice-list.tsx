@@ -4,7 +4,7 @@ import type { NoticeSeverity } from '@/content/types';
 import { cn } from '@/lib/cn';
 import { useNow } from '@/lib/hooks';
 import { useLang, useT } from '@/lib/i18n/client';
-import { formatDate } from '@/lib/time';
+import { formatDate, formatDateTime } from '@/lib/time';
 import { LocaleLink } from '@/components/common/locale-link';
 import { NoticeCard } from '@/components/common/notice-card';
 import { SourceNote } from '@/components/common/source-note';
@@ -42,6 +42,13 @@ export interface NoticeListProps {
    */
   periodInSummary?: boolean;
 }
+
+/**
+ * Round 14 (spec 3.8): where the alert strip's "Details" lands. Clear of the sticky header (the
+ * header's height plus 1 rem, not round 10's fixed 7 rem) and, while it is the URL's target, a 2 px
+ * ring in the critical border colour (drawn inset in the compact list, which clips its rounded corners).
+ */
+const TARGET = 'scroll-mt-[calc(var(--spacing-sticky)+1rem)] target:ring-2 target:ring-critical-border';
 
 /** Severity as icon and colour for the compact list (words go with it: the title and the state). */
 const SEVERITY_BADGE: Record<NoticeSeverity, { badge: string; icon: IconName }> = {
@@ -81,6 +88,9 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
     return t('notices.untilFurtherNotice');
   };
 
+  /** Round 14 (spec 3.8): "Updated 13 Dec, 14:05", a fixed instant in Malaysia time. */
+  const updated = (value: string): string => t('noticesPage.updated', { time: formatDateTime(value, lang) });
+
   const stateLabel = (notice: NoticeView, state: NoticeViewState): string =>
     state === 'announced' && notice.appliesFrom
       ? t('notices.announced', { date: formatDate(notice.appliesFrom, lang, 'long') })
@@ -110,22 +120,32 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
               // its "Ended" chip fell to 4.11:1 in the light theme (WCAG 1.4.3; seen once the
               // Aerotrain notice of 28 November to 1 December had ended). The chip, its icon and the
               // order (ended notices last) say it has ended; only the decorative badge is faded.
-              <li key={notice.id} id={notice.id} className="scroll-mt-28 border-b border-line last:border-b-0">
+              // Round 14 (spec 3.8): the alert strip's "Details" can land here (`#id`): a 2 px ring in the
+              // critical border colour marks the arrival (no animation), clear of the sticky header.
+              <li key={notice.id} id={notice.id} className={cn(TARGET, 'border-b border-line last:border-b-0 target:ring-inset')}>
                 <article data-severity={notice.severity}>
-                  <details className="disclose group/notice">
+                  {/* Round 14 (spec 3.8): a critical notice is open in the server HTML. It is short and the
+                      reader came for it; opening it after hydration would push the rows below it down. */}
+                  <details className="disclose group/notice" open={notice.severity === 'critical' || undefined}>
                     <summary className="flex min-h-16 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors duration-fast hover:bg-page-subtle focus-visible:focus-ring-inset sm:flex-nowrap sm:px-5 [&::-webkit-details-marker]:hidden">
                       <span aria-hidden="true" className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', badge.badge, state === 'expired' && 'opacity-60')}>
                         <Icon name={badge.icon} size="sm" strokeWidth={2} />
                       </span>
                       <span className="min-w-0 flex-1 basis-48">
-                        <span className="type-caption block text-ink-2">
-                          {t(`notices.severity.${notice.severity}`)} · {notice.scope ?? t('noticesPage.network')}
+                        <span className="type-caption flex flex-wrap items-center gap-x-1.5 gap-y-1 text-ink-2">
+                          {/* Round 14 (spec 3.8): a critical notice carries the strip's word, "Alert". */}
+                          {notice.severity === 'critical' ? <span className="font-semibold text-critical-fg">{t('noticesPage.alert')}</span> : t(`notices.severity.${notice.severity}`)}
+                          <span aria-hidden="true">·</span>
+                          <span>{notice.scope ?? t('noticesPage.network')}</span>
+                          {/* Round 14 (spec 3.8): a demonstration notice says so on its closed line too. */}
+                          {notice.provenance === 'demo' ? <ProvenanceTag provenance="demo" length="short" /> : null}
                         </span>
                         <Heading className="type-body font-semibold text-ink">{notice.title}</Heading>
                         {periodInSummary ? (
-                          <span className="type-caption mt-0.5 flex items-center gap-1.5 text-ink-2">
+                          <span className="type-caption mt-0.5 flex flex-wrap items-center gap-x-1.5 text-ink-2">
                             <Icon name="calendar-days" size="xs" />
                             {period(notice)}
+                            {notice.updatedAt ? <span>· {updated(notice.updatedAt)}</span> : null}
                           </span>
                         ) : null}
                       </span>
@@ -148,6 +168,7 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
                       {notice.body ? <div className="type-body-sm max-w-reading text-ink-2 sm:text-base">{notice.body}</div> : null}
                       <p className="type-data-sm flex flex-wrap items-center gap-x-3 gap-y-1.5 text-ink-2">
                         {periodInSummary ? null : <span>{period(notice)}</span>}
+                        {!periodInSummary && notice.updatedAt ? <span>{updated(notice.updatedAt)}</span> : null}
                         {notice.provenance === 'demo' || notice.provenance === 'official' ? <ProvenanceTag provenance={notice.provenance} length="short" /> : null}
                       </p>
                       {notice.sources?.length ? <SourceNote sources={notice.sources} /> : null}
@@ -162,7 +183,7 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
         <ul className={cn('flex flex-col gap-4', listClassName)}>
           {ordered.map(({ notice, state }) => (
             // Not faded when ended (verification round nine, as the compact list above): the chip says it.
-            <li key={notice.id} id={notice.id} className="scroll-mt-28">
+            <li key={notice.id} id={notice.id} className={cn(TARGET, 'rounded-lg')}>
               <NoticeCard
                 severity={notice.severity}
                 title={notice.title}
@@ -179,6 +200,7 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
                       </Chip>
                     ) : null}
                     <span>{period(notice)}</span>
+                    {notice.updatedAt ? <span>{updated(notice.updatedAt)}</span> : null}
                   </span>
                 }
                 footer={notice.sources?.length ? <SourceNote sources={notice.sources} /> : undefined}

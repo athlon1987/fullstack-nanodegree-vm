@@ -1,7 +1,7 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { ALL_SOURCES, CORPORATE_SOURCES, airportsWithContent, formatAsOf, getAirportContent, localizeAirport, pick, resolveSources } from '@/content';
+import { ALL_SOURCES, CORPORATE_SOURCES, SHOW_DEMO_ALERT, airportsWithContent, formatAsOf, getAirportContent, localizeAirport, pick, resolveSources } from '@/content';
 import { getDictionary, getT, toLang } from '@/lib/i18n';
 import type { TKey } from '@/lib/i18n/translate';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Status = 'verified' | 'mixed' | 'demo' | 'grounded' | 'placed';
-type DataRow = 'airports' | 'content' | 'corporate' | 'flights' | 'waits' | 'maps' | 'alerts' | 'concierge';
+type DataRow = 'airports' | 'content' | 'corporate' | 'flights' | 'waits' | 'maps' | 'alerts' | 'criticalAlert' | 'concierge';
 
 const DATA_ROWS: readonly { id: DataRow; status: Status }[] = [
   { id: 'airports', status: 'verified' },
@@ -35,6 +35,8 @@ const DATA_ROWS: readonly { id: DataRow; status: Status }[] = [
   // places, labelled Official, at approximate positions: no longer "Demonstration data".
   { id: 'maps', status: 'placed' },
   { id: 'alerts', status: 'demo' },
+  // Round 14 (spec 3.3): the demonstration critical alert at the top of every page, while it is on.
+  ...(SHOW_DEMO_ALERT ? [{ id: 'criticalAlert' as const, status: 'demo' as const }] : []),
   { id: 'concierge', status: 'grounded' },
 ];
 

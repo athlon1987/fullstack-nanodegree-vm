@@ -124,8 +124,9 @@ export function SiteFooter({ lang }: { lang: Lang }) {
 
         <div className="type-caption mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[rgb(255_255_255/0.1)] pt-6 text-ink-2">
           <p className="min-w-0 flex-1 basis-80">
-            {/* Round 10: the trademark line names the owner of the logo now shown (it says more than `footer.rights`). */}
-            {t('footer.disclaimer')} {t('footer.trademark')}
+            {/* Round 10: the trademark line names the owner of the logo now shown (it says more than `footer.rights`).
+                Round 14 (spec 8.3): then the airline and shop logos' owners (the credits page has the detail). */}
+            {t('footer.disclaimer')} {t('footer.trademark')} {t('footer.logoTrademarks')}
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <LanguageSwitch variant="plain" />

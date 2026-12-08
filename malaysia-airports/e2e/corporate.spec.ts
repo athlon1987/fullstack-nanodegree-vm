@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hideAlertStrip } from './support/alert-strip';
 import { expectNoAxeViolations } from './support/axe';
 
 /**
@@ -162,6 +163,9 @@ test.describe('corporate', () => {
   // Chairman's and the Managing Director's portraits are whole on the first screen; on a 390 x 844
   // phone at least the top half of the first portrait is, above the bottom bar.
   test('leadership shows the faces in the first screen at 1440 and on a phone', async ({ page }) => {
+    // Round 14 (spec 3.3, A-T3): the first screen without an alert; the demonstration strip is
+    // hidden before first paint (`e2e/support/alert-strip.ts`), not budgeted.
+    await hideAlertStrip(page);
     for (const [width, height] of [
       [1440, 900],
       [390, 844],

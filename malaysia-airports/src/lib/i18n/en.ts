@@ -570,6 +570,8 @@ export const en = {
     rights: 'Malaysia Airports names and marks belong to their owner.',
     // Round 10: the client asked for MAHB's own logo; say whose it is and where it came from.
     trademark: 'The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad, used in this private concept presentation. The logo is traced from the file on malaysiaairports.com.my.',
+    // Round 14 (spec 8.3): the airline and shop logos on the board and in the shop directory.
+    logoTrademarks: 'Airline and shop logos are trademarks of their owners, shown only to identify them.',
   },
   errors: {
     genericTitle: 'Something went wrong',
@@ -657,6 +659,7 @@ export const en = {
       terminals: 'Terminals and codes',
       provenanceTags: 'Provenance tags',
       demoData: 'Demonstration data',
+      alertStrip: 'Critical alert strip',
       sourcesFacts: 'Sources and facts',
       mark: 'Brand mark',
       patterns: 'Patterns',
@@ -692,6 +695,7 @@ export const en = {
       gold: 'Gold is decoration only. It never signals a status.',
       statusShapes: 'Five shapes: outlined (waiting), filled (on plan), heavy border (act now), dashed (will not operate) and flat (finished).',
       provenanceForms: 'Four forms: solid, outlined, dashed and striped, each with its own icon.',
+      alertStrip: 'Server-rendered above the concept banner on every page. The same alert in force and after it has ended: both lines share one grid cell, so the strip keeps its height when the line changes.',
       boardSample: 'Sample rows from the demonstration provider at a fixed time.',
       motifs: 'Pucuk rebung (bamboo shoot), bunga tabur (scattered flowers) and a mengkuang weave. Keep them small, in one colour and clear of text.',
       vignettes: 'One family of line drawings in the current text colour, so each works in both themes.',
@@ -998,6 +1002,29 @@ export const en = {
     period: '{from} to {to}',
     // Polish (critique-redesign2 item 3): the status card in the header's right column.
     statusTitle: 'Notice status',
+    // Round 14 (spec 3.8): a critical notice carries the alert strip's octagon and word, and when it was last changed.
+    alert: 'Alert',
+    updated: 'Updated {time}',
+  },
+  /**
+   * Round 14 (spec 3): the critical alert strip at the top of every page. A Server Component reads
+   * these (and passes the ended text to its one client leaf as a prop), so the namespace is scoped:
+   * it is not sent to the browser with every page.
+   */
+  alertStrip: {
+    regionLabel: 'Critical alerts',
+    label: 'Alert',
+    details: 'Details',
+    detailsFor: 'Details: {title}',
+    more: { one: '+{count} more', other: '+{count} more' },
+    moreHidden: { one: 'critical alert', other: 'critical alerts' },
+    from: 'From {from}',
+    until: 'Until {to}',
+    fromUntil: 'From {from} until {to}',
+    inZone: '{period} (Malaysia time)',
+    ended: 'Ended {time}. See notices.',
+    // The notices page's example panel (spec 3.3): the demonstration alert, outside the list and its counts.
+    exampleNote: 'This example is shown at the top of every page to demonstrate the alert strip. It is not a real notice, so it is not listed or counted below.',
   },
   translation: {
     noticeTitle: 'Some content is in English',

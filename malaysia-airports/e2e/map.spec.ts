@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { hideAlertStrip } from './support/alert-strip';
 import { AXE_TAGS as SHARED_AXE_TAGS } from './support/axe';
 
 /**
@@ -67,6 +68,9 @@ test.describe('terminal map', () => {
   });
 
   test('with a route set, the drawing starts on the first screen (critique-redesign2 item 4)', async ({ page }, testInfo) => {
+    // Round 14 (spec 3.3, A-T3): the first screen without an alert; the demonstration strip is
+    // hidden before first paint (`e2e/support/alert-strip.ts`), not budgeted.
+    await hideAlertStrip(page);
     await page.goto('/en/kul/map?from=l5-kerb&to=g-gates-c');
     await expect(page.getByRole('main').getByRole('region', { name: 'Your route' })).toBeVisible();
     const box = (await page.getByRole('main').locator('[data-map-surface]').boundingBox())!;

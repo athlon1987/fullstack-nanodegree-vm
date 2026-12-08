@@ -41,7 +41,18 @@ const LINK =
  * guidance" links that are rewritten for the journey mode and the chosen airport, and an
  * optional status row (`status`: the KLIA service lines on the home page).
  */
-export function NoticeStrip({ notices, status, className }: { notices: readonly NoticeView[]; status?: ReactNode; className?: string }) {
+export function NoticeStrip({
+  notices,
+  status,
+  shownInStrip,
+  className,
+}: {
+  notices: readonly NoticeView[];
+  status?: ReactNode;
+  /** Round 14 (spec 3.5): the id of the alert the strip at the top of the page shows; skipped here. */
+  shownInStrip?: string;
+  className?: string;
+}) {
   const t = useT();
   const lang = useLang();
   const now = useNow();
@@ -49,7 +60,7 @@ export function NoticeStrip({ notices, status, className }: { notices: readonly 
   const { airport, selection } = useAirportContext();
   const availability = useSectionAvailability();
 
-  const notice = pickHeadlineNotice(notices, now, airport?.slug);
+  const notice = pickHeadlineNotice(notices, now, airport?.slug, shownInStrip);
   const style = notice ? SEVERITY[notice.severity] : SEVERITY.info;
   // The start date shows whether the notice is upcoming or already in effect ("From 28 Nov 2026"
   // is true of both), so the server HTML already has the line: when it appeared only after the

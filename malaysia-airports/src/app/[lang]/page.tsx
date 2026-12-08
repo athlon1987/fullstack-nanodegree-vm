@@ -4,6 +4,7 @@ import { getNotices } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
 import { JsonLd, organizationJsonLd, pageMetadata, websiteJsonLd } from '@/lib/seo';
 import { liveAtBuild, toNoticeViews } from '@/components/airport/notice-views.server';
+import { stripShownId } from '@/components/alerts/alert-data.server';
 import { HomeBoard, HomeConcierge, HomeHero, HomeJourney, HomeNetwork, HomeShopDine } from '@/components/home/home-sections';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
@@ -28,7 +29,7 @@ export default async function HomePage() {
     <I18nPageScope namespaces={['home']}>
       <>
         <JsonLd data={[websiteJsonLd(lang), organizationJsonLd(lang)]} />
-        <HomeHero lang={lang} notices={toNoticeViews(liveAtBuild(getNotices()), lang, 'compact')} />
+        <HomeHero lang={lang} notices={toNoticeViews(liveAtBuild(getNotices()), lang, 'compact')} shownInStrip={stripShownId()} />
         <HomeBoard lang={lang} />
         <HomeNetwork lang={lang} />
         <HomeJourney lang={lang} />

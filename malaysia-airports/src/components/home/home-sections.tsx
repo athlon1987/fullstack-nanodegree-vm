@@ -102,7 +102,7 @@ function kliaStatusData() {
  * Round 13: the Pause/Play button is the hero's first control (first in its HTML, under the
  * header's right end at every size), so a keyboard reaches it before the search.
  */
-export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly NoticeView[] }) {
+export function HomeHero({ lang, notices, shownInStrip }: { lang: Lang; notices: readonly NoticeView[]; shownInStrip?: string }) {
   const t = getT(lang);
   const photoId = HOME_HERO_IMAGES[0];
   // Typed as a library photo: while the library is empty the id type is `never`.
@@ -121,8 +121,9 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
         data-hero-motion={motion ? (video ? 'video' : 'drift') : undefined}
         // Polish 1b: `--hero-band` is the photograph's band on phones (the header and 14.5rem under it).
         // Closing fix: `--hero-min` is the hero's height from 768 px (the backdrop's lower scrim is
-        // placed from it too), and the content is top-anchored: see above.
-        className="relative isolate -mt-header flex flex-col overflow-x-clip bg-midnight [--hero-band:calc(var(--spacing-header)+14.5rem)] md:min-h-(--hero-min) md:[--hero-min:calc(100svh-2rem)] lg:[--hero-min:min(62rem,calc(100svh-2rem))]"
+        // placed from it too), and the content is top-anchored: see above. Round 14: the window less
+        // the concept banner (2rem) and the alert strip when there is one (`--alert-strip-h`).
+        className="relative isolate -mt-header flex flex-col overflow-x-clip bg-midnight [--hero-band:calc(var(--spacing-header)+14.5rem)] md:min-h-(--hero-min) md:[--hero-min:calc(100svh-2rem-var(--alert-strip-h))] lg:[--hero-min:min(62rem,calc(100svh-2rem-var(--alert-strip-h)))]"
       >
         {/* Round 13: the hero's first control. Under the header's right end at every size (it was in
             the bottom corner from 768 px, 41 Tab stops in): clear of the headline, which starts below
@@ -196,7 +197,7 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
           </p>
         ) : null}
       </section>
-      <HomeHeroBand lang={lang} notices={notices} />
+      <HomeHeroBand lang={lang} notices={notices} shownInStrip={shownInStrip} />
     </>
   );
 }
@@ -208,7 +209,7 @@ export function HomeHero({ lang, notices }: { lang: Lang; notices: readonly Noti
  * journey modes (they reorder the quick actions just above), the notice strip with KLIA's service
  * lines, and the arrival checklist for arriving visitors.
  */
-function HomeHeroBand({ lang, notices }: { lang: Lang; notices: readonly NoticeView[] }) {
+function HomeHeroBand({ lang, notices, shownInStrip }: { lang: Lang; notices: readonly NoticeView[]; shownInStrip?: string }) {
   const arrival = arrivalChecklist(lang);
   return (
     <div data-home-band="" className="bg-midnight">
@@ -216,7 +217,8 @@ function HomeHeroBand({ lang, notices }: { lang: Lang; notices: readonly NoticeV
         <SavedFlightFlag />
         <SavedFlightSlot className="max-w-[60rem]" />
         <JourneyModes tone="media" className="lg:max-w-[52rem]" />
-        <NoticeStrip notices={notices} status={<HomeOpsStatus {...kliaStatusData()} />} />
+        {/* Round 14 (spec 3.5): the alert the strip at the top already shows is not repeated here. */}
+        <NoticeStrip notices={notices} shownInStrip={shownInStrip} status={<HomeOpsStatus {...kliaStatusData()} />} />
         {arrival ? <ArrivalChecklist item={arrival} /> : null}
       </Container>
     </div>

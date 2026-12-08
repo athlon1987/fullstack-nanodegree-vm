@@ -193,6 +193,8 @@ describe('client dictionary (performance-09)', () => {
       comingSoonPages: [],
       // Round 11: the hero Pause/Play names are read by a Server Component (`HeroMotionControl`) only.
       heroMotion: [],
+      // Round 14: the alert strip is a Server Component; its client leaf (`AlertTimeState`) gets its text as props.
+      alertStrip: [],
     };
     const offenders: string[] = [];
     const walk = (dir: string) => {

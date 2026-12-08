@@ -58,6 +58,9 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: appVersion,
     MA_BUILD_TIME: buildTime,
+    // Round 14 (spec 3.3, decision D-1): the demonstration critical alert at the top of every page
+    // is on unless the build sets MA_DEMO_ALERT=off (`SHOW_DEMO_ALERT` in src/content/notices.ts).
+    MA_DEMO_ALERT: process.env.MA_DEMO_ALERT ?? 'on',
   },
   compiler: {
     // The service worker is compiled in its own chunking context, where `process` cannot be

@@ -26,6 +26,55 @@ export const NETWORK_NOTICES: Notice[] = [
   },
 ];
 
+/**
+ * Round 14 (spec 3.3, decision D-1): show the demonstration critical alert. A build variable, not a
+ * constant in code, so a test build or the owner can turn it off without a code change:
+ * `next.config.ts` inlines `MA_DEMO_ALERT` (default `on`); `MA_DEMO_ALERT=off` removes the strip
+ * from every page and the example panel from the notices page.
+ */
+export const SHOW_DEMO_ALERT = process.env.MA_DEMO_ALERT !== 'off';
+
+/**
+ * Round 14 (spec 3.3): the demonstration critical alert, so the owner can see the alert strip (the
+ * content has no real critical notice). It is deliberately NOT in `NETWORK_NOTICES`: only the alert
+ * strip and the notices page's example panel read `DEMO_ALERTS`, so the concierge, search, the
+ * airport pages, the home hero strip and the notices page's list, counts and filters never see it
+ * and nothing reasons from it. Empty when `MA_DEMO_ALERT=off`.
+ */
+export const DEMO_ALERTS: readonly Notice[] = SHOW_DEMO_ALERT
+  ? [
+      {
+        id: 'demo-critical-alert',
+        severity: 'critical',
+        title: lt('Example of a critical alert', 'Contoh amaran kritikal'),
+        body: lt(
+          "This concept shows how Malaysia Airports could announce a critical disruption on every page. Nothing is disrupted: this is a demonstration, not a real alert. Real alerts would come from Malaysia Airports' operations team.",
+          'Konsep ini menunjukkan cara Malaysia Airports boleh mengumumkan gangguan kritikal di setiap halaman. Tiada gangguan berlaku: ini demonstrasi, bukan amaran sebenar. Amaran sebenar akan datang daripada pasukan operasi Malaysia Airports.',
+        ),
+        stripText: lt('Example only: a critical disruption would be announced here.', 'Contoh sahaja: gangguan kritikal akan diumumkan di sini.'),
+        provenance: 'demo',
+        sources: ['prototype-method'],
+      },
+    ]
+  : [];
+
+/**
+ * Round 14 (spec 3.2): the critical notices for the alert strip, as known at `buildTime` (epoch ms,
+ * from `MA_BUILD_TIME`): every critical notice that had not ended by then, whenever it starts (a
+ * planned closure published ahead shows from the deploy on, with its period in words). `NaN` (time
+ * unknown: unit tests, a build without the variable) keeps them all, as `liveAtBuild` does. Most
+ * recent `updatedAt` first (a notice without one, the demonstration, after those with one), then
+ * `sortNotices`. Pure: the caller passes the time in, so nothing reads the clock in render.
+ */
+export function stripAlerts(notices: readonly Notice[], buildTime: number): Notice[] {
+  const live = notices.filter(
+    (notice) => notice.severity === 'critical' && (Number.isNaN(buildTime) || !notice.validTo || Date.parse(notice.validTo) >= buildTime),
+  );
+  const order = new Map(sortNotices(live).map((notice, index) => [notice.id, index]));
+  const updated = (notice: Notice): number => (notice.updatedAt ? Date.parse(notice.updatedAt) : Number.NEGATIVE_INFINITY);
+  return [...live].sort((a, b) => updated(b) - updated(a) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+}
+
 /** Where a notice stands relative to a moment in time. */
 export type NoticeState = 'upcoming' | 'active' | 'expired';
 

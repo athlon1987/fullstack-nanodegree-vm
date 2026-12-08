@@ -18,7 +18,7 @@ import { SZB_CONTENT } from './airports/szb';
 import { CORPORATE_PAGES, CORPORATE_SOURCES, NEWS_ITEMS } from './corporate';
 import { FAQS } from './faqs';
 import { GUIDES } from './guides';
-import { NETWORK_NOTICES, filterNoticesForAirport } from './notices';
+import { DEMO_ALERTS, NETWORK_NOTICES, filterNoticesForAirport } from './notices';
 import { CORE_SOURCES } from './sources';
 import {
   validateContent,
@@ -112,7 +112,9 @@ export function validateAllContent(): ContentIssue[] {
     airportContent: Object.values(AIRPORT_CONTENT),
     guides: GUIDES,
     faqs: FAQS,
-    notices: NETWORK_NOTICES,
+    // Round 14 (spec 3.3): the demonstration alert is validated with the rest, though only the alert
+    // strip and the notices page's example panel read it (it is not in `getNotices()`).
+    notices: [...NETWORK_NOTICES, ...DEMO_ALERTS],
     corporatePages: CORPORATE_PAGES,
     news: NEWS_ITEMS,
   });

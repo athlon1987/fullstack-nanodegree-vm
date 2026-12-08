@@ -604,6 +604,9 @@ export const FaqSchema = z.strictObject({
 });
 export type Faq = z.infer<typeof FaqSchema>;
 
+/** Round 14 (spec 3.2): the longest alert-strip line, per language. One line on a desktop, two to three on a phone. */
+export const STRIP_TEXT_MAX = 110;
+
 export const NoticeSchema = z.strictObject({
   id: IdSchema,
   /** Airport slug. Omit for network-wide notices. */
@@ -627,6 +630,25 @@ export const NoticeSchema = z.strictObject({
   asOf: AsOfSchema.optional(),
   asOfNote: LocalizedTextSchema.optional(),
   sources: SourceIdsSchema,
+  /**
+   * Round 14 (spec 3.2): one line for the alert strip at the top of every page, in both languages,
+   * at most 110 characters each. Required when critical (only critical notices reach the strip).
+   */
+  stripText: LocalizedTextSchema.optional(),
+  /** When the notice was last changed ("Updated 14:05" on the notices page). Required when critical and not demo. */
+  updatedAt: IsoDateTimeSchema.optional(),
+}).superRefine((notice, context) => {
+  if (notice.severity !== 'critical') return;
+  // Round 14 (spec 3.1, 3.2): a critical notice changes what a traveller must do now or within 24
+  // hours, so it is announced on every page in one line, in both languages, never cut.
+  for (const lang of LANGS) {
+    const text = notice.stripText?.[lang];
+    if (!text) context.addIssue({ code: 'custom', path: ['stripText', lang], message: `A critical notice needs stripText.${lang} (the alert strip's line)` });
+    else if (text.length > STRIP_TEXT_MAX) context.addIssue({ code: 'custom', path: ['stripText', lang], message: `stripText.${lang} is ${text.length} characters; at most ${STRIP_TEXT_MAX}` });
+  }
+  if (notice.provenance !== 'demo' && !notice.updatedAt) {
+    context.addIssue({ code: 'custom', path: ['updatedAt'], message: 'A critical notice needs updatedAt (when it was last changed)' });
+  }
 });
 /** A travel advisory or operational notice. Use `noticeState` from `@/content` with a clock value. */
 export type Notice = z.infer<typeof NoticeSchema>;

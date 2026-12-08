@@ -56,6 +56,8 @@ export const SCOPED_NAMESPACES = [
   'comingSoonPages',
   // Round 11: the moving heroes' Pause/Play names, passed to the button as props by a Server Component.
   'heroMotion',
+  // Round 14: the alert strip is a Server Component; its one client leaf gets its text as props.
+  'alertStrip',
 ] as const satisfies readonly (keyof Dictionary)[];
 
 /**

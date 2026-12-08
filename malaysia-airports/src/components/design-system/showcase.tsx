@@ -1,7 +1,7 @@
 import { resolveSources } from '@/content';
 import { AIRPORTS, CLASSIFICATION_LABELS, FEATURED_AIRPORTS, airportsByClassification, getAirport } from '@/content/airports';
-import { PROVENANCES, pick } from '@/content/values';
-import type { Lang } from '@/content/types';
+import { PROVENANCES, lt, pick } from '@/content/values';
+import type { Lang, Notice } from '@/content/types';
 import { FLIGHT_STATUSES, flightStatusLabel, flightStatusMeta, formatFlightNumber } from '@/lib/flights';
 import type { Translator } from '@/lib/i18n/translate';
 import { addMinutes, formatTime } from '@/lib/time';
@@ -17,6 +17,8 @@ import { FlightStatusChip } from '@/components/common/flight-status-chip';
 import { Freshness } from '@/components/common/freshness';
 import { KeyFact } from '@/components/common/key-fact';
 import { LocalTime } from '@/components/common/local-time';
+import { AlertStripView } from '@/components/alerts/alert-strip';
+import { toStripView } from '@/components/alerts/alert-data.server';
 import { LocaleLink } from '@/components/common/locale-link';
 import { NotPublished } from '@/components/common/not-published';
 import { NoticeCard } from '@/components/common/notice-card';
@@ -441,7 +443,7 @@ export function DataShowcase({ t, lang }: ShowcaseProps) {
 
 /* ------------------------------------------------------------------------------------------ */
 
-export function StatusShowcase({ t }: ShowcaseProps) {
+export function StatusShowcase({ t, lang }: ShowcaseProps) {
   const kul = getAirport('kul') ?? AIRPORTS[0];
   return (
     <>
@@ -502,9 +504,49 @@ export function StatusShowcase({ t }: ShowcaseProps) {
           <DemoDataBanner compact />
         </div>
       </DsGroup>
+      <AlertStripSpecimens t={t} lang={lang} />
     </>
   );
 }
+
+/**
+ * Round 14 (spec 3.5, A-T7): the alert strip in its two states, rendered from one fixture: while the
+ * alert is in force, and after its `validTo` has passed (the line `AlertTimeState` swaps in on an
+ * open page). Both lines share one grid cell, so the two specimens are the same height at every
+ * width; `round14-alert.spec.ts` measures them. The fixture is a demonstration (it carries the Demo
+ * tag) and its links lead to the notices page.
+ */
+function AlertStripSpecimens({ t, lang }: Pick<ShowcaseProps, 't' | 'lang'>) {
+  const view = toStripView([SPECIMEN_ALERT], lang);
+  if (!view) return null;
+  const alert = { ...view, href: '/notices', more: 1 };
+  return (
+    <DsGroup title={t('designSystem.groups.alertStrip')} note={t('designSystem.notes.alertStrip')}>
+      <div id="ds-alert-strip" className="grid gap-4">
+        {(['active', 'ended'] as const).map((state) => (
+          <Demo key={state} name={`AlertStripView · ${state}`} bare>
+            <AlertStripView lang={lang} alert={alert} variant="specimen" forceState={state} className="border-b-0" />
+          </Demo>
+        ))}
+      </div>
+    </DsGroup>
+  );
+}
+
+/** The specimens' fixture: a planned terminal closure, as the alert strip would announce it. */
+const SPECIMEN_ALERT: Notice = {
+  id: 'specimen-terminal-closure',
+  airport: 'kul',
+  terminal: 'T1',
+  severity: 'critical',
+  title: lt('Example: Terminal 1 closed for the day', 'Contoh: Terminal 1 ditutup sepanjang hari'),
+  body: lt('A design-system specimen, not a real notice.', 'Spesimen sistem reka bentuk, bukan notis sebenar.'),
+  stripText: lt('Example only: Terminal 1 is closed; check in at Terminal 2.', 'Contoh sahaja: Terminal 1 ditutup; daftar masuk di Terminal 2.'),
+  validFrom: '2026-12-13T06:00:00+08:00',
+  validTo: '2026-12-13T18:00:00+08:00',
+  provenance: 'demo',
+  sources: ['prototype-method'],
+};
 
 /* ------------------------------------------------------------------------------------------ */
 
