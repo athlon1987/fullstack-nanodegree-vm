@@ -94,7 +94,7 @@ export function PlaceList({
       <div data-list-scroll="" className="min-h-0 flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:px-4 max-lg:pb-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 max-lg:mt-3">
           <div className="min-w-0">
-            <h2 id="map-places-title" className="type-title-lg text-ink">
+            <h2 id="map-places-title" className="type-title-md text-ink">
               {t('mapPages.list.title')}
             </h2>
             <p className="type-body-sm mt-1 max-w-reading text-ink-2">{t('mapPages.list.lead')}</p>

@@ -19,7 +19,7 @@ export function PrototypeNote({ t, officialUrl }: { t: Translator; officialUrl: 
           <ExternalLink variant="action" href={officialUrl} className="type-body-sm text-ink">
             {t('corporatePages.common.officialSite')}
           </ExternalLink>
-          <LocaleLink href="/about-this-prototype" className="link-action type-body-sm text-ink">
+          <LocaleLink href="/about-this-prototype" className="link-action type-body-sm">
             {t('corporatePages.common.prototypeAction')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>

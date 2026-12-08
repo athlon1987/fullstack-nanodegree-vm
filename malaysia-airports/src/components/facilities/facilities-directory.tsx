@@ -332,7 +332,7 @@ function Directory({
                         </h3>
                       </div>
                       {information ? (
-                        <a href={`#${information.id}`} className="link-action type-body-sm self-start text-ink">
+                        <a href={`#${information.id}`} className="link-action type-body-sm self-start">
                           {t('mapPages.facilities.placeholderAction')}
                           <Icon name="arrow-right" size="sm" />
                         </a>

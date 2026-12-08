@@ -20,6 +20,10 @@
  * the glass and scrim alphas below, and measures text over them composited on white and black).
  */
 @import 'tailwindcss';
+/* Round 14: Tailwind's automatic source detection read the design and QA documents too, so a
+   class name quoted in a spec (`after:bg-gold`, `scroll-mt-28`) shipped as CSS. Only the app's
+   own files make utilities. */
+@source not '../../docs';
 
 /* ------------------------------------------------------------------------------------------
  * Variants
@@ -215,42 +219,67 @@
   --elevation-alpha: 1;
 
   /* --- Type families (the variables come from next/font in src/fonts) ---
-     heading  Hanken Grotesk: every `type-display-*` and `type-title-*` (big, confident, tight)
-     sans     Hanken Grotesk: all interface and reading text
-     serif    Fraunces: rare editorial accents (`type-serif-*`). `font-display` is kept as an alias
-              of `font-serif`.
-     mono     Geist Mono: times, gates, codes and tables (`type-data-*`) */
-  --font-heading: var(--font-hanken), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-sans: var(--font-hanken), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+     Round 14 (owner request 1, docs/design/round14-spec.md 2.2): one family for everything.
+     Apple devices draw San Francisco from their own system (`-apple-system` in Safari,
+     `BlinkMacSystemFont` in Chrome on macOS); we ship no SF file. Every other platform draws
+     self-hosted Inter. `system-ui` is deliberately NOT before Inter: it would give Windows
+     Segoe UI and Android Roboto.
+     sans / heading  the stack above: headings, interface, body text and data
+     mono            the same stack with tabular, lining figures (Geist Mono is retired; the
+                     token goes in step A7, when no `font-mono` is left)
+     serif           Fraunces: rare editorial accents (`type-serif-*`) until step A2 moves them to
+                     the sans scale. `font-display` is kept as an alias of `font-serif`. */
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-heading: var(--font-sans);
   --font-serif: var(--font-fraunces), 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-serif--font-variation-settings: 'opsz' 144;
   --font-display: var(--font-fraunces), 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-display--font-variation-settings: 'opsz' 144;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: var(--font-sans);
+  --font-mono--font-feature-settings: 'tnum' 1, 'lnum' 1;
 
-  /* --- Type sizes (prefer the composite `type-*` utilities below) --- */
+  /* --- Type sizes (prefer the composite `type-*` utilities below). Round 14: the plain sizes
+         sit on the scale's steps (12, 14, 17, 19, 21, 24 px), so a stray `text-base` adds no
+         size of its own to a page (A-14). --- */
   --text-xs: 0.75rem;
-  --text-xs--line-height: 1.35;
+  --text-xs--line-height: 1.33;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.5;
-  --text-base: 1rem;
-  --text-base--line-height: 1.55;
-  --text-lg: 1.125rem;
-  --text-lg--line-height: 1.55;
-  --text-xl: 1.375rem;
-  --text-xl--line-height: 1.3;
-  --text-2xl: 1.75rem;
-  --text-2xl--line-height: 1.15;
+  --text-sm--line-height: 1.43;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.47;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.47;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.24;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.17;
   --text-3xl: 2.5rem;
-  --text-3xl--line-height: 1.08;
-  --text-4xl: 3.5rem;
-  --text-4xl--line-height: 1.04;
-  --text-5xl: 4.5rem;
-  --text-5xl--line-height: 1;
-  --text-6xl: 5.5rem;
-  --text-6xl--line-height: 0.98;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.08;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1.06;
+  --text-6xl: 5rem;
+  --text-6xl--line-height: 1.05;
 
-  --tracking-display: -0.038em;
+  /* --- Tracking. Round 14 (spec 2.4): one value per step of the scale, after Inter's
+         dynamic-metrics curve (tracking = -0.0223 + 0.185 * e^(-0.1745 * size) em, rounded),
+         used for SF as well. Held here so one block can loosen it if the device check on an
+         iPhone and a Mac finds SF too tight (decision D-8). --- */
+  --tracking-display-2xl: -0.025em;
+  --tracking-display-xl: -0.024em;
+  --tracking-display-lg: -0.022em;
+  --tracking-display-md: -0.021em;
+  --tracking-display-sm: -0.019em;
+  --tracking-title-lg: -0.017em;
+  --tracking-title-md: -0.015em;
+  --tracking-title-sm: -0.012em;
+  --tracking-lead: -0.016em;
+  --tracking-body-lg: -0.015em;
+  --tracking-body: -0.012em;
+  --tracking-body-sm: -0.006em;
+  --tracking-caption: 0em;
+  --tracking-display: -0.024em;
   --tracking-tight: -0.02em;
   --tracking-eyebrow: 0.14em;
   --tracking-overline: 0.16em;
@@ -296,7 +325,7 @@
   --duration-slow: 420ms;
   --duration-slower: 700ms;
   /* Round 10 (client request 2, docs/qa/fixes/round10-motion.md): the longer, one-off moves. */
-  --duration-reveal: 760ms; /* a card or a heading rising into place as it scrolls into view */
+  --duration-reveal: 700ms; /* a card or a heading rising into place as it scrolls into view (round 14: 700 ms, was 760) */
   --duration-draw: 1100ms; /* a line drawing itself (the network map's hub lines, a planned route) */
   --duration-hero: 1800ms; /* a hero photograph settling, once, as the page opens (polish 0: 2.4 s was too slow to notice) */
   --duration-drift: 26s; /* round 11: one leg of a key page's hero picture drifting, back and forth, until paused */
@@ -307,12 +336,21 @@
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
   /* A small overshoot, for a map marker popping into place. */
   --ease-overshoot: cubic-bezier(0.34, 1.45, 0.64, 1);
-  /* Distances and steps. Text never fades: it moves (or is wiped in) at full contrast. */
-  --motion-rise: 1.75rem; /* how far a revealed card or heading travels */
+  /* Distances and steps. Text never fades: it moves (or is wiped in) at full contrast.
+     Round 14 (spec 7.2 and 7.4): these mirror `src/lib/motion/tokens.ts` (EASE_OUT = --ease-out,
+     EASE_SETTLE = --ease-settle, DUR.fast/base/slow/reveal = --duration-fast/base/slow/reveal,
+     RISE = --motion-rise, STAGGER = --motion-stagger, LIST_STAGGER = --motion-stagger-list). */
+  --motion-rise: 1.5rem; /* how far a revealed card or heading travels (24 px) */
+  --motion-rise-row: 0.75rem; /* an appended board row or a new tile (12 px) */
   --motion-nudge: 0.5rem; /* a chat bubble, a menu section */
+  --motion-lift: 0.125rem; /* a card or tile lifting on hover (2 px) */
+  --motion-press: 0.98; /* a card or tile pressed */
   --motion-hero-zoom: 1.1; /* where a hero photograph starts before it settles to 1 (polish 0: 1.06 was imperceptible) */
   --motion-photo-zoom: 1.1; /* where a card photograph starts as its card is revealed */
-  --motion-stagger: 70ms; /* the step between siblings (capped at the sixth) */
+  --motion-stagger: 60ms; /* the step between siblings (capped at the sixth) */
+  --motion-stagger-list: 30ms; /* the step between appended board rows (the first 8 only) */
+  --duration-crossfade: 160ms; /* a list replaced by a filter change; a grid crossfading */
+  --duration-flash: 1200ms; /* a board row's one accent flash when its status changes (motion-ok only) */
   --default-transition-duration: 160ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -455,6 +493,27 @@
   --spacing-chip: 1.75rem;
   --spacing-badge: 1.5rem;
   --spacing-badge-sm: 1.25rem;
+
+  /* --- Round 14 (spec 5.2, 5.3, 5.9, 6.2; tokens for the board and the directory). In rem, so
+         they follow the text-size setting (125 % text: 80 px wide rows, 115 px stacked). ---
+     Board rows: one line, 64 px, where the board container is 60rem or wider; three lines, 92 px,
+     below it; the narrow variant (below 17.5rem of board, 200 % zoom: four lines) starts at
+     114 px and is re-measured by the board's owner. Utilities: `min-h-row-board`,
+     `min-h-row-board-stacked`, `min-h-row-board-narrow`, `h-board-divider`, `top-board-divider`. */
+  --spacing-row-board: 4rem;
+  --spacing-row-board-stacked: 5.75rem;
+  --spacing-row-board-narrow: 7.125rem;
+  /* The sticky hour divider of the board (2.25rem). */
+  --spacing-board-divider: 2.25rem;
+  /* The airline mark's white plate: 7rem x 1.375rem stacked, 7.5rem x 2.25rem wide. Use them as
+     `w-(--size-mark-board-w) h-(--size-mark-board-h)` and the `-lg-` pair. */
+  --size-mark-board-w: 7rem;
+  --size-mark-board-h: 1.375rem;
+  --size-mark-board-lg-w: 7.5rem;
+  --size-mark-board-lg-h: 2.25rem;
+  /* The narrowest directory tile (two columns at 320 to 480 px):
+     `grid-cols-[repeat(auto-fill,minmax(min(var(--size-tile-min),calc(50%-0.375rem)),1fr))]`. */
+  --size-tile-min: 10.5rem;
 }
 
 /* ------------------------------------------------------------------------------------------
@@ -482,6 +541,8 @@
     --pattern-rebung-lg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='20'%3E%3Cpath d='M1 20 12 2l11 18M6.5 20 12 11l5.5 9M12 20v-4' fill='none' stroke='%23000'/%3E%3C/svg%3E");
     --pattern-tabur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M11 6.5 12.2 9.8 15.5 11 12.2 12.2 11 15.5 9.8 12.2 6.5 11 9.8 9.8zM33 28.5 34.2 31.8 37.5 33 34.2 34.2 33 37.5 31.8 34.2 28.5 33 31.8 31.8z'/%3E%3Ccircle cx='33' cy='11' r='1'/%3E%3Ccircle cx='11' cy='33' r='1'/%3E%3C/svg%3E");
     --pattern-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M0 3h12M0 9h12M15 0v12M21 0v12M3 12v12M9 12v12M12 15h12M12 21h12' fill='none' stroke='%23000'/%3E%3C/svg%3E");
+    /* Round 14: the action link's trailing chevron (Lucide `chevron-right`), a mask over currentColor. */
+    --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
   }
   @media (min-width: 48rem) {
     :root {
@@ -886,8 +947,10 @@
     background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: 1.55;
+    /* Round 14 (spec 2.4): 17 px reading size, Apple-like leading and tracking. */
+    font-size: 1.0625rem;
+    line-height: 1.47;
+    letter-spacing: var(--tracking-body);
     font-variant-numeric: lining-nums;
     font-synthesis-weight: none;
     text-rendering: optimizeLegibility;
@@ -972,52 +1035,64 @@
 /* ------------------------------------------------------------------------------------------
  * Type styles: family, size, leading, tracking and weight in one utility
  *
- * Round 13 (review five, inclusion D): every display and title size is capped at 10.5 % of the
- * width it sits in (`cqi`: the nearest size container, else the viewport), so the longest Malay
- * word or personal name (about 14 letters, 8.2em in this face) fits its line at 200 % text and is
- * never split. At normal text it binds only where a heading is wider than 10.5 % of a narrow
- * container (the 2xl display size on a 390 px phone, 44 to 41 px).
+ * Round 14 (owner request 1, docs/design/round14-spec.md 2.4): an Apple-like scale in one family.
+ * Semibold 600 headings with tight tracking, a 17 px body, 14 px secondary text, 12 px captions
+ * (the floor: nothing is set smaller). Distinct sizes in the whole system: 12, 14, 17, 19, 21,
+ * 24 px and four display ranges; at most 8 on any page (A-14, scripts/qa/type-sizes.mjs).
+ * "Phone to desktop" sizes are a clamp() between 390 and 1440 px windows. Each slope is rounded up
+ * and each intercept down, so the size is exactly its end value at 390 and at 1440 px (44.0003 px
+ * would count as a size of its own beside 44 in the A-14 check). Tracking comes from the
+ * `--tracking-*` tokens (one block to adjust for SF, decision D-8).
  *
- * Display: big, confident and tight, in the heading face (Hanken Grotesk 650). 44 to 88 px for a
- * hero, 38 to 72 px for a page title. Titles and body stay comfortable for reading. Serif
- * (Fraunces) is an accent for a phrase or a pull quote, never a whole page's headings.
+ * Round 13 (review five, inclusion D), kept: every display and title size is capped at 10.5 % of
+ * the width it sits in (`cqi`: the nearest size container, else the viewport), so the longest
+ * Malay word or personal name (about 14 letters) fits its line at 200 % text and is never split.
+ *
+ *   type-display-2xl  44 -> 80   1.05  600      type-title-lg  21  1.24  600
+ *   type-display-xl   40 -> 64   1.06  600      type-title-md  19  1.26  600
+ *   type-display-lg   34 -> 48   1.08  600      type-title-sm  17  1.29  600
+ *   type-display-md   28 -> 40   1.1   600      type-lead      19 -> 21  1.4
+ *   type-display-sm   24         1.17  600      type-body-lg   19  1.47
+ *   type-body 17 1.47 / type-body-sm 14 1.43 / type-caption 12 1.33 / type-eyebrow 14 1.43 600
+ *   type-data-xl 24 600, -lg 19 600, -md 14 500, -sm 14 500, -xs 12 600: tabular, lining figures
  * --------------------------------------------------------------------------------------- */
 @utility type-display-2xl {
   font-family: var(--font-heading);
-  font-size: min(clamp(2.75rem, 1.4rem + 5.4vw, 5.5rem), 10.5cqi);
-  line-height: 0.98;
-  letter-spacing: -0.042em;
-  font-weight: 650;
+  font-size: min(clamp(2.75rem, 1.9142rem + 3.4287vw, 5rem), 10.5cqi);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-display-2xl);
+  font-weight: 600;
 }
 @utility type-display-xl {
   font-family: var(--font-heading);
-  font-size: min(clamp(2.375rem, 1.3rem + 4.2vw, 4.5rem), 10.5cqi);
-  line-height: 1;
-  letter-spacing: -0.038em;
-  font-weight: 650;
+  font-size: min(clamp(2.5rem, 1.9428rem + 2.2858vw, 4rem), 10.5cqi);
+  line-height: 1.06;
+  letter-spacing: var(--tracking-display-xl);
+  font-weight: 600;
 }
 @utility type-display-lg {
   font-family: var(--font-heading);
-  font-size: min(clamp(2rem, 1.35rem + 2.6vw, 3.5rem), 10.5cqi);
-  line-height: 1.04;
-  letter-spacing: -0.032em;
-  font-weight: 650;
+  font-size: min(clamp(2.125rem, 1.7999rem + 1.3335vw, 3rem), 10.5cqi);
+  line-height: 1.08;
+  letter-spacing: var(--tracking-display-lg);
+  font-weight: 600;
 }
 @utility type-display-md {
   font-family: var(--font-heading);
-  font-size: min(clamp(1.625rem, 1.25rem + 1.5vw, 2.5rem), 10.5cqi);
-  line-height: 1.08;
-  letter-spacing: -0.026em;
-  font-weight: 650;
+  font-size: min(clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem), 10.5cqi);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display-md);
+  font-weight: 600;
 }
 @utility type-display-sm {
   font-family: var(--font-heading);
-  font-size: min(clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem), 10.5cqi);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 650;
+  font-size: min(1.5rem, 10.5cqi);
+  line-height: 1.17;
+  letter-spacing: var(--tracking-display-sm);
+  font-weight: 600;
 }
-/* Editorial serif accents (Fraunces). Lighter weights read as elegant at size. */
+/* Editorial serif accents (Fraunces). Retired in round 14: step A2 moves the last call sites to
+   type-display-xl / md / sm, and step A7 deletes these three utilities with the serif token. */
 @utility type-serif-xl {
   font-family: var(--font-serif);
   font-variation-settings: 'opsz' 144;
@@ -1044,107 +1119,214 @@
 }
 @utility type-title-lg {
   font-family: var(--font-heading);
-  font-size: min(1.375rem, 10.5cqi);
-  line-height: 1.25;
-  letter-spacing: -0.018em;
-  font-weight: 650;
+  font-size: min(1.3125rem, 10.5cqi);
+  line-height: 1.24;
+  letter-spacing: var(--tracking-title-lg);
+  font-weight: 600;
 }
 @utility type-title-md {
   font-family: var(--font-heading);
-  font-size: min(1.125rem, 10.5cqi);
-  line-height: 1.3;
-  letter-spacing: -0.012em;
-  font-weight: 650;
+  font-size: min(1.1875rem, 10.5cqi);
+  line-height: 1.26;
+  letter-spacing: var(--tracking-title-md);
+  font-weight: 600;
 }
 @utility type-title-sm {
   font-family: var(--font-heading);
-  font-size: min(1rem, 9cqi);
-  line-height: 1.35;
-  letter-spacing: -0.006em;
-  font-weight: 650;
+  font-size: min(1.0625rem, 9cqi);
+  line-height: 1.29;
+  letter-spacing: var(--tracking-title-sm);
+  font-weight: 600;
 }
 /* A hero or page lead: larger, airy, one or two sentences. */
 @utility type-lead {
-  font-size: clamp(1.125rem, 1rem + 0.45vw, 1.3125rem);
-  line-height: 1.5;
-  letter-spacing: -0.006em;
+  font-size: clamp(1.1875rem, 1.141rem + 0.1906vw, 1.3125rem);
+  line-height: 1.4;
+  letter-spacing: var(--tracking-lead);
 }
 @utility type-body-lg {
-  font-size: 1.125rem;
-  line-height: 1.6;
+  font-size: 1.1875rem;
+  line-height: 1.47;
+  letter-spacing: var(--tracking-body-lg);
 }
 @utility type-body {
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: 1.0625rem;
+  line-height: 1.47;
+  letter-spacing: var(--tracking-body);
 }
 @utility type-body-sm {
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
 }
 @utility type-caption {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  letter-spacing: 0.005em;
+  font-size: 0.75rem;
+  line-height: 1.33;
+  letter-spacing: var(--tracking-caption);
 }
-/* Sentence case (A-14): upper-case tracking is kept for data labels on the board only, so the
-   page reads as editorial guidance rather than an information system. */
+/* A short label above a heading: sentence case, `ink-2` (never gold), 8 px above the heading, no
+   rule, dash or icon before it. At most one per heading group; most sections need none. */
 @utility type-eyebrow {
-  font-size: 0.8125rem;
-  line-height: 1.25;
-  letter-spacing: 0.01em;
+  font-size: 0.875rem;
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
   font-weight: 600;
 }
-/* A small capitalised kicker for premium moments (a hero, a feature band): at most one per view.
-   Short words only; Malay copy stays readable in capitals at this size. */
+/* Retired in round 14 (spec 2.4): the capitalised kicker reads as an information system, not as
+   Apple-like guidance. Until step A2 replaces its last call sites it renders as `type-eyebrow`. */
 @utility type-overline {
-  font-size: 0.75rem;
-  line-height: 1.2;
-  letter-spacing: 0.16em;
-  font-weight: 650;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  font-weight: 600;
 }
+/* Data: times, gates, flight numbers, codes and amounts. The same family as the text (Geist
+   Mono is retired), with tabular, lining figures so columns of times line up. */
 @utility type-data-xl {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
   font-size: 1.5rem;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  line-height: 1.17;
+  letter-spacing: var(--tracking-display-sm);
   font-weight: 600;
 }
 @utility type-data-lg {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
-  font-size: 1.25rem;
-  line-height: 1.1;
+  font-size: 1.1875rem;
+  line-height: 1.26;
+  letter-spacing: var(--tracking-title-md);
   font-weight: 600;
 }
-/* Round 4 (A-14, at most 8 type sizes a page): 14 px, the body-small size, instead of a 15 px step
-   of its own. Mono figures read larger than the sans at the same size. */
 @utility type-data-md {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
   font-size: 0.875rem;
-  line-height: 1.3;
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
   font-weight: 500;
 }
 @utility type-data-sm {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
-  font-size: 0.8125rem;
-  line-height: 1.3;
-  letter-spacing: 0.01em;
+  font-size: 0.875rem;
+  line-height: 1.29;
+  letter-spacing: var(--tracking-body-sm);
   font-weight: 500;
 }
-/* Redesign round one (critique item 24): codes are read, so 13 px, the caption size (it was
-   11 px; one size fewer on a page, A-14). */
+/* Codes and short data labels: 12 px, the caption size, sentence case (round 14: no capitals). */
 @utility type-data-xs {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
-  font-size: 0.8125rem;
-  line-height: 1.2;
-  letter-spacing: 0.06em;
-  font-weight: 500;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  line-height: 1.33;
+  letter-spacing: var(--tracking-caption);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Proportion: every box in a grid the same size (round 14, owner request 3; spec 4.2)
+ *
+ * Fixed content slots, not fixed pixel heights (those would clip text under WCAG 1.4.12):
+ *   grid-uniform   on the grid: every row as tall as the tallest (`items-start` never with it)
+ *   card-uniform   on each card: a full-height column; its footer row takes `mt-auto`
+ *   slot-N         reserves N lines of the element's OWN line height and never hides text:
+ *                  authored copy and essential values (times, prices, phone numbers, e-mail
+ *                  addresses, figures). Put the type utility on the slot element itself, since
+ *                  `lh` resolves against the element's own line-height. E-mail addresses and URLs
+ *                  add `wrap-anywhere`.
+ *   clamp-N        reserves N lines and clamps to them: ONLY listing-data names with a full-text
+ *                  target (the tile or card links to the full name); the element carries
+ *                  `data-clamp="listing"` (test P-T3 fails on one without it).
+ * --------------------------------------------------------------------------------------- */
+@utility grid-uniform {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+@utility card-uniform {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+@utility slot-1 {
+  min-height: 1lh;
+}
+@utility slot-2 {
+  min-height: 2lh;
+}
+@utility slot-3 {
+  min-height: 3lh;
+}
+@utility clamp-1 {
+  min-height: 1lh;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+@utility clamp-2 {
+  min-height: 2lh;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+@utility clamp-3 {
+  min-height: 3lh;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Board and directory (round 14, spec 5.9 and 6.2; used by the flights board and the shops
+ * directory, defined here so their owners never edit this file)
+ * --------------------------------------------------------------------------------------- */
+/* `--row-h`: the row height of the board layout in force, for `contain-intrinsic-size` estimates
+   (`calc(var(--rows) * var(--row-h) + var(--spacing-board-divider))`). Stacked by default; the
+   board's container queries switch it: `row-h-narrow @min-[17.5rem]:row-h-stacked
+   @min-[60rem]:row-h-wide`. */
+@layer base {
+  :root {
+    --row-h: var(--spacing-row-board-stacked);
+  }
+}
+@utility row-h-wide {
+  --row-h: var(--spacing-row-board);
+}
+@utility row-h-stacked {
+  --row-h: var(--spacing-row-board-stacked);
+}
+@utility row-h-narrow {
+  --row-h: var(--spacing-row-board-narrow);
+}
+/* The white ground a mark sits on: the board's airline plate and a lounge or directory plate
+   that needs it. White in every theme and scope (`--color-logo-plate`); in forced colours the
+   system repaints it, so it gets a system-colour boundary instead. */
+@utility logo-plate {
+  background-color: var(--color-logo-plate);
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+/* A one-ink mark: the SVG file used as a mask over the current text colour (decision D-3). Set
+   the file per element: `style={{ '--logo-mask': `url(${src})` }}`. In forced colours the
+   background would be repainted to the system background and the mark would vanish, so it is
+   drawn in CanvasText; printing keeps it (backgrounds are otherwise dropped on paper). */
+@utility logo-ink {
+  background-color: currentColor;
+  -webkit-mask: var(--logo-mask) center / contain no-repeat;
+  mask: var(--logo-mask) center / contain no-repeat;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------
@@ -2328,19 +2510,20 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
 }
 
 /* ------------------------------------------------------------------------------------------
- * Inline text link: ink text on a gold-thread underline that firms up on hover
+ * Links (round 14, spec 2.5): brand ink, no gold thread
  * --------------------------------------------------------------------------------------- */
+/* A link inside running text: `primary-ink`, underlined at rest (WCAG 1.4.1: colour is never the
+   only cue inside a paragraph), the line firming up on hover. */
 @utility link {
-  color: inherit;
-  font-weight: 600;
+  color: var(--color-primary-ink);
+  font-weight: 500;
   text-decoration-line: underline;
-  text-decoration-color: var(--color-gold);
+  text-decoration-color: currentColor;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
+  text-underline-offset: 0.2em;
   border-radius: 2px;
-  transition: text-decoration-color var(--duration-fast) var(--ease-out);
+  transition: text-decoration-thickness var(--duration-fast) var(--ease-out);
   &:hover {
-    text-decoration-color: currentColor;
     text-decoration-thickness: 2px;
   }
   @media (forced-colors: active) {
@@ -2349,24 +2532,43 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   }
 }
 
-/* A standalone text link ("View all", "About this prototype"): the same thread underline, with a
-   44px touch target on phones. Use `link` only for links inside running text. */
+/* A standalone action link ("Details", "See all flights", "Show on floor plan"): `primary-ink`,
+   weight 500, no underline at rest (it stands alone, so its place and chevron mark it), underlined
+   on hover and focus, and a trailing chevron that moves 2 px right on hover when motion is
+   allowed. A link that already carries its own icon (an `<svg>` child) gets no chevron. A 44 px
+   target on phones and touch screens. Use `link` for links inside running text. */
 @utility link-action {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   min-height: 2rem;
-  color: inherit;
-  font-weight: 600;
-  text-decoration-line: underline;
-  text-decoration-color: var(--color-gold);
+  color: var(--color-primary-ink);
+  font-weight: 500;
+  text-decoration-line: none;
+  text-decoration-color: currentColor;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
+  text-underline-offset: 0.2em;
   border-radius: 2px;
-  transition: text-decoration-color var(--duration-fast) var(--ease-out);
-  &:hover {
-    text-decoration-color: currentColor;
-    text-decoration-thickness: 2px;
+  &:hover,
+  &:focus-visible {
+    text-decoration-line: underline;
+  }
+  &:not(:has(svg))::after {
+    content: '';
+    flex: none;
+    width: 0.8em;
+    height: 0.8em;
+    margin-inline-start: -0.25em;
+    background-color: currentColor;
+    -webkit-mask: var(--icon-chevron-right) center / contain no-repeat;
+    mask: var(--icon-chevron-right) center / contain no-repeat;
+    transition: translate var(--duration-fast) var(--ease-out);
+  }
+  @variant motion-ok {
+    &:hover::after,
+    &:focus-visible::after {
+      translate: 0.125rem 0;
+    }
   }
   @media (width < 48rem), (pointer: coarse) {
     min-height: 2.75rem;
@@ -2375,6 +2577,9 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
   @media (forced-colors: active) {
     color: LinkText;
     text-decoration-color: LinkText;
+    &::after {
+      forced-color-adjust: none;
+    }
   }
 }
 

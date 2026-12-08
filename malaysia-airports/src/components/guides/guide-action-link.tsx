@@ -10,7 +10,7 @@ export function GuideActionLink({ action }: { action: GuideActionView }) {
       {action.label}
     </ExternalLink>
   ) : (
-    <LocaleLink href={action.href} className="link-action type-body-sm text-ink">
+    <LocaleLink href={action.href} className="link-action type-body-sm">
       {action.label}
       <Icon name="arrow-right" size="sm" />
     </LocaleLink>

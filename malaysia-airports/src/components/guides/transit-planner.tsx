@@ -257,7 +257,7 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
                         </li>
                       ))}
                       <li>
-                        <a href="#between-terminals" className="link-action type-body-sm text-ink">
+                        <a href="#between-terminals" className="link-action type-body-sm">
                           {t('guidePages.transit.official.optionsTitle')}
                           <Icon name="arrow-down" size="sm" />
                         </a>
@@ -345,7 +345,7 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
 
         {input.layover >= LONG_LAYOVER_MINUTES && data.rest.length > 0 ? (
           <Callout tone="info" icon="sofa" title={t('guidePages.transit.rest.enoughTime', { time: formatDuration(input.layover, lang) })}>
-            <a href="#transit-rest" className={cn('link-action type-body-sm text-ink')}>
+            <a href="#transit-rest" className="link-action type-body-sm">
               {t('guidePages.transit.rest.title')}
               <Icon name="arrow-down" size="sm" />
             </a>
@@ -398,7 +398,7 @@ function VerdictSummary({ verdict, estimate, layover }: { verdict: TimeVerdict; 
           })}
         </span>
       </p>
-      <a href="#transit-verdict-title" className="link-action type-body-sm shrink-0 text-ink">
+      <a href="#transit-verdict-title" className="link-action type-body-sm shrink-0">
         {t('guidePages.transit.time.summaryLink')}
         <Icon name="arrow-down" size="sm" />
       </a>
@@ -457,7 +457,7 @@ function VerdictCard({ verdict, estimate, layover, self, late }: { verdict: Time
         </p>
       ) : null}
       {late ? (
-        <a href="#transit-late" className="link-action type-body-sm self-start font-semibold text-ink">
+        <a href="#transit-late" className="link-action type-body-sm self-start">
           {t('transportPages.transitVerdict.tightAction')}
           <Icon name="arrow-down" size="sm" />
         </a>

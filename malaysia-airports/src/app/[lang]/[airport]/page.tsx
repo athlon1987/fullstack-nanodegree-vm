@@ -301,7 +301,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
                 </h3>
                 <p className="type-body-sm text-ink-2">{t('airportPage.fastTrackSummary')}</p>
                 <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-1">
-                  <LocaleLink href={`${sectionPath(airport.slug, 'facilities')}#${facility.id}`} className="link-action type-body-sm text-ink">
+                  <LocaleLink href={`${sectionPath(airport.slug, 'facilities')}#${facility.id}`} className="link-action type-body-sm">
                     {t('airportPage.fastTrackDetails')}
                     <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                   </LocaleLink>

@@ -62,7 +62,7 @@ export default async function CorporateHomePage() {
           eyebrow={t('corporatePages.home.leadersEyebrow')}
           title={t('corporatePages.home.leadersTitle')}
           action={
-            <LocaleLink href="/corporate/leadership" className="link-action text-ink">
+            <LocaleLink href="/corporate/leadership" className="link-action">
               {t('corporatePages.home.leadersAction')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>
@@ -108,7 +108,7 @@ export default async function CorporateHomePage() {
           eyebrow={t('corporatePages.home.latestEyebrow')}
           title={t('corporatePages.home.latestTitle')}
           action={
-            <LocaleLink href="/corporate/news" className="link-action text-ink">
+            <LocaleLink href="/corporate/news" className="link-action">
               {t('corporatePages.home.allNews')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>

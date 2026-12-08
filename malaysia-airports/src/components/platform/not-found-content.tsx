@@ -24,10 +24,10 @@ export function NotFoundContent() {
             <MahbLogo className="h-9 sm:h-11" />
           </Link>
           <nav aria-label={en('nav.languageLabel')} className="hidden items-center gap-1 sm:flex">
-            <Link href="/en" hrefLang="en" className="type-body-sm link-action rounded-pill px-2 font-semibold text-ink-2 hover:text-ink">
+            <Link href="/en" hrefLang="en" className="type-body-sm link-action rounded-pill px-2 text-ink-2 hover:text-ink">
               {en('nav.switchToEnglish')}
             </Link>
-            <Link href="/ms" hrefLang="ms" lang="ms" className="type-body-sm link-action rounded-pill px-2 font-semibold text-ink-2 hover:text-ink">
+            <Link href="/ms" hrefLang="ms" lang="ms" className="type-body-sm link-action rounded-pill px-2 text-ink-2 hover:text-ink">
               {ms('nav.switchToMalay')}
             </Link>
           </nav>

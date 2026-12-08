@@ -143,7 +143,7 @@ async function HelpTopic({ params }: { params: PageProps<'/[lang]/help/[topic]'>
                     <ul className="flex flex-col">
                       {related.map((link) => (
                         <li key={link.href}>
-                          <LocaleLink href={link.href} className="link-action type-body-sm text-ink">
+                          <LocaleLink href={link.href} className="link-action type-body-sm">
                             {t(link.label)}
                             <Icon name="arrow-right" size="sm" />
                           </LocaleLink>
@@ -168,7 +168,7 @@ async function HelpTopic({ params }: { params: PageProps<'/[lang]/help/[topic]'>
               </span>
               <h2 className="type-title-md text-ink">{t('guidePages.help.topic.stillNeed')}</h2>
               <p className="type-body-sm mt-1 text-ink-2">{t('guidePages.help.topic.stillNeedBody')}</p>
-              <LocaleLink href="/help#contacts" className="link-action type-body-sm mt-1 text-ink">
+              <LocaleLink href="/help#contacts" className="link-action type-body-sm mt-1">
                 {t('guidePages.help.topic.contactAction')}
                 <Icon name="arrow-right" size="sm" />
               </LocaleLink>

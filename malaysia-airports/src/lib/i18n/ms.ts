@@ -615,7 +615,7 @@ export const ms: Dictionary = {
     intro: {
       colour: 'Kertas hangat, nila songket dan seutas benang emas. Setiap sampel menunjukkan token serta nilainya dalam tema cerah dan gelap.',
       contrast: 'Setiap pasangan teks dan sempadan, diukur dalam setiap tema. Teks memerlukan 4.5:1. Sempadan dan fokus memerlukan 3:1.',
-      type: 'Fraunces untuk tajuk editorial, Hanken Grotesk untuk antara muka, Geist Mono untuk waktu, pintu dan kod.',
+      type: 'Satu keluarga fon: San Francisco pada peranti Apple, Inter di tempat lain. Tajuk separa tebal, teks 17 px, angka jadual untuk waktu, pintu dan kod.',
       layout: 'Asas jarak 4 px, bucu halus, bayang yang bersahaja dan gerakan yang ringkas serta tenang.',
       icons: 'Ikon Lucide melalui satu pembalut, dilukis dengan garisan 1.5 px. Satu makna, satu ikon.',
       actions: 'Satu tindakan utama bagi setiap paparan. Setiap kawalan sekurang-kurangnya 44 px tinggi pada telefon.',

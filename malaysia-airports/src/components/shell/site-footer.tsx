@@ -57,7 +57,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
               </h2>
               <p className="type-body-sm mt-2 text-ink-2">{t('shell.footer.statementBody')}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-                <LocaleLink href="/about-this-prototype" className="link-action type-body-sm text-ink">
+                <LocaleLink href="/about-this-prototype" className="link-action type-body-sm">
                   {t('footer.about')}
                   <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                 </LocaleLink>

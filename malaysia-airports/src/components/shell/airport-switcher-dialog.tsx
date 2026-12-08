@@ -204,7 +204,7 @@ export function AirportSwitcherDialog() {
         className="max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:translate-y-0 max-sm:rounded-b-none max-sm:border-b-0 max-sm:pb-[env(safe-area-inset-bottom)] sm:max-h-[min(48rem,calc(100dvh-3rem))]"
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <LocaleLink href={chooseAirportPath(then)} onClick={() => closeOverlay('airport')} className="link-action text-ink">
+            <LocaleLink href={chooseAirportPath(then)} onClick={() => closeOverlay('airport')} className="link-action">
               {t('shell.switcher.viewAll', { count: AIRPORTS.length })}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>

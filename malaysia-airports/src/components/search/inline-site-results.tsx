@@ -71,7 +71,7 @@ export function InlineSiteResults({ query, airport, noFlights }: InlineSiteResul
       ) : noFlights ? (
         <p className="type-body-sm mt-1 text-ink-2">{t('flights.search.noResultsHint')}</p>
       ) : null}
-      <LocaleLink href={all} onClick={() => rememberSearch(text)} className="link-action type-body-sm mt-2 text-ink">
+      <LocaleLink href={all} onClick={() => rememberSearch(text)} className="link-action type-body-sm mt-2">
         <Icon name="search" size="sm" strokeWidth={1.75} />
         {t('search.openFullResults', { query: text })}
       </LocaleLink>

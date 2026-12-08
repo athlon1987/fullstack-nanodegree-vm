@@ -101,7 +101,7 @@ export function NoticeStrip({ notices, status, className }: { notices: readonly 
           <LocaleLink
             href={`/notices#${notice.id}`}
             aria-label={t('home.notice.detailsFor', { title: notice.title })}
-            className="link-action type-body-sm shrink-0 text-ink"
+            className="link-action type-body-sm shrink-0"
           >
             {t('home.notice.details')}
           </LocaleLink>
@@ -112,7 +112,7 @@ export function NoticeStrip({ notices, status, className }: { notices: readonly 
             <Icon name="circle-check" size="sm" strokeWidth={2} />
           </span>
           <p className="type-body-sm min-w-0 flex-1 text-ink-2">{t('notices.none')}</p>
-          <LocaleLink href="/notices" className="link-action type-body-sm shrink-0 text-ink">
+          <LocaleLink href="/notices" className="link-action type-body-sm shrink-0">
             {t('notices.viewAll')}
           </LocaleLink>
         </div>

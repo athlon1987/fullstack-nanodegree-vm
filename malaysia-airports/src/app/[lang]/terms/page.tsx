@@ -36,11 +36,11 @@ export default async function TermsPage() {
           ))}
         </ol>
         <div className="mt-8 flex flex-wrap gap-x-8 gap-y-2">
-          <LocaleLink href="/privacy" className="link-action text-ink">
+          <LocaleLink href="/privacy" className="link-action">
             {t('corporatePages.terms.privacyAction')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>
-          <LocaleLink href="/about-this-prototype" className="link-action text-ink">
+          <LocaleLink href="/about-this-prototype" className="link-action">
             {t('corporatePages.terms.aboutAction')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>

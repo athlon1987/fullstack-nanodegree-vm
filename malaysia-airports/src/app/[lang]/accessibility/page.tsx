@@ -137,11 +137,11 @@ export default async function AccessibilityPage() {
               <h3 className="type-title-lg mb-5 text-ink">{t('guidePages.accessibility.assistance.airlineTitle')}</h3>
               <GuideSteps steps={data.airlineSteps} label={t('guidePages.accessibility.assistance.airlineTitle')} t={t} />
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
-                <LocaleLink href="/guides/reduced-mobility" className="link-action type-body-sm text-ink">
+                <LocaleLink href="/guides/reduced-mobility" className="link-action type-body-sm">
                   {t('guidePages.accessibility.assistance.guideAction')}
                   <Icon name="arrow-right" size="sm" />
                 </LocaleLink>
-                <LocaleLink href="/guides/older-travellers" className="link-action type-body-sm text-ink">
+                <LocaleLink href="/guides/older-travellers" className="link-action type-body-sm">
                   {t('guidePages.accessibility.assistance.olderAction')}
                   <Icon name="arrow-right" size="sm" />
                 </LocaleLink>
@@ -168,7 +168,7 @@ export default async function AccessibilityPage() {
             title={t('guidePages.accessibility.butterfly.title')}
             lead={t('guidePages.accessibility.butterfly.lead')}
             action={
-              <LocaleLink href="/guides/neurodivergent" className="link-action type-body-sm text-ink">
+              <LocaleLink href="/guides/neurodivergent" className="link-action type-body-sm">
                 {t('guidePages.accessibility.butterfly.action')}
                 <Icon name="arrow-right" size="sm" />
               </LocaleLink>
@@ -188,7 +188,7 @@ export default async function AccessibilityPage() {
                   ))}
                 </ul>
               </MoreOnPhones>
-              <LocaleLink href="/kul/facilities?cat=calm-room" className="link-action type-body-sm mt-3 text-ink">
+              <LocaleLink href="/kul/facilities?cat=calm-room" className="link-action type-body-sm mt-3">
                 {t('guidePages.accessibility.butterfly.directory')}
                 <Icon name="arrow-right" size="sm" />
               </LocaleLink>
@@ -346,7 +346,7 @@ export default async function AccessibilityPage() {
               ) : null}
               <SourceNote sources={feedback.flatMap((contact) => contact.sources).filter((source, index, all) => all.findIndex((other) => other.id === source.id) === index)} className="mt-1" />
               <p className="type-body mt-3 text-ink-2">{t('guidePages.accessibility.statement.report')}</p>
-              <LocaleLink href="/help#contacts" className="link-action type-body-sm mt-1 text-ink">
+              <LocaleLink href="/help#contacts" className="link-action type-body-sm mt-1">
                 {t('guidePages.help.contactsTitle')}
                 <Icon name="arrow-right" size="sm" />
               </LocaleLink>

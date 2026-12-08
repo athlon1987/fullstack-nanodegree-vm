@@ -176,7 +176,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             {t('comingSoonPages.jumpReady')}
             <Icon name="arrow-down" size="sm" strokeWidth={2} />
           </a>
-          <a href="#where-to-check" className="link-action min-h-11 text-ink">
+          <a href="#where-to-check" className="link-action min-h-11">
             {t('comingSoonPages.jumpCheck')}
           </a>
         </div>
@@ -192,7 +192,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
           <Icon name="info" size="sm" strokeWidth={1.75} className="mt-0.5 shrink-0 text-ink-3" />
           <span className="min-w-0">
             {t('comingSoonPages.why.line', { airport: airport.shortName })}{' '}
-            <LocaleLink href={gapsHrefFor(slug)} className="link-action whitespace-normal text-ink">
+            <LocaleLink href={gapsHrefFor(slug)} className="link-action whitespace-normal">
               {t('comingSoonPages.why.link')}
             </LocaleLink>
           </span>
@@ -378,7 +378,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             {phone ? (
               <li className="flex min-w-0 flex-col gap-1">
                 <Icon name="phone" size="md" strokeWidth={1.75} className="text-primary-ink" />
-                <a href={phone.href} className="link-action type-title-sm mt-2 text-ink">
+                <a href={phone.href} className="link-action type-title-sm mt-2">
                   {phone.value}
                 </a>
                 <span className="type-body-sm text-ink-2">{phone.label}</span>
@@ -386,7 +386,7 @@ export function ComingSoonPage({ lang, slug, section }: ComingSoonPageProps) {
             ) : null}
             <li className="flex min-w-0 flex-col gap-1">
               <Icon name="messages-square" size="md" strokeWidth={1.75} className="text-primary-ink" />
-              <LocaleLink href="/concierge" className="link-action type-title-sm mt-2 text-ink">
+              <LocaleLink href="/concierge" className="link-action type-title-sm mt-2">
                 {t('comingSoonPages.check.ask')}
               </LocaleLink>
               <span className="type-body-sm text-ink-2">{t('comingSoonPages.check.askBody')}</span>

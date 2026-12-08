@@ -121,7 +121,7 @@ export function AirportBanner({ airport, lang, sections, search }: AirportHeader
                 {/* At the end of the line (ml-auto), so it does not move when the clock fills in after
                     hydration. Redesign 1c: the shade holds its full strength to 6rem before the
                     column's end, so this link stays on the dark part. */}
-                <LocaleLink href="/airports" className="link-action type-body-sm ml-auto text-ink max-sm:hidden">
+                <LocaleLink href="/airports" className="link-action type-body-sm ml-auto max-sm:hidden">
                   {t('nav.airports')}
                   <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                 </LocaleLink>

@@ -86,7 +86,7 @@ export default async function HelpPage() {
               title={t('guidePages.help.scam.title')}
               className="lg:mt-14"
               actions={
-                <LocaleLink href="/help/scams" className="link-action type-body-sm text-ink">
+                <LocaleLink href="/help/scams" className="link-action type-body-sm">
                   {t('guidePages.help.scam.action')}
                   <Icon name="arrow-right" size="sm" />
                 </LocaleLink>

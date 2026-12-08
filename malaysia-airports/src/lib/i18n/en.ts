@@ -618,7 +618,7 @@ export const en = {
     intro: {
       colour: 'Warm paper, songket indigo and one gold thread. Each swatch shows its token and its value in the light and dark themes.',
       contrast: 'Every text and boundary pair, measured in each theme. Text needs 4.5:1. Boundaries and focus need 3:1.',
-      type: 'Fraunces for editorial headings, Hanken Grotesk for the interface, Geist Mono for times, gates and codes.',
+      type: 'One family: San Francisco on Apple devices, Inter elsewhere. Semibold headings, a 17 px body, tabular figures for times, gates and codes.',
       layout: 'A 4 px spacing base, fine corners, restrained shadows and short, calm motion.',
       icons: 'Lucide icons through one wrapper, drawn with a 1.5 px stroke. One meaning, one icon.',
       actions: 'One primary action per view. Every control is at least 44 px tall on phones.',

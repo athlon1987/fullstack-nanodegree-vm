@@ -153,11 +153,11 @@ export function RoutePlanner({
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-page-subtle p-4">
             <p className="type-body-sm text-ink-2">{t('mapPages.route.standard')}</p>
-            <p className="type-title-lg tabular mt-1 text-ink">{t('mapPages.route.minutes', { minutes: minutes.standard })}</p>
+            <p className="type-title-md tabular mt-1 text-ink">{t('mapPages.route.minutes', { minutes: minutes.standard })}</p>
           </div>
           <div className="rounded-2xl bg-page-subtle p-4">
             <p className="type-body-sm text-ink-2">{t('mapPages.route.reduced')}</p>
-            <p className="type-title-lg tabular mt-1 text-ink">{t('mapPages.route.minutes', { minutes: minutes.reduced })}</p>
+            <p className="type-title-md tabular mt-1 text-ink">{t('mapPages.route.minutes', { minutes: minutes.reduced })}</p>
             <p className="type-caption mt-1 text-ink-2">{t('mapPages.route.reducedHint')}</p>
           </div>
         </div>
@@ -243,7 +243,7 @@ export function RoutePlanner({
   if (part === 'result') {
     return result ? (
       <section aria-labelledby="map-route-result-title" data-route-result="" className={card}>
-        <h2 id="map-route-result-title" className="type-title-lg mb-4 flex items-center gap-2 text-ink">
+        <h2 id="map-route-result-title" className="type-title-md mb-4 flex items-center gap-2 text-ink">
           <Icon name="route" className="text-primary-ink" />
           {t('mapPages.route.resultTitle')}
         </h2>
@@ -256,7 +256,7 @@ export function RoutePlanner({
     <section aria-labelledby="map-route-title" className={card}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="map-route-title" className="type-title-lg flex items-center gap-2 text-ink">
+          <h2 id="map-route-title" className="type-title-md flex items-center gap-2 text-ink">
             <Icon name="route" className="text-primary-ink" />
             {t('mapPages.route.title')}
           </h2>

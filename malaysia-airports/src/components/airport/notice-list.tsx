@@ -192,7 +192,7 @@ export function NoticeList({ notices, airport, severities, show = 'current', hea
       {linkToAll ? (
         // Polish 3: its own margin under a revealing list (see the list above).
         <p className={cn(compact && 'mt-3')}>
-          <LocaleLink href="/notices" className="link-action text-ink">
+          <LocaleLink href="/notices" className="link-action">
             {t('notices.viewAll')}
             <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
           </LocaleLink>

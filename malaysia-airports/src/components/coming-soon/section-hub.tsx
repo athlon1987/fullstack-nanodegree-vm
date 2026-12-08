@@ -385,7 +385,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
           </h2>
           <div className="min-w-0 max-w-reading">
             <p className="type-body text-ink-2">{t('comingSoonPages.hub.whyBody')}</p>
-            <LocaleLink href="/about-this-prototype" className="link-action type-body-sm mt-2 text-ink">
+            <LocaleLink href="/about-this-prototype" className="link-action type-body-sm mt-2">
               {t('comingSoonPages.hub.whyLink')}
               <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
             </LocaleLink>

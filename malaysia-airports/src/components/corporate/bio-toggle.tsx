@@ -36,7 +36,7 @@ export function BioToggle({ showLabel, closeLabel, name, title, children, classN
         type="button"
         aria-haspopup="dialog"
         onClick={() => sheet.current?.showModal()}
-        className="link-action inline-flex min-h-11 items-center gap-1.5 text-left font-semibold text-ink"
+        className="link-action inline-flex min-h-11 items-center gap-1.5 text-left"
       >
         <span>
           {showLabel}

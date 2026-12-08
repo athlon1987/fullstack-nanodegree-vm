@@ -126,7 +126,7 @@ function Ratio({ pair, theme }: { pair: ContrastPair; theme: TokenThemeId }) {
   return (
     <span className="inline-flex items-center justify-end gap-2">
       {/* A literal sample of the measured pair: these two hex values come from the token data, not from the theme. */}
-      <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-xs border text-[0.625rem] leading-none font-bold" style={sample}>
+      <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-xs border text-xs leading-none font-bold" style={sample}>
         A
       </span>
       <span className="tabular">{pair.ratios[theme].toFixed(2)}</span>
@@ -221,23 +221,23 @@ export function ContrastTables({ t, c }: { t: Translator; c: DsCopy }) {
  * --------------------------------------------------------------------------------------- */
 
 const TYPE_SCALE = [
-  { cls: 'type-display-2xl', spec: '44–88 / 0.98 / −0.042em / Hanken 650', numeric: false },
-  { cls: 'type-display-xl', spec: '38–72 / 1.0 / −0.038em / Hanken 650', numeric: false },
-  { cls: 'type-display-lg', spec: '32–56 / 1.04 / −0.032em / Hanken 650', numeric: false },
-  { cls: 'type-display-md', spec: '26–40 / 1.08 / −0.026em / Hanken 650', numeric: false },
-  { cls: 'type-display-sm', spec: '22–28 / 1.15 / −0.02em / Hanken 650', numeric: false },
-  { cls: 'type-serif-lg', spec: '28–44 / 1.08 / Fraunces 380', numeric: false },
-  { cls: 'type-title-lg', spec: '22 / 1.25 / Hanken 650', numeric: false },
-  { cls: 'type-title-md', spec: '18 / 1.3 / Hanken 650', numeric: false },
-  { cls: 'type-title-sm', spec: '16 / 1.35 / Hanken 650', numeric: false },
-  { cls: 'type-lead', spec: '18–21 / 1.5 / Hanken 400', numeric: false },
-  { cls: 'type-body', spec: '16 / 1.55 / Hanken 400', numeric: false },
-  { cls: 'type-body-sm', spec: '14 / 1.5 / Hanken 400', numeric: false },
-  { cls: 'type-caption', spec: '13 / 1.4 / Hanken 400', numeric: false },
-  { cls: 'type-overline', spec: '12 / 1.2 / +0.16em / Hanken 650 caps', numeric: false },
-  { cls: 'type-data-xl', spec: '24 / 1.0 / Geist Mono 600', numeric: true },
-  { cls: 'type-data-md', spec: '14 / 1.3 / Geist Mono 500', numeric: true },
-  { cls: 'type-data-xs', spec: '11 / 1.2 / +0.06em / Geist Mono 500', numeric: true },
+  { cls: 'type-display-2xl', spec: '44–80 / 1.05 / −0.025em / 600', numeric: false },
+  { cls: 'type-display-xl', spec: '40–64 / 1.06 / −0.024em / 600', numeric: false },
+  { cls: 'type-display-lg', spec: '34–48 / 1.08 / −0.022em / 600', numeric: false },
+  { cls: 'type-display-md', spec: '28–40 / 1.1 / −0.021em / 600', numeric: false },
+  { cls: 'type-display-sm', spec: '24 / 1.17 / −0.019em / 600', numeric: false },
+  { cls: 'type-serif-lg', spec: '28–44 / 1.08 / Fraunces 380 (retired in round 14)', numeric: false },
+  { cls: 'type-title-lg', spec: '21 / 1.24 / −0.017em / 600', numeric: false },
+  { cls: 'type-title-md', spec: '19 / 1.26 / −0.015em / 600', numeric: false },
+  { cls: 'type-title-sm', spec: '17 / 1.29 / −0.012em / 600', numeric: false },
+  { cls: 'type-lead', spec: '19–21 / 1.4 / −0.016em / 400', numeric: false },
+  { cls: 'type-body', spec: '17 / 1.47 / −0.012em / 400', numeric: false },
+  { cls: 'type-body-sm', spec: '14 / 1.43 / −0.006em / 400', numeric: false },
+  { cls: 'type-caption', spec: '12 / 1.33 / 0 / 400', numeric: false },
+  { cls: 'type-eyebrow', spec: '14 / 1.43 / −0.006em / 600', numeric: false },
+  { cls: 'type-data-xl', spec: '24 / 1.17 / 600 tabular', numeric: true },
+  { cls: 'type-data-md', spec: '14 / 1.43 / 500 tabular', numeric: true },
+  { cls: 'type-data-xs', spec: '12 / 1.33 / 600 tabular', numeric: true },
 ] as const;
 
 const DATA_SAMPLE = '14:05  MH 2610  C12  KUL';
@@ -248,7 +248,7 @@ export function TypeSpecimens({ t, c }: { t: Translator; c: DsCopy }) {
     <>
       <DsGroup title={t('designSystem.groups.families')}>
         <DemoGrid cols={3}>
-          <Demo name="font-heading · Hanken Grotesk 650" className="block">
+          <Demo name="font-sans · SF on Apple devices, Inter elsewhere · 600" className="block">
             <p className="type-display-lg text-ink">{c.samples.heroTitle}</p>
             <p className="type-caption mt-4 text-ink-2">{c.notes.display}</p>
           </Demo>
@@ -258,7 +258,7 @@ export function TypeSpecimens({ t, c }: { t: Translator; c: DsCopy }) {
             </p>
             <p className="type-caption mt-4 text-ink-2">{c.notes.serif}</p>
           </Demo>
-          <Demo name="font-mono · Geist Mono" className="block">
+          <Demo name="type-data-* · the same family, tabular figures" className="block">
             <p className="type-data-xl text-ink">14:05 → 16:20</p>
             <p className="type-data-md mt-3 text-ink-2">MH 2610 · AK 6124 · OD 1802</p>
             <p className="type-data-md mt-1 text-ink-2">C12 · H08 · L3 · KUL · PEN · BKI</p>
