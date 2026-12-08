@@ -1362,3 +1362,291 @@ long, three "Not published" lines on facilities that publish nothing, and four-l
 4. For information: `TransportOption` has a new optional `summary` (one sentence for a summarised card); the
    `slot-*` utility now takes any whole number (`slot-5`, `min-[24rem]:slot-4`) and keeps a lone "Not published"
    mark on one line.
+
+## I1: merge and integrate (8 December 2026)
+
+Stream B's branch `r14-b` merged into this one (`git merge --no-edit r14-b`, merge commit `c7fb504`): **no
+conflicts**, because no file was changed by both streams since their common base `319b95c`. Then B's A7 list,
+every request to Stream A in both logs, every unfinished item, the design-system page and the two design
+documents. Builds `.next-r14i1` (the candidates and, rebuilt after each late fix, the final one; port 3680),
+`.next-r14i2` and `.next-r14i3` (measurement variants, same port in turn); `.next-r14i0` is A6's head (`c56f0e2`,
+exported into a scratch copy) for the "A6" column of the first-load JS table.
+Commits: `058cbd2` (the integration), then this log and `docs/qa/fixes/round14.md`.
+
+### Files
+
+| File | Change |
+|---|---|
+| `src/fonts/index.ts`; `src/fonts/fraunces-latin-opsz-{normal,italic}.woff2`, `geist-mono-{basic,latin}-wght-normal.woff2` | Only Inter is left (`fontVariables = fontSans.variable`); the four retired files are deleted (**186,368 B** out of the repository: Fraunces 67,304 + 81,520, Geist Mono 14,416 + 23,128) |
+| `src/app/globals.css` | Deleted: `--font-serif`, `--font-display`, `--font-mono` (with their feature and variation settings), `type-serif-xl/lg/md`, the `.reveal-group` block (trigger, nth-child delays, style-query and print entries), `arrive-flip` (keyframes, delays, `[data-arrived]`, style-query and print entries), `hazard-stripes` (and its forced-colours rule), the `pattern-rebung` tokens, utilities and forced-colours entries. `--font-*: initial` drops Tailwind's default serif and mono families, so `font-serif` and `font-mono` generate nothing. `--spacing-row-board-narrow` **8.625rem** (B2 request 1) with the 17rem/58rem comment and the container-descendant note on `--row-h` (B2 request 2, B4 request 7). Both reduced-motion blocks zero `--duration-crossfade` and `--duration-flash` (B6 request 3). `@source not` for `*.test.ts(x)` (class names quoted in tests were generated as CSS). The page-wide `main:has(…) :is(…)` rules are replaced (below, F-T12) |
+| `src/design-guards.test.ts` | `ENFORCED = true`: the T-9 guard (gold labels, eyebrows, ornaments, serif, mono, off-scale sizes) runs over all of `src/`: **0 hits** |
+| `src/lib/i18n/en.ts`, `ms.ts` | **180 unused keys per language** deleted (a TypeScript AST scan of every static key and template-key prefix in `src/`, then an AST remover, so values and comments around them stay intact), B's list among them: `flights.board.origin`, `.destination`, `.earlier`, `.earlierShort`, `.later`, `flights.search.viewFlight`, `nav.concierge`. New: `shellExtras.bottomBar.flights` ("Flights" / "Pener­bangan", draft), the design-system copy below |
+| `src/lib/i18n/features/flights.ts` (B's) | **33 unused `flightPages` keys** deleted with the same scan: B9's ten leftovers (`title`, `board.filtersLabel`, `board.terminalLabel`, `board.allTerminals`, `detail.lead`, `detail.checkInOpens`, `detail.checkInCloses`, `timeline.unavailable`, `timeline.journeyOver`, `alerts.body`), `look.exploreKicker` (A2 request 5) and 22 more |
+| `src/components/shell/sections.test.ts` | The `ms.nav.concierge` assertion goes with the key (the concierge's label is `shellExtras`' since round 6) |
+| `e2e/access-round6.spec.ts`, `trust.spec.ts`, `smoke.spec.ts`, `polish2-round10.spec.ts`, `services-redesign2.spec.ts` | B's A7 table: `access-round6:159` (en, ms), `:171` (390, 1440) and `:291` deleted with a pointer to their replacements in `round14-board.spec.ts`; `trust:132` reads `[data-flight-row]`; `smoke:102` reads the row's link name (`MH 123, Malaysia Airlines, to … (XXX), …`, spec 5.7); `polish2:93` (item 15, `arrive-flip`) deleted for F-T14 with its `flipping` helper; `services-redesign2:44` rewritten for the logo plate (every plate image a `/_next/static/media/*.svg` with `alt=""`, the Eraman plate in type) |
+| `e2e/round14-type.spec.ts` | `PAGES` adds B's board (en, ms), directory (en, ms), outlet page, lounges and credits: 19 pages (A2's list) |
+| `e2e/round14-proportion.spec.ts` | `LISTED` adds `/kul/lounges` (grid 7) and `/kul/shop-dine` (grid 8, every letter group a grid) (A6 request 2). Three corrections from running them, each to spec 4.3's own table, which the test had read more narrowly because A's grids had no such case: a one-line meta of listing data ("Cafe · T1 · After security", `clamp-1`) is exempt from the link-name check ("each part is repeated on the target"); a heading that is a listing name (`data-clamp="listing"`, the lounge cards) may clamp like any listing name, while curated titles still never do; an e-mail address must look like one (`name@domain.tld`), so the mall's own spelling "gateway@klia2" is not an essential value |
+| `e2e/round14-board.spec.ts` (B's) | "One Demo marker in every view" counts what is under the sticky section pill bar as covered too: with the alert strip on, the board's banner sat 10 px under the bar at one scroll position (the replaced round-13 test had the same rule for the header only) |
+| `src/components/flights/flight-board.tsx` (B's) | `row-h-narrow @min-[17rem]/board:row-h-stacked @min-[58rem]/board:row-h-wide` (the token now holds the measured 8.625rem; B set it inline); `STATE_ROW` 7.125rem |
+| `src/components/flights/flight-board-explorer.tsx` (B's) | `data-owns-fragment` on the board's root (B4 request 4) |
+| `src/components/flights/ops-status.tsx` (B's) | `reveal-group` → a plain list (the A5 request was `Reveal`; see decision 4) |
+| `src/components/commerce/outlet-directory.tsx`, `src/app/[lang]/[airport]/lounges/page.tsx` (B's) | `data-proportion="directory"` / `"lounges"` on the grids (A6 request 2) |
+| `src/components/commerce/lounge-card.tsx` (B's) | The "where" and "who may use it" facts reserve three lines below `lg` (`slot-3 lg:slot-2`): on a phone "Contact Pier, International Departures, Level 2, near Gate G" and the Malay "access not published" line take three (P-T3). The name clamps only when the card has its floor-plan link (whose label carries the full name, spec 4.3); Kepler, DaySleeper and Travel Club have no link, so their names reserve the same lines (`slot-3 lg:slot-2`) and show whole (P-T5 found them clamped under text spacing with no link to the full name) |
+| `src/components/shell/route-focus.tsx` | A page that owns fragments naming no id marks its root `data-owns-fragment`; RouteFocus then leaves focus to the page and moves to the `h1` only if, 1.5 s later, focus is still on `<body>` or on an element with no box (B4 request 4) |
+| `src/components/common/breadcrumbs.tsx`, `src/lib/seo/schemas.ts`, `seo.test.ts` | BreadcrumbList items drop the query and fragment (`…/flights`, not `…/flights?dir=d#…`) (B4 request 5), with a unit test |
+| `src/components/ui/segmented-control.tsx` | The hint keeps the segment's full colour (no `opacity-80`) (B6 request 2) |
+| `src/lib/motion/reveal-engine.ts` | The hand-back reads the `style` attribute before removing it (decision 9: M-T6) |
+| `src/lib/motion/index.ts` | No longer re-exports `RouteMotion`, `useMotionReady`, `m`, `AnimatePresence`, `LayoutGroup` (they come from `@/lib/motion/client`): see measurements |
+| `src/components/home/departing-now.tsx` | The row link's name is the board's (`flightRowName`, spec 5.7: "MH 2626, Malaysia Airlines, to Penang (PEN), …"), not "View flight status" (B2 request 6) |
+| `src/components/common/address-text.tsx` (new), `help/contact-list.tsx`, `app/[lang]/[airport]/page.tsx` | E-mail and web addresses (the `mailto:` and external contact links) break after `@`, `/` and `.` only, at the last opportunity that fits, never inside a word (pre-existing `layout-round4:112`; decision 10) |
+| `src/components/map/map-explorer.tsx` | On phones the terminal switch reads "T1 · T2" (the full name stays for screen readers), so it shares the title's row and the plan starts 48 px higher (pre-existing `layout-round4:60`) |
+| `src/components/airport/section-nav.tsx` | Pills `lg:px-2.5` (from 3): the Malay section bar fits at 1280, 1440 and 1920 px on the longest airports (pre-existing `polish2-round10:16`, 9 cases) |
+| `src/components/shell/mobile-bar.tsx` | The bottom bar's flights label is `shellExtras.bottomBar.flights` with a soft hyphen in Malay ("Pener-bangan" at 125 %) (pre-existing `screens-round13:160`) |
+| `src/components/shell/site-header.tsx` | The utility strip's "Corporate site" link from `lg` only: at 768 px the Malay strip and the 14 px banner label did not fit one row and "Prototaip konsep, bukan rasmi" wrapped (carried from A3). The link stays in the menu and the footer |
+| `src/components/facilities/facility-card.tsx`, `facilities-directory.tsx` | Below `md` the card footer is two reserved rows (links 44 px, meta 32 px, each kept when any card of the group has it), so the first card of a phone group and the cards behind "Show N more" (their own grid) are the same height (A6 unfinished item 2, without changing the round-6 disclosure) |
+| `src/components/art/patterns.tsx`, `ui/separator.tsx`, `design-system/showcase.tsx`, `corporate/careers/page.tsx`, `home/home-sections.tsx` | The pucuk rebung rule is retired (spec 2.6: no gold rule): `RebungRule`, the `rebung` and `gold` Separator variants, the careers band and the specimens go |
+| `src/components/platform/assets/render-brand-assets.mjs`, `src/app/[lang]/opengraph-image.png` | The share image is set in Inter only, without the gold dash, sentence-case foot; re-rendered (the icons did not change) |
+| `src/components/design-system/board-sample.tsx`, `directory-sample.tsx` (new), `foundations.tsx`, `copy.ts`, `src/app/[lang]/design-system/page.tsx` | Specimens: the board's airline plates (AK, JL, SQ, MH at both sizes on the board surface, with a link to the live board), the directory's logo plates (KFC, McDonald's, and the Eraman plate in type), an "Equal boxes" group (`grid-uniform`, `slot-N`) and "Labels without ornaments"; the motion token list matches `tokens.ts`. Both specimens are Server Components (decision 5). en + ms (draft) copy |
+| `docs/design/design-system.md`, `docs/design/direction.md` | Version 2.3: type (one family, the scale, tabular figures), labels without ornaments, motion (Motion, `Reveal`, `RouteMotion`, tokens, the reduced-motion rules), and new sections 20 alert strip, 21 equal boxes, 22 flights board, 23 shops directory and logos; direction's history, gold rule, "stop doing" and v2.3 additions |
+
+### Decisions
+
+1. **F-T12 and the `:has()` rules (lead decision of 17:30).** `main:has([data-airport-chrome='full']) :is(…)` and
+   `main:has([data-flight-page]) :is(…)` hid the compact airport bar; their subject was a descendant of `<main>`
+   behind a descendant combinator, so every insertion in `<main>` invalidated its whole subtree. The bar is a
+   sibling before `[data-airport-page]`, so one rule with the bar as subject does the same:
+   `:is([data-airport-chrome='compact'], [data-airport-header-skeleton]):has(~ [data-airport-page] :is([data-airport-chrome='full'], [data-flight-page]))`.
+   The two `main [data-airport-page]:has([data-flight-page])` rules (the sticky offset) and
+   `html:has([data-airport-tabs])…` stay: their subject is the element itself (no descendant combinator after the
+   `:has()`), and the recalculation counts below show no page-wide restyle left. B suggested a server-set
+   attribute instead; the sibling rule does the same with no new data passed between the airport layout and its
+   pages and no change to the server markup.
+2. **ROW_CHUNK.** Three rows per frame instead of five was measured (5 runs) and was no better (below); B's 5 stays.
+3. **Dictionary scan.** Removed only keys no static key and no template prefix in `src/` can reach; the scan
+   listed `nav.concierge` and the design-system's round-13 board headers too. The same scan found nothing
+   unused in the other feature dictionaries that was not already on a list.
+4. **`ops-status`, no `Reveal`.** The list sits on the airport overview, the home's status card and the transit
+   planner, often in or near the first screen; its rows are skeletons until the client fills them, and a
+   reveal would hide them first (spec 7.4: never hide what may be in the first viewport). As a Client Component
+   rendering `Reveal` it also cost the flights and journey routes about 2 KB; a plain list costs nothing.
+5. **Design-system specimens are Server Components.** A live `FlightBoard` and `OutletTile` put the route at
+   235.1 KB first load (+10.4 KB); server-rendered `AirlineMark` and `LogoPlate` show the same plates at 224.0 KB.
+6. **`@/lib/motion` barrel.** After the merge every Reveal page carried `RouteMotion`'s client code (+11.7 KB);
+   the barrel now exports only what a page that renders `Reveal` needs.
+9. **M-T6 and an empty `style=""`.** On the final build M-T6 failed on `/en/help` and `/en/kul` in both projects
+   (not load, as first thought): after the reveal the cards carried `style=""`. Traced in the test: the reveal
+   removes its three properties and then the attribute, and nothing writes afterwards; the cause is Chromium's
+   lazy style attribute. Once Motion's `onfinish` has set the final values through the CSSOM, the attribute is
+   out of date, `removeAttribute('style')` finds nothing to remove, and the next read serialises the empty
+   inline style into `style=""` (reproduced in a blank page: remove the properties, `removeAttribute`, read:
+   `""`; read first: `null`). The engine now reads the attribute before removing it (`reveal-engine.ts`,
+   `finish`). Nothing visible changes; the cards end as the server sent them.
+10. **Addresses.** The first `AddressText` made the part after `@` one unbreakable block; at 320 px that took
+   three lines ("info@" / "malaysiaairports." / "com.my") in a two-line slot (P-T3). Break opportunities after
+   every `@`, `/` and `.` let the line end at the last one that fits: two lines, no word split.
+7. **Logos (privacy).** The fetch used the same plain client name as Stream B; the User-Agent with the
+   repository URL approved for Wikimedia was not sent (the session's privacy rule keeps project details out of
+   outside requests unless the owner asks in person).
+8. **B's files edited here** (all for integration, each above): `flight-board.tsx`, `flight-board-explorer.tsx`,
+   `ops-status.tsx`, `outlet-directory.tsx`, `lounges/page.tsx`, `lounge-card.tsx`, `features/flights.ts`,
+   `round14-board.spec.ts`.
+
+### Measurements
+
+**Route table (A-T12).** The final `.next-r14i1`: 218 lines, 167 routes with a marker (102 `○`, 50 `◐`, 8 `ƒ`,
+7 `●`), identical to A0's round-13 build log route by route (`diff` empty); the earlier candidates were too.
+
+**First-load JavaScript** (`scripts/qa/first-load-js.mjs`, gzip -9, KB). Round 13 is the code map's `4d794e4`;
+A6 is A6's head built here; "merge" is `c7fb504` as merged; budget is round 13 + 6 KB (content) or + 16 KB (board,
+directory), D-13:
+
+| Route | Round 13 | A6 | Merge `c7fb504` | **I1** | I1 − round 13 | Budget (7.3) | 170 KB (E-03) |
+|---|---|---|---|---|---|---|---|
+| `/[lang]/[airport]/flights` | 204.7 | 207.3 | 235.6 | 235.2 | +30.5 | **over by 14.5** | over |
+| `/[lang]/journey` | 224.7 | 225.0 | 231.2 | 231.2 | +6.5 | **over by 0.5** | over |
+| `/[lang]/[airport]/shop-dine` | 202.0 | 204.5 | 229.6 | 228.6 | +26.6 | **over by 10.6** | over |
+| `/[lang]/design-system` | 219.2 | 222.9 | 235.1 | 224.0 | +4.8 | within | over |
+| `/[lang]/[airport]/map` | 209.8 | 213.0 | 224.5 | 213.3 | +3.5 | within | over |
+| `/[lang]/[airport]/flights/[flightId]` | 205.3 | 205.5 | 209.1 | 209.2 | +3.9 | within | over |
+| `/[lang]/[airport]` | 200.1 | 202.6 | 218.1 | 206.0 | +5.9 | within | over |
+| `/[lang]` | 199.6 | 201.7 | 217.9 | 205.5 | +5.9 | within | over |
+| `/[lang]/search` | 193.9 | 194.1 | 197.4 | 197.5 | +3.6 | within | over |
+| `/[lang]/[airport]/transport` | 193.2 | 196.1 | 207.8 | 196.0 | +2.8 | within | over |
+| `/[lang]/[airport]/parking` | 192.8 | 196.7 | 208.1 | 195.7 | +2.9 | within | over |
+| `/[lang]/privacy` | 190.1 | 192.3 | 203.7 | 192.4 | +2.3 | within | over |
+| `/[lang]/[airport]/facilities` | 185.4 | 189.1 | 200.4 | 189.0 | +3.6 | within | over |
+| `/[lang]/[airport]/transit` | 185.4 | 188.1 | 200.4 | 188.2 | +2.8 | within | over |
+| `/[lang]/[airport]/shop-dine/[outlet]` | 183.2 | 183.4 | 199.1 | 187.3 | +4.1 | within | over |
+| `/[lang]/concierge` | – | 186.0 | 186.0 | 186.1 |  |  | over |
+| `/[lang]/airports` | 181.7 | 184.1 | 196.6 | 184.2 | +2.5 | within | over |
+| `/[lang]/[airport]/lounges` | 182.8 | 185.2 | 194.2 | 182.5 | -0.3 | within | over |
+| `/[lang]/help/[topic]` | 179.9 | 182.1 | 194.2 | 182.4 | +2.5 | within | over |
+| `/[lang]/accessibility` | 178.4 | 180.6 | 192.3 | 180.7 | +2.3 | within | over |
+| `/[lang]/notices` | 174.1 | 176.6 | 188.7 | 176.7 | +2.6 | within | over |
+| `/[lang]/guides/[topic]` | 172.8 | 174.5 | 186.4 | 174.6 | +1.8 | within | over |
+| `/[lang]/help` | 171.3 | 174.0 | 185.7 | 173.7 | +2.4 | within | over |
+| `/[lang]/offline` | – | 173.6 | 173.6 | 173.7 |  |  | over |
+| `/[lang]/guides` | 170.9 | 172.6 | 184.5 | 172.7 | +1.8 | within | over |
+| `/[lang]/corporate/about` | 170.3 | 172.6 | 184.5 | 172.6 | +2.3 | within | over |
+| `/[lang]/corporate/leadership` | 170.0 | 172.2 | 184.1 | 172.3 | +2.3 | within | crosses (D-13) |
+| `/[lang]/corporate/business` | 169.7 | 171.9 | 183.8 | 172.0 | +2.3 | within | crosses (D-13) |
+| `/[lang]/about-this-prototype` | 169.7 | 171.9 | 183.7 | 172.0 | +2.3 | within | crosses (D-13) |
+| `/[lang]/corporate/careers` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/corporate/contact` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/corporate/governance` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/corporate/network` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/corporate/news/[slug]` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/corporate/news` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/corporate` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/corporate/sustainability` | 169.4 | 171.7 | 183.3 | 171.8 | +2.4 | within | crosses (D-13) |
+| `/[lang]/credits` | 170.4 | 170.5 | 170.6 | 170.7 | +0.3 | within | over |
+| `/[lang]/facilities` | 166.2 | 168.4 | 179.9 | 168.4 | +2.2 | within | under |
+| `/[lang]/flights` | 166.2 | 168.4 | 179.9 | 168.4 | +2.2 | within | under |
+| `/[lang]/lounges` | 166.2 | 168.4 | 179.9 | 168.4 | +2.2 | within | under |
+| `/[lang]/map` | 166.2 | 168.4 | 179.9 | 168.4 | +2.2 | within | under |
+| `/[lang]/parking` | 166.2 | 168.4 | 179.9 | 168.4 | +2.2 | within | under |
+| `/[lang]/shop-dine` | 166.2 | 168.4 | 179.9 | 168.4 | +2.2 | within | under |
+| `/[lang]/transport` | 166.2 | 168.4 | 179.9 | 168.4 | +2.2 | within | under |
+| `/[lang]/airports/not-published` | – | 168.1 | 168.1 | 168.2 |  |  | under |
+| `/[lang]/terms` | – | 166.3 | 166.4 | 166.5 |  |  | under |
+| `/[lang]/[...rest]` | – | 164.3 | 164.3 | 164.4 |  |  | under |
+
+Over budget: the board (+14.5 over, accepted by the lead under D-13 at 17:30: Motion on the board), shop-dine
+(+10.6 over: `RouteMotion`, the tile and plate code; B5/B6 listed it) and My journey (+0.5 over: the plate in
+the saved-flight cards, B2's +2 KB). The merge itself had put +11.7 to +17 KB on every Reveal page (`/help`
+185.7, corporate 183.4, home 219.1, design system 235.1); decisions 5 and 6 took that back, and B9's outlet page
+(199.6, 10.4 over) and lounges (194.5, 5.7 over) are now within (187.3 and 182.5). The design system (224.0)
+is within its +6. 38 of 48 page routes are over the 170 KB content budget (round 13: 27); the 11 that cross it
+(the corporate pages and "About this prototype") carry A5's +2.3 KB `Reveal` (D-13: listed).
+
+**First-load CSS** (node zlib gzip -9, the two stylesheets, A0's method): **42,358 B** (42,027 + 331) on the final
+build; candidate `.next-r14i3` 42,434 B. B9 measured 43,141 B and A6 41,833 B on their branches. The end-of-round
+budget (M-T9, 40.3 KB = 41,267 B) is **not met by 1,091 B**. Everything the spec named is gone (the reveal
+style-query block, `rule-gold`, `draw-in`, `reveal-rule`, `arrive-flip`, the serif and mono tokens, plus
+`hazard-stripes`, `pattern-rebung` and the tests' class names); what is over is B's new row and directory
+classes (B's log: +893 B for the row's container-query and grid classes in B2, +205 B in B3, +654 B in B5/B6).
+Every class left in the stylesheet is used in `src/` (a scan of the built CSS against the source: none
+orphaned). Cutting a kilobyte more means fewer container-query variants on the board row, B's design.
+
+**F-T12 (board, 4x CPU, page added).** Trace of "Show 30 more" on `/en/kul/flights` (Chromium, 4x):
+before (B's numbers) one recalculation per insertion of **1,850** elements, "Affected by :has()" on `<html>` and the
+airport wrapper, "invalidates subtree" on `<main>`. After the change: **227 to 507** elements per insertion. The test (median of 5, as the lead asked): **not met**,
+1 of 5 runs passes; per-run longest task while a page is added: none, 89, 109, 102, 58 ms (median 89). With
+three rows per frame: none, 164, 69, 54, 88 ms (median 69, not better: more commits). What is left is the
+board's own work: each five-row commit is 38 to 67 ms of `FunctionCall` (React render and the rows'
+`animate()`) plus 20 to 59 ms of layout at 4x, and the last commit's `:last-child` change on the hour group
+restyles the group (2,753 elements once).
+
+**S-T11 (Lighthouse mobile TBT ≤ 200 ms on `/en/kul/shop-dine`): met.** `scripts/qa/lighthouse.mjs`, mobile defaults,
+3 runs on the final build with the machine otherwise idle (load average 1.9): TBT 178, 113 and 187 ms, median
+**178** (B9: 259; B6: 518 and 758); LCP 4.05, 3.64 and 3.63 s; performance 84, 88 and 87; CLS 0. The page-wide
+`:has()` restyles were most of what B9 had left (B5/B6 request 1).
+
+### Tests run
+
+- `npx tsc --noEmit`: 0 errors. `npx eslint .`: 0 problems. `npx vitest run`: **69 files, 1,053 tests, all pass**
+  (the merge: 1,052; +1 BreadcrumbList test). The design guard runs over all of `src/` with 0 hits.
+- Playwright, `--trace off --workers 2`, both projects unless noted (`round14-proportion` sets its own widths and
+  runs on the desktop project only):
+  - First integration candidate: round 14's and B's specs (`round14-type`, `-alert`, `-motion`, `-board`,
+    `-directory`, `-logos`, `commerce`, `flights`, `flight-round5`): **475 passed, 38 skipped, 7 failed**: F-T12
+    (measurements), "one Demo marker" at 1440 (fixed in the test) and M-T6 ×4 (decision 9). A's regression specs
+    (`polish2-round10`, `layout-round4`, `screens-round13`, `services-redesign2`, `trust`, `smoke`,
+    `access-round6`, `shell`, `corporate`, `map`, `floor-plan-round11`, `guides`, `polish-round5`, `transport`):
+    **429 passed, 28 skipped, 1 failed** (`access-round6:54` "Try again", en, which times out under load since A2;
+    it passes on the final build). The 15 pre-existing failures B listed (`layout-round4:60` and `:112` in both
+    projects, `polish2-round10:16` ×9, `screens-round13:160` in both projects) all passed in that run, and
+    `layout-round4` again on the final build after decision 10 changed the addresses.
+  - `round14-proportion`, all 58 tests with B's two grids added: **51 passed, 7 failed**: the contact addresses
+    at 320 px (decision 10), the lounge card's location and, under text spacing, its names, and the two test
+    rules corrected above (meta lines, "gateway@klia2"). Each fixed, then rerun below.
+  - Final build `.next-r14i1` (the last code; earlier finals of this step differed only in the lounge card and
+    the reveal's hand-back): `round14-motion` **149 passed, 2 skipped, 1 failed**: M-T6 on `/en/kul` (desktop)
+    finished 1,121 ms after it started against the test's 1,100 ms (the timing A6 also saw once, 1,128 ms); M-T6
+    repeated: 12 of 12, then 7 of 8 (one at 1,190 ms): 2 of 24 runs over. No `style=""` any more. `round14-alert`, `round14-type`,
+    `layout-round4`, `services-redesign2`, `smoke`: 347 passed, 7 skipped, 4 failed (the M-T6 cases, fixed since);
+    then `round14-type` 49 passed, 1 skipped and `layout-round4` 32 of 32. `access-round6:54` (en, ms), "one Demo
+    marker" (390, 1440) and F-T13: 10 of 10. `round14-proportion` on `/help`, `/kul`, `/kul/lounges` and
+    `/kul/shop-dine` (the pages whose grids I1 touched or added): 8 of 8. Lounge cards (`round14-directory:577`,
+    `commerce:337`): 4 of 4.
+- Logo fetch: see Unfinished.
+
+### Requests to Stream A from Stream B, and unfinished items: what happened to each
+
+| Item | Outcome |
+|---|---|
+| B0: `svgo@4.1.0` exact devDependency | Done in A0 (`package.json`) |
+| B2 1, 2; B4 7: `--spacing-row-board-narrow`, `--row-h` comment | Done (Files) |
+| B2 3, B4 1, B6 5, B9 A7 table: old tests | Done (Files) |
+| B2 4: four pre-existing failures in A's specs | Fixed (Files) |
+| B2 5: budget measured together | Done (table above) |
+| B2 6, B4 6, B9: main-dictionary keys; "Departing now" | Done |
+| B4 2, B6 1: page-wide `:has()` rules | Done (decision 1); F-T12 still over (measurements) |
+| B4 3: Motion on the board | Lead decision 17:30: accepted (D-13); nothing to do |
+| B4 4: `RouteFocus` and fragments without an id | Done (`data-owns-fragment`) |
+| B4 5: BreadcrumbList URLs | Done, unit test |
+| B6 2: `SegmentedControl` hint opacity | Done |
+| B6 3: `--duration-crossfade` under reduced motion | Done (and `--duration-flash`) |
+| B9 2: footer link under the fixed header at the page's end (axe `target-size`) | Not changed: it is axe reading one scroll position (the page scrolled to its very end, the fixed header over the footer's last row). A keyboard user's focus scrolls the link clear of the header (`scroll-padding-top` is the header's height plus 1rem), and at any other scroll position it is whole. Judged not a 2.5.8 failure; for the owner's view in W-T2 |
+| B9 3: `ServiceIntro` aside slot | Not built: optional ("if A wants every service page on one frame"); the outlet page's own intro works |
+| B9 4: `services-redesign2:44` wording | Done |
+| B0-B9: logo downloads, `current: 'check'` marks | Retried with the same command (`fetch.mjs --reuse-checks --deadline-minutes=150`, from 19:34 UTC): HTTP 429 on every download (waits of 900 s), and the API answered 429 to the category checks; **nothing new**. 30 brands and 6 airlines still pending, the six `check` marks unchecked; the tiles and credits show type plates for them (the design's fallback) |
+| B3/B4 2: F-T13 with the alert | Passes on the integration build (strip on) |
+| B5/B6 1, B9 2: S-T11 TBT | **Met** on the final build: median 178 ms (measurements) |
+| B5/B6 5: a filtered URL changes after hydration | Left: the page is static by design (route marker ○); a server-filtered variant would change the route table (A-T12). For the owner |
+| B5/B6 4, B2 4: deviations (tile 138 px, five-line narrow row, lounge plate width) | Recorded by B; nothing to change |
+| B9 1: L-T3 (footer trademark line) | Passes on the integration build |
+| B9 3: S-T7 at the margin | Passed in the round-14 run above |
+| A1: Fraunces and Geist Mono files, exports, tokens; specimens | Done |
+| A2: `ENFORCED` on; B's pages in `round14-type` | Done |
+| A3: Malay banner at 768 px | Fixed (`site-header.tsx`) |
+| A5: `.reveal-group`, `arrive-flip`, serif and mono CSS | Deleted |
+| A5: facilities headings that stay still while their cards reveal | Not done: optional ("if the owner wants it") |
+| A6: grid 20 (transport options, P2) | Not built: summarising the planner card moves the touts warning and the fare timeline off the card the round-5 tests and C-02 rely on; spec 4.4 lists grid 20 as P2 ("should"). For the owner |
+| A6: facility groups on a phone | Done (reserved footer rows), the round-6 disclosure unchanged |
+| A6: CSS budget | See measurements |
+
+### Unfinished
+
+1. **F-T12** (no long task over 50 ms while a page of rows is added, median of 5 at 4x CPU): not met, median
+   89 ms after the `:has()` work (decision 1). The cause is now the board's own render per commit (request 1).
+2. **First-load CSS** 1,091 B over the 40.3 KB end-of-round budget (M-T9): see measurements and request 2.
+3. **First-load JS over budget** (D-13, for the owner): the board +14.5 (accepted by the lead), shop-dine +10.6,
+   My journey +0.5 KB over their budgets.
+4. **Logos**: 30 brands and 6 airlines (MY, BA, KE, EY, BI, CI) still not downloaded; the six `current: 'check'`
+   marks (AirAsia X, Firefly, Royal Brunei, KFC, Dunkin', Michael Kors) not checked against the lead's category
+   rule. I1 retried from 19:37 to 21:08 UTC (`fetch.mjs --reuse-checks --deadline-minutes=150`, the plain client
+   name): six attempts 15 minutes apart, each refused with HTTP 429; the 16 local files still match their
+   SHA-1. Stopped before the commit; nothing changed. To finish: the command above when Wikimedia stops
+   answering 429, then `node scripts/logos/build.mjs`, the contact sheet and `npx vitest run src/content/logos.test.ts`.
+5. **Grid 20** (transport options, P2 "should"): not built (decision 10 of A6); for the owner.
+6. **Optional, not built**: `ServiceIntro`'s aside slot (B9 request 3) and a reveal for the facilities groups'
+   headings (A5); neither is a spec requirement.
+7. **Not run in I1** (the verification step's): the full Playwright suite in both projects (W-T1), axe on every
+   listed page in both modes (W-T2), the CLS set (W-T3), Lighthouse on the six `lighthouserc.json` URLs (W-T4),
+   forced-colours screenshots (W-T5) and the reviewers' 12 screens (W-T6).
+8. **For the owner**: a filtered shop-dine URL changes once after hydration (B5/B6 item 5, the page is static by
+   design); the footer link that axe finds under the header at the page's very end (B9 request 2, judged not a
+   failure).
+
+### Requests to Stream B
+
+1. **F-T12, the board's own work.** With the page-wide restyles gone, each five-row commit is 38 to 67 ms of
+   script (React's render of five rows and their `animate()` calls) plus 20 to 59 ms of layout at 4x CPU. Ideas,
+   for B's judgement: commit rows in a `startTransition` so React can yield between them; start the rows'
+   entry animations after the commit's paint (one `requestAnimationFrame`) rather than inside it; fewer
+   elements and container-query classes per row (about 30 elements and 150 classes today).
+2. **CSS budget.** The row's container-query and grid classes are the largest part of what is over 40.3 KB
+   (B2: +893 B). If the narrow, stacked and wide layouts can be expressed with fewer variant classes, A can add
+   one `@utility` per layout to `globals.css` on request.
+3. **Edited in B's files** (decision 8): `flight-board.tsx` (`row-h-narrow` again, `STATE_ROW`),
+   `flight-board-explorer.tsx` (`data-owns-fragment`), `ops-status.tsx` (plain list), `outlet-directory.tsx` and
+   `lounges/page.tsx` (`data-proportion`), `lounge-card.tsx` (three-line location and access below lg; the name clamps
+   only with the floor-plan link), `features/flights.ts` (33 unused keys), `round14-board.spec.ts` (the pill bar
+   counts as cover). Please merge this branch before B's next edit of any of them.
+4. **Lounge cards without a floor-plan link** show their name whole (spec 4.3: a listing name clamps only where
+   a link reaches the full name). If B prefers the clamp there, the operator and booking links' accessible names
+   could carry the lounge's name ("Operator's page: Kepler"), which would also make those links distinct out of
+   context.
+5. **First-screen tests with the alert strip on**: count the sticky section pill bar (`[data-airport-tabs]`, inside
+   `<main>` from `md`) as cover, as the Demo-marker test now does.
