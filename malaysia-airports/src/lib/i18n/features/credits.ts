@@ -1,6 +1,6 @@
 /**
  * Interface copy for: the photo credits page (`/[lang]/credits`).
- * Owned by the photography work of the visual redesign. Only that work edits this file.
+ * Owned by the photography work of the visual redesign; round 14 (Stream B) adds the logo credits.
  *
  * Read in Server Components as `t('creditsPages.<key>')` (getT(lang)). The page has no Client
  * Component that reads it, so the namespace is in `SCOPED_NAMESPACES` and never rides along in
@@ -76,6 +76,22 @@ export const creditsPagesEn = {
     stillValue: '{author}, {licence}: fades in after the landing and out again (also listed with the photographs)',
     changesBody: 'Each clip is a few seconds of the original, looped without a jump: the Langkawi clips play forward and then back, easing to a stop at each turn, and the KLIA clip has its end blended into its start. The home’s clip, “KLIA and rimba”, is the KLIA clip followed by a slow cross-fade into a photograph of the rainforest canopy, which drifts gently before fading back into the landing. Each is given the photographs’ colour grade and re-encoded without sound at two sizes (three for the KLIA clip, whose whole frame also fills the Flights page’s phone band). Its still frame, shown before it plays and whenever motion is reduced, is its first frame.',
   },
+  // Round 14 (spec 8.3): airline and shop logos from Wikimedia Commons (src/content/logos.ts).
+  // `line` is one mark's credit; {link} is the Commons file page (linked as `linkText`).
+  logos: {
+    heading: 'Airline and shop logos',
+    intro: 'Airline and shop logos are trademarks of their owners. They are shown only to identify each airline or outlet, and do not suggest endorsement by, or any link with, the owners or Malaysia Airports. The files come from Wikimedia Commons, where they are marked public domain in the United States because they are too simple to be protected by copyright there (Commons tags PD-textlogo or PD-shape); they may be protected in other countries. They remain trademarks of their owners. We trimmed and resized them, and shop logos are shown in one ink colour.',
+    count: { one: '{count} logo', other: '{count} logos' },
+    airlines: 'Airlines',
+    brands: 'Shops and restaurants',
+    line: '{brand}: trademark of {owner}. File:{title}, Wikimedia Commons ({link}). Public domain in the United States ({tag}). Retrieved {date}. {changes}.',
+    linkText: 'file page',
+    changes: {
+      resized: 'Trimmed and resized',
+      oneInk: 'Trimmed and resized, shown in one ink',
+    },
+    typeface: 'Typeface: Inter, © The Inter Project Authors, SIL Open Font License 1.1. Apple devices show their own system font, San Francisco, which this site does not supply.',
+  },
 };
 
 export const creditsPagesMs: typeof creditsPagesEn = {
@@ -142,5 +158,20 @@ export const creditsPagesMs: typeof creditsPagesEn = {
     still: 'Gambar dalam gelung',
     stillValue: '{author}, {licence}: muncul perlahan-lahan selepas pendaratan, kemudian pudar semula (turut disenaraikan bersama gambar)',
     changesBody: 'Setiap klip ialah beberapa saat daripada video asal yang berulang tanpa lompatan: klip Langkawi dimainkan ke hadapan kemudian ke belakang, perlahan hingga berhenti pada setiap pusingan, dan penghujung klip KLIA dicampurkan ke permulaannya. Klip laman utama, “KLIA dan rimba”, ialah klip KLIA yang beralih perlahan-lahan ke gambar kanopi hutan hujan, yang bergerak sedikit demi sedikit sebelum beralih semula ke pendaratan. Setiap klip diberi pelarasan warna yang sama seperti gambar dan dikodkan semula tanpa bunyi dalam dua saiz (tiga bagi klip KLIA, yang bingkai penuhnya turut mengisi jalur gambar halaman Penerbangan pada telefon). Bingkai pegunnya, yang dipaparkan sebelum klip dimainkan dan apabila gerakan dikurangkan, ialah bingkai pertamanya.',
+  },
+  // Pusingan 14 (spesifikasi 8.3): logo syarikat penerbangan dan kedai dari Wikimedia Commons.
+  logos: {
+    heading: 'Logo syarikat penerbangan dan kedai',
+    intro: 'Logo syarikat penerbangan dan kedai ialah tanda dagangan pemiliknya. Logo ini dipaparkan hanya untuk mengenal pasti setiap syarikat penerbangan atau premis, dan tidak membayangkan sokongan daripada, atau sebarang kaitan dengan, pemiliknya atau Malaysia Airports. Fail-fail ini diperoleh daripada Wikimedia Commons, yang menandakannya sebagai domain awam di Amerika Syarikat kerana reka bentuknya terlalu ringkas untuk dilindungi hak cipta di sana (tag Commons PD-textlogo atau PD-shape); logo ini mungkin dilindungi di negara lain. Logo ini kekal sebagai tanda dagangan pemiliknya. Kami memangkas dan mengubah saiznya, dan logo kedai dipaparkan dalam satu warna dakwat.',
+    count: { one: '{count} logo', other: '{count} logo' },
+    airlines: 'Syarikat penerbangan',
+    brands: 'Kedai dan restoran',
+    line: '{brand}: tanda dagangan {owner}. File:{title}, Wikimedia Commons ({link}). Domain awam di Amerika Syarikat ({tag}). Diambil pada {date}. {changes}.',
+    linkText: 'halaman fail',
+    changes: {
+      resized: 'Dipangkas dan diubah saiz',
+      oneInk: 'Dipangkas dan diubah saiz, dipaparkan dalam satu warna dakwat',
+    },
+    typeface: 'Fon: Inter, © The Inter Project Authors, Lesen Fon Terbuka SIL 1.1. Peranti Apple memaparkan fon sistemnya sendiri, San Francisco, yang tidak dibekalkan oleh laman ini.',
   },
 };
