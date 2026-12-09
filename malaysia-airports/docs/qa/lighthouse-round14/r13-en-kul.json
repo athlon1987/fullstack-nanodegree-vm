@@ -1,0 +1,271 @@
+{
+ "key": "r13-en-kul",
+ "url": "http://localhost:3683/en/kul",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-09T01:34:39.909Z",
+ "median": {
+  "performance": 92,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1361,
+  "lcp_ms": 3315,
+  "tbt_ms": 81,
+  "cls": 0,
+  "si_ms": 1453,
+  "totalBytes": 969878,
+  "requests": 49
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/kul",
+   "runtimeError": null,
+   "performance": 93,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1364,
+   "lcp_ms": 3108,
+   "tbt_ms": 86,
+   "cls": 0.003,
+   "si_ms": 1453,
+   "totalBytes": 969882,
+   "requests": 49,
+   "benchmarkIndex": 2347,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul",
+   "runtimeError": null,
+   "performance": 92,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1361,
+   "lcp_ms": 3319,
+   "tbt_ms": 81,
+   "cls": 0,
+   "si_ms": 1361,
+   "totalBytes": 969878,
+   "requests": 49,
+   "benchmarkIndex": 2487,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul",
+   "runtimeError": null,
+   "performance": 92,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1359,
+   "lcp_ms": 3315,
+   "tbt_ms": 75,
+   "cls": 0,
+   "si_ms": 1797,
+   "totalBytes": 969878,
+   "requests": 49,
+   "benchmarkIndex": 3035.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 2,
+ "diagnostics": {
+  "observed": {
+   "fcp": 208,
+   "lcp": 208,
+   "dcl": 312,
+   "load": 327
+  },
+  "lcpElement": {
+   "selector": "div.relative > div.on-media > div.hero-drift > img.hero-settle",
+   "label": "div.relative > div.on-media > div.hero-drift > img.hero-settle"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 11,
+   "resourceLoadDelay": 23,
+   "resourceLoadDuration": 22,
+   "elementRenderDelay": 152
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/106w16-b4ift_.css",
+    "bytes": 43014,
+    "ms": 454
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 154
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 4218,
+    "dur": 164
+   },
+   {
+    "url": "/en/kul",
+    "start": 1014,
+    "dur": 160
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4720,
+    "dur": 72
+   },
+   {
+    "url": "Unattributable",
+    "start": 904,
+    "dur": 66
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4458,
+    "dur": 62
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4564,
+    "dur": 52
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/kul",
+    "total": 1510,
+    "scripting": 61
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 918,
+    "scripting": 699
+   },
+   {
+    "url": "Unattributable",
+    "total": 390,
+    "scripting": 8
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 219,
+    "scripting": 194
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 1050,
+   "other": 885,
+   "styleLayout": 720,
+   "paintCompositeRender": 239,
+   "parseHTML": 159,
+   "scriptParseCompile": 148,
+   "garbageCollection": 36
+  },
+  "resources": {
+   "total": {
+    "n": 44,
+    "bytes": 969878
+   },
+   "script": {
+    "n": 27,
+    "bytes": 393454
+   },
+   "media": {
+    "n": 1,
+    "bytes": 341147
+   },
+   "document": {
+    "n": 1,
+    "bytes": 65394
+   },
+   "other": {
+    "n": 9,
+    "bytes": 54462
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 45491
+   },
+   "image": {
+    "n": 2,
+    "bytes": 17208
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/video/klia-approach-phone.webm",
+    "type": "Media",
+    "transfer": 341147
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/en/kul",
+    "type": "Document",
+    "transfer": 65394
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/106w16-b4ift_.css",
+    "type": "Stylesheet",
+    "transfer": 43014
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/25ak-bfbpsn2c.js",
+    "type": "Script",
+    "transfer": 33410
+   },
+   {
+    "url": "/_next/static/chunks/07dtyk4r7cq_m.js",
+    "type": "Script",
+    "transfer": 19274
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   },
+   {
+    "url": "/_next/static/chunks/3vw74_w0l7tzv.js",
+    "type": "Script",
+    "transfer": 15907
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

@@ -267,10 +267,12 @@ function JourneyStepItem({ state, next, stateLabel, nowLabel, nextLabel, time, e
         {time}
       </span>
       <span aria-hidden="true" className="relative flex justify-center max-sm:col-start-1 max-sm:row-span-2 max-sm:row-start-1">
-        {/* The thread to the next step: solid once a step's time has gone, dotted ahead. */}
+        {/* The thread to the next step: solid once a step's time has gone, dotted ahead. Hidden on
+            the last step by a child path, not `group-last/step:` (`:last-child *`, which restyles
+            the whole subtree of any element whose last-child state changes; see ui/timeline.tsx). */}
         <span
           className={cn(
-            'absolute top-8 -bottom-7 left-1/2 -translate-x-1/2 group-last/step:hidden',
+            'absolute top-8 -bottom-7 left-1/2 -translate-x-1/2 [:last-child>*>&]:hidden',
             gone ? 'w-0.5 bg-ink-3' : current ? 'w-0.5 bg-[linear-gradient(to_bottom,var(--color-gold),var(--color-line-control))]' : 'border-l-2 border-dotted border-line-control',
           )}
         />

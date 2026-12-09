@@ -399,9 +399,11 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
                   </div>
                 ))}
               </Reveal>
+              {/* I2 (W-T6): 20 px sides below sm, so "Browse the directory and map" (312 px at 17 px
+                  with 24 px sides) stays on one line in the 310 px column of a 390 px phone. */}
               <LocaleLink
                 href="/airports"
-                className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gold px-6 text-base font-semibold text-on-gold shadow-sm transition-[background-color,box-shadow] duration-fast hover:bg-gold-hover hover:shadow-md"
+                className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-pill bg-gold px-5 text-base font-semibold text-on-gold shadow-sm transition-[background-color,box-shadow] duration-fast hover:bg-gold-hover hover:shadow-md sm:px-6"
               >
                 {t('home.network.browse')}
                 <Icon name="arrow-right" size="sm" strokeWidth={1.75} />

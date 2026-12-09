@@ -1,0 +1,274 @@
+{
+ "key": "r13-en-kul-map",
+ "url": "http://localhost:3683/en/kul/map",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-09T01:37:37.768Z",
+ "median": {
+  "performance": 99,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1515,
+  "lcp_ms": 1515,
+  "tbt_ms": 105,
+  "cls": 0.003,
+  "si_ms": 1515,
+  "totalBytes": 642593,
+  "requests": 40
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/kul/map",
+   "runtimeError": null,
+   "performance": 98,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1516,
+   "lcp_ms": 1516,
+   "tbt_ms": 134,
+   "cls": 0.003,
+   "si_ms": 1516,
+   "totalBytes": 642595,
+   "requests": 40,
+   "benchmarkIndex": 2945,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/map",
+   "runtimeError": null,
+   "performance": 99,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1515,
+   "lcp_ms": 1515,
+   "tbt_ms": 83,
+   "cls": 0.003,
+   "si_ms": 1515,
+   "totalBytes": 642593,
+   "requests": 40,
+   "benchmarkIndex": 2499,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/kul/map",
+   "runtimeError": null,
+   "performance": 99,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1515,
+   "lcp_ms": 1515,
+   "tbt_ms": 105,
+   "cls": 0.003,
+   "si_ms": 1515,
+   "totalBytes": 642593,
+   "requests": 40,
+   "benchmarkIndex": 2422.5,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 144,
+   "lcp": 144,
+   "dcl": 319,
+   "load": 322
+  },
+  "lcpElement": {
+   "selector": "header.bg-linear-to-b > div.mx-auto > div.flex > h1.type-display-md",
+   "label": "Terminal map"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 13,
+   "elementRenderDelay": 131
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/106w16-b4ift_.css",
+    "bytes": 43014,
+    "ms": 458
+   },
+   {
+    "url": "/_next/static/chunks/1l14sp_c3l6k3.css",
+    "bytes": 2477,
+    "ms": 158
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4223,
+    "dur": 133
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4545,
+    "dur": 110
+   },
+   {
+    "url": "Unattributable",
+    "start": 1058,
+    "dur": 85
+   },
+   {
+    "url": "/en/kul/map",
+    "start": 1493,
+    "dur": 75
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "start": 4397,
+    "dur": 69
+   },
+   {
+    "url": "/en/kul/map",
+    "start": 1198,
+    "dur": 61
+   },
+   {
+    "url": "/en/kul/map",
+    "start": 1302,
+    "dur": 57
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/kul/map",
+    "total": 991,
+    "scripting": 73
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "total": 932,
+    "scripting": 777
+   },
+   {
+    "url": "Unattributable",
+    "total": 396,
+    "scripting": 8
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 99,
+    "scripting": 83
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 1021,
+   "other": 640,
+   "styleLayout": 440,
+   "parseHTML": 177,
+   "paintCompositeRender": 160,
+   "scriptParseCompile": 132,
+   "garbageCollection": 69
+  },
+  "resources": {
+   "total": {
+    "n": 40,
+    "bytes": 642593
+   },
+   "script": {
+    "n": 26,
+    "bytes": 401200
+   },
+   "document": {
+    "n": 1,
+    "bytes": 92447
+   },
+   "font": {
+    "n": 2,
+    "bytes": 52722
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 45491
+   },
+   "other": {
+    "n": 8,
+    "bytes": 43755
+   },
+   "image": {
+    "n": 1,
+    "bytes": 6978
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/en/kul/map",
+    "type": "Document",
+    "transfer": 92447
+   },
+   {
+    "url": "/_next/static/chunks/3iz8_hoapa1o_.js",
+    "type": "Script",
+    "transfer": 73643
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/chunks/106w16-b4ift_.css",
+    "type": "Stylesheet",
+    "transfer": 43014
+   },
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "type": "Font",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/chunks/25ak-bfbpsn2c.js",
+    "type": "Script",
+    "transfer": 33410
+   },
+   {
+    "url": "/_next/static/chunks/02emf09sczkeb.js",
+    "type": "Script",
+    "transfer": 29360
+   },
+   {
+    "url": "/_next/static/chunks/07dtyk4r7cq_m.js",
+    "type": "Script",
+    "transfer": 19274
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "type": "Font",
+    "transfer": 16217
+   },
+   {
+    "url": "/_next/static/chunks/3vw74_w0l7tzv.js",
+    "type": "Script",
+    "transfer": 15907
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/hanken_grotesk_latin_wght_normal-s.p.3241148m1u9do.woff2",
+    "transfer": 36505
+   },
+   {
+    "url": "/_next/static/media/geist_mono_basic_wght_normal.0acs2vcv6dxqq.woff2",
+    "transfer": 16217
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

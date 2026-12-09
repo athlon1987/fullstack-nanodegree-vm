@@ -1,0 +1,277 @@
+{
+ "key": "ms",
+ "url": "http://localhost:3681/ms",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-09T01:30:15.626Z",
+ "median": {
+  "performance": 90,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1663,
+  "lcp_ms": 3361,
+  "tbt_ms": 101,
+  "cls": 0,
+  "si_ms": 1663,
+  "totalBytes": 1206422,
+  "requests": 62
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/ms",
+   "runtimeError": null,
+   "performance": 90,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1670,
+   "lcp_ms": 3361,
+   "tbt_ms": 148,
+   "cls": 0,
+   "si_ms": 1940,
+   "totalBytes": 1206422,
+   "requests": 62,
+   "benchmarkIndex": 1990,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/ms",
+   "runtimeError": null,
+   "performance": 89,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1663,
+   "lcp_ms": 3551,
+   "tbt_ms": 101,
+   "cls": 0,
+   "si_ms": 1663,
+   "totalBytes": 1206422,
+   "requests": 62,
+   "benchmarkIndex": 2421,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/ms",
+   "runtimeError": null,
+   "performance": 92,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1657,
+   "lcp_ms": 3320,
+   "tbt_ms": 44,
+   "cls": 0,
+   "si_ms": 1657,
+   "totalBytes": 1206424,
+   "requests": 62,
+   "benchmarkIndex": 2638,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 0,
+ "diagnostics": {
+  "observed": {
+   "fcp": 455,
+   "lcp": 455,
+   "dcl": 659,
+   "load": 661
+  },
+  "lcpElement": {
+   "selector": "div.absolute > div.absolute > div.hero-drift > img.hero-settle",
+   "label": "Ladang kelapa sawit, ladang solar dan sebatang sungai di bawah sayap pesawat ke…"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 34,
+   "resourceLoadDelay": 62,
+   "resourceLoadDuration": 80,
+   "elementRenderDelay": 278
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/0jzyyhdsu6xlb.css",
+    "bytes": 44256,
+    "ms": 610
+   },
+   {
+    "url": "/_next/static/chunks/31e2i2-544umt.css",
+    "bytes": 2394,
+    "ms": 160
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/ms",
+    "start": 1299,
+    "dur": 325
+   },
+   {
+    "url": "Unattributable",
+    "start": 1060,
+    "dur": 184
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "start": 4230,
+    "dur": 131
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "start": 4361,
+    "dur": 88
+   },
+   {
+    "url": "/ms",
+    "start": 1694,
+    "dur": 86
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "start": 4717,
+    "dur": 79
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "start": 4796,
+    "dur": 60
+   },
+   {
+    "url": "/ms",
+    "start": 2119,
+    "dur": 60
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/ms",
+    "total": 2556,
+    "scripting": 168
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "total": 1458,
+    "scripting": 1100
+   },
+   {
+    "url": "Unattributable",
+    "total": 782,
+    "scripting": 10
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 149,
+    "scripting": 112
+   }
+  ],
+  "mainThread": {
+   "other": 1855,
+   "scriptEvaluation": 1566,
+   "styleLayout": 950,
+   "paintCompositeRender": 400,
+   "parseHTML": 263,
+   "scriptParseCompile": 205,
+   "garbageCollection": 56
+  },
+  "resources": {
+   "total": {
+    "n": 53,
+    "bytes": 1206422
+   },
+   "media": {
+    "n": 1,
+    "bytes": 516359
+   },
+   "script": {
+    "n": 32,
+    "bytes": 398835
+   },
+   "other": {
+    "n": 10,
+    "bytes": 82347
+   },
+   "document": {
+    "n": 1,
+    "bytes": 77946
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 46650
+   },
+   "font": {
+    "n": 1,
+    "bytes": 44837
+   },
+   "image": {
+    "n": 6,
+    "bytes": 39448
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/video/klia-rimba-phone.webm",
+    "type": "Media",
+    "transfer": 516359
+   },
+   {
+    "url": "/ms",
+    "type": "Document",
+    "transfer": 77946
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "type": "Script",
+    "transfer": 73644
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/media/inter_latin_wght_normal-s.p.3j2z67b_k9qr4.woff2",
+    "type": "Font",
+    "transfer": 44837
+   },
+   {
+    "url": "/_next/static/chunks/0jzyyhdsu6xlb.css",
+    "type": "Stylesheet",
+    "transfer": 44256
+   },
+   {
+    "url": "/_next/static/chunks/2rq6l3v-3qkk4.js",
+    "type": "Script",
+    "transfer": 25619
+   },
+   {
+    "url": "/_next/static/chunks/34uapi-a4prm7.js",
+    "type": "Script",
+    "transfer": 21059
+   },
+   {
+    "url": "/_next/static/chunks/0cq1bbv1oo6eu.js",
+    "type": "Script",
+    "transfer": 19288
+   },
+   {
+    "url": "/ms/flights/feed?date=2026-12-09&dir=d&at=1796779740000&airports=kul,pen,bki,kch,lgk,szb",
+    "type": "Fetch",
+    "transfer": 17910
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/inter_latin_wght_normal-s.p.3j2z67b_k9qr4.woff2",
+    "transfer": 44837
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

@@ -423,11 +423,16 @@ test.describe('the no-alert geometry for first-screen tests (A-T3)', () => {
     const context = await browser.newContext({ viewport: page.viewportSize()!, extraHTTPHeaders: { 'x-e2e-client-ip': '10.1.7.1' } });
     const other = await context.newPage();
     await hideAlertStrip(other);
-    const shifts: number[] = [];
-    await other.exposeFunction('reportShift', (value: number) => shifts.push(value));
+    // Each layout shift with the largest upward move of its sources: a strip removed after the first
+    // paint moves the whole page up by the strip's height in one entry.
+    const shifts: { value: number; rise: number }[] = [];
+    await other.exposeFunction('reportShift', (value: number, rise: number) => shifts.push({ value, rise }));
     await other.addInitScript(() => {
       new PerformanceObserver((list) => {
-        for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) (window as unknown as { reportShift: (v: number) => void }).reportShift(entry.value);
+        for (const entry of list.getEntries() as (PerformanceEntry & { value: number; sources?: { previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] })[]) {
+          const rise = Math.max(0, ...(entry.sources ?? []).map((source) => source.previousRect.y - source.currentRect.y));
+          (window as unknown as { reportShift: (v: number, r: number) => void }).reportShift(entry.value, rise);
+        }
       }).observe({ type: 'layout-shift', buffered: true });
     });
     await other.goto('/en/terms');
@@ -435,7 +440,14 @@ test.describe('the no-alert geometry for first-screen tests (A-T3)', () => {
     const without = (await other.locator('[data-site-header]').boundingBox())!.y;
     expect(Math.round(withStrip - without)).toBe(Math.round(strip));
     await other.waitForTimeout(500);
-    expect(shifts.reduce((sum, value) => sum + value, 0)).toBeLessThanOrEqual(0.001);
+    // I2: the sum is taken over the shifts the strip could cause (a rise of at least half its
+    // height), with the same 0.001. Under three busy workers the page's own hydration moved a few
+    // shell parts by a few pixels (the header's right-hand group, the phone bar: 0.0024 in 1 of 12
+    // runs), which is the shell's CLS budget's business (shell.spec.ts, at most 0.01), not the strip's.
+    test.info().annotations.push({ type: 'A-T3 shifts', description: JSON.stringify(shifts) });
+    const stripShifts = shifts.filter((shift) => shift.rise >= strip / 2);
+    expect(stripShifts.reduce((sum, shift) => sum + shift.value, 0), 'shifts as tall as the strip').toBeLessThanOrEqual(0.001);
+    expect(shifts.reduce((sum, shift) => sum + shift.value, 0), 'every shift, within the shell budget').toBeLessThanOrEqual(0.01);
     await context.close();
   });
 });

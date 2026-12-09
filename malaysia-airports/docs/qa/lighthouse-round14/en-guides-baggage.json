@@ -1,0 +1,265 @@
+{
+ "key": "en-guides-baggage",
+ "url": "http://localhost:3681/en/guides/baggage",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-09T01:32:19.869Z",
+ "median": {
+  "performance": 99,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1514,
+  "lcp_ms": 1514,
+  "tbt_ms": 101,
+  "cls": 0,
+  "si_ms": 1514,
+  "totalBytes": 575167,
+  "requests": 44
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/guides/baggage",
+   "runtimeError": null,
+   "performance": 100,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1519,
+   "lcp_ms": 1519,
+   "tbt_ms": 43,
+   "cls": 0,
+   "si_ms": 1519,
+   "totalBytes": 575167,
+   "requests": 44,
+   "benchmarkIndex": 2475,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/guides/baggage",
+   "runtimeError": null,
+   "performance": 99,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1510,
+   "lcp_ms": 1510,
+   "tbt_ms": 109,
+   "cls": 0,
+   "si_ms": 1510,
+   "totalBytes": 575165,
+   "requests": 44,
+   "benchmarkIndex": 2407.5,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/guides/baggage",
+   "runtimeError": null,
+   "performance": 99,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1514,
+   "lcp_ms": 1514,
+   "tbt_ms": 101,
+   "cls": 0,
+   "si_ms": 1514,
+   "totalBytes": 575169,
+   "requests": 44,
+   "benchmarkIndex": 2137,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 2,
+ "diagnostics": {
+  "observed": {
+   "fcp": 190,
+   "lcp": 190,
+   "dcl": 307,
+   "load": 307
+  },
+  "lcpElement": {
+   "selector": "div.mx-auto > div.flex > div.min-w-0 > p.type-lead",
+   "label": "What goes where, what to do when a bag is late or lost, and who to ask."
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 18,
+   "elementRenderDelay": 173
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/0jzyyhdsu6xlb.css",
+    "bytes": 44256,
+    "ms": 607
+   },
+   {
+    "url": "/_next/static/chunks/31e2i2-544umt.css",
+    "bytes": 2394,
+    "ms": 157
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "start": 3928,
+    "dur": 170
+   },
+   {
+    "url": "/en/guides/baggage",
+    "start": 1068,
+    "dur": 127
+   },
+   {
+    "url": "Unattributable",
+    "start": 907,
+    "dur": 100
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 3028,
+    "dur": 82
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "start": 4156,
+    "dur": 60
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "start": 4098,
+    "dur": 58
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "total": 685,
+    "scripting": 564
+   },
+   {
+    "url": "/en/guides/baggage",
+    "total": 622,
+    "scripting": 50
+   },
+   {
+    "url": "Unattributable",
+    "total": 407,
+    "scripting": 10
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 188,
+    "scripting": 151
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 910,
+   "other": 621,
+   "styleLayout": 249,
+   "parseHTML": 148,
+   "scriptParseCompile": 142,
+   "paintCompositeRender": 72,
+   "garbageCollection": 33
+  },
+  "resources": {
+   "total": {
+    "n": 41,
+    "bytes": 575169
+   },
+   "script": {
+    "n": 27,
+    "bytes": 357335
+   },
+   "other": {
+    "n": 8,
+    "bytes": 55962
+   },
+   "document": {
+    "n": 1,
+    "bytes": 53177
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 46650
+   },
+   "font": {
+    "n": 1,
+    "bytes": 44837
+   },
+   "image": {
+    "n": 2,
+    "bytes": 17208
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "type": "Script",
+    "transfer": 73644
+   },
+   {
+    "url": "/en/guides/baggage",
+    "type": "Document",
+    "transfer": 53177
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/media/inter_latin_wght_normal-s.p.3j2z67b_k9qr4.woff2",
+    "type": "Font",
+    "transfer": 44837
+   },
+   {
+    "url": "/_next/static/chunks/0jzyyhdsu6xlb.css",
+    "type": "Stylesheet",
+    "transfer": 44256
+   },
+   {
+    "url": "/_next/static/chunks/34uapi-a4prm7.js",
+    "type": "Script",
+    "transfer": 21059
+   },
+   {
+    "url": "/_next/static/chunks/0cq1bbv1oo6eu.js",
+    "type": "Script",
+    "transfer": 19288
+   },
+   {
+    "url": "/en/flights?_rsc=OD6HDV9UbYbWLTCR",
+    "type": "Fetch",
+    "transfer": 16679
+   },
+   {
+    "url": "/_next/static/chunks/0e6qwnxr65axy.js",
+    "type": "Script",
+    "transfer": 13355
+   },
+   {
+    "url": "/_next/static/chunks/3s-8p6shod-f6.js",
+    "type": "Script",
+    "transfer": 12591
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/inter_latin_wght_normal-s.p.3j2z67b_k9qr4.woff2",
+    "transfer": 44837
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

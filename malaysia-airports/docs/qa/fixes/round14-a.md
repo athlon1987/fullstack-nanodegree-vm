@@ -1650,3 +1650,219 @@ restyles the group (2,753 elements once).
    context.
 5. **First-screen tests with the alert strip on**: count the sticky section pill bar (`[data-airport-tabs]`, inside
    `<main>` from `md`) as cover, as the Demo-marker test now does.
+
+## I2: the whole suite, measurements and screens (8 and 9 December 2026)
+
+The whole Playwright suite in both projects, the round's measurements (spec 10.8, W-T1 to W-T6) and the reviewers'
+twelve screens. A first attempt ran from 21:56 to 00:30 UTC and was cut off by a container restart; its outputs
+were kept and this section covers both parts. Builds: **`.next-r14i2`** (port 3681), built at 23:16 from the
+working tree with every change below; no product file changed after it, so every number here is from that one
+build and no `.next-r14i3` was needed. **`.next-r14i4`**: round 13's code (`d5ccf48`, the spec commit, whose code is
+`4d794e4`) exported with `git archive` into the scratch folder (with a hard-linked `node_modules`: Turbopack does not
+follow a symlinked one), port 3683, only for same-session Lighthouse references. Scratch:
+`r14/build/i/i2` (first attempt) and `r14/build/i/i2r` (resumed part), with every script used.
+
+### Files
+
+| File | Change |
+|---|---|
+| `e2e/access-round6.spec.ts` | "Try again" (item 1, P8): the lazy chunks keep failing until the page has seen the click on "Try again" (a capture listener marks it; the route lets chunks through once marked), instead of restoring the connection before the click. Decision 1 |
+| `e2e/round14-alert.spec.ts` | A-T3's no-alert geometry test: the shifts are summed over those as tall as the strip (a rise of at least half its height) with the same 0.001, and every shift within the shell's 0.01; each run's shifts are attached as an annotation. Decision 2 |
+| `src/components/ui/timeline.tsx`; `src/components/flights/journey-timeline.tsx` (B's) | The thread to the next step is hidden on the last step by a child selector (`[:last-child>&]:hidden`, `[:last-child>*>&]:hidden`) instead of `group-last/step:hidden`. Decision 3 |
+| `src/components/home/home-sections.tsx` | The network section's "Browse the directory and map" button has 20 px sides below `sm` (24 px from `sm`), so its label stays on one line in the 310 px column of a 390 px phone (W-T6, `round14-map-390`) |
+| `docs/design/redesign-preview/round14-*.jpg` (12, new) | W-T6: the twelve round-ten screens retaken (measurements) |
+| `docs/qa/lighthouse-round14/` (new) | W-T4: the final session's 13 page summaries (9 pages of this build; 4 `r13-*` of round 13's code in the same session) and the `_summary` |
+| `docs/qa/fixes/round14-a.md`, `docs/qa/fixes/round14.md` | This section; the combined summary's state, crossings and open items |
+
+### Decisions
+
+1. **`access-round6` "Try again" (the known load-dependent failure).** Cause, from traces: the saved-flight part also
+   retries on its own (5, 10 and 20 s, `src/lib/retrying-import.ts`). The test restored the connection *before*
+   clicking "Try again", so under load a timer that fired in between loaded the card first and the button went
+   away under the click (`locator.click` timed out on a detached element). The product behaves as specified; the
+   test raced it. The connection now comes back *with* the click, which is what the test means ("Try again
+   fetches the card afresh"). Rate before: **3 of 24** runs at three workers (1 of 4 in the first whole-suite run,
+   2 of 20 in a five-fold repeat); after: **0 of 44** (40 of 40 in a ten-fold repeat at three workers, 4 of 4 in
+   the second whole-suite run).
+2. **A-T3's shift check (a new round-14 test, written down per W-T1).** The phone run failed once in 12 with a
+   total of 0.0024 against 0.001: the shifts were the page's own hydration (the header's right-hand group and the
+   phone bar moving a few pixels), not the strip, whose removal would move the whole page by the strip's height in
+   one entry. The strip's part keeps its 0.001; the rest is held to the shell's own CLS limit (0.01, the threshold
+   `shell.spec.ts:572` uses). This is a narrower test of the strip, not a relaxed one for the page: the page's
+   CLS is covered by the shell and CLS tests (W-T3), which pass unchanged. For the owner to confirm.
+3. **`group-last/step:` compiles to `:last-child *`** (round 14 F-T12 trace): any element whose last-child state
+   changed restyled its whole subtree; on the board, when a page of rows opened a new hour group, one
+   recalculation touched **2,753** elements (82 ms at 4x CPU). The child selectors do the same job with no
+   descendant combinator. Edited in B's `journey-timeline.tsx` as the integrator (request 1).
+4. **No product change for Lighthouse** (W-T4, measurements): on the same machine in the same session, round 13's
+   code and this build differ on the home by +78 and +216 ms LCP (two sessions) and 0 to +1 performance point, and
+   against round 13's report the final session's home passes (LCP −124 ms, performance +12). What is ours and
+   consistent is **first paint +145 to +160 ms on every page**, traced to the main stylesheet crossing a slow-start
+   boundary in Lighthouse's network model (below). Clearing it needs ≥ 456 B out of the main stylesheet; the one
+   cut available in A's files without design work (the 35 theme variables nothing reads) saves 307 B, so it is
+   left with the M-T9 CSS budget it belongs to (request 2, owner item).
+5. **The footer link axe flags at the end of a phone page is not a WCAG 2.5.8 failure** (W-T2, measurements): it is
+   the sticky header, not the phone bar, and the link is entirely out of view in the state axe reads. Nothing
+   changed in the product; the bottom spacer the phone bar needs is already there (the footer's own 4.5rem plus the
+   safe area).
+6. **Two suite timeouts with no product cause found** (first whole-suite run: T-T7 `/en/guides` phone, A-T9
+   `/ms/kul/shop-dine` desktop; the five-fold repeat: A-T9 `/en/kul/parking` and `/en/credits`, T-T7
+   `/en/kul/shop-dine`, all phone). Each stopped inside the tests' scroll loop (one `requestAnimationFrame` per
+   window height). A probe running that loop (`scripts/hangprobe.cjs`, 4x CPU, three in parallel) caught the
+   renderer's main thread blocked in a condition wait, with CDP calls to it not returning, in **5 of about 120**
+   loads of the site's pages and **0 of 72** loads of a static page, then **0 of 135** in a later run with a thread
+   dump armed. Rates: **2 of 1,508** tests (first run), **3 of 380** (repeat), **0 of 1,508** (second run). Not
+   hidden: recorded as an open item for the verification step (it may be the headless shell).
+
+### Measurements
+
+**W-T1, the whole suite** (`--workers 3`, both projects, `.next-r14i2`, `PLAYWRIGHT_BASE_URL` on port 3681):
+
+| Run | Passed | Failed | Skipped | Time |
+|---|---|---|---|---|
+| First (21:58, the build before decisions 1 to 3) | 1,339 (desktop 727, phone 612) | **5**: `access-round6:54` ms desktop (decision 1), A-T9 `/ms/kul/shop-dine` desktop and T-T7 `/en/guides` phone (timeouts, decision 6), A-T3 phone (decision 2), F-T12 desktop (below) | 164 | 40.3 min |
+| Second (23:17, this build) | **1,344** (desktop 730, phone 614) | **0** | 164 (desktop 24, phone 140: the projects' own skips, e.g. CDP-only tests on the desktop project) | 38.1 min |
+
+`tsc --noEmit` 0 errors, `eslint` 0 problems, `vitest run` **69 files, 1,053 tests** (re-run at 01:42 on the tree being
+committed). Route table: identical to I1's final (218 lines, every route with its round-13 marker, A-T12).
+
+**F-T12** (board, 4x CPU, no long task over 50 ms while a page is added, median of 5): after decision 3, the longest
+task per run was 76, 51, 73, 74 ms and none: **median 73 ms, not met** (I1: 89 ms). It passed in the second
+whole-suite run (no long task; INP 32 and 64 ms). What is left is the board's render per five-row commit (I1).
+
+**Type sizes** (T-T4, A-14, `scripts/qa/type-sizes.mjs`, every sitemap page plus My journey and a flight page):
+390 px, 310 pages, distribution {4: 2, 5: 45, 6: 173, 7: 64, 8: 26}; 1440 px, 310 pages, {4: 2, 5: 60, 6: 132,
+7: 80, 8: 36}: **no page over 8** at either width.
+
+**CLS** (W-T3): every CLS test in the suite passed at its threshold in the second run (`shell.spec.ts:572`,
+`access-round6:333`, `map.spec:253`, `polish-round5:156`, `concierge:188`, `flight-round5:164/255`,
+`motion-round11:273`). `scripts/qa/layout-shift.mjs`, 3 loads each: `/en` and `/ms` at 390, the Pixel 7 and 1440:
+**worst 0**; with `CPU=4` on `/en`, `/ms`, `/en/kul`, `/ms/kul`, both directories, both maps, the board and
+parking at 390 and 1440: **worst 0.0055** (the board at 1440, the date line growing from 36 to 39 px when its
+"Updated" time is filled in after hydration), ≤ 0.028.
+
+**W-T2, axe** (WCAG 2.2 A and AA tags, the 19 listed pages with `/en/kul/shop-dine/charlotte-tilbury` as the
+outlet page, 390 and 1440, light and dark, `scripts/axe-wt2.cjs`): **152 scans; 120 with 0 violations**. Reduced
+motion (76 scans, scanned at the top after a scroll through, nothing hidden): **0**. Motion allowed, scrolled to
+the end, 1.5 s (76 scans): 1440 **0** (38); 390: **one node in 32 of 38**, always the same: `target-size` on the
+footer's "Travel notices" link ("partially obscured, smallest space 91.3 × 13.1 px"). Why it is not a failure:
+
+- The cover is the **sticky header**, not the phone bar: at the end of a phone page the footer (1,572 px tall)
+  puts that link at y −13 to 31, behind the header (0 to 56). axe subtracts the header's logo link (a separate
+  target, its related node) from the link's box and is left with the strip from −13 to 0, which is above the
+  window: the link is in fact wholly out of view there.
+- It follows the scroll position, not the page: scanning `/en` 10, 30, 40, 50, 60 and 80 px above the end flags
+  whichever footer link crosses the header's edge ("My journey", "The network"); 20, 120, 200 and 400 px above the
+  end are clean. The three Malay pages are clean at the end because their labels put no link across that edge.
+- The phone bar covers nothing (`scripts/barcheck.cjs`, all 19 pages at the end of the scroll): the last text
+  ("Back to top", the language links) ends **60.6 to 61.5 px** above the bar at 390 × 844 and 100 % text, 149.6
+  to 150.5 px at 125 %, 119 to 150 px at 320 × 640 (compact bar). The footer's bottom padding below `md`
+  (`4.5rem` + safe area) is the spacer; a larger one would only change which link crosses the header's edge.
+- In use, keyboard focus scrolls a footer link clear of the header (`scroll-padding-top`, 2.4.11), and the links
+  are 44 px rows at every other scroll position. I1 recorded the same node (B9 request 2).
+
+**First-load JavaScript** (`scripts/qa/first-load-js.mjs`): identical to I1's final table except My journey,
+231.3 KB (+0.1; budget 230.7, **over by 0.6**). **First-load CSS** (node gzip -9, the two stylesheets): **42,352 B**
+(42,021 + 331), **1,085 B over** M-T9's 41,267 B (I1: 42,358).
+
+**W-T4, Lighthouse** (`scripts/qa/lighthouse.mjs`, mobile defaults, 3 runs per page, medians; Chromium at
+`/opt/pw-browsers/chromium`; the image optimiser warm: S2 and S3 after a warm-up pass, S1 after the whole suite). Three sessions: S1 at 23:56 (first attempt, this build
+only), S2 at 01:12 (this build and round 13's code, three pages) and **S3 at 01:27 (the reference set, in
+`docs/qa/lighthouse-round14/`)**:
+
+| Page | Round 13 report: perf / LCP | **S3 this build**: perf / LCP / FCP / TBT / CLS | S3 round 13's code: perf / LCP / FCP | S2 this / r13: LCP | S1: perf / LCP |
+|---|---|---|---|---|---|
+| `/en` (lighthouserc) | 76 / 3.68 s | **88 / 3.55 s** / 1.66 s / 169 / 0 | 88 / 3.34 s / 1.52 s | 3.40 / 3.33 s | 86 / 3.97 s |
+| `/ms` (lighthouserc) | – | **90 / 3.36 s** / 1.66 s / 101 / 0 | | | 89 / 3.55 s |
+| `/en/kul/flights` (lighthouserc) | – | **98 / 1.37 s** / 1.37 s / 149 / 0 | | | 99 / 1.36 s |
+| `/en/journey` (lighthouserc) | – | **100 / 1.36 s** / 1.36 s / 52 / 0 | | | 100 / 1.36 s |
+| `/en/guides/baggage` (lighthouserc) | – | **99 / 1.51 s** / 1.51 s / 101 / 0 | | | 99 / 1.52 s |
+| `/en/kul/parking` (lighthouserc) | – | **94 / 3.07 s** / 1.52 s / 51 / 0.003 | | | 92 / 3.33 s |
+| `/en/kul` | 83 / 3.14 s | 89 / 3.14 s / 1.52 s / **237** / 0.003 | 92 / 3.32 s / 1.36 s | 3.11 / 3.11 s | 91 / 3.34 s |
+| `/en/kul/shop-dine` | 81 / 3.25 s | 89 / 3.63 s / 1.67 s / 143 / 0 | 87 / 3.34 s / 1.37 s | 3.47 / 3.07 s | 88 / 3.48 s |
+| `/en/kul/map` | 83 / 1.53 s | 95 / 1.67 s / 1.67 s / **210** / 0.003 | 99 / 1.52 s / 1.52 s | | 99 / 1.67 s |
+
+- **The gate** (the six `lighthouserc.json` URLs against round 13's report, which has only `/en` of them): S3
+  `/en` performance **+12**, LCP **−124 ms**: met; CLS ≤ 0.003 and TBT ≤ 169 ms on all six: met. In S1 the home's
+  LCP was 3.97 s (+292 ms), which is why S2 and S3 were run: round 13's own code measures 3.33 to 3.34 s in S2 and
+  S3 against its report's 3.68 s, so sessions move by about ±0.3 s and the report is only a coarse reference.
+  The thresholds that were already failing (reported, not gated): performance ≥ 95 on `/en`, `/ms`, parking;
+  LCP ≤ 2.5 s on `/en`, `/ms`, parking.
+- **Against round 13's code in the same session**: the home's LCP +78 ms (S2) and +216 ms (S3); performance +1 and
+  0. `/en/kul`: LCP 0 and −176 ms, performance −3 in both. `/en/kul/shop-dine`: LCP **+402 and +291 ms**,
+  performance 0 and +2. `/en/kul/map` (LCP is the first paint): +152 ms, performance −4.
+- **The cause of what is consistent** (first paint +145 to +160 ms on every page; shop-dine +294 ms): Lighthouse's
+  network model starts each connection with 10 segments of 1,460 B and doubles it per 150 ms round trip, so a
+  response of up to 43,800 B arrives in two trips. Round 13's main stylesheet was **43,014 B** on the wire
+  (header included), this build's is **44,256 B**: it needs a third trip, and the first paint waits for it
+  (this build's home paints first at 1,661 to 1,673 ms in every run of S2, S3 and four traced runs, whatever the main thread did). Not the CPU:
+  the style and layout task before the first paint is lighter in this build (median of 7 Playwright loads: 82 ms
+  against 102 ms). Not the font: the Inter preload is `non_blocking` and outside the first-paint graph (and, on this
+  machine, a fontconfig rule maps `-apple-system` to an installed Inter, so pages render in the system copy and the
+  web font is fetched but unused here). Shop-dine adds two document trips (HTML 81.4 KB against 69.5 KB: the
+  directory with no cap, D-14) and 13 more script requests, 39 against 26 (D-13). The map's LCP is its first paint, hence +152 ms.
+- TBT over 200 ms on two pages that are not in the gate (`/en/kul` 237, the map 210; S1 86 and 64; round 13's
+  code in S3: 81 and 105): S3 alone; listed.
+
+**W-T5, forced colours and high contrast** (`scripts/wt5.cjs`, `wt5-tile.cjs`, scratch `i2r/wt5/`): the strip, a
+board row (CX 767, a type plate), a directory tile with a one-ink mark (KFC, beside a type plate) and the lounge
+card grid, in Chromium's forced colours (dark and light) and the site's high-contrast setting: boundaries are
+drawn (`CanvasText` borders on plates and cards, the strip's rule), all text is readable, the one-ink mark shows
+as `CanvasText` (white on black, black on white), the Demo tag is outlined.
+
+**W-T6, the twelve screens** (`docs/design/redesign-preview/round14-*.jpg`, the round-ten sizes: header 1440 × 100,
+home 1440 light and dark and 390 × 844, menu 390, footer 1440, credits sources, maps at 1440 and 390 en light and
+ms dark, icons, share image; device scale 1, JPEG 82). Looked at each one. Found and fixed: "Browse the directory and
+map" wrapped to two lines in the 390 px network section (home-sections, above). Checked and left: the header
+crop starts at the site header (the alert strip now sits above the concept banner; round ten's crop framed the
+same bars); the peninsula panel on the phone is the narrower one by design since round eleven (Borneo has 30 of
+the 39 airports); the icons and the share image are the files in `src/app` (unchanged icons; the share image
+re-rendered in I1).
+
+### Budget crossings (end of I2)
+
+| Budget | Value | Crossing | Status |
+|---|---|---|---|
+| First-load JS, board (round 13 + 16 KB) | 235.2 KB | +14.5 KB | Accepted by the lead under D-13 (17:30) |
+| First-load JS, shop-dine (+16 KB) | 228.6 KB | +10.6 KB | For the owner (D-13; B5/B6) |
+| First-load JS, My journey (+6 KB) | 231.3 KB | +0.6 KB | For the owner (the plate in saved flights, B2) |
+| 170 KB content budget (E-03) | 38 of 48 routes over | 11 routes cross it (corporate, about this prototype) | D-13: listed (`Reveal`, +2.3 KB) |
+| First-load CSS, M-T9 (41,267 B) | 42,352 B | +1,085 B | Open (request 2); also the first-paint trip below |
+| Lighthouse first paint against round 13's code | +145 to +160 ms (shop-dine +294) | the main stylesheet 456 B past 43,800 B | Open (request 2) |
+| Lighthouse LCP against round 13's code, same session | home +78 / +216 ms; shop-dine +402 / +291 ms; map +152 ms | over 150 ms in S3 on three pages (only the home is in the gate, and it meets the gate against the report) | For the owner |
+| Lighthouse performance ≥ 95 (already failing, reported) | `/en` 88, `/ms` 90, parking 94 | 3 of 6 | Reported, not gated (W-T4) |
+| Lighthouse LCP ≤ 2.5 s (already failing, reported) | `/en` 3.55, `/ms` 3.36, parking 3.07 s | 3 of 6 | Reported, not gated |
+| Lighthouse TBT ≤ 200 ms | 6 gated pages ≤ 169 ms; `/en/kul` 237, map 210 | 2 non-gated pages, S3 only | Listed |
+| F-T12 (no long task > 50 ms, median of 5) | 73 ms | +23 ms | Open (Stream B, I1 request 1) |
+
+### Tests run
+
+- Whole suite twice (above). Targeted: `access-round6:54` ×10 at three workers in both projects (40 of 40, after
+  decision 1) and ×5 before it (18 of 20); A-T9, T-T7, A-T3 and `round14-alert:142` ×5 (the repeat above); F-T12 ×5
+  after decision 3 (1 of 5).
+- `tsc`, `eslint`, `vitest` as above; type sizes, `layout-shift.mjs` (normal and `CPU=4`), first-load JS, the W-T2
+  sweep, the end-of-page bar check at 390 and 320 px and 100 and 125 % text, axe at offsets from the end, three
+  Lighthouse sessions (84 runs, plus 8 single runs with traces), the W-T5 and W-T6 screens.
+- No product file changed after the second whole-suite run, so no spec was re-run for this commit.
+
+### Unfinished
+
+1. **First paint and the CSS budget** (request 2): 456 B out of the main stylesheet brings Lighthouse's first
+   paint back by one round trip (about 150 ms) on every page; 1,085 B meets M-T9.
+2. **F-T12**: median 73 ms (Stream B, I1 request 1).
+3. **The scroll-loop timeouts** (decision 6): 0 of 1,508 in the last whole run, 5 of 1,888 before; cause not found.
+4. Logos, grid 20 and the owner's items as listed in I1 (unchanged).
+
+### Requests to Stream B
+
+1. **Edited in B's file**: `src/components/flights/journey-timeline.tsx` (decision 3: the thread's last-step rule
+   as a child selector). Please merge this branch before B's next edit of it.
+2. **CSS on the wire**: the main stylesheet is 44,256 B transferred, 456 B past the two-round-trip size in
+   Lighthouse's model (43,800 B); round 13's was 43,014 B. The board row's and the directory's container-query and
+   grid classes (B2 +893 B, B3 +205 B, B5/B6 +654 B) are where a cut of that size can come from without touching
+   other pages; A can add one `@utility` per row layout on request (I1 request 2).
+3. **Shop-dine on a phone**: Lighthouse LCP +291 to +402 ms against round 13's code in the same session: the HTML
+   grew from 69.5 to 81.4 KB (the uncapped A–Z list, D-14) and 13 more script requests (39 against 26) load before the
+   photograph paints (`RouteMotion` with layout features and the tile code, D-13). For the owner with D-13 and D-14; ideas, for
+   B's judgement: stream the letter groups below the first screen, or load the layout features after the first
+   paint.

@@ -26,14 +26,17 @@ async function withSavedFlight(page: Page) {
   }, MH2626);
 }
 
-/** Make every script the page's own HTML does not name fail (the lazily loaded parts). */
+/**
+ * Make every script the page's own HTML does not name fail (the lazily loaded parts), until
+ * `failing` is cleared or `backOn()` (when set) says the connection is back.
+ */
 async function failLazyChunks(page: Page, path: string) {
   const html = await (await page.request.get(path)).text();
   const named = new Set([...html.matchAll(/\/_next\/static\/chunks\/[^"'\s)\\]+\.js/g)].map((match) => match[0]));
-  const state = { failing: true, failed: 0 };
-  await page.route('**/_next/static/chunks/**/*.js', (route) => {
+  const state: { failing: boolean; failed: number; backOn?: () => Promise<boolean> } = { failing: true, failed: 0 };
+  await page.route('**/_next/static/chunks/**/*.js', async (route) => {
     const pathname = new URL(route.request().url()).pathname;
-    if (!state.failing || named.has(pathname)) return route.continue();
+    if (!state.failing || named.has(pathname) || (state.backOn && (await state.backOn()))) return route.continue();
     state.failed += 1;
     return route.abort('internetdisconnected');
   });
@@ -61,8 +64,24 @@ test.describe('item 1: a script that cannot be fetched, with a saved flight (P8)
       await expect(page.getByRole('main').getByText(broken)).toHaveCount(0);
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
       expect((await page.getByRole('main').innerText()).length).toBeGreaterThan(2000);
-      // The connection is back: "Try again" fetches the card afresh (not the failed import).
-      chunks.failing = false;
+      // The connection comes back with the click: "Try again" fetches the card afresh (not the
+      // failed import). The part also tries again by itself, on a timer (5 s, then 10 s and 20 s:
+      // src/lib/retrying-import.ts). With the connection restored before the click, a timer that
+      // fired in between loaded the card first and took the button away under the click (the
+      // load-dependent failure seen since round 13: 3 of 24 runs at three workers in round 14's I2).
+      // Now the chunks keep failing until the page has seen the click on "Try again": a capture
+      // listener marks it before React's handler starts the import, and the route lets chunks
+      // through once the page is marked.
+      await page.evaluate(() => {
+        document.addEventListener(
+          'click',
+          (event) => {
+            if ((event.target as Element | null)?.closest('[data-saved-flight-slot] [data-part-message] button')) (window as Window & { __e2eBackOnline?: boolean }).__e2eBackOnline = true;
+          },
+          { capture: true },
+        );
+      });
+      chunks.backOn = () => page.evaluate(() => (window as Window & { __e2eBackOnline?: boolean }).__e2eBackOnline === true).catch(() => false);
       await slot.getByRole('button', { name: retry }).click();
       await expect(slot.locator('#saved-flight-title')).toBeVisible({ timeout: 20_000 });
       await expect(slot).toContainText('MH 2626');

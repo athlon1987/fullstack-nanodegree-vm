@@ -1,0 +1,255 @@
+{
+ "key": "en-journey",
+ "url": "http://localhost:3681/en/journey",
+ "preset": "mobile (Lighthouse default)",
+ "profile": null,
+ "runs": 3,
+ "validRuns": 3,
+ "measured": "2026-12-09T01:31:38.563Z",
+ "median": {
+  "performance": 100,
+  "accessibility": 100,
+  "bestPractices": 96,
+  "seo": 69,
+  "fcp_ms": 1363,
+  "lcp_ms": 1363,
+  "tbt_ms": 52,
+  "cls": 0,
+  "si_ms": 1363,
+  "totalBytes": 535766,
+  "requests": 40
+ },
+ "a11yFailures": [],
+ "rows": [
+  {
+   "finalUrl": "/en/journey",
+   "runtimeError": null,
+   "performance": 99,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1363,
+   "lcp_ms": 1363,
+   "tbt_ms": 101,
+   "cls": 0,
+   "si_ms": 1363,
+   "totalBytes": 535768,
+   "requests": 40,
+   "benchmarkIndex": 1664,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/journey",
+   "runtimeError": null,
+   "performance": 100,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1364,
+   "lcp_ms": 1364,
+   "tbt_ms": 52,
+   "cls": 0,
+   "si_ms": 1364,
+   "totalBytes": 535766,
+   "requests": 40,
+   "benchmarkIndex": 3055,
+   "a11yFailures": []
+  },
+  {
+   "finalUrl": "/en/journey",
+   "runtimeError": null,
+   "performance": 100,
+   "accessibility": 100,
+   "bestPractices": 96,
+   "seo": 69,
+   "fcp_ms": 1362,
+   "lcp_ms": 1362,
+   "tbt_ms": 48,
+   "cls": 0,
+   "si_ms": 1362,
+   "totalBytes": 535766,
+   "requests": 40,
+   "benchmarkIndex": 2812,
+   "a11yFailures": []
+  }
+ ],
+ "medianRunIndex": 1,
+ "diagnostics": {
+  "observed": {
+   "fcp": 198,
+   "lcp": 198,
+   "dcl": 267,
+   "load": 269
+  },
+  "lcpElement": {
+   "selector": "section.overflow-hidden > div.on-media > div.sm:min-h-[13rem] > p.type-body-lg",
+   "label": "Save a flight and this page shows its status, what to do and when, and a note o…"
+  },
+  "lcpPhases": {
+   "timeToFirstByte": 9,
+   "elementRenderDelay": 190
+  },
+  "renderBlocking": [
+   {
+    "url": "/_next/static/chunks/0jzyyhdsu6xlb.css",
+    "bytes": 44256,
+    "ms": 607
+   },
+   {
+    "url": "/_next/static/chunks/31e2i2-544umt.css",
+    "bytes": 2394,
+    "ms": 157
+   }
+  ],
+  "longTasks": [
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "start": 3779,
+    "dur": 143
+   },
+   {
+    "url": "/en/journey",
+    "start": 892,
+    "dur": 113
+   },
+   {
+    "url": "Unattributable",
+    "start": 757,
+    "dur": 88
+   },
+   {
+    "url": "_lighthouse-eval.js",
+    "start": 2286,
+    "dur": 55
+   }
+  ],
+  "bootup": [
+   {
+    "url": "/en/journey",
+    "total": 589,
+    "scripting": 67
+   },
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "total": 513,
+    "scripting": 435
+   },
+   {
+    "url": "Unattributable",
+    "total": 363,
+    "scripting": 8
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "total": 191,
+    "scripting": 167
+   }
+  ],
+  "mainThread": {
+   "scriptEvaluation": 785,
+   "other": 530,
+   "styleLayout": 234,
+   "scriptParseCompile": 109,
+   "parseHTML": 92,
+   "paintCompositeRender": 57,
+   "garbageCollection": 35
+  },
+  "resources": {
+   "total": {
+    "n": 37,
+    "bytes": 535766
+   },
+   "script": {
+    "n": 24,
+    "bytes": 335367
+   },
+   "stylesheet": {
+    "n": 2,
+    "bytes": 46650
+   },
+   "other": {
+    "n": 6,
+    "bytes": 45717
+   },
+   "font": {
+    "n": 1,
+    "bytes": 44837
+   },
+   "document": {
+    "n": 1,
+    "bytes": 42229
+   },
+   "image": {
+    "n": 3,
+    "bytes": 20966
+   },
+   "media": {
+    "n": 0,
+    "bytes": 0
+   },
+   "third-party": {
+    "n": 0,
+    "bytes": 0
+   }
+  },
+  "topRequests": [
+   {
+    "url": "/_next/static/chunks/0tmq4ua_7wdbm.js",
+    "type": "Script",
+    "transfer": 73644
+   },
+   {
+    "url": "/_next/static/chunks/3cyy9enzkmp3k.js",
+    "type": "Script",
+    "transfer": 47608
+   },
+   {
+    "url": "/_next/static/media/inter_latin_wght_normal-s.p.3j2z67b_k9qr4.woff2",
+    "type": "Font",
+    "transfer": 44837
+   },
+   {
+    "url": "/_next/static/chunks/0jzyyhdsu6xlb.css",
+    "type": "Stylesheet",
+    "transfer": 44256
+   },
+   {
+    "url": "/en/journey",
+    "type": "Document",
+    "transfer": 42229
+   },
+   {
+    "url": "/_next/static/chunks/34uapi-a4prm7.js",
+    "type": "Script",
+    "transfer": 21059
+   },
+   {
+    "url": "/_next/static/chunks/0cq1bbv1oo6eu.js",
+    "type": "Script",
+    "transfer": 19288
+   },
+   {
+    "url": "/en/flights?_rsc=1KxFn5zNZ5vU6Brn",
+    "type": "Fetch",
+    "transfer": 16679
+   },
+   {
+    "url": "/_next/static/chunks/0e6qwnxr65axy.js",
+    "type": "Script",
+    "transfer": 13355
+   },
+   {
+    "url": "/_next/static/chunks/3s-8p6shod-f6.js",
+    "type": "Script",
+    "transfer": 12591
+   }
+  ],
+  "fonts": [
+   {
+    "url": "/_next/static/media/inter_latin_wght_normal-s.p.3j2z67b_k9qr4.woff2",
+    "transfer": 44837
+   }
+  ]
+ },
+ "caveat": "Lab measurement: Lighthouse with simulated (or, with --profile, applied) throttling against a local next start. Indicative only; not field data."
+}

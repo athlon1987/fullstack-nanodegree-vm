@@ -1,18 +1,18 @@
-# Round fourteen: combined summary (8 December 2026)
+# Round fourteen: combined summary (8 and 9 December 2026)
 
 Spec: `docs/design/round14-spec.md` (binding; "Revised:" paragraphs win). Owner decisions D-1 to D-16: every default
 accepted. Two streams worked on disjoint files (spec 9.1) and were merged in step I1 (the spec's A7). The detail,
 with every number, is in the two stream logs:
 
 - `docs/qa/fixes/round14-a.md`: A0 baselines, A1 type, A4 motion library, A2 ornaments, A3 alert strip, A5 reveals,
-  A6 proportion, **I1 merge and integration** (the last section).
+  A6 proportion, **I1 merge and integration**, **I2 the whole suite, measurements and screens** (the last section).
 - `docs/qa/fixes/round14-b.md`: B0 logo pipeline, B1+B2 airline plates and board rows, B3+B4 seamless scroll and
   board motion, B5+B6 shops directory and its motion, B7+B8+B9 outlet page, credits, tests; the lead decisions of
   15:30 and 17:30.
 
 Commits on this branch: A0 `dbbb157`, A1 `8d18918`, A4 `319b95c`, A2 `d85f3b1`, A3 `499a285`, A5 `cda83b2`, A6
 `c56f0e2`; Stream B's B0 `32ec9c4` and `651c926`, B1+B2 `1fc9575`, B3+B4 `553dd23`, B5+B6 `4a07dde`, B7+B8+B9
-`06bc2d8`; the merge `c7fb504` and the integration `058cbd2`.
+`06bc2d8`; the merge `c7fb504`, the integration `058cbd2`, its log `678a40e`, and I2 (this summary's last update).
 
 ## What the owner gets
 
@@ -40,15 +40,36 @@ Commits on this branch: A0 `dbbb157`, A1 `8d18918`, A4 `319b95c`, A2 `d85f3b1`, 
 | First-load CSS (M-T9, ≤ 40.3 KB = 41,267 B) | **42,358 B** (42,027 + 331): over by 1,091 B |
 | Logos | 16 of 52 licence-checked marks shipped; 30 brands and 6 airlines still pending (Wikimedia's download host answered HTTP 429 to most requests all day, and to every one of I1's retries); those show the typographic plate, which the design supports |
 
+## State at the end of I2 (build `.next-r14i2`)
+
+| Check | Result |
+|---|---|
+| W-T1 | `tsc`, `eslint` 0; `vitest` **69 files, 1,053 tests**. The whole Playwright suite in both projects at three workers: first run 1,339 passed, 5 failed; after the fixes, **1,344 passed (desktop 730, phone 614), 0 failed**, 164 skipped (the projects' own skips) |
+| Flakes, with rates | `access-round6` "Try again": 3 of 24 before (a race in the test, not the product), **0 of 44** after. A scroll-loop timeout in T-T7 and A-T9: 5 of 1,888 runs before the last whole run, 0 of 1,508 in it; cause not found (the renderer's main thread blocked; never on a static page) |
+| F-T12 | **Not met**: median 73 ms (I1: 89; the `:last-child *` restyle of 2,753 elements is gone) |
+| Type sizes (T-T4) | 310 pages at 390 and 1440: none over 8 |
+| CLS (W-T3) | every CLS test passes; `layout-shift.mjs` worst 0, and 0.0055 at 4x CPU (≤ 0.028) |
+| axe (W-T2) | 152 scans of the 19 listed pages: 0 with reduced motion and 0 at 1440. With motion allowed at 390, scanned at the page's very end, 32 scans flag one node: the footer's "Travel notices" link behind the **sticky header** (the link is wholly out of view there; the flag moves with the scroll offset and is absent on the Malay pages). Not a 2.5.8 failure (round14-a.md, I2). Nothing sits under the phone bar at the end of any page (60 to 150 px clear) |
+| Lighthouse (W-T4) | Gate met against round 13's report: `/en` performance 88 (+12), LCP 3.55 s (−124 ms); the six URLs CLS ≤ 0.003, TBT ≤ 169 ms. Against round 13's code in the same session: the home LCP +78 / +216 ms, first paint **+145 to +160 ms on every page** (the main stylesheet is 44,256 B on the wire, 456 B past the two-round-trip size of 43,800 B in Lighthouse's model; round 13: 43,014 B); shop-dine LCP +291 / +402 ms (HTML +12 KB, 13 more scripts) |
+| Forced colours (W-T5) | the strip, a board row, a one-ink tile and the lounge grid: boundaries and readable text in forced colours (dark and light) and the site's high contrast |
+| Screens (W-T6) | `docs/design/redesign-preview/round14-*.jpg`, the twelve round-ten screens; one fix (the network button's label on one line at 390 px) |
+| First-load JS / CSS | as I1, but My journey 231.3 KB (+0.6 over); CSS 42,352 B (+1,085 over M-T9) |
+
 ## Crossings listed under D-13 (each accepted or for the owner)
 
 - `/[lang]/[airport]/flights` +30.5 KB on round 13 (budget +16): Motion on the board (`RouteMotion`, 17.9 KB).
   Accepted by the lead (17:30).
 - `/[lang]/[airport]/shop-dine` +26.6 KB (budget +16): `RouteMotion` with layout features, the tile and plate
   code. For the owner (B listed it in B5/B6).
-- `/[lang]/journey` +6.5 KB (budget +6): the airline plate in saved flights.
-- First-load CSS over 40.3 KB by 1,091 B: the board row's container-query classes and the directory's (B2 +893 B,
-  B3 +205 B, B5/B6 +654 B), after A7 deleted every rule the spec named.
+- `/[lang]/journey` +6.6 KB (budget +6; 231.3 KB at I2): the airline plate in saved flights.
+- First-load CSS over 40.3 KB by 1,085 B at I2 (1,091 B at I1): the board row's container-query classes and the
+  directory's (B2 +893 B, B3 +205 B, B5/B6 +654 B), after A7 deleted every rule the spec named. I2 found what it
+  costs: the main stylesheet is 456 B past the size Lighthouse's model delivers in two round trips, so every page's
+  first paint is about 150 ms later than round 13's in the same session.
+- Lighthouse, same session as round 13's code (I2): shop-dine LCP +291 to +402 ms (its HTML +12 KB with the
+  uncapped list, D-14, and 13 more scripts, D-13); the map +152 ms (its LCP is the first paint); the home +78 and
+  +216 ms in two sessions (the gate against round 13's report is met). TBT over 200 ms in one session on `/en/kul`
+  (237) and the map (210), neither in the gate.
 - The 170 KB content budget: 11 more routes cross it (`Reveal`).
 
 ## Open items for the owner
@@ -62,11 +83,18 @@ Commits on this branch: A0 `dbbb157`, A1 `8d18918`, A4 `319b95c`, A2 `d85f3b1`, 
 3. **Grid 20** (transport options, P2 "should"): not built; summarising the planner card would move the touts
    warning and the fare timeline off the card.
 4. **Shop-dine with filters in the URL** changes once after hydration (the page is static by design).
-5. **Footer link under the fixed header at the page's very end** (axe `target-size`, one scroll position): judged
-   not a failure; recorded.
+5. **Footer link under the sticky header at the page's very end** (axe `target-size`, one scroll position, 32 of
+   152 W-T2 scans): judged not a failure, with the evidence in round14-a.md, I2 (the phone bar covers nothing).
+6. **First paint +150 ms in Lighthouse** (I2): cut at least 456 B from the main stylesheet (1,085 B meets M-T9). The
+   board row's and the directory's variant classes are where it can come from (round14-a.md, I2, request 2).
+7. **Scroll-loop timeouts** (I2): 5 of 1,888 runs of T-T7 and A-T9 timed out with the renderer's main thread blocked,
+   0 of 1,508 in the last whole run; cause not found.
+8. **A-T3's shift check** (I2, decision 2): the strip's own shifts keep 0.001, the page's other shifts are held to the
+   shell's 0.01: for the owner to confirm.
 
-## Not run in I1 (for the verification step)
+## Run in I2
 
-The full Playwright suite in both projects (W-T1; I1's runs, more than 1,500 tests in the areas it touched, are listed in round14-a.md), axe on every
-listed page in both modes (W-T2), the CLS set (W-T3), Lighthouse on the six `lighthouserc.json` URLs (W-T4),
-forced-colours screenshots (W-T5) and the reviewers' 12 screens (W-T6).
+Everything I1 had left for the verification step: the whole suite in both projects (W-T1), axe on every listed page
+in both modes (W-T2), the CLS set (W-T3), Lighthouse on the six `lighthouserc.json` URLs with round 13's code as a
+same-session reference (W-T4, `docs/qa/lighthouse-round14/`), forced colours and high contrast (W-T5) and the
+twelve screens (W-T6). Numbers and decisions: round14-a.md, I2.

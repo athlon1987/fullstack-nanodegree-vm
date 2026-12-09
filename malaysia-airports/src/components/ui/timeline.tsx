@@ -39,11 +39,15 @@ export function TimelineItem({ state = 'upcoming', stateLabel, time, eyebrow, ti
       className={cn('group/step relative grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4 pb-8 last:pb-0', className)}
       {...rest}
     >
-      {/* The thread between steps: a hairline, solid once a step is done. */}
+      {/* The thread between steps: a hairline, solid once a step is done. Hidden on the last step
+          by a child selector, not `group-last/step:` (round 14, I2): that variant compiles to
+          `:last-child *`, which makes the browser restyle the whole subtree of any element in the
+          page whose last-child state changes (82 ms and 2,753 elements on the board at 4x CPU when
+          a page of rows opened a new hour group, F-T12). */}
       <span
         aria-hidden="true"
         className={cn(
-          'absolute top-7 bottom-1 left-[0.71875rem] w-px group-last/step:hidden',
+          'absolute top-7 bottom-1 left-[0.71875rem] w-px [:last-child>&]:hidden',
           state === 'done' || state === 'past' ? 'bg-ink-3' : 'border-l-2 border-dotted border-line-control',
         )}
       />
