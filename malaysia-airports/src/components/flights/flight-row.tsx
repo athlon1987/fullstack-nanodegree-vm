@@ -149,7 +149,8 @@ function PlainRowItem(props: FlightRowItemProps) {
  *   save button; the city alone; the flight and the airline (no plate); the status; the gate.
  *
  * Each line is one line (no wrapping): every part is `flex: none` except the one that may
- * truncate (the city; the airline name and the "was" note truncate first). Heights are minimums
+ * truncate (the city; the airline name truncates first). The "was" note holds a time, so it is
+ * never cut: it shows whole or not at all (polish F1, P-T7). Heights are minimums
  * in rem from A's tokens (`min-h-row-board`, `-stacked`, `-narrow`) and every line has a fixed
  * minimum height, so every row of a layout is the same height at any text size and they grow
  * together under WCAG 1.4.12 spacing.
@@ -185,9 +186,9 @@ const SCROLL_MARGIN = 'scroll-mt-[calc(var(--spacing-sticky)+var(--spacing-board
  * One flight. The time leads (tabular figures), then the airline's plate, the flight number, the
  * place, the gate or belt and the status as a dot and a word. A moved flight shows the time that
  * now applies in the delayed colour (wide: after the old time struck through; stacked: "was 09:15"
- * on the status line); a cancelled flight has its time and place struck through. The row's link
- * (on the place, stretched over the row) carries the whole row as its name (`flightRowName`); the
- * visible cells are hidden from assistive technology.
+ * on the status line, where it fits whole); a cancelled flight has its time and place struck
+ * through. The row's link (on the place, stretched over the row) carries the whole row as its name
+ * (`flightRowName`); the visible cells are hidden from assistive technology.
  *
  * Every flight in this prototype is simulated: whatever lists these rows must carry the
  * demonstration label. Place it on the board surface (`FlightBoard` does).
@@ -206,7 +207,8 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
   const boardAirport = boardRecord ? localizeAirport(boardRecord, t.lang) : undefined;
   const name = flightRowName(flight, t, { day, boardAirport: boardAirport?.shortName });
   const shares = flight.codeshares ?? [];
-  const namePlate = !airlineMark(flight.airline.code).image;
+  // A name plate: no mark, or a mark the small plate shows as the name (polish F1: EK, EY, BI).
+  const namePlate = !airlineMark(flight.airline.code).image?.fit.boardStacked;
   const grid = WIDE_GRID[boardAirport ? (onSaveChange ? 'airportSave' : 'airport') : onSaveChange ? 'save' : 'plain'];
 
   return (
@@ -321,11 +323,16 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
 
         {/* Line 3: the status (and, stacked, the time it replaced), the airport, the terminal and gate or belt. */}
         <div aria-hidden="true" className="mt-0.5 flex min-h-5 min-w-0 items-center gap-3 @max-[17rem]/row:flex-col @max-[17rem]/row:items-start @max-[17rem]/row:gap-0.5 @min-[58rem]/row:contents">
-          <span className="flex min-h-5 min-w-0 flex-[0_1_auto] items-center gap-2 @max-[17rem]/row:w-full @min-[58rem]/row:[grid-area:status]">
+          {/* The "was 09:15" note is shown whole or not at all (polish F1; P-T7: a time is never cut):
+              the group wraps and shows its first line only (`overflow-y: clip`), so a note that does
+              not fit beside the status and the gate goes to the hidden second line (a long Malay
+              status at 320 px or at 125 % text). Nothing is clipped sideways: the status word and the
+              live dot's ring are never cut. Wide rows hide the note. */}
+          <span className="type-body-sm flex max-h-[1lh] min-h-5 min-w-0 flex-[0_1_auto] flex-wrap items-center gap-2 overflow-y-clip leading-5 @max-[17rem]/row:w-full @min-[58rem]/row:[grid-area:status]">
             {/* 20 px lines (14 px text at 1.43 would be 20.02 px and make the row 92.02 px). */}
             <FlightStatusText status={flight.status} className="flex-none leading-5" />
             {moved && !cancelled ? (
-              <span className="type-body-sm min-w-0 truncate leading-5 text-ink-2 @min-[58rem]/row:hidden">
+              <span data-row-was="" className="type-body-sm flex-none leading-5 whitespace-nowrap text-ink-2 @min-[58rem]/row:hidden">
                 <span className="mr-2">·</span>
                 {t('flightPages.board.row.was', { time: formatTime(flight.scheduled) })}
               </span>

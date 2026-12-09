@@ -89,6 +89,8 @@ export const creditsPagesEn = {
     changes: {
       resized: 'Trimmed and resized',
       oneInk: 'Trimmed and resized, shown in one ink',
+      // Round 14 polish F1: the file is Commons' own PNG render (`svg`) or smaller copy (`png`) of the original.
+      rendered: { svg: 'Rendered to PNG by Wikimedia Commons', png: 'Reduced in size by Wikimedia Commons' },
     },
     typeface: 'Typeface: Inter, © The Inter Project Authors, SIL Open Font License 1.1. Apple devices show their own system font, San Francisco, which this site does not supply.',
     typefaceHeading: 'Typeface',
@@ -173,6 +175,7 @@ export const creditsPagesMs: typeof creditsPagesEn = {
     changes: {
       resized: 'Dipangkas dan diubah saiz',
       oneInk: 'Dipangkas dan diubah saiz, dipaparkan dalam satu warna dakwat',
+      rendered: { svg: 'Dijana sebagai PNG oleh Wikimedia Commons', png: 'Dikecilkan oleh Wikimedia Commons' },
     },
     typeface: 'Fon: Inter, © The Inter Project Authors, Lesen Fon Terbuka SIL 1.1. Peranti Apple memaparkan fon sistemnya sendiri, San Francisco, yang tidak dibekalkan oleh laman ini.',
     typefaceHeading: 'Fon',

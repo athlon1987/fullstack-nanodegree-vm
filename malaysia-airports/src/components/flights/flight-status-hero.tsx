@@ -194,7 +194,7 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
               <span className="type-body-sm inline-flex items-center gap-2.5 text-ink-2 max-sm:basis-full">
                 <AirlineMark code={flight.airline.code} size="sm" loading="eager" />
                 <span>
-                  <span className={cn(!airlineMark(flight.airline.code).image && 'sr-only')}>
+                  <span className={cn(!airlineMark(flight.airline.code).image?.fit.boardStacked && 'sr-only')}>
                     {flight.airline.name} <span aria-hidden="true">·</span>{' '}
                   </span>
                   <span className="font-semibold text-ink tabular-nums">{formatFlightNumber(flight)}</span>

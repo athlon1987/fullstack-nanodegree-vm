@@ -8,30 +8,39 @@ import { getTicker } from '@/lib/time-store';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { Icon } from '@/components/ui/icon';
-import { outletStatus, type HoursView, type OutletView } from './commerce-view';
+import { outletStatus, tileCategory, type HoursView, type OutletView } from './commerce-view';
 import { LogoPlate } from './logo-plate';
-import { markForName, tileCategory } from './outlet-mark';
+import { wordmarkParts } from '@/lib/logos/wordmark-parts';
 
 export interface OutletTileProps {
   outlet: OutletView;
-  /** Both terminals are listed, so the meta line names the place's terminal (spec 6.2). */
+  /** Both terminals are listed, so the location line names the place's terminal (spec 6.2). */
   showTerminal: boolean;
   /** The provenance the directory states once ("Official unless marked otherwise"); a tile that differs shows its own tag. */
   defaultProvenance?: Provenance;
 }
 
 /**
- * One place in the store directory (round 14, spec 6.2): the 3:2 logo plate (the brand's one-ink
- * mark, or its name in type), then the name (17/600, two lines, clamped: listing data whose full
- * text is on the target and in the link's name), the meta line ("Cafes · T1 · After security", one
- * line, clamped) and the status line (one line, never cut: it carries a time).
+ * One place in the store directory (round 14, spec 6.2; anatomy revised in the polish step F1): the
+ * 3:2 plate carries the place's identity (the brand's one-ink mark, or its name set as a wordmark),
+ * and three lines under it, each with its own reserved height so every tile has one anatomy and the
+ * same size:
  *
- * The whole tile is one link, the name's, stretched over it: a curated outlet opens its page (an
- * arrow at the end of the meta line), a listing place opens the floor plan with its details card
- * (a map pin; the link's name ends "show on floor plan"). The link's name is "{name}, {category},
- * {terminal}". Hover and focus lift the tile 2 px and shadow the plate; a press scales it to 0.98
- * (motion allowed only). Every tile in a grid is the same size: the slots reserve their lines and
- * only the clamped ones can be longer than that.
+ * 1. the category ("Fast food"; a long one wraps inside its two lines, three in tiles narrower than
+ *    10.5rem, at 320 and 360 px; never cut),
+ * 2. the location ("T2 · After security", the terminal only while both are listed; one line, two at
+ *    tile widths where the longest location does not fit, never cut), ending with a map pin (opens
+ *    the floor plan) or an arrow (opens the outlet's page),
+ * 3. the status ("Open until 23:00": one line, never cut; it carries a time).
+ *
+ * The name is not repeated under the plate: the plate shows it (or the mark), and the link's name is
+ * "{name}, {category}, {terminal}" (+ ", show on floor plan"), a lot code after a comma. The link is the plate itself,
+ * stretched over the whole tile; hover and focus lift the tile 2 px and shadow the plate; a press
+ * scales it to 0.98 (motion allowed only).
+ *
+ * The reservations follow the tile's own width (`@container/tile`, in rem, so they scale with the
+ * text setting) and, for the longer Malay words, the page language (`:lang(ms)`). At 320, 390 and
+ * 1440 px the round14-directory spec checks that nothing in them wraps past its reservation or is cut.
  *
  * Memoised: the directory re-renders on every filter change, a tile only when its place changes.
  */
@@ -40,56 +49,93 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
   const href = outlet.href ?? outlet.mapHref;
   const category = tileCategory(outlet);
   const zone = outlet.zone === 'airside' || outlet.zone === 'landside' || outlet.zone === 'both' ? t(`commercePages.directory.zone.${outlet.zone}`) : undefined;
-  const meta = [category, showTerminal ? outlet.terminal : undefined, zone].filter(Boolean).join(' · ');
+  const location = [showTerminal ? outlet.terminal : undefined, zone].filter(Boolean).join(' · ') || outlet.terminalLabel;
+  // The icon stays with the last word, so it never wraps onto a line of its own.
+  const lastSpace = location.lastIndexOf(' ');
   const halal = outlet.halal;
+  const parts = wordmarkParts(outlet.name);
+  const spokenName = parts.code ? `${parts.mark}, ${parts.code}` : outlet.name;
+  const plate = (
+    <LogoPlate
+      mark={outlet.mark}
+      box="tile"
+      name={outlet.name}
+      wordmark={outlet.wordmark}
+      className="shadow-xs transition-shadow duration-base group-hover/tile:shadow-md group-focus-within/tile:shadow-md"
+    />
+  );
+  // The halal chip and a provenance tag sit on the plate's corners but outside the link, so the
+  // link's visible text is the plate's name alone (WCAG 2.5.3) and they are read as text of their own.
+  const corners = (
+    <>
+      {halal ? (
+        <span className="pointer-events-none absolute top-2 left-2 flex">
+          <span
+            className={cn(
+              'type-caption rounded-pill px-2 py-0.5 font-semibold',
+              halal === 'non-halal' ? 'bg-fill text-ink' : 'bg-positive-bg text-positive-fg',
+              'forced-colors:border forced-colors:border-[CanvasText]',
+            )}
+          >
+            {t(`commercePages.directory.halal.${halal}`)}
+          </span>
+        </span>
+      ) : null}
+      {outlet.provenance !== defaultProvenance ? (
+        <span className="pointer-events-none absolute top-2 right-2 flex">
+          <ProvenanceTag provenance={outlet.provenance} length="short" />
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <div
       data-outlet-tile={outlet.id}
-      className="group/tile card-uniform relative transition-[translate,scale] duration-base ease-out motion-ok:hover:-translate-y-0.5 motion-ok:active:scale-[0.98]"
+      data-tile-name={outlet.name}
+      className="group/tile card-uniform @container/tile relative transition-[translate,scale] duration-base ease-out motion-ok:hover:-translate-y-0.5 motion-ok:active:scale-[0.98]"
     >
-      <LogoPlate
-        mark={markForName(outlet.name)}
-        box="tile"
-        name={outlet.name}
-        className="shadow-xs transition-shadow duration-base group-hover/tile:shadow-md group-focus-within/tile:shadow-md"
-        corner={
-          halal ? (
-            <span
-              className={cn(
-                'type-caption rounded-pill px-2 py-0.5 font-semibold',
-                halal === 'non-halal' ? 'bg-fill text-ink' : 'bg-positive-bg text-positive-fg',
-                'forced-colors:border forced-colors:border-[CanvasText]',
-              )}
-            >
-              {t(`commercePages.directory.halal.${halal}`)}
-            </span>
-          ) : undefined
-        }
-        cornerEnd={outlet.provenance !== defaultProvenance ? <ProvenanceTag provenance={outlet.provenance} length="short" /> : undefined}
-      />
-      <p data-clamp="listing" className="type-title-sm clamp-2 mt-3 text-ink">
-        {href ? (
-          <LocaleLink
-            href={href}
-            data-tile-link=""
-            // The visible name first (WCAG 2.5.3), then what the meta line and the icon say. A label rather
-            // than read-out-only text: Chromium put a space before the comma of a separate span.
-            aria-label={`${outlet.name}, ${category}, ${outlet.terminalLabel}${outlet.href ? '' : `, ${t('commercePages.directory.onPlan')}`}`}
-            className="outline-none after:absolute after:-inset-1.5 after:rounded-[1.5rem] after:content-[''] focus-visible:after:focus-ring"
-          >
-            {outlet.name}
-          </LocaleLink>
-        ) : (
-          outlet.name
-        )}
-      </p>
-      <p aria-hidden="true" className="mt-0.5 flex items-center gap-1.5">
-        <span data-clamp="listing" className="type-body-sm clamp-1 min-w-0 flex-1 text-ink-2">
-          {meta}
-        </span>
-        {href ? <Icon name={outlet.href ? 'arrow-right' : 'map-pin'} size="sm" className="shrink-0 text-ink-2" /> : null}
-      </p>
-      <StatusLine hours={outlet.hours} />
+      {href ? (
+        <LocaleLink
+          href={href}
+          data-tile-link=""
+          // The name the plate shows first (WCAG 2.5.3), then what the lines under it and the icon say.
+          // A lot code is said as the plate shows it, after a comma rather than in brackets ("Hard
+          // Rock Cafe, SAT-M-A16"): label-in-name checks drop bracketed text from the name.
+          aria-label={`${spokenName}, ${category}, ${outlet.terminalLabel}${outlet.href ? '' : `, ${t('commercePages.directory.onPlan')}`}`}
+          className="block rounded-xl outline-none after:absolute after:-inset-1.5 after:rounded-[1.5rem] after:content-[''] focus-visible:after:focus-ring"
+        >
+          {plate}
+        </LocaleLink>
+      ) : (
+        plate
+      )}
+      {corners}
+      <div aria-hidden="true" className="mt-2.5 mb-0.5 flex flex-col gap-0.5">
+        {/* The category hangs from the plate (top of its reservation) and the location sits on the
+            status line (bottom of its reservation), so a tile's spare lines are one space between
+            the two, never a gap under the plate or above the status, and the location and status
+            lines align across a row. */}
+        <p data-tile-category="" className="type-body-sm slot-2 font-medium text-ink @max-[10.5rem]/tile:slot-3">
+          {category}
+        </p>
+        <p data-tile-location="" className="type-body-sm slot-1 flex flex-col justify-end text-ink-2 @max-[10rem]/tile:slot-2 @max-[12.75rem]/tile:[&:lang(ms)]:slot-2">
+          <span>
+            {href ? (
+              <>
+                {lastSpace > 0 ? `${location.slice(0, lastSpace)} ` : null}
+                <span className="whitespace-nowrap">
+                  {lastSpace > 0 ? location.slice(lastSpace + 1) : location}
+                  <Icon name={outlet.href ? 'arrow-right' : 'map-pin'} size="xs" className="ms-1 inline-block align-[-0.1875rem]" />
+                </span>
+              </>
+            ) : (
+              location
+            )}
+          </span>
+        </p>
+      </div>
+      {/* The footer line (spec 4.2): `mt-auto` instead of the line's own 2 px margin, which the block above gives. */}
+      <StatusLine hours={outlet.hours} className="mt-auto" />
     </div>
   );
 });

@@ -13,6 +13,7 @@ import { TranslationNotice } from '@/components/common/translation-notice';
 import { moreInCategory } from '@/components/commerce/commerce-view';
 import { directoryViews, listingAsOf, listingCategoryLabels, needsTranslationNotice, officialDirectory } from '@/components/commerce/commerce-view.server';
 import { LogoPlate } from '@/components/commerce/logo-plate';
+import { wordmarkStep } from '@/lib/logos/wordmark';
 import { OutletFacts, OutletSources } from '@/components/commerce/outlet-details';
 import { markForName, tileCategory } from '@/components/commerce/outlet-mark';
 import { OutletTile, StatusLine } from '@/components/commerce/outlet-tile';
@@ -129,6 +130,7 @@ async function Outlet({ params }: { params: OutletPageProps['params'] }) {
               mark={markForName(outlet.name)}
               box="outletPage"
               name={outlet.name}
+              wordmark={wordmarkStep(outlet.name)}
               size="card"
               className="shadow-sm md:col-start-1 md:row-span-2 md:row-start-1 md:self-start"
               corner={

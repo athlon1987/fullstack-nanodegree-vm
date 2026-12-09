@@ -6,11 +6,12 @@ import { directoryEntries } from '@/components/commerce/commerce-view.server';
 import { BOXES, fitLogo } from '@/lib/logos/fit';
 import { logoCreditLine } from '@/lib/logos/credits';
 import { interWidth } from '@/lib/logos/inter-advances';
-import { airlineMark, brandMark } from '@/lib/logos/marks';
+import { airlineMark } from '@/lib/logos/marks';
+import { brandMark } from '@/lib/logos/shop-marks';
 import { LogoRecordSchema } from '@/lib/logos/schema';
 import { DEMO_AIRLINES } from '@/lib/providers/demo-routes';
 import { BRAND_NAMES, brandIdForName, normaliseBrandName } from './brand-marks';
-import { AIRLINES_WITHOUT_MARK, AIRLINE_PLATE_NAMES, AUTHORED, airlineLogo, authoredLogo, commonsUrl, getAirlineLogos, getBrandLogos, getLogos } from './logos';
+import { AIRLINES_NAME_ON_SMALL_PLATE, AIRLINES_WITHOUT_MARK, AIRLINE_PLATE_NAMES, AUTHORED, airlineLogo, authoredLogo, commonsUrl, getAirlineLogos, getBrandLogos, getLogos } from './logos';
 import { AIRLINE_LOGO_IDS, BRAND_LOGO_IDS, PENDING_LOGO_IDS, UNBUILT_LOGOS } from './logos.generated';
 
 const LOGOS = getLogos();
@@ -18,7 +19,9 @@ const AIRLINE_LOGOS = getAirlineLogos();
 const BRAND_LOGOS = getBrandLogos();
 const PIPELINE = join(__dirname, '..', '..', 'scripts', 'logos');
 const SOURCES = JSON.parse(readFileSync(join(PIPELINE, 'sources.json'), 'utf8')) as { logos: { id: string; kind: string; code?: string; title: string; owner: string }[] };
-const FETCHED = JSON.parse(readFileSync(join(PIPELINE, 'fetched.json'), 'utf8')) as { files: Record<string, { title: string; licence: string; sha1: string }> };
+const FETCHED = JSON.parse(readFileSync(join(PIPELINE, 'fetched.json'), 'utf8')) as {
+  files: Record<string, { title: string; licence: string; sha1: string; retrieved: string; mime: string; render?: { url: string; sha1: string; sourceSha1: string } }>;
+};
 
 /**
  * Round 14 logos (spec 8.2 step 6, acceptance test L-T1): files, sizes, viewBox ratio,
@@ -28,6 +31,8 @@ const FETCHED = JSON.parse(readFileSync(join(PIPELINE, 'fetched.json'), 'utf8'))
 const ASSETS = join(__dirname, '..', 'assets', 'logos');
 const MAX_SVG_BYTES = 6 * 1024;
 const MAX_PNG_BYTES = 20 * 1024;
+/** A Commons PNG render (polish F1): at most 12 KB (the lead's "about 12 KB where possible"; every render meets it). */
+const MAX_RENDER_BYTES = 12 * 1024;
 /**
  * The one named exception to the 6 KB limit (lead decision of 8 December 2026, round14-b.md):
  * Emirates' calligraphy, up to 20 KB. The same table as scripts/logos/build.mjs.
@@ -79,7 +84,7 @@ describe('logo manifest', () => {
     expect(LOGOS.map((logo) => logo.id).sort()).toEqual(fetched.filter((id) => !(id in UNBUILT_LOGOS)));
     for (const [id, reason] of Object.entries(UNBUILT_LOGOS)) {
       expect(fetched, id).toContain(id);
-      expect(reason, id).toMatch(/over \d+|rejected|sanitis/i);
+      expect(reason, id).toMatch(/over \d+|rejected|sanitis|too wide for every box/i);
     }
     console.info(`logos not built: ${JSON.stringify(UNBUILT_LOGOS)}`);
     const planned = SOURCES.logos.map((logo) => logo.id);
@@ -98,12 +103,33 @@ describe('logo manifest', () => {
       expect(logo.sha1, logo.id).toBe(fetched.sha1);
       expect(logo.owner, logo.id).toBe(source.owner);
       expect(logo.iata, logo.id).toBe(source.code);
+      expect(logo.retrieved, logo.id).toBe(fetched.retrieved);
     }
+  });
+
+  it('ships a Commons PNG render only as a PNG, rendered from the very version whose licence was checked (polish F1)', () => {
+    const rendered = LOGOS.filter((logo) => logo.rendered);
+    for (const logo of rendered) {
+      const fetched = FETCHED.files[logo.id]!;
+      expect(fetched.render, logo.id).toBeDefined();
+      expect(logo.file, logo.id).toMatch(/\.png$/);
+      expect(logo.rendered, logo.id).toBe(fetched.mime === 'image/png' ? 'png' : 'svg');
+      // The thumbnailer was asked for this file's title, and the file page checked that day had this SHA-1.
+      expect(fetched.render!.url, logo.id).toBe(`https://commons.wikimedia.org/w/thumb.php?${new URLSearchParams({ f: fetched.title, w: '640' })}`);
+      expect(fetched.render!.sourceSha1, logo.id).toBe(fetched.sha1);
+    }
+    for (const logo of LOGOS.filter((l) => !l.rendered)) expect(FETCHED.files[logo.id]!.render, logo.id).toBeUndefined();
+    console.info(`logos: ${rendered.length} shipped as Commons PNG renders, ${LOGOS.length - rendered.length} built from the originals`);
   });
 
   it('has authored facts for exactly the listed marks', () => {
     expect(Object.keys(AUTHORED).sort()).toEqual([...AIRLINE_LOGO_IDS, ...BRAND_LOGO_IDS].sort());
     for (const id of AIRLINE_LOGO_IDS) expect(authoredLogo(id).mono, id).toBe(false);
+  });
+
+  it('flags no mark `current: check`: the six B0 flagged passed the lead’s rule on 9 December 2026 (polish F1)', () => {
+    expect(LOGOS.filter((logo) => logo.current !== 'yes').map((logo) => logo.id)).toEqual([]);
+    for (const id of ['d7', 'fy', 'bi', 'kfc', 'dunkin', 'michael-kors'] as const) expect(authoredLogo(id).current, id).toBe('yes');
   });
 
   it('validates every record against the schema', () => {
@@ -117,7 +143,8 @@ describe('logo manifest', () => {
     for (const logo of LOGOS) {
       expect(['PD-textlogo', 'PD-shape'], logo.id).toContain(logo.licence);
       expect(logo.commonsUrl, logo.id).toBe(commonsUrl(logo.commonsTitle));
-      expect(logo.retrieved, logo.id).toBe('2026-12-08');
+      // Originals on 8 December 2026; Commons renders (polish F1) on 9 December, with a fresh licence check.
+      expect(logo.retrieved, logo.id).toBe(logo.rendered ? '2026-12-09' : '2026-12-08');
     }
     expect(commonsUrl('Japan Airlines ”JAL" Wordmark (2011).svg')).toBe('https://commons.wikimedia.org/wiki/File:Japan_Airlines_%E2%80%9DJAL%22_Wordmark_(2011).svg');
     expect(commonsUrl("Dunkin' 2022.svg")).toBe("https://commons.wikimedia.org/wiki/File:Dunkin'_2022.svg");
@@ -138,7 +165,7 @@ describe('logo files (src/assets/logos)', () => {
       const path = join(ASSETS, logo.file);
       const bytes = statSync(path).size;
       expect(bytes, logo.file).toBe(logo.bytes);
-      expect(bytes, logo.file).toBeLessThanOrEqual(logo.file.endsWith('.png') ? MAX_PNG_BYTES : (SVG_LIMIT_EXCEPTIONS[logo.id] ?? MAX_SVG_BYTES));
+      expect(bytes, logo.file).toBeLessThanOrEqual(logo.rendered ? MAX_RENDER_BYTES : logo.file.endsWith('.png') ? MAX_PNG_BYTES : (SVG_LIMIT_EXCEPTIONS[logo.id] ?? MAX_SVG_BYTES));
     }
   });
 
@@ -154,13 +181,30 @@ describe('logo files (src/assets/logos)', () => {
     }
   });
 
-  it('PNG marks are real PNGs whose pixel ratio matches the manifest ±2 %', () => {
+  it('PNG marks are real PNGs whose pixel ratio matches the manifest ±2 %, with an alpha channel (the one-ink mask)', () => {
     for (const logo of LOGOS.filter((l) => l.file.endsWith('.png'))) {
       const bytes = readFileSync(join(ASSETS, logo.file));
       expect(bytes.subarray(0, 8).toString('hex'), logo.file).toBe('89504e470d0a1a0a');
       const width = bytes.readUInt32BE(16);
       const height = bytes.readUInt32BE(20);
       expect(Math.abs(width / height - logo.ratio) / logo.ratio, logo.file).toBeLessThanOrEqual(0.02);
+      expect(width, logo.file).toBe(logo.width);
+      expect(height, logo.file).toBe(logo.height);
+      // A one-ink mark is the file's alpha channel used as a CSS mask: truecolour with alpha (type 6),
+      // or a palette with a transparency chunk (type 3 + tRNS). Without one the mask is a solid block.
+      const colourType = bytes[25];
+      const alpha = colourType === 6 || colourType === 4 || (colourType === 3 && bytes.includes(Buffer.from('tRNS', 'latin1')));
+      expect(alpha, `${logo.file}: alpha channel`).toBe(true);
+    }
+  });
+
+  it('draws a PNG mark large enough for twice the largest size it is shown at (polish F1)', () => {
+    const boxes = { airline: [BOXES.boardStacked, BOXES.boardWide], brand: [BOXES.tile, BOXES.outletPage] } as const;
+    for (const logo of LOGOS.filter((l) => l.rendered)) {
+      const shown = boxes[logo.kind].map((box) => fitLogo(logo.ratio, box)).filter((size) => size !== null);
+      const widest = Math.max(...shown.map((size) => size.w));
+      // Rounding of the trimmed render's size: within one pixel of twice the widest drawing.
+      expect(logo.width, logo.id).toBeGreaterThanOrEqual(Math.floor(2 * widest) - 1);
     }
   });
 
@@ -210,12 +254,24 @@ describe('logo credits (spec 8.3)', () => {
         // An owner ending in a full stop ("Japan Airlines Co., Ltd.") does not double it (round 14 B8).
         expect(line, logo.id).not.toMatch(/\.\.(\s|$)/);
       }
+      const day = logo.retrieved === '2026-12-09' ? 9 : 8;
       expect(en, logo.id).toContain('Public domain in the United States');
-      expect(en, logo.id).toContain('Retrieved 8 December 2026');
+      expect(en, logo.id).toContain(`Retrieved ${day} December 2026`);
       expect(ms, logo.id).toContain('Domain awam di Amerika Syarikat');
-      expect(ms, logo.id).toContain('Diambil pada 8 Disember 2026');
+      expect(ms, logo.id).toContain(`Diambil pada ${day} Disember 2026`);
       // Shop marks shown in one ink say so; airline marks (full colour) do not.
       expect(en.includes('shown in one ink'), logo.id).toBe(logo.mono);
+      // A Commons render says Commons made the PNG (polish F1), then what we changed.
+      if (logo.rendered === 'svg') {
+        expect(en, logo.id).toContain('. Rendered to PNG by Wikimedia Commons, trimmed and resized');
+        expect(ms, logo.id).toContain('. Dijana sebagai PNG oleh Wikimedia Commons, dipangkas dan diubah saiz');
+      } else if (logo.rendered === 'png') {
+        expect(en, logo.id).toContain('. Reduced in size by Wikimedia Commons, trimmed and resized');
+        expect(ms, logo.id).toContain('. Dikecilkan oleh Wikimedia Commons, dipangkas dan diubah saiz');
+      } else {
+        expect(en, logo.id).toMatch(/\. Trimmed and resized(, shown in one ink)?\.$/);
+        expect(ms, logo.id).toMatch(/\. Dipangkas dan diubah saiz(, dipaparkan dalam satu warna dakwat)?\.$/);
+      }
     }
   });
 });
@@ -246,11 +302,16 @@ describe('airline marks on the board (spec 5.3)', () => {
     expect(interWidth('Batik Air Malaysia', 12)).toBeGreaterThan(100);
   });
 
-  it('fits every airline mark in both board plates, so no airline with a mark falls back to its name', () => {
+  it('fits every airline mark in both board plates; only the marks judged illegible there show the name on the small plate', () => {
     for (const logo of AIRLINE_LOGOS) {
       expect(fitLogo(logo.ratio, BOXES.boardStacked), `${logo.id} phone plate`).not.toBeNull();
       expect(fitLogo(logo.ratio, BOXES.boardWide), `${logo.id} wide plate`).not.toBeNull();
+      const mark = airlineMark(logo.iata!);
+      expect(mark.image?.fit.boardWide, `${logo.id} wide plate`).not.toBeNull();
+      expect(mark.image?.fit.boardStacked === null, `${logo.id} small plate`).toBe(AIRLINES_NAME_ON_SMALL_PLATE.includes(logo.iata!));
     }
+    // Polish F1, by eye at 1x and 2x on the contact sheet: Emirates, Etihad and Royal Brunei.
+    expect([...AIRLINES_NAME_ON_SMALL_PLATE].sort()).toEqual(['BI', 'EK', 'EY']);
   });
 
   it('airlineMark gives the plate name, and the image with its sizes where there is a mark', () => {
@@ -265,7 +326,7 @@ describe('airline marks on the board (spec 5.3)', () => {
       }
       expect(mark.image?.mono, code).toBe(false);
       expect(mark.image?.ratio, code).toBe(logo.ratio);
-      expect(mark.image?.fit.boardStacked?.width, code).toBeGreaterThan(0);
+      if (!AIRLINES_NAME_ON_SMALL_PLATE.includes(code)) expect(mark.image?.fit.boardStacked?.width, code).toBeGreaterThan(0);
       expect(mark.image?.fit.boardWide?.width, code).toBeGreaterThan(0);
     }
     expect(airlineMark('MH').image).toBeUndefined();
@@ -326,6 +387,9 @@ describe('brand marks in the directory (spec 6.2 and 8.2 step 5)', () => {
     expect(authoredLogo('7-eleven').mono).toBe(false);
     expect(authoredLogo('mcdonalds').mono).toBe(false);
     expect(authoredLogo('illy').mono).toBe(false);
+    // Polish F1: names reversed out of a filled shape.
+    expect(authoredLogo('krispy-kreme').mono).toBe(false);
+    expect(authoredLogo('hard-rock-cafe').mono).toBe(false);
     expect(authoredLogo('zus-coffee')).toMatchObject({ mono: true, hoverColour: false });
     expect(authoredLogo('starbucks').hoverColour).toBe(true);
     expect(authoredLogo('7-eleven').hoverColour).toBe(false);

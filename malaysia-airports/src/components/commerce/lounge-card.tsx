@@ -50,7 +50,7 @@ export function LoungeCard({ item, lang, showTerminal, headingLevel = 4, default
           ground at 1440. It narrows with the card (30 %, at least 5rem), so at 320 px and 125 % text the
           name and the provenance tag keep their room. */}
       <div className="grid grid-cols-[clamp(5rem,30%,8rem)_minmax(0,1fr)] items-center gap-4">
-        <LogoPlate box="tile" name={item.operator ?? item.name} className="bg-page" />
+        <LogoPlate box="tile" size="badge" name={item.operator ?? item.name} className="bg-page" />
         <div className="min-w-0">
           {/* Integration (round 14, spec 4.3): a listing name clamps only where the card's link reaches the
               full name (the floor-plan link's label carries it). A card without that link (Kepler,

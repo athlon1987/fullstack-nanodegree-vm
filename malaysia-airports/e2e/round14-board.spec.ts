@@ -136,11 +136,25 @@ test.describe('F-T4, F-T15: the airline plate', () => {
         expect(Math.abs(row.plate.width - expected.width), `${row.id} plate width`).toBeLessThanOrEqual(0.5);
         expect(Math.abs(row.plate.height - expected.height), `${row.id} plate height`).toBeLessThanOrEqual(0.5);
         if (['MH', 'OD', 'CX'].includes(row.plate.code)) expect(row.plate.kind, row.id).toBe('name');
-        if (row.plate.kind === 'logo') {
+        // Polish F1: Emirates, Etihad and Royal Brunei show their names on the small (phone) plate.
+        const nameOnSmall = isMobile && ['EK', 'EY', 'BI'].includes(row.plate.code);
+        if (nameOnSmall) {
+          expect(row.plate.img, row.id).toBeNull();
+          expect(row.plate.nameCut, row.id).toBe(false);
+        } else if (row.plate.kind === 'logo') {
           withMark.add(row.plate.code);
           expect(row.plate.img, row.id).not.toBeNull();
-          expect(row.plate.img!.src, row.id).toMatch(/^\/_next\/static\/media\/[^/]+\.svg$/);
+          expect(row.plate.img!.src, row.id).toMatch(/^\/_next\/static\/media\/[^/]+\.(svg|png)$/);
           expect(row.plate.img!.alt, row.id).toBe('');
+          // Polish F1: compact marks fill 80 to 85 % of the plate's height; long wordmarks reach across it.
+          const img = row.plate.img!;
+          if (['AK', 'D7', 'TR', 'KL', 'EK'].includes(row.plate.code)) {
+            expect(img.height / row.plate.height, `${row.id} compact mark height`).toBeGreaterThanOrEqual(0.8);
+            expect(img.height / row.plate.height, `${row.id} compact mark height`).toBeLessThanOrEqual(0.86);
+          }
+          if (['SQ', 'BA', 'CI'].includes(row.plate.code)) expect(img.width / row.plate.width, `${row.id} wordmark width`).toBeGreaterThanOrEqual(0.82);
+          expect(img.width, `${row.id} inside its plate`).toBeLessThanOrEqual(row.plate.width - 2);
+          expect(img.height, `${row.id} inside its plate`).toBeLessThanOrEqual(row.plate.height - 2);
         } else {
           expect(row.plate.img, row.id).toBeNull();
         }

@@ -9,13 +9,14 @@
  *
  * Usage: node --import ./scripts/logos/register-ts.mjs scripts/logos/contact-sheet.mjs <out-dir>
  *        LOGO_BOXES='{"boardWide":{"k":0.8}}' … to try other fitLogo constants (tuning)
+ *        CONTACT_SCALE=2 … renders at device scale 2 (a 2x screen; default 1)
  * Writes <out-dir>/logos-airlines.png and <out-dir>/logos-brands.png, and prints any plate name
  * that overflows its plate.
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { AIRLINE_PLATE_NAMES, AIRLINES_WITHOUT_MARK, authoredLogo, getBrandLogos, getLogos } from '@/content/logos';
+import { AIRLINE_PLATE_NAMES, AIRLINES_NAME_ON_SMALL_PLATE, AIRLINES_WITHOUT_MARK, authoredLogo, getBrandLogos, getLogos } from '@/content/logos';
 import { BRAND_LOGO_IDS } from '@/content/logos.generated';
 
 const LOGOS = getLogos();
@@ -44,7 +45,9 @@ const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;
 
 function plate(box, logo, theme, { typographic = false, plateName = '' } = {}) {
   const b = BOXES[box];
-  const size = logo && !typographic ? fitLogo(logo.ratio, b) : null;
+  // Polish F1: marks judged illegible on the small plate show the airline's name there.
+  const nameOnSmall = box === 'boardStacked' && logo && AIRLINES_NAME_ON_SMALL_PLATE.includes(logo.iata);
+  const size = logo && !typographic && !nameOnSmall ? fitLogo(logo.ratio, b) : null;
   const inner = size
     ? `<img src="${dataUrl(logo.src)}" alt="" style="width:${size.w.toFixed(2)}px;height:${size.h.toFixed(2)}px">`
     : `<span class="plate-name" data-plate-name>${escape(plateName)}</span>`;
@@ -56,7 +59,8 @@ function tile(logo, theme, colour) {
   const size = fitLogo(logo.ratio, b);
   let inner;
   if (!size) inner = `<span class="tile-name" style="color:${theme.ink}">${escape(logo.brand)}</span>`;
-  else if ((colour && logo.hoverColour) || !logo.mono) inner = `<img src="${dataUrl(logo.src)}" alt="" style="width:${size.w.toFixed(2)}px;height:${size.h.toFixed(2)}px">`;
+  // Polish F1: no colour on hover in the dark theme (the plate is dark there).
+  else if ((colour && logo.hoverColour && theme !== THEMES.dark) || !logo.mono) inner = `<img src="${dataUrl(logo.src)}" alt="" style="width:${size.w.toFixed(2)}px;height:${size.h.toFixed(2)}px">`;
   else inner = `<span class="mask" style="width:${size.w.toFixed(2)}px;height:${size.h.toFixed(2)}px;background:${theme.ink};-webkit-mask-image:url('${dataUrl(logo.src)}');mask-image:url('${dataUrl(logo.src)}')"></span>`;
   return `<span class="tile" style="width:${b.w}px;height:${b.h}px;background:${theme.surface};border-color:${theme.line}">${inner}</span>`;
 }
@@ -100,7 +104,7 @@ function airlinePage() {
     return `<div class="panel" style="background:${theme.page}"><div class="head" style="color:${theme.ink}">${theme.name}: phone plate 112×22 · wide plate 120×36 · typographic plate</div>${rows.join('')}</div>`;
   };
   return `<!doctype html><html><head><meta charset="utf-8"><style>${STYLE}</style></head><body>
-    <h1>Airline marks on the board (round 14, B0)</h1><p class="note">Real sizes at 1x, fitLogo boxes boardStacked and boardWide; full colour on the white plate (D-3).</p>
+    <h1>Airline marks on the board (round 14, B0; polish F1)</h1><p class="note">Real sizes at device scale ${process.env.CONTACT_SCALE ?? 1}, fitLogo boxes boardStacked and boardWide; full colour on the white plate (D-3). EK, EY and BI show their names on the small plate (F1).</p>
     <div class="themes">${panel(THEMES.light)}${panel(THEMES.dark)}</div></body></html>`;
 }
 
@@ -118,15 +122,15 @@ function brandPage() {
       const label = `<b>${escape(logo.brand)}</b><small>${logo.ratio.toFixed(2)}:1 · ${logo.bytes} B${logo.mono ? '' : ' · colour'}${logo.mono && !logo.hoverColour ? ' · no hover colour' : ''}${size ? '' : ' · typographic'}</small>`;
       return `<div class="card"><span class="label" style="color:${theme.ink}">${label}</span>${tile(logo, theme, false)}${tile(logo, theme, true)}</div>`;
     });
-    return `<div style="background:${theme.page}"><div class="head" style="color:${theme.ink}">${theme.name}: directory tile 150×100 at rest (one ink unless colour) and on hover (colour)</div><div class="cards">${cards.join('')}</div></div>`;
+    return `<div style="background:${theme.page}"><div class="head" style="color:${theme.ink}">${theme.name}: directory tile 150×100 at rest (one ink unless colour) and on hover (colour; one ink in the dark theme)</div><div class="cards">${cards.join('')}</div></div>`;
   };
   return `<!doctype html><html><head><meta charset="utf-8"><style>${STYLE}</style></head><body>
-    <h1>Shop and restaurant marks in the directory tile (round 14, B0)</h1><p class="note">Real sizes at 1x, fitLogo box tile (the 3:2 plate at its 150 px minimum width).</p>
+    <h1>Shop and restaurant marks in the directory tile (round 14, B0; polish F1)</h1><p class="note">Real sizes at 1x, fitLogo box tile (the 3:2 plate at its 150 px minimum width).</p>
     ${panel(THEMES.light)}${panel(THEMES.dark)}</body></html>`;
 }
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: Number(process.env.CONTACT_SCALE ?? 1) });
 for (const [name, html, width] of [['logos-airlines.png', airlinePage(), 1440], ['logos-brands.png', brandPage(), 1440]]) {
   await page.setViewportSize({ width, height: 900 });
   await page.setContent(html, { waitUntil: 'load' });

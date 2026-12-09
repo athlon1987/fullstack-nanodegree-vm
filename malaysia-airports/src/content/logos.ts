@@ -62,12 +62,17 @@ type AuthoredEntry = Pick<AuthoredLogo, 'brand'> & Partial<AuthoredLogo>;
 /**
  * Airlines: full colour (`mono: false`), no hover change. Shops: one ink with the colour on hover,
  * unless the entry says otherwise. Plain literals, so a bundler can drop what a page does not read.
+ *
+ * `current`: the six marks B0 flagged `check` (AirAsia X, Firefly, Royal Brunei, KFC, Dunkin',
+ * Michael Kors) were checked on 9 December 2026 by the lead's rule of 8 December, 15:30 (accept when
+ * the file page puts the mark in no former or historical logo category and Commons has no newer logo
+ * of the brand): all six pass (docs/qa/fixes/round14-polish.md, F1), so none is flagged now.
  */
 export const AUTHORED = {
   // Airlines (spec 8.1): 18 of the 21 demo airlines. Full colour on a white plate.
   ak: { brand: 'AirAsia' },
-  d7: { brand: 'AirAsia X', current: 'check' }, // 2013 upload
-  fy: { brand: 'Firefly', current: 'check' }, // 2011 upload
+  d7: { brand: 'AirAsia X' }, // 2013 upload; checked current (polish F1)
+  fy: { brand: 'Firefly' }, // 2011 upload; checked current (polish F1)
   my: { brand: 'AirBorneo' },
   sq: { brand: 'Singapore Airlines', wordmarkOnly: true },
   tr: { brand: 'Scoot' },
@@ -81,7 +86,7 @@ export const AUTHORED = {
   ke: { brand: 'Korean Air' },
   ey: { brand: 'Etihad Airways' },
   ai: { brand: 'Air India' },
-  bi: { brand: 'Royal Brunei Airlines', current: 'check' },
+  bi: { brand: 'Royal Brunei Airlines' }, // checked current (polish F1)
   ci: { brand: 'China Airlines', wordmarkOnly: true },
   // Shop and restaurant brands (spec 8.1). One ink unless `mono: false` (spec 6.2: the solid
   // shapes 7-Eleven, McDonald's and illy). Confirm every one-ink mark on the contact sheet once its
@@ -89,12 +94,14 @@ export const AUTHORED = {
   // B5, contact sheet: the name is reversed out of the bun, so one ink would show a blank silhouette.
   'burger-king': { brand: 'Burger King', mono: false },
   mcdonalds: { brand: 'McDonald’s', mono: false },
-  kfc: { brand: 'KFC', current: 'check' }, // the 2026 wordmark; Malaysian signage may differ
+  kfc: { brand: 'KFC' }, // the 2026 wordmark; checked current (polish F1)
   subway: { brand: 'Subway' },
-  dunkin: { brand: 'Dunkin’', current: 'check' }, // the 2022 mark; the KLIA outlets are listed as "Dunkin Donuts"
-  'krispy-kreme': { brand: 'Krispy Kreme' },
+  dunkin: { brand: 'Dunkin’' }, // the 2022 mark (the KLIA outlets are listed as "Dunkin Donuts"); checked current (polish F1)
+  // Polish F1, contact sheet: both names are reversed out of a filled shape (a banner, a disc), so one
+  // ink would show a blank silhouette.
+  'krispy-kreme': { brand: 'Krispy Kreme', mono: false },
   jollibee: { brand: 'Jollibee', wordmarkOnly: true },
-  'hard-rock-cafe': { brand: 'Hard Rock Cafe' },
+  'hard-rock-cafe': { brand: 'Hard Rock Cafe', mono: false },
   starbucks: { brand: 'Starbucks', wordmarkOnly: true },
   'coffee-bean': { brand: 'The Coffee Bean & Tea Leaf' },
   illy: { brand: 'illy', mono: false },
@@ -110,7 +117,7 @@ export const AUTHORED = {
   boss: { brand: 'BOSS' },
   bvlgari: { brand: 'Bvlgari' },
   coach: { brand: 'Coach' },
-  'michael-kors': { brand: 'Michael Kors', current: 'check' }, // 2012 upload
+  'michael-kors': { brand: 'Michael Kors' }, // 2012 upload; checked current (polish F1)
   'tory-burch': { brand: 'Tory Burch' },
   'bath-body-works': { brand: 'Bath & Body Works' },
   'victorias-secret': { brand: 'Victoria’s Secret' },
@@ -169,6 +176,12 @@ export interface LogoRecord {
   retrieved: string;
   /** SHA-1 of the Commons original, as the API reported it. */
   sha1: string;
+  /**
+   * The shipped file is Wikimedia Commons' own PNG render of the file (`svg`: rendered from the
+   * SVG; `png`: a smaller copy of a PNG original), fetched through Commons' thumbnailer while the
+   * originals' download host refused requests (round 14 polish F1). Absent: built from the original.
+   */
+  rendered?: 'svg' | 'png';
   wordmarkOnly: boolean;
   current: 'yes' | 'check';
   mono: boolean;
@@ -204,6 +217,7 @@ function record(id: LogoId, file: GeneratedLogoFile): LogoRecord {
     uploaded: source.uploaded,
     retrieved: source.retrieved,
     sha1: source.sha1,
+    ...(source.rendered ? { rendered: source.rendered } : {}),
     wordmarkOnly: authored.wordmarkOnly,
     current: authored.current,
     mono: authored.mono,
@@ -251,37 +265,6 @@ export function airlineLogo(iata: string): LogoRecord | undefined {
   return id in AIRLINE_LOGO_FILES ? manifestOf().byId.get(id) : undefined;
 }
 
-/** Demo airlines with no usable Commons mark: the typographic plate (spec 5.3, decision D-5). */
-export const AIRLINES_WITHOUT_MARK = ['MH', 'OD', 'CX'] as const;
-
-/**
- * The name on each demo airline's plate (spec 5.3): shown when the airline has no mark, or when
- * its mark does not fit the box. At most 100 px in Inter 12/600 (`logos.test.ts` measures).
- * Shorter than the full name only where the full name would not fit, and then the short form
- * the airline itself uses: "Batik Air Malaysia" (103 px) is Batik Air, "All Nippon Airways"
- * (110 px) is ANA, "Royal Brunei Airlines" (120 px) is Royal Brunei, "Singapore Airlines"
- * (106 px) is SIA.
- */
-export const AIRLINE_PLATE_NAMES: Readonly<Record<string, string>> = {
-  MH: 'Malaysia Airlines',
-  AK: 'AirAsia',
-  D7: 'AirAsia X',
-  OD: 'Batik Air',
-  FY: 'Firefly',
-  MY: 'AirBorneo',
-  SQ: 'SIA', // "Singapore Airlines" is 106 px; SIA is the airline's own short name
-  TR: 'Scoot',
-  EK: 'Emirates',
-  QR: 'Qatar Airways',
-  CX: 'Cathay Pacific',
-  JL: 'Japan Airlines',
-  KL: 'KLM',
-  NH: 'ANA',
-  TK: 'Turkish Airlines',
-  BA: 'British Airways',
-  KE: 'Korean Air',
-  EY: 'Etihad Airways',
-  AI: 'Air India',
-  BI: 'Royal Brunei',
-  CI: 'China Airlines',
-};
+// The plate facts the board's client code reads live in `airline-plates.ts` (no file tables), so a
+// component that draws an airline's plate does not import this module (polish F1).
+export { AIRLINES_NAME_ON_SMALL_PLATE, AIRLINES_WITHOUT_MARK, AIRLINE_PLATE_NAMES } from './airline-plates';

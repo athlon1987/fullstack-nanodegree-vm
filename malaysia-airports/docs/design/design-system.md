@@ -1819,8 +1819,9 @@ seamless scroll downwards on all available flights".
 - **One row per flight** (`flights/flight-row.tsx`), an `<li data-flight-row>` in an `<ol>` per hour;
   the row follows its own width (`@container/row`): from 58rem one 64 px line (time, plate, flight,
   place, gate or belt, status, save), below it three 92 px lines, below 17rem (200 % zoom) a five-line
-  narrow variant (138 px). Every part is one line; only the place, the airline name and the "was
-  09:15" note may truncate. The link's name reads the row in full ("MH 2626, Malaysia Airlines, to
+  narrow variant (138 px). Every part is one line; only the place and the airline name may
+  truncate. The "was 09:15" note holds a time, so it is shown whole or not at all (polish F1, P-T7:
+  it is left out where it does not fit beside the status and the gate). The link's name reads the row in full ("MH 2626, Malaysia Airlines, to
   Kota Kinabalu (BKI), 09:15, …"); every visible cell is `aria-hidden`.
 - **Airline plate** (`AirlineMark`): a white `logo-plate` of one size (7rem × 1.375rem stacked,
   7.5rem × 2.25rem wide) with the airline's mark in full colour (a static SVG from Wikimedia Commons,
@@ -1842,18 +1843,33 @@ Owner request 4: "Perhaps shops can be listed similar to how premium outlets are
 
 ### 23.1 Tile
 
-`commerce/outlet-tile.tsx`: a 3:2 plate (`LogoPlate`), the name (17/600, two lines, clamped: listing
-data with its full name in the link), one meta line ("Cafes · T1 · After security", clamped) and one
-status line ("Open until 23:00", never cut). The whole tile is one stretched link: a curated outlet
-opens its page (arrow), a listing place the floor plan with its details card (map pin). Hover lifts
-2 px; a one-ink mark crossfades to its colour version (pointer devices, motion allowed).
+`commerce/outlet-tile.tsx` (round 14 polish F1): a 3:2 plate (`LogoPlate`) that carries the
+identity (the mark, or the name as a wordmark; the name is not repeated under it), then three
+reserved lines, none ever cut: the category (two lines, three in tiles under 10.5rem; at the top of
+its reservation, so it hangs from the plate), the location ("T2 · After security", one line, two
+where the longest location does not fit: tiles under 10rem, or under 12.75rem in Malay; at the
+bottom of its reservation, so it sits on the status) ending in the link icon, and the status ("Open
+until 23:00"). A tile's spare lines are one space between the category and the location, and the
+location and status lines align across a row. The plate is the link, stretched over the tile:
+a curated outlet opens its page (arrow), a listing place the floor plan with its details card (map
+pin); its name is "{name}, {category}, {terminal}", a lot code after a comma. Hover lifts 2 px; a
+one-ink mark crossfades to its colour version (pointer devices, motion allowed, light theme only).
 
 ### 23.2 Plate
 
-Shop marks are **one ink** (`logo-ink`: a CSS mask of the static SVG over the current text colour,
-`CanvasText` in forced colours, kept in print); solid shapes flagged `mono: false` (McDonald's, Burger
-King, 7-Eleven, illy) show in colour. A brand with no usable mark shows its name in type, centred,
-up to three lines (about 70 % of brands, D-5). Airline plates are always full colour on white (D-3).
+Shop marks are **one ink** (`logo-ink`: a CSS alpha mask of the static SVG or PNG over the current
+text colour, `CanvasText` in forced colours, kept in print); solid shapes flagged `mono: false`
+(McDonald's, Burger King, 7-Eleven, illy, Krispy Kreme, Hard Rock Cafe) show in colour. A place with
+no usable mark shows its name as a **wordmark** (polish F1): 600, `tracking-tight`, line height
+1.12, `text-wrap: balance`, sized in container units of the plate (17 px on the narrowest 138 px
+plate, 12.3 % of its width, at most 28 px) so it wraps the same way at every width; at most three
+lines and never clipped. Only names that do not fit three lines at that size step down one size
+(14 px; `wordmarkStep` in `src/lib/logos/wordmark.ts`, from Inter's advance widths, tested on every
+directory name: four names). A listing lot code ("SAT-M-A16") is set small under the wordmark or
+the mark. Lounge cards keep a small plate beside their heading (17/600, three lines). Airline plates
+are always full colour on white (D-3): compact marks (up to 2.2:1) at 84 % of the plate's height,
+wider ones tapering to the plate's usable width (`plate` mode of `fitLogo`); Emirates, Etihad and
+Royal Brunei show their names on the small plate, where their marks are not legible.
 
 ### 23.3 Directory
 

@@ -4,6 +4,7 @@
  * "near my gate" proximity. Nothing here reads the clock, storage or the content layer.
  */
 import type { Hours, TerminalId, Zone } from '@/content/types';
+import type { PlateMark } from '@/lib/logos/marks';
 import { isOpenAt } from '@/lib/time';
 
 export const OUTLET_KINDS = ['dine', 'shop', 'service'] as const;
@@ -38,6 +39,16 @@ export interface OutletView {
    */
   href?: string;
   name: string;
+  /**
+   * Round 14 polish F1: `small` when the name is too long for the plate's wordmark at its base size
+   * (`wordmarkStep`, computed here on the server so no client bundle carries the font metrics).
+   */
+  wordmark?: 'small';
+  /**
+   * Polish F1: the brand's mark when it has one that fits the tile (`tileMark`), from the server, so
+   * the tiles' client code carries no logo files or brand table. Absent: the plate's wordmark.
+   */
+  mark?: PlateMark;
   kind: OutletKind;
   /** Stable key of the category (`duty-free`), for filters and the URL. */
   categoryKey: string;
@@ -655,4 +666,9 @@ export function moreInCategory(items: readonly OutletView[], current: OutletView
 /** Stable key for a free-form category: "Duty free" gives `duty-free`. */
 export function categoryKey(category: string): string {
   return normalise(category).replace(/ /g, '-');
+}
+
+/** The first of a place's categories ("Restaurants · Cafes" gives "Restaurants"): a tile names one. */
+export function tileCategory(outlet: Pick<OutletView, 'categoryLabel' | 'cuisine'>): string {
+  return outlet.cuisine ?? outlet.categoryLabel.split(' · ')[0];
 }

@@ -1,17 +1,20 @@
 /**
  * What a component needs to draw a mark (round 14, spec 5.3, 6.2 and 8.4): the file's URL and
  * intrinsic size, whether it is one ink, and its width as a percentage of each box it appears in
- * (computed once here from `fitLogo`; `null` where the mark does not fit and the typographic plate
- * takes its place). Client-safe: no server-only imports, and it reads only the generated file
- * table, the authored display flags and the plate names, never the credit data.
+ * (computed once here from `fitLogo`; `null` where the mark does not fit, or is not legible there,
+ * and the typographic plate takes its place). Client-safe: no server-only imports, and it reads only
+ * the airline file table and the plate names, never the shops' files or the credit data (polish
+ * F1: the shops' lookups are in `shop-marks.ts`, used on the server; the directory's tiles receive
+ * their marks as props).
  *
  * @example
  *   const mark = airlineMark('EK');
  *   // mark.image?.fit.boardWide → { width: 28.6, height: 57.4 }: <img style={{ width: '28.6%' }}>
  *   // mark.plateName → 'Emirates' (the typographic plate when mark.image is undefined)
  */
-import { AIRLINE_PLATE_NAMES, authoredLogo, type LogoId, type LogoSrc } from '@/content/logos';
-import { AIRLINE_LOGO_FILES, BRAND_LOGO_FILES } from '@/content/logos.generated';
+import { AIRLINES_NAME_ON_SMALL_PLATE, AIRLINE_PLATE_NAMES } from '@/content/airline-plates';
+import type { LogoId, LogoSrc } from '@/content/logos';
+import { AIRLINE_LOGO_FILES } from '@/content/logos-airlines.generated';
 import { BOXES, fitPercent, type LogoBoxName, type LogoPercent } from './fit';
 
 /** The URL of a statically imported file (Next.js gives an object, other tools a string). */
@@ -34,7 +37,13 @@ export interface MarkImage<Box extends LogoBoxName> {
   fit: Record<Box, LogoPercent | null>;
 }
 
-type FileEntry = { src: LogoSrc; ratio: number; width: number; height: number };
+export type FileEntry = { src: LogoSrc; ratio: number; width: number; height: number };
+
+/**
+ * What a shop plate needs of a mark (polish F1): the directory's views carry this much from the
+ * server to each tile, so the tiles' client code imports no logo files.
+ */
+export type PlateMark = Pick<MarkImage<BrandBox>, 'src' | 'width' | 'height' | 'mono' | 'hoverColour'> & { fit: Partial<Record<BrandBox, LogoPercent | null>> };
 
 /**
  * Airlines are always full colour with no hover change (decision D-3), so their path never reads
@@ -43,7 +52,7 @@ type FileEntry = { src: LogoSrc; ratio: number; width: number; height: number };
  */
 const AIRLINE_LOOK = { mono: false, hoverColour: false } as const;
 
-function image<Box extends LogoBoxName>(id: LogoId, file: FileEntry, boxes: readonly Box[], look: { mono: boolean; hoverColour: boolean }): MarkImage<Box> {
+export function image<Box extends LogoBoxName>(id: LogoId, file: FileEntry, boxes: readonly Box[], look: { mono: boolean; hoverColour: boolean }): MarkImage<Box> {
   return {
     id,
     src: srcOf(file.src),
@@ -57,7 +66,7 @@ function image<Box extends LogoBoxName>(id: LogoId, file: FileEntry, boxes: read
 }
 
 const AIRLINE_BOXES = ['boardStacked', 'boardWide'] as const;
-const BRAND_BOXES = ['tile', 'outletPage'] as const;
+export const BRAND_BOXES = ['tile', 'outletPage'] as const;
 
 export type AirlineBox = (typeof AIRLINE_BOXES)[number];
 export type BrandBox = (typeof BRAND_BOXES)[number];
@@ -72,7 +81,6 @@ export interface AirlineMark {
 
 const airlineCache = new Map<string, AirlineMark>();
 const AIRLINE_FILES: Readonly<Record<string, FileEntry>> = AIRLINE_LOGO_FILES;
-const BRAND_FILES: Readonly<Record<string, FileEntry>> = BRAND_LOGO_FILES;
 
 /** The plate for an airline by IATA code. Unknown codes get a plate with the code itself. */
 export function airlineMark(code: string): AirlineMark {
@@ -81,19 +89,11 @@ export function airlineMark(code: string): AirlineMark {
   if (!mark) {
     const id = key.toLowerCase();
     const file = AIRLINE_FILES[id];
-    mark = { code: key, plateName: AIRLINE_PLATE_NAMES[key] ?? key, ...(file ? { image: image(id as LogoId, file, AIRLINE_BOXES, AIRLINE_LOOK) } : {}) };
+    const picture = file ? image(id as LogoId, file, AIRLINE_BOXES, AIRLINE_LOOK) : undefined;
+    // A mark not legible on the small plate shows the airline's name there (polish F1).
+    if (picture && AIRLINES_NAME_ON_SMALL_PLATE.includes(key)) picture.fit.boardStacked = null;
+    mark = { code: key, plateName: AIRLINE_PLATE_NAMES[key] ?? key, ...(picture ? { image: picture } : {}) };
     airlineCache.set(key, mark);
   }
   return mark;
-}
-
-/** A shop or restaurant brand's mark by brand id (see `src/content/brand-marks.ts`), or undefined. */
-export function brandMark(id: string | undefined): MarkImage<BrandBox> | undefined {
-  const file = id ? BRAND_FILES[id] : undefined;
-  return file ? image(id as LogoId, file, BRAND_BOXES, authoredLogo(id as LogoId)) : undefined;
-}
-
-/** Every brand mark, for the design-system page and the contact sheet. */
-export function allBrandMarks(): MarkImage<BrandBox>[] {
-  return Object.keys(BRAND_FILES).map((id) => brandMark(id)!);
 }

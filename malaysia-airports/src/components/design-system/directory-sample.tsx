@@ -2,6 +2,7 @@ import type { Lang } from '@/content/types';
 import type { Translator } from '@/lib/i18n/translate';
 import { LogoPlate } from '@/components/commerce/logo-plate';
 import { markForName } from '@/components/commerce/outlet-mark';
+import { wordmarkStep } from '@/lib/logos/wordmark';
 import type { DsCopy } from './copy';
 import { Demo, DsGroup } from './parts';
 
@@ -27,7 +28,7 @@ export function DirectorySample({ c }: { t: Translator; lang: Lang; c: DsCopy })
           return (
             <li key={name} className="min-w-0">
               <Demo name={`LogoPlate · ${kind}`} bare className="p-3 text-ink">
-                <LogoPlate mark={mark} box="tile" name={name} />
+                <LogoPlate mark={mark} box="tile" name={name} wordmark={wordmarkStep(name)} />
               </Demo>
             </li>
           );

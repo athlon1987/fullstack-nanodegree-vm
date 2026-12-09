@@ -27,6 +27,7 @@ export const LogoRecordSchema = z
     uploaded: isoDate,
     retrieved: isoDate,
     sha1: z.string().regex(/^[0-9a-f]{40}$/),
+    rendered: z.enum(['svg', 'png']).optional(),
     wordmarkOnly: z.boolean(),
     current: z.enum(['yes', 'check']),
     mono: z.boolean(),
@@ -41,6 +42,7 @@ export const LogoRecordSchema = z
     const folder = logo.kind === 'airline' ? 'airlines/' : 'brands/';
     if (!logo.file.startsWith(folder)) ctx.addIssue({ code: 'custom', message: `${logo.kind} files live in ${folder}` });
     if (Math.abs(logo.width / logo.height - logo.ratio) / logo.ratio > 0.01) ctx.addIssue({ code: 'custom', message: 'width / height disagrees with ratio' });
+    if (logo.rendered && !logo.file.endsWith('.png')) ctx.addIssue({ code: 'custom', message: 'a Commons render ships as PNG' });
   });
 
 export type ValidLogoRecord = z.infer<typeof LogoRecordSchema>;

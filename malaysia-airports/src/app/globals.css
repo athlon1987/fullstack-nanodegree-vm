@@ -1291,14 +1291,15 @@
     border: 1px solid CanvasText;
   }
 }
-/* A one-ink mark: the SVG file used as a mask over the current text colour (decision D-3). Set
-   the file per element: `style={{ '--logo-mask': `url(${src})` }}`. In forced colours the
+/* A one-ink mark: the file (SVG, or a Commons PNG render: polish F1) used as a mask over the
+   current text colour (decision D-3), by its alpha channel. Set the file per element:
+   `style={{ '--logo-mask': `url(${src})` }}`. In forced colours the
    background would be repainted to the system background and the mark would vanish, so it is
    drawn in CanvasText; printing keeps it (backgrounds are otherwise dropped on paper). */
 @utility logo-ink {
   background-color: currentColor;
   -webkit-mask: var(--logo-mask) center / contain no-repeat;
-  mask: var(--logo-mask) center / contain no-repeat;
+  mask: var(--logo-mask) center / contain no-repeat alpha;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
   @media (forced-colors: active) {

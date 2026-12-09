@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getT } from '@/lib/i18n';
 import { PEN, makeFlight } from '@/lib/testing/fixtures';
 import { airlineMark } from '@/lib/logos/marks';
-import { AIRLINE_PLATE_NAMES } from '@/content/logos';
+import { AIRLINES_NAME_ON_SMALL_PLATE, AIRLINE_PLATE_NAMES } from '@/content/logos';
 import { DEMO_AIRLINES } from '@/lib/providers/demo-routes';
 import { flightRowName } from './flight-row';
 
@@ -52,7 +52,8 @@ describe('airline plates', () => {
       const mark = airlineMark(code);
       expect(mark.plateName, code).toBe(AIRLINE_PLATE_NAMES[code]);
       if (mark.image) {
-        expect(mark.image.fit.boardStacked, code).not.toBeNull();
+        // Polish F1: a mark not legible on the small plate (EK, EY, BI) shows the name there.
+        expect(mark.image.fit.boardStacked === null, code).toBe(AIRLINES_NAME_ON_SMALL_PLATE.includes(code));
         expect(mark.image.fit.boardWide, code).not.toBeNull();
       }
     }

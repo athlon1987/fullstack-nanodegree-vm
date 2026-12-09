@@ -32,7 +32,7 @@ import { directoryViews, officialDirectory, outletProvenance, outletViews, restV
 import { BRAND_NAMES, brandIdForName } from '@/content/brand-marks';
 import { BRAND_LOGO_FILES } from '@/content/logos.generated';
 import { BOXES, fitLogo } from '@/lib/logos/fit';
-import { markForName, tileCategory } from './outlet-mark';
+import { markForName, tileCategory, tileMark } from './outlet-mark';
 
 function outlet(overrides: Partial<OutletView> & Pick<OutletView, 'id' | 'name'>): OutletView {
   return {
@@ -437,6 +437,10 @@ describe('round 14: the A to Z store directory (spec 6.3, S-T8)', () => {
     const marked = views.filter((view) => markForName(view.name)?.fit.tile);
     for (const view of marked) expect(brandIdForName(view.name), view.name).toBeDefined();
     console.info(`KLIA places with a mark on their tile: ${marked.length} of ${views.length}`);
+    // Polish F1: the views carry exactly those marks to the tiles (the tiles' client code imports no logo files).
+    expect(views.filter((view) => view.mark).map((view) => view.id)).toEqual(marked.map((view) => view.id));
+    for (const view of views) expect(view.mark, view.name).toEqual(tileMark(view.name));
+    expect(marked.length).toBe(62);
   });
 
   it('names one category on a tile (the first of several, or the cuisine)', () => {

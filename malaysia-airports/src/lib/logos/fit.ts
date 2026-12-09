@@ -18,6 +18,18 @@
 
 /** A logo box: its reference size in CSS px and the sizing constants (spec 8.4). */
 export interface LogoBox {
+  /**
+   * `area` (the default, spec 8.4): every mark gets the same area, then the clamps below.
+   * `plate` (the board plates, round 14 polish F1): a compact mark (up to `compact`:1, a disc or a
+   * square) is `maxH` of the plate's height; a wider mark is shorter by `(compact / ratio) ^ taper`,
+   * so its width grows almost as fast as its ratio and a long wordmark reaches the plate's usable
+   * width (`maxW`), where it stops. `k` is not used.
+   */
+  mode?: 'area' | 'plate';
+  /** `plate` mode: the widest ratio still sized as a compact mark. */
+  compact?: number;
+  /** `plate` mode: how fast a wider mark gets shorter (0: never, 0.5: equal area). */
+  taper?: number;
   /** Reference width of the box (px). */
   w: number;
   /** Reference height of the box (px). */
@@ -34,14 +46,17 @@ export interface LogoBox {
 
 /**
  * The four boxes a logo appears in (spec 8.4), tuned by eye on the round-14 contact sheet
- * (docs/qa/fixes/round14-b.md, B0). The board plates' `k` is higher than the spec's starting values
- * (0.8 and 0.7): at those, a 3:1 mark (Qatar Airways) was 10 px tall on the phone plate and 15 px on
- * the wide one, its name unreadable and the plate looking half empty beside the typographic plates.
- * At 1.15 and 0.95 a 1:1 disc reaches the plate's usable height (18 and 28 px), a 3:1 mark is
- * 15 and 20 px tall, and the widest airline wordmarks still stop at 90 % of the plate.
+ * (docs/qa/fixes/round14-b.md, B0, and round14-polish.md, F1).
  *
- * - `boardStacked`: the white plate on a phone board row, 7rem × 1.375rem (2 px inner padding).
+ * - `boardStacked`: the white plate on a phone board row, 7rem × 1.375rem.
  * - `boardWide`: the white plate on a wide board row, 7.5rem × 2.25rem.
+ *   Both plates use the `plate` rule (polish F1, the lead's: compact marks at 80 to 85 % of the
+ *   plate's height, wide wordmarks across its width, so every row's mark reads at the same size): a
+ *   mark up to 2.2:1 is 84 % of the plate's height (a disc 18.5 px on the phone plate, 30 px on the
+ *   wide one); a wider one is shorter by (2.2 / ratio)^0.45, so JAL (3.7:1) is 54 × 14.6 and
+ *   89 × 23.9 and Singapore Airlines (10.5:1) 96 × 9.1 and 108 × 10.3 (the usable width, 90 %).
+ *   The area rule of B0 (`k` 1.15 and 0.95) left a disc at 16 to 18 px on the phone plate beside
+ *   wordmarks that filled it.
  * - `tile`: the directory tile's 3:2 plate at its minimum width (10.5rem → about 150 px at 320 px).
  *   Tuned by eye in B5 (`k` 0.42 → 0.5) once the first shop marks were built: at 0.42 a 1:1 mark
  *   (Burger King, McDonald's) was 42 px in a 100 px plate and a 3:1 wordmark (KFC) 24 px tall, both
@@ -50,8 +65,8 @@ export interface LogoBox {
  * - `outletPage`: the 3:2 plate at the top of a curated outlet's page (20rem wide from `md`).
  */
 export const BOXES = {
-  boardStacked: { w: 112, h: 22, k: 1.15, maxW: 0.92, maxH: 0.82, minH: 8 },
-  boardWide: { w: 120, h: 36, k: 0.95, maxW: 0.9, maxH: 0.78, minH: 9 },
+  boardStacked: { mode: 'plate', w: 112, h: 22, k: 1, maxW: 0.9, maxH: 0.84, minH: 8, compact: 2.2, taper: 0.45 },
+  boardWide: { mode: 'plate', w: 120, h: 36, k: 1, maxW: 0.9, maxH: 0.84, minH: 9, compact: 2.2, taper: 0.45 },
   tile: { w: 150, h: 100, k: 0.5, maxW: 0.72, maxH: 0.5, minH: 10 },
   outletPage: { w: 320, h: 213, k: 0.42, maxW: 0.72, maxH: 0.5, minH: 14 },
 } as const satisfies Record<string, LogoBox>;
@@ -74,6 +89,14 @@ export interface LogoSize {
 export function fitLogo(ratio: number, box: LogoBox): LogoSize | null {
   if (!(ratio > 0) || !Number.isFinite(ratio)) return null;
   const { w: bw, h: bh, k, maxW, maxH, minH } = box;
+  if (box.mode === 'plate') {
+    // Compact marks fill maxH of the plate's height; wider ones taper, up to the usable width.
+    const compact = box.compact ?? 2.2;
+    const h0 = maxH * bh * (ratio > compact ? (compact / ratio) ** (box.taper ?? 0.5) : 1);
+    const w = Math.min(maxW * bw, h0 * ratio);
+    const h = w / ratio;
+    return h < minH - 1e-9 ? null : { w, h };
+  }
   const side = k * bh; // a 1:1 mark is a k × box-height square (equal area)
   let w = side * Math.sqrt(ratio);
   let h = side / Math.sqrt(ratio);

@@ -27,8 +27,14 @@
  *       in the name: Next.js adds one when it serves the static import from /_next/static/media).
  * A PNG original (Air Borneo) is trimmed to its drawn pixels, resized to 360 px wide (3× the wide
  * board plate) and saved as an 8-bit palette PNG of at most 20 KB.
- * Finally `src/content/logos.generated.ts` imports every file statically and records its ratio,
- * size, Commons facts and owner.
+ * A Commons PNG render (`render` in fetched.json, from `fetch.mjs --thumbs`; round 14 polish F1) is
+ * trimmed to its drawn pixels (alpha > 0), given the same 1 % padding, resized to twice the largest
+ * size the mark is ever drawn at (`fitLogo` in its kind's boxes; never enlarged) and saved as a
+ * palette PNG with alpha of at most 12 KB where it can be (fewer colours first, never below 32). The
+ * render must have a transparent ground (a one-ink mark is its alpha channel used as a mask).
+ * Finally `src/content/logos.generated.ts` records each file's Commons facts and owner, and
+ * `logos-airlines.generated.ts` and `logos-brands.generated.ts` import every file statically with its
+ * ratio and size (one module per kind, so the board's client code carries no shop files).
  *
  * SVGO: the app's own `svgo@4.1.0`, an exact devDependency (spec 9.2, installed by Stream A in
  * A0); the script refuses any other version.
@@ -54,6 +60,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const ASSETS = join(root, 'src', 'assets', 'logos');
 const GENERATED = join(root, 'src', 'content', 'logos.generated.ts');
+/**
+ * The file tables, one module per kind (round 14 polish F1): the board's client code imports only
+ * the airline table and never the shops' 33 PNG imports (each carries Next.js's blur placeholder),
+ * and the directory's tiles get their marks from the server. `logos.generated.ts` re-exports both.
+ */
+const GENERATED_FILES = { airline: join(root, 'src', 'content', 'logos-airlines.generated.ts'), brand: join(root, 'src', 'content', 'logos-brands.generated.ts') };
 const SOURCES = JSON.parse(readFileSync(join(here, 'sources.json'), 'utf8'));
 const FETCHED_PATH = join(here, 'fetched.json');
 const FETCHED = existsSync(FETCHED_PATH) ? JSON.parse(readFileSync(FETCHED_PATH, 'utf8')) : { files: {} };
@@ -68,6 +80,9 @@ const MAX_PNG_BYTES = 20 * 1024;
 const SVG_LIMIT_EXCEPTIONS = { ek: 20 * 1024 };
 const svgLimit = (id) => SVG_LIMIT_EXCEPTIONS[id] ?? MAX_SVG_BYTES;
 const PNG_WIDTH = 360;
+/** Commons renders: the size a shipped render aims for (lead, polish F1), and twice the largest display. */
+const MAX_RENDER_BYTES = 12 * 1024;
+const RENDER_SCALE = 2;
 const PAD = 0.01;
 const RENDER_LONG_SIDE = 1600;
 
@@ -224,6 +239,62 @@ function largestDisplay(kind, ratio) {
   return sizes.length ? Math.max(...sizes.map((size) => Math.max(size.w, size.h))) : 0;
 }
 
+/** The largest width and height (CSS px) a mark of this ratio is drawn at, from `fitLogo` in its kind's boxes. */
+function largestBox(kind, ratio) {
+  const sizes = BOXES_FOR[kind].map((name) => fitLogo(ratio, BOXES[name])).filter(Boolean);
+  return { w: Math.max(0, ...sizes.map((size) => size.w)), h: Math.max(0, ...sizes.map((size) => size.h)) };
+}
+
+/**
+ * A Commons PNG render: trim to the drawn pixels (alpha > 0), pad 1 %, resize to twice the largest
+ * size it is shown at (never enlarged), palette PNG with alpha, as few colours as needed to keep
+ * 12 KB (down to 32). Refuses a render without a transparent ground.
+ */
+async function buildRender(logo, raw) {
+  const { data, info } = await sharp(raw).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (data[(y * width + x) * channels + 3] > 0) {
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+    }
+  }
+  if (right < 0) throw new Error('nothing is drawn');
+  // A white ground is the renderer's background, not the mark (a one-ink mask of it would be a
+  // solid block): refused. Opaque coloured corners are a filled shape (illy's square): allowed, and
+  // such a mark must not be one ink (logos.test.ts checks `mono: false`).
+  const corners = [[0, 0], [width - 1, 0], [0, height - 1], [width - 1, height - 1]].map(([x, y]) => data.subarray((y * width + x) * channels, (y * width + x) * channels + 4));
+  const opaque = corners.filter((px) => px[3] > 250);
+  if (opaque.filter((px) => px[0] > 240 && px[1] > 240 && px[2] > 240).length >= 3) throw new Error('the render has a white ground');
+  const filledShape = opaque.length >= 3;
+  const w = right + 1 - left;
+  const h = bottom + 1 - top;
+  const padX = Math.max(1, Math.round(w * PAD));
+  const padY = Math.max(1, Math.round(h * PAD));
+  const ratio = (w + 2 * padX) / (h + 2 * padY);
+  const shown = largestBox(logo.kind, ratio);
+  if (shown.w === 0) throw new Error(`too wide for every box it is shown in (${ratio.toFixed(1)}:1): the typographic plate`);
+  // Twice the largest drawn width, or twice the largest drawn height (whichever asks more), never enlarged.
+  const target = Math.min(w + 2 * padX, Math.ceil(RENDER_SCALE * Math.max(shown.w, shown.h * ratio)));
+  const padded = await sharp(raw)
+    .extract({ left, top, width: w, height: h })
+    .extend({ top: padY, bottom: padY, left: padX, right: padX, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .toBuffer();
+  let colours = 256;
+  for (;;) {
+    const png = await sharp(padded).resize({ width: target }).png({ palette: true, colours, effort: 10, compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
+    if (png.data.length <= MAX_RENDER_BYTES || colours <= 32) {
+      return { data: png.data, bytes: png.data.length, ratio: png.info.width / png.info.height, width: png.info.width, height: png.info.height, colours, source: { width, height }, shown, filledShape };
+    }
+    colours = Math.floor(colours / 2);
+  }
+}
+
 async function buildSvg(page, logo, raw) {
   const prepared = ensureViewBox(prepare(raw.toString('utf8')));
   const problems = problemsOf(prepared);
@@ -310,7 +381,15 @@ async function main() {
     }
     const raw = readFileSync(join(here, fetched.raw));
     try {
-      if (fetched.mime === 'image/png') {
+      if (fetched.render) {
+        const png = await buildRender(logo, raw);
+        const file = join(ASSETS, relativeAsset(logo, 'png'));
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, png.data);
+        results.set(logo.id, { ext: 'png', file: relativeAsset(logo, 'png'), ratio: png.ratio, bytes: png.bytes, width: png.width, height: png.height });
+        const over = `${png.bytes > MAX_RENDER_BYTES ? `  OVER ${MAX_RENDER_BYTES} B` : ''}${png.filledShape ? '  filled shape (mono: false)' : ''}`;
+        console.log(`  ${logo.id.padEnd(18)} render ${png.source.width}×${png.source.height} → ${png.width}×${png.height}  ratio ${png.ratio.toFixed(2).padStart(6)}  shown up to ${png.shown.w.toFixed(0)}×${png.shown.h.toFixed(0)}  ${String(png.bytes).padStart(5)} B  (${png.colours} colours)${over}`);
+      } else if (fetched.mime === 'image/png') {
         const png = await buildPng(raw);
         if (png.bytes > MAX_PNG_BYTES) throw new Error(`PNG is ${png.bytes} B, over ${MAX_PNG_BYTES}`);
         const file = join(ASSETS, relativeAsset(logo, 'png'));
@@ -355,7 +434,7 @@ async function main() {
 
 function writeGenerated(results, unbuilt) {
   const logos = SOURCES.logos.filter((logo) => results.has(logo.id));
-  const imports = logos.map((logo) => `import ${identifier(logo.id)} from '@/assets/logos/${results.get(logo.id).file}';`);
+  const importsOf = (kind) => logos.filter((logo) => logo.kind === kind).map((logo) => `import ${identifier(logo.id)} from '@/assets/logos/${results.get(logo.id).file}';`);
   const asset = (logo) => {
     const r = results.get(logo.id);
     return `  ${key(logo.id)}: { src: ${identifier(logo.id)}, file: ${quote(r.file)}, ratio: ${Number(r.ratio.toFixed(4))}, width: ${r.width}, height: ${r.height}, bytes: ${r.bytes} },`;
@@ -372,11 +451,10 @@ function writeGenerated(results, unbuilt) {
       uploaded: f.uploaded.slice(0, 10),
       retrieved: f.retrieved,
       sha1: f.sha1,
+      ...(f.render ? { rendered: f.mime === 'image/png' ? 'png' : 'svg' } : {}),
     };
     return `  ${key(logo.id)}: { ${Object.entries(entry).map(([k, v]) => `${k}: ${typeof v === 'string' ? quote(v) : v}`).join(', ')} },`;
   };
-  const airlines = logos.filter((logo) => logo.kind === 'airline');
-  const brands = logos.filter((logo) => logo.kind === 'brand');
   const ids = (kind) => wrap(SOURCES.logos.filter((logo) => logo.kind === kind).map((logo) => quote(logo.id)));
   const pending = wrap(SOURCES.logos.filter((logo) => !FETCHED.files[logo.id]).map((logo) => quote(logo.id)));
   const text = `/**
@@ -385,9 +463,13 @@ function writeGenerated(results, unbuilt) {
  *
  * Each mark is a static import, so Next.js serves it from /_next/static/media/ with an immutable
  * cache. \`ratio\`, \`width\` and \`height\` are the trimmed viewBox (or PNG) proportions; \`bytes\` is
- * the shipped file's size. Typed and joined with the authored fields in src/content/logos.ts.
+ * the shipped file's size. Typed and joined with the authored fields in src/content/logos.ts. A
+ * source with \`rendered\` ships Wikimedia Commons' PNG render of the file (fetch.mjs --thumbs).
+ * The file tables live in logos-airlines.generated.ts and logos-brands.generated.ts (re-exported
+ * here), so client code that draws airline marks carries no shop files (polish F1).
  */
-${imports.join('\n')}
+export { AIRLINE_LOGO_FILES } from './logos-airlines.generated';
+export { BRAND_LOGO_FILES } from './logos-brands.generated';
 
 /** Every airline mark in sources.json (the IATA code in lower case), built or not. */
 export const AIRLINE_LOGO_IDS = [${ids('airline')}] as const;
@@ -425,23 +507,29 @@ export interface GeneratedLogoSource {
   uploaded: string;
   retrieved: string;
   sha1: string;
+  /** The shipped file is Wikimedia Commons' own PNG render of the file (\`svg\`) or a smaller copy of a PNG original (\`png\`). */
+  rendered?: 'svg' | 'png';
 }
-
-/** Built airline marks by id. */
-export const AIRLINE_LOGO_FILES: Partial<Record<(typeof AIRLINE_LOGO_IDS)[number], GeneratedLogoFile>> = {
-${airlines.map(asset).join('\n')}
-};
-
-/** Built shop and restaurant brand marks by id. */
-export const BRAND_LOGO_FILES: Partial<Record<(typeof BRAND_LOGO_IDS)[number], GeneratedLogoFile>> = {
-${brands.map(asset).join('\n')}
-};
 
 /** Where each built file comes from (the Commons file page as fetched on the retrieved date). */
 export const LOGO_SOURCES: Partial<Record<(typeof AIRLINE_LOGO_IDS)[number] | (typeof BRAND_LOGO_IDS)[number], GeneratedLogoSource>> = {
 ${logos.map(source).join('\n')}
 };
 `;
+  const table = (kind, name, ids, label) => `/**
+ * GENERATED by scripts/logos/build.mjs (see logos.generated.ts): the ${label} files, one static import
+ * each (served from /_next/static/media/ with an immutable cache). Do not edit by hand.
+ */
+import type { ${ids}, GeneratedLogoFile } from './logos.generated';
+${importsOf(kind).join('\n')}
+
+/** Built ${label} marks by id. */
+export const ${name}: Partial<Record<(typeof ${ids})[number], GeneratedLogoFile>> = {
+${logos.filter((logo) => logo.kind === kind).map(asset).join('\n')}
+};
+`;
+  writeFileSync(GENERATED_FILES.airline, table('airline', 'AIRLINE_LOGO_FILES', 'AIRLINE_LOGO_IDS', 'airline'));
+  writeFileSync(GENERATED_FILES.brand, table('brand', 'BRAND_LOGO_FILES', 'BRAND_LOGO_IDS', 'shop and restaurant brand'));
   writeFileSync(GENERATED, text);
 }
 

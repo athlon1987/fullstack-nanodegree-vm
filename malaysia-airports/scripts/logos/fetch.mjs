@@ -26,8 +26,21 @@
  *
  * Behind an HTTPS proxy Node's fetch needs `NODE_USE_ENV_PROXY=1` (Node 22.21 and later).
  *
- * Usage: NODE_USE_ENV_PROXY=1 node scripts/logos/fetch.mjs [--only=ak,ek] [--reuse-checks] [--pause-before-downloads=S]
+ * Thumbnail path (`--thumbs`, round 14 polish F1). `upload.wikimedia.org` answered HTTP 429 to every
+ * download of an original for more than twelve hours on 8 and 9 December 2026, while Commons' own
+ * thumbnailer (`commons.wikimedia.org/w/thumb.php?f=<file>&w=<width>`) answered. With `--thumbs`
+ * every accepted mark whose original is not on disk is fetched as the PNG that Commons renders from
+ * the same file (default 640 px wide, `--thumb-width=N`): its file page is checked again first (the
+ * same licence verdict, and the SHA-1 of the version Commons will render is the one recorded), the
+ * render is saved to `raw/<id>.render.png` and recorded in `fetched.json` beside the original's
+ * facts under `render` (URL, size, SHA-1 of the render). `build.mjs` trims and optimises it and the
+ * credits add "rendered to PNG by Wikimedia Commons". Renders are requested at least 15 s apart;
+ * an HTTP 429 is waited out once per file (Retry-After, at most 15 minutes) and the file is then
+ * skipped; a Retry-After longer than 15 minutes stops the run (rerun later: it resumes).
+ *
+ * Usage: NODE_USE_ENV_PROXY=1 node scripts/logos/fetch.mjs [--only=ak,ek] [--reuse-checks] [--pause-before-downloads=S] [--thumbs[ --thumb-width=640]]
  *   --only      fetch just these ids (the others keep their fetched.json entries)
+ *   --thumbs    fetch Commons' PNG renders instead of the originals that are not on disk
  *   --pause-before-downloads=S  wait S seconds between the checks and the first download (to sit
  *               out a rate-limit block left by an earlier run)
  *   --deadline-minutes=N  stop after N minutes; what was not fetched is listed (rerun later)
@@ -51,6 +64,14 @@ const MAX_ATTEMPTS = Number(process.env.LOGO_FETCH_MAX_ATTEMPTS ?? 12);
 /** Downloads (upload.wikimedia.org) are spaced further apart than API requests. */
 const DOWNLOAD_GAP_MS = 15_000;
 const BATCH = 10;
+/** Commons' thumbnailer: a PNG render of a file at a given width (the `--thumbs` path). */
+const THUMB = 'https://commons.wikimedia.org/w/thumb.php';
+/** Renders are spaced at least as far apart as downloads of originals. */
+const THUMB_GAP_MS = 15_000;
+/** One wait per file on HTTP 429; a longer Retry-After stops the run. */
+const THUMB_MAX_WAIT_MS = 15 * 60_000;
+/** The date of this run (UTC), recorded as `retrieved` for what this run downloads. */
+const TODAY = new Date().toISOString().slice(0, 10);
 
 /** Licence templates this pipeline accepts (spec 8.1). */
 const ALLOWED_LICENCES = ['PD-textlogo', 'PD-shape'];
@@ -65,6 +86,8 @@ const DELETION = /^Template:(Delete$|Deletion request|Speedy ?delete|Speedydelet
 
 const args = Object.fromEntries(process.argv.slice(2).map((arg) => arg.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
 const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
+const thumbs = Boolean(args.thumbs);
+const THUMB_WIDTH = Number(args['thumb-width'] ?? 640);
 
 let last = 0;
 /** `--deadline-minutes=N`: stop asking after N minutes (the files not fetched by then are listed). */
@@ -113,7 +136,7 @@ async function get(url, { binary = false, gap = GAP_MS } = {}) {
 
 /** File-page facts for up to BATCH titles: image info and every transcluded template (all continuation pages). */
 async function filePages(titles) {
-  const pages = new Map(titles.map((title) => [`File:${title}`, { templates: [] }]));
+  const pages = new Map(titles.map((title) => [`File:${title}`, { templates: [], categories: [] }]));
   let cont = {};
   for (;;) {
     const params = new URLSearchParams({
@@ -122,11 +145,12 @@ async function filePages(titles) {
       formatversion: '2',
       maxlag: '5',
       titles: titles.map((title) => `File:${title}`).join('|'),
-      prop: 'imageinfo|templates',
+      prop: 'imageinfo|templates|categories',
       iiprop: 'url|size|sha1|mime|timestamp|extmetadata',
       iiextmetadatafilter: 'License|LicenseShortName|UsageTerms|Restrictions|Copyrighted',
       tlnamespace: '10',
       tllimit: 'max',
+      cllimit: 'max',
       ...cont,
     });
     const body = await get(`${API}?${params}`);
@@ -138,7 +162,8 @@ async function filePages(titles) {
       entry.title = page.title;
       if (page.missing) entry.missing = true;
       if (page.imageinfo?.[0]) entry.info = page.imageinfo[0];
-      for (const template of page.templates ?? []) entry.templates.push(template.title);
+      for (const template of page.templates ?? []) if (!entry.templates.includes(template.title)) entry.templates.push(template.title);
+      for (const category of page.categories ?? []) if (!entry.categories.includes(category.title)) entry.categories.push(category.title);
     }
     if (!body.continue) break;
     cont = body.continue;
@@ -172,7 +197,7 @@ function save(files) {
 /** The file-page answers of a run (phase 1), cached so a rerun on the same day need not ask again. */
 const PAGES = join(RAW, 'pages.json');
 
-function record(logo, page, licence) {
+function record(logo, page, licence, retrieved = SOURCES.retrieved) {
   const info = page.info;
   const fileUrl = info.url.split('?')[0];
   const ext = fileUrl.split('.').pop().toLowerCase();
@@ -189,9 +214,121 @@ function record(logo, page, licence) {
     licenceShortName: info.extmetadata?.LicenseShortName?.value ?? null,
     trademarkTemplate: page.templates.includes('Template:Trademarked'),
     uploaded: info.timestamp,
-    retrieved: SOURCES.retrieved,
+    retrieved,
     raw: `raw/${logo.id}.${ext}`,
   };
+}
+
+/** Width and height from a PNG's IHDR chunk (null when the bytes are not a PNG). */
+function pngSize(bytes) {
+  const signature = '89504e470d0a1a0a';
+  if (bytes.length < 24 || bytes.subarray(0, 8).toString('hex') !== signature || bytes.subarray(12, 16).toString('latin1') !== 'IHDR') return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+/** The thumbnailer URL for a file title at a width. */
+const thumbUrl = (title, width) => `${THUMB}?${new URLSearchParams({ f: title, w: String(width) })}`;
+
+/**
+ * One render from Commons' thumbnailer: at least THUMB_GAP_MS after the previous request; on
+ * HTTP 429 or 503 one wait of Retry-After (at least a minute, at most 15 minutes) and one retry,
+ * then the file is given up (`skip`); a Retry-After over 15 minutes stops the run (`stop`).
+ */
+async function getThumb(url) {
+  let waited = false;
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    const wait = last + THUMB_GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    last = Date.now();
+    let response;
+    try {
+      response = await fetch(url, { headers: { 'User-Agent': USER_AGENT, 'Api-User-Agent': USER_AGENT }, signal: AbortSignal.timeout(60_000) });
+    } catch (error) {
+      console.warn(`  network error (attempt ${attempt}): ${error.message}`);
+      await sleep(15_000 * attempt);
+      continue;
+    }
+    if (response.status === 429 || response.status === 503) {
+      const retryAfter = Number(response.headers.get('retry-after'));
+      const after = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 60_000;
+      // Honour Retry-After for every later request too, not only this file's.
+      last = Math.max(last, Date.now() + after - THUMB_GAP_MS);
+      if (after > THUMB_MAX_WAIT_MS) return { stop: `HTTP ${response.status}, Retry-After ${Math.round(after / 1000)} s (over 15 minutes)` };
+      if (waited) return { skip: `HTTP ${response.status} again after one wait` };
+      const pause = Math.max(after, 60_000);
+      console.warn(`  HTTP ${response.status}, waiting ${Math.round(pause / 1000)} s once for this file`);
+      await sleep(pause);
+      last = Date.now() - THUMB_GAP_MS;
+      waited = true;
+      continue;
+    }
+    if (!response.ok) return { skip: `HTTP ${response.status}` };
+    const type = response.headers.get('content-type') ?? '';
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const size = pngSize(bytes);
+    if (!type.startsWith('image/png') || !size) return { skip: `not a PNG (${type})` };
+    return { bytes, size };
+  }
+  return { skip: 'network errors' };
+}
+
+/** `--thumbs`: fetch the PNG renders (resumable: a render already on disk with its recorded SHA-1 is kept). */
+async function renders(entries, files, previousFiles) {
+  const todo = entries.filter(({ logo }) => {
+    const before = previousFiles[logo.id];
+    const path = before?.render ? join(here, before.raw) : null;
+    if (path && existsSync(path) && sha1(readFileSync(path)) === before.render.sha1) {
+      files[logo.id] = before;
+      console.log(`  ok  ${logo.id.padEnd(18)} render on disk matches its SHA-1`);
+      return false;
+    }
+    return true;
+  });
+  save(files);
+  if (!todo.length) return;
+  console.log(`Re-checking ${todo.length} file pages before rendering`);
+  const fresh = new Map();
+  for (let i = 0; i < todo.length; i += BATCH) for (const [title, page] of await filePages(todo.slice(i, i + BATCH).map(({ logo }) => logo.title))) fresh.set(title, page);
+  writeFileSync(join(RAW, 'pages.renders.json'), JSON.stringify({ checked: TODAY, pages: Object.fromEntries(fresh) }));
+  const failed = [];
+  for (const [index, { logo, page: cachedPage }] of todo.entries()) {
+    const page = fresh.get(`File:${logo.title}`);
+    const check = verdict(page);
+    if (!check.ok) {
+      failed.push(`${logo.id}: refused on re-check: ${check.reason}`);
+      delete files[logo.id];
+      save(files);
+      continue;
+    }
+    if (cachedPage?.info?.sha1 && cachedPage.info.sha1 !== page.info.sha1) console.warn(`  ${logo.id}: the file changed since the cached check (SHA-1 ${cachedPage.info.sha1} → ${page.info.sha1}); using today's check`);
+    const fact = record(logo, page, check.licence, TODAY);
+    const url = thumbUrl(fact.title, THUMB_WIDTH);
+    const got = await getThumb(url);
+    if (got.stop) {
+      failed.push(`${logo.id}: ${got.stop}; stopped`, ...todo.slice(index + 1).map(({ logo: rest }) => `${rest.id}: not tried (run stopped)`));
+      break;
+    }
+    if (got.skip) {
+      failed.push(`${logo.id}: ${got.skip}`);
+      continue;
+    }
+    const raw = `raw/${logo.id}.render.png`;
+    writeFileSync(join(here, raw), got.bytes);
+    files[logo.id] = {
+      ...fact,
+      raw,
+      categories: page.categories,
+      render: { url, by: 'Wikimedia Commons thumbnailer (thumb.php)', mime: 'image/png', width: got.size.width, height: got.size.height, bytes: got.bytes.length, sha1: sha1(got.bytes), sourceSha1: page.info.sha1 },
+    };
+    save(files);
+    console.log(`  ok  ${logo.id.padEnd(18)} ${check.licence.padEnd(12)} render ${String(got.size.width).padStart(4)} x ${String(got.size.height).padEnd(4)} ${got.bytes.length} B  ${new Date().toISOString().slice(11, 19)}`);
+  }
+  const count = save(files);
+  console.log(`Wrote ${count} entries to fetched.json`);
+  if (failed.length) {
+    console.error(`Not rendered ${failed.length}:\n  ${failed.join('\n  ')}`);
+    process.exitCode = 1;
+  }
 }
 
 async function main() {
@@ -238,6 +375,13 @@ async function main() {
     } else toDownload.push(entry);
   }
   save(files);
+
+  // Phase 2b (--thumbs): Commons' PNG render of each file not on disk, after a fresh check of its
+  // file page (the version Commons renders now must be the one checked).
+  if (thumbs) {
+    await renders(toDownload, files, previous.files);
+    return;
+  }
 
   // Phase 2b: download the rest (upload.wikimedia.org), DOWNLOAD_GAP_MS apart.
   const pause = Number(args['pause-before-downloads'] ?? 0);

@@ -29,6 +29,9 @@ interface Fetched {
   title: string;
   licence: 'PD-textlogo' | 'PD-shape';
   retrieved: string;
+  mime: string;
+  /** Polish F1: the shipped file is Commons' own PNG render of the file (fetch.mjs --thumbs). */
+  render?: { url: string };
 }
 
 const SOURCES = (JSON.parse(readFileSync(join(APP, 'scripts/logos/sources.json'), 'utf8')) as { logos: Source[] }).logos;
@@ -42,8 +45,11 @@ const SHIPPED = SOURCES.flatMap((source) => {
   return file && fetched ? [{ ...source, ...fetched, file }] : [];
 });
 
-/** The size limits of spec 8.2 (6 KB; Air Borneo's PNG 20 KB) and the lead's one exception (Emirates, 20 KB). */
-const LIMIT = (id: string, file: string) => (id === 'ek' || file.endsWith('.png') ? 20 * 1024 : 6 * 1024);
+/**
+ * The size limits of spec 8.2 (6 KB; a PNG 20 KB), the lead's one exception (Emirates, 20 KB) and,
+ * polish F1, Commons' PNG renders at 12 KB.
+ */
+const LIMIT = (mark: { id: string; file: string; render?: unknown }) => (mark.render ? 12 * 1024 : mark.id === 'ek' || mark.file.endsWith('.png') ? 20 * 1024 : 6 * 1024);
 
 /** The reject list of spec 8.2 step 3(a), as `build.mjs` and `logos.test.ts` apply it. */
 const REJECT: readonly RegExp[] = [/<script/i, /\son[a-z]+\s*=/i, /<foreignObject/i, /<image\b/i, /<!DOCTYPE/i, /<!ENTITY/i, /(?:href|xlink:href)\s*=\s*["'](?!#)/i, /url\(\s*['"]?(?!#)/i, /<metadata/i, /sodipodi:|inkscape:/i];
@@ -98,7 +104,7 @@ test.describe('round 14: logos and credits', () => {
   });
 
   test('the pipeline ships marks, each from a PD-textlogo or PD-shape file (L-T1, the served files)', async ({ request }) => {
-    expect(SHIPPED.length, 'marks shipped').toBeGreaterThanOrEqual(16);
+    expect(SHIPPED.length, 'marks shipped (polish F1: 18 airlines, 33 brands)').toBeGreaterThanOrEqual(51);
     const html = await (await request.get('/en/credits')).text();
     for (const mark of SHIPPED) {
       expect(['PD-textlogo', 'PD-shape'], mark.id).toContain(mark.licence);
@@ -108,7 +114,7 @@ test.describe('round 14: logos and credits', () => {
       const response = await request.get(url!);
       expect(response.status(), mark.id).toBe(200);
       const body = await response.body();
-      expect(body.byteLength, `${mark.id} bytes`).toBeLessThanOrEqual(LIMIT(mark.id, mark.file));
+      expect(body.byteLength, `${mark.id} bytes`).toBeLessThanOrEqual(LIMIT(mark));
       expect(body.equals(readFileSync(join(APP, mark.file))), `${mark.id}: the served file is the shipped file`).toBe(true);
       if (mark.file.endsWith('.svg')) {
         const svg = body.toString('utf8');
@@ -142,6 +148,10 @@ test.describe('round 14: logos and credits', () => {
         expect(text, mark.id).toContain(`(${mark.licence})`);
         expect(text, mark.id).toContain(lang === 'en' ? 'Public domain in the United States' : 'Domain awam di Amerika Syarikat');
         expect(text, mark.id).toContain(lang === 'en' ? `Retrieved ${DATE(mark.retrieved, 'en')}` : `Diambil pada ${DATE(mark.retrieved, 'ms')}`);
+        // Polish F1: a mark shipped as Commons' PNG render says Commons made it.
+        const rendered = mark.render ? (mark.mime === 'image/png' ? (lang === 'en' ? 'Reduced in size by Wikimedia Commons' : 'Dikecilkan oleh Wikimedia Commons') : lang === 'en' ? 'Rendered to PNG by Wikimedia Commons' : 'Dijana sebagai PNG oleh Wikimedia Commons') : null;
+        if (rendered) expect(text, mark.id).toContain(rendered);
+        else expect(text, mark.id).not.toMatch(/by Wikimedia Commons|oleh Wikimedia Commons/);
         expect(text, mark.id).not.toMatch(/\.\.\s/);
         const link = item.getByRole('link');
         await expect(link).toHaveCount(1);
@@ -177,7 +187,7 @@ test.describe('round 14: logos and credits', () => {
     });
   }
 
-  test('logos come from /_next/static/media/ with an immutable cache and an SVG type; nothing from /logos/ (L-T4)', async ({ page, request }) => {
+  test('logos come from /_next/static/media/ with an immutable cache and their own type; nothing from /logos/ (L-T4)', async ({ page, request }) => {
     test.slow();
     const seen = new Set<string>();
     for (const [path, ready] of [
@@ -194,7 +204,7 @@ test.describe('round 14: logos and credits', () => {
         expect([200, 304], `${id} status`).toContain(response.status());
         const headers = await response.allHeaders();
         expect(headers['cache-control'], id).toBe('public, max-age=31536000, immutable');
-        expect(headers['content-type'], id).toBe(id === 'my' ? 'image/png' : 'image/svg+xml');
+        expect(headers['content-type'], id).toBe(SHIPPED.find((mark) => mark.id === id)!.file.endsWith('.png') ? 'image/png' : 'image/svg+xml');
       }
       // The page's policy still allows images from this origin only (and data:/blob: URLs).
       const policy = (await request.get(path)).headers()['content-security-policy'] ?? '';

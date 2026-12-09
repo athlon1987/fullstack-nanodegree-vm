@@ -8,7 +8,7 @@ cache). Every mark is a trademark of its owner; the credits are on `/[lang]/cred
 |---|---|---|
 | 1 | `sources.json` | The marks: id, kind, IATA code, Commons file title (exact, curly quotes included), owner |
 | 2 | `fetch.mjs` | Re-checks each file page through the Commons API (licence template, no uploader licence, no deletion flag, `License: pd`), records the trademark template, downloads the original to `raw/` (git-ignored) and checks its SHA-1; writes `fetched.json` |
-| 3 | `build.mjs` | Sanitises (reject list), trims the viewBox to the drawn pixels in Chromium, optimises with SVGO 4.1.0, writes `src/assets/logos/{airlines,brands}/*.svg` and `src/content/logos.generated.ts` |
+| 3 | `build.mjs` | Sanitises (reject list), trims the viewBox to the drawn pixels in Chromium, optimises with SVGO 4.1.0, writes `src/assets/logos/{airlines,brands}/*.svg` and `src/content/logos.generated.ts`; a Commons PNG render (`--thumbs`) is trimmed to its drawn pixels, resized to twice its largest display size and saved as a palette PNG with alpha (at most 12 KB) |
 | 4 | `src/content/logos.ts` | Authored facts (display name, wordmark only, current, one ink, hover colour), plate names, the joined manifest |
 | 5 | `src/content/brand-marks.ts` | Directory place names to brand ids |
 | 6 | `src/content/logos.test.ts` | Files, sizes, viewBox ratio, sanitisation, licence, credits, coverage, plate names |
@@ -19,9 +19,14 @@ cache). Every mark is a trademark of its owner; the credits are on `/[lang]/cred
 # 2. Fetch (behind the session proxy Node's fetch needs NODE_USE_ENV_PROXY=1). Commons rate-limits
 #    shared addresses hard: the script waits out 429s; --reuse-checks skips the API on a rerun.
 NODE_USE_ENV_PROXY=1 node scripts/logos/fetch.mjs [--reuse-checks] [--deadline-minutes=120]
+#    When upload.wikimedia.org refuses the originals (HTTP 429), fetch Commons' own PNG renders
+#    instead (commons.wikimedia.org/w/thumb.php, 640 px wide, one every 15 s, one 15-minute wait per
+#    file at most): the file pages are checked again first, and build.mjs trims and optimises the
+#    renders (round 14 polish F1). Pass a descriptive User-Agent in LOGO_FETCH_USER_AGENT.
+NODE_USE_ENV_PROXY=1 node scripts/logos/fetch.mjs --reuse-checks --thumbs [--thumb-width=640]
 # 3. Build (the app's svgo@4.1.0 devDependency; the script refuses any other version)
-node scripts/logos/build.mjs
-# Check by eye, then test
+node --import ./scripts/logos/register-ts.mjs scripts/logos/build.mjs
+# Check by eye (CONTACT_SCALE=2 for a 2x screen), then test
 node --import ./scripts/logos/register-ts.mjs scripts/logos/contact-sheet.mjs <out-dir>
 npx vitest run src/content/logos.test.ts src/lib/logos
 ```

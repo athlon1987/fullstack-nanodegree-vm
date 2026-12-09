@@ -28,6 +28,9 @@ async function openDirectory(page: Page, path: string) {
 
 const tiles = (page: Page) => page.locator('main [data-outlet-tile]');
 
+/** KLIA tiles that show a brand's mark (polish F1; logos.test.ts prints how many entries fit the tile). */
+const MARKED_TILES = 62;
+
 /**
  * Choose an option of a segmented control: its radio is visually hidden inside the label, so the
  * label is what a reader clicks.
@@ -56,7 +59,7 @@ function hiddenInView(page: Page) {
 }
 const countLine = (page: Page) => page.locator('main [data-directory-count]');
 
-/** Every tile's box, name and status line as the geometry checks see them. */
+/** Every tile's box, name, plate and its three lines (category, location, status) as the geometry checks see them. */
 function tileFacts(page: Page) {
   return tiles(page).evaluateAll((elements) =>
     elements.map((element) => {
@@ -64,17 +67,76 @@ function tileFacts(page: Page) {
       const status = element.querySelector<HTMLElement>('[data-tile-status]')!;
       const text = status.querySelector<HTMLElement>('span:last-child')!;
       const line = Number.parseFloat(getComputedStyle(text).lineHeight);
+      /** A reserved line slot (polish F1): its text, the lines it takes, the lines it reserves, and whether anything is cut. */
+      const slot = (selector: string) => {
+        const el = element.querySelector<HTMLElement>(selector)!;
+        const style = getComputedStyle(el);
+        const lh = Number.parseFloat(style.lineHeight);
+        // Lines of text: the distinct tops of the text nodes' line boxes (elements' own boxes left out).
+        const tops: number[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const rect of range.getClientRects()) if (rect.width > 0 && !tops.some((top) => Math.abs(top - rect.top) < lh / 2)) tops.push(rect.top);
+        }
+        const used = tops.length;
+        return {
+          text: (el.textContent ?? '').trim(),
+          lines: used,
+          reserved: Math.round(Number.parseFloat(style.minHeight) / lh),
+          // Taller than its reservation (it would make this tile taller than others), or cut.
+          over: el.getBoundingClientRect().height > Number.parseFloat(style.minHeight) + 0.5,
+          cut: el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5 || style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none',
+        };
+      };
+      const plateEl = element.querySelector<HTMLElement>('[data-logo-plate]')!;
+      const plateBox = plateEl.getBoundingClientRect();
+      const wordmark = plateEl.querySelector<HTMLElement>('[data-wordmark]');
+      const wordmarkStyle = wordmark ? getComputedStyle(wordmark) : null;
+      // Text in the tile outside the plate: the name must not be repeated there (polish F1).
+      const outside = [...element.querySelectorAll<HTMLElement>('p')].filter((p) => !plateEl.contains(p)).map((p) => (p.textContent ?? '').trim());
+      // Where the lines sit (polish F1): the category's first line hangs from the plate, the
+      // location's last line sits on the status line, whatever their lengths.
+      const textBox = (el: Element) => {
+        const rects: DOMRect[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 0));
+        }
+        return { top: Math.min(...rects.map((rect) => rect.top)), bottom: Math.max(...rects.map((rect) => rect.bottom)) };
+      };
+      const underPlate = textBox(element.querySelector('[data-tile-category]')!).top - plateBox.bottom;
+      const aboveStatus = status.getBoundingClientRect().top - textBox(element.querySelector('[data-tile-location]')!).bottom;
       return {
         id: element.getAttribute('data-outlet-tile') ?? '',
         group: element.closest('[data-directory-group]')?.getAttribute('data-directory-group') ?? '',
-        name: element.querySelector('[data-tile-link]')?.textContent ?? '',
+        name: element.getAttribute('data-tile-name') ?? '',
         width: box.width,
         height: box.height,
         x: Math.round(box.left),
         statusText: status.textContent ?? '',
         statusLines: Math.round(text.getBoundingClientRect().height / line),
         statusCut: text.scrollWidth > text.clientWidth + 0.5,
-        plate: element.querySelector('[data-logo-plate]')?.getAttribute('data-logo-plate') ?? '',
+        plate: plateEl.getAttribute('data-logo-plate') ?? '',
+        plateRatio: plateBox.width / plateBox.height,
+        plateCut: plateEl.scrollHeight > plateEl.clientHeight + 0.5 || plateEl.scrollWidth > plateEl.clientWidth + 0.5,
+        wordmark: wordmark
+          ? {
+              step: wordmark.getAttribute('data-wordmark') ?? '',
+              size: Number.parseFloat(wordmarkStyle!.fontSize),
+              lines: Math.round(wordmark.getBoundingClientRect().height / Number.parseFloat(wordmarkStyle!.lineHeight)),
+              clamped: wordmarkStyle!.webkitLineClamp !== 'none' || wordmarkStyle!.textOverflow === 'ellipsis',
+              plateShare: Number.parseFloat(wordmarkStyle!.fontSize) / plateBox.width,
+            }
+          : null,
+        category: slot('[data-tile-category]'),
+        location: slot('[data-tile-location]'),
+        outside,
+        underPlate,
+        aboveStatus,
       };
     }),
   );
@@ -97,6 +159,24 @@ test.describe('S-T1, S-T10: every tile the same size; every status line one line
         expect(spread(facts.map((fact) => fact.height)), `${path} at ${width}: tile heights`).toBeLessThanOrEqual(1);
         const wrapped = facts.filter((fact) => fact.statusLines !== 1 || fact.statusCut).map((fact) => `${fact.name}: ${fact.statusText}`);
         expect(wrapped, `${path} at ${width}: status lines that wrap or are cut`).toEqual([]);
+        // Polish F1: the category and the location fit their reserved lines and are never cut.
+        for (const key of ['category', 'location'] as const) {
+          const bad = facts.filter((fact) => fact[key].over || fact[key].cut || fact[key].lines > fact[key].reserved).map((fact) => `${fact.name}: "${fact[key].text}" ${fact[key].lines}/${fact[key].reserved}`);
+          expect(bad, `${path} at ${width}: ${key} lines past their reservation or cut`).toEqual([]);
+        }
+        // One anatomy: the category starts the same distance under every plate, and the location
+        // ends the same distance above every status line (a tile's spare lines fall between them).
+        expect(spread(facts.map((fact) => fact.underPlate)), `${path} at ${width}: category under the plate`).toBeLessThanOrEqual(1);
+        expect(spread(facts.map((fact) => fact.aboveStatus)), `${path} at ${width}: location above the status`).toBeLessThanOrEqual(1);
+        // The plate carries the name; no line under it repeats it.
+        expect(facts.filter((fact) => fact.outside.includes(fact.name)).map((fact) => fact.name), `${path} at ${width}: names repeated under the plate`).toEqual([]);
+        // The wordmark: one size for every name (a share of the plate), one step down for very long
+        // names only, at most three lines, never clamped; no plate taller than 3:2 or clipping.
+        const marks = facts.flatMap((fact) => (fact.wordmark ? [{ name: fact.name, ...fact.wordmark }] : []));
+        expect(new Set(marks.filter((mark) => mark.step === 'base').map((mark) => mark.size.toFixed(1))).size, `${path} at ${width}: base wordmark sizes`).toBe(1);
+        expect(marks.filter((mark) => mark.step === 'small').length, `${path} at ${width}: small wordmarks`).toBeLessThanOrEqual(4);
+        expect(marks.filter((mark) => mark.lines > 3 || mark.clamped).map((mark) => `${mark.name}: ${mark.lines}`), `${path} at ${width}: wordmarks over three lines or clamped`).toEqual([]);
+        expect(facts.filter((fact) => fact.plateCut || Math.abs(fact.plateRatio - 1.5) > 0.02).map((fact) => fact.name), `${path} at ${width}: plates cut or not 3:2`).toEqual([]);
         // Phones: two columns (spec 6.2: 2 at 320 to 480 px).
         if (width < 480) expect(new Set(facts.map((fact) => fact.x)).size, `${path} at ${width}: columns`).toBe(2);
       }
@@ -148,7 +228,7 @@ test.describe('S-T2: A to Z groups and the jump bar', () => {
       expect(order).toEqual(letters.filter((letter) => order.includes(letter)));
       expect(order.at(-1)).toBe('#');
       // Inside a group: alphabetical in the page language.
-      const names = await main.locator('[data-directory-group="B"] [data-tile-link]').evaluateAll((links) => links.map((link) => link.textContent ?? ''));
+      const names = await main.locator('[data-directory-group="B"] [data-outlet-tile]').evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('data-tile-name') ?? ''));
       expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, lang, { sensitivity: 'base', numeric: true })));
 
       const bar = main.getByRole('navigation', { name: lang === 'en' ? 'Jump to letter' : 'Lompat ke huruf' });
@@ -183,12 +263,15 @@ test.describe('S-T3: marks, typographic plates and the tiles’ link names', () 
   test('a place whose brand has a mark that fits shows it; every other place its name in type', async ({ page }) => {
     await openDirectory(page, '/en/kul/shop-dine');
     const facts = await tileFacts(page);
-    // The marks built so far (round14-b.md, B5): Burger King, McDonald's (and McCafé), KFC and Subway.
-    const branded = /^(burger king|mcdonald|mccaf|kfc|subway)/i;
+    // Every brand mark that fits the tile (polish F1: 33 brands built, from SVG originals or Commons'
+    // PNG renders). The Coffee Bean & Tea Leaf (not built: 20:1), Charles & Keith (14:1) and Ralph
+    // Lauren (13.6:1) are too wide for the tile and keep the typographic plate.
+    const branded =
+      /^(burger king|mcdonald|mccaf|kfc|subway|dunkin|krispy kreme|jollibee|hard rock cafe|starbucks|illy|%? ?arabica|zus coffee|tealive|kopi kenangan|7-?eleven|family ?mart|wh ?smith|heinemann|sony|hugo boss|boss|bvlgari|bulgari|coach|michael kors|tory burch|bath & body ?works?|victoria.s secret|dior|lanc[oô]me|furla|giordano|charlotte tilbury)/i;
     const marked = facts.filter((fact) => fact.plate === 'mark');
     expect(marked.map((fact) => fact.name).filter((name) => !branded.test(name)), 'marks on places of other brands').toEqual([]);
     expect(facts.filter((fact) => branded.test(fact.name) && fact.plate !== 'mark').map((fact) => fact.name), 'branded places without their mark').toEqual([]);
-    expect(marked.length).toBe(11);
+    expect(marked.length).toBe(MARKED_TILES);
     console.log(`S-T3: ${marked.length} of ${facts.length} tiles show a mark`);
     // Every plate image is decorative; one-ink marks are masks of the same file, colour marks images.
     const plates = await page.locator('main [data-logo-plate="mark"]').evaluateAll((elements) =>
@@ -200,7 +283,7 @@ test.describe('S-T3: marks, typographic plates and the tiles’ link names', () 
     for (const plate of plates) {
       for (const img of plate.imgs) {
         expect(img.alt).toBe('');
-        expect(img.src).toMatch(/^\/_next\/static\/media\/.+\.svg$/);
+        expect(img.src).toMatch(/^\/_next\/static\/media\/.+\.(svg|png)$/);
       }
       expect(plate.ink || plate.imgs.length > 0).toBe(true);
     }
@@ -208,10 +291,14 @@ test.describe('S-T3: marks, typographic plates and the tiles’ link names', () 
     // Typographic plates are hidden from assistive technology (the name below is the real text).
     await expect(page.locator('main [data-logo-plate="type"] > span[aria-hidden="true"]').first()).toBeAttached();
     // Link names: "{name}, {category}, {terminal}", and ", show on floor plan" for a listing place.
-    const names = await page.locator('main [data-tile-link]').evaluateAll((links) => links.map((link) => ({ text: link.getAttribute('aria-label') ?? '', visible: link.textContent ?? '', href: link.getAttribute('href') ?? '' })));
+    const names = await page
+      .locator('main [data-tile-link]')
+      .evaluateAll((links) => links.map((link) => ({ text: link.getAttribute('aria-label') ?? '', visible: link.closest('[data-outlet-tile]')?.getAttribute('data-tile-name') ?? '', href: link.getAttribute('href') ?? '' })));
     for (const link of names) {
-      // The visible name starts the link's name (WCAG 2.5.3).
-      expect(link.text.startsWith(`${link.visible}, `), link.text).toBe(true);
+      // The name the plate shows starts the link's name (WCAG 2.5.3); a listing lot code is said after a
+      // comma, as the plate shows it under the name ("Hard Rock Cafe, SAT-M-A16"), not in brackets.
+      const spoken = link.visible.replace(/\s*\(([A-Z0-9]+(?:-[A-Za-z0-9]+)+)\)$/, ', $1');
+      expect(link.text.startsWith(`${spoken}, `), link.text).toBe(true);
       expect(link.text, link.href).toMatch(/^.+, .+, (Terminal 1|Terminal 2)(, show on floor plan)?$/);
       expect(link.text.endsWith(', show on floor plan'), link.text).toBe(link.href.includes('/map?'));
     }

@@ -23,6 +23,8 @@ import {
 import { FLOOR_PLAN_CATEGORIES, type FloorPlanCategory } from '@/content/floorplans/shared';
 import { getPlaces, type Place } from '@/content/places';
 import type { TKey, Translator } from '@/lib/i18n/translate';
+import { wordmarkStep } from '@/lib/logos/wordmark';
+import { tileMark } from './outlet-mark';
 import { categoryKey, normalise, placeFromNote, type HoursView, type OutletPlace, type OutletView } from './commerce-view';
 
 const PASSENGER_SITE = 'https://airports.malaysiaairports.com.my/';
@@ -153,6 +155,9 @@ export function outletView(outlet: Outlet, content: AirportContent, lang: Lang, 
       ].join(' '),
     ),
   };
+  if (wordmarkStep(outlet.name) === 'small') view.wordmark = 'small';
+  const mark = tileMark(outlet.name);
+  if (mark) view.mark = mark;
   if (outlet.cuisine) view.cuisine = outlet.cuisine;
   if (level) view.levelName = pick(level.name, lang);
   if (locationNote) view.locationNote = locationNote;
@@ -230,6 +235,9 @@ export function placeOutletView(place: Place, content: AirportContent, lang: Lan
     mapHref: place.mapHref,
     place: outletPlaceOf(place),
   };
+  if (wordmarkStep(view.name) === 'small') view.wordmark = 'small';
+  const mark = tileMark(view.name);
+  if (mark) view.mark = mark;
   if (place.categoryKeys.length > 1) view.categoryKeys = [...place.categoryKeys];
   // The level's name comes from the directory's level list on the client (`levels`), not per card.
   if (place.level) view.levelId = place.level.id;

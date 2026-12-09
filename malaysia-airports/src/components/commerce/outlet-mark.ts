@@ -1,11 +1,15 @@
 /**
- * What a shop or restaurant shows on its plate and in its meta line (round 14, spec 6.2 and 6.5),
- * shared by the directory's tiles (Client Components) and the outlet page (a Server Component).
- * Plain functions with no directive, so both sides call them directly.
+ * What a shop or restaurant shows on its plate (round 14, spec 6.2 and 6.5): its brand's mark,
+ * looked up by name. Used on the server (the directory's views, the outlet page, the style guide);
+ * the directory's tiles receive the mark in their view (`OutletView.mark`, polish F1), so no client
+ * bundle carries the brand table or the shops' logo files. `tileCategory` lives in
+ * `commerce-view.ts` (client-safe) and is re-exported here for the server pages.
  */
 import { brandIdForName } from '@/content/brand-marks';
-import { brandMark, type BrandBox, type MarkImage } from '@/lib/logos/marks';
-import type { OutletView } from './commerce-view';
+import type { BrandBox, MarkImage, PlateMark } from '@/lib/logos/marks';
+import { brandMark } from '@/lib/logos/shop-marks';
+
+export { tileCategory } from './commerce-view';
 
 const MARKS = new Map<string, MarkImage<BrandBox> | undefined>();
 
@@ -15,7 +19,9 @@ export function markForName(name: string): MarkImage<BrandBox> | undefined {
   return MARKS.get(name);
 }
 
-/** The first of a place's categories ("Restaurants · Cafes" gives "Restaurants"): a tile names one. */
-export function tileCategory(outlet: Pick<OutletView, 'categoryLabel' | 'cuisine'>): string {
-  return outlet.cuisine ?? outlet.categoryLabel.split(' · ')[0];
+/** What a directory tile needs of a place's mark: only a mark that fits the tile, only its tile size. */
+export function tileMark(name: string): PlateMark | undefined {
+  const mark = markForName(name);
+  const tile = mark?.fit.tile;
+  return mark && tile ? { src: mark.src, width: mark.width, height: mark.height, mono: mark.mono, hoverColour: mark.hoverColour, fit: { tile } } : undefined;
 }

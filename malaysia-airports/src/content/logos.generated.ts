@@ -4,24 +4,13 @@
  *
  * Each mark is a static import, so Next.js serves it from /_next/static/media/ with an immutable
  * cache. `ratio`, `width` and `height` are the trimmed viewBox (or PNG) proportions; `bytes` is
- * the shipped file's size. Typed and joined with the authored fields in src/content/logos.ts.
+ * the shipped file's size. Typed and joined with the authored fields in src/content/logos.ts. A
+ * source with `rendered` ships Wikimedia Commons' PNG render of the file (fetch.mjs --thumbs).
+ * The file tables live in logos-airlines.generated.ts and logos-brands.generated.ts (re-exported
+ * here), so client code that draws airline marks carries no shop files (polish F1).
  */
-import logo_ak from '@/assets/logos/airlines/ak.svg';
-import logo_d7 from '@/assets/logos/airlines/d7.svg';
-import logo_fy from '@/assets/logos/airlines/fy.svg';
-import logo_sq from '@/assets/logos/airlines/sq.svg';
-import logo_tr from '@/assets/logos/airlines/tr.svg';
-import logo_ek from '@/assets/logos/airlines/ek.svg';
-import logo_qr from '@/assets/logos/airlines/qr.svg';
-import logo_jl from '@/assets/logos/airlines/jl.svg';
-import logo_kl from '@/assets/logos/airlines/kl.svg';
-import logo_nh from '@/assets/logos/airlines/nh.svg';
-import logo_tk from '@/assets/logos/airlines/tk.svg';
-import logo_ai from '@/assets/logos/airlines/ai.svg';
-import logo_burger_king from '@/assets/logos/brands/burger-king.svg';
-import logo_mcdonalds from '@/assets/logos/brands/mcdonalds.svg';
-import logo_kfc from '@/assets/logos/brands/kfc.svg';
-import logo_subway from '@/assets/logos/brands/subway.svg';
+export { AIRLINE_LOGO_FILES } from './logos-airlines.generated';
+export { BRAND_LOGO_FILES } from './logos-brands.generated';
 
 /** Every airline mark in sources.json (the IATA code in lower case), built or not. */
 export const AIRLINE_LOGO_IDS = [
@@ -41,18 +30,14 @@ export const BRAND_LOGO_IDS = [
  * limits held up): no file, so the board and the directory show the typographic plate. Rerun
  * fetch.mjs and this script to add them.
  */
-export const PENDING_LOGO_IDS: readonly string[] = [
-  'my', 'ba', 'ke', 'ey', 'bi', 'ci', 'dunkin', 'krispy-kreme', 'jollibee', 'hard-rock-cafe',
-  'starbucks', 'coffee-bean', 'illy', 'arabica', 'zus-coffee', 'tealive', 'kopi-kenangan',
-  '7-eleven', 'familymart', 'whsmith', 'heinemann', 'sony', 'boss', 'bvlgari', 'coach',
-  'michael-kors', 'tory-burch', 'bath-body-works', 'victorias-secret', 'dior', 'lancome',
-  'charles-keith', 'furla', 'giordano', 'ralph-lauren', 'charlotte-tilbury',
-];
+export const PENDING_LOGO_IDS: readonly string[] = [];
 /**
  * Fetched originals that are not shipped, with the reason (round 14 B2: Emirates' file is 16 KB
  * after optimising, over the 6 KB limit). Their airlines and shops show the typographic plate.
  */
-export const UNBUILT_LOGOS: Readonly<Record<string, string>> = {};
+export const UNBUILT_LOGOS: Readonly<Record<string, string>> = {
+  'coffee-bean': 'too wide for every box it is shown in (20.4:1): the typographic plate',
+};
 
 export interface GeneratedLogoFile {
   /** The static import: Next.js gives `{ src, width, height }`, other tools the URL. */
@@ -74,37 +59,16 @@ export interface GeneratedLogoSource {
   uploaded: string;
   retrieved: string;
   sha1: string;
+  /** The shipped file is Wikimedia Commons' own PNG render of the file (`svg`) or a smaller copy of a PNG original (`png`). */
+  rendered?: 'svg' | 'png';
 }
-
-/** Built airline marks by id. */
-export const AIRLINE_LOGO_FILES: Partial<Record<(typeof AIRLINE_LOGO_IDS)[number], GeneratedLogoFile>> = {
-  ak: { src: logo_ak, file: 'airlines/ak.svg', ratio: 1, width: 295.86, height: 295.86, bytes: 3950 },
-  d7: { src: logo_d7, file: 'airlines/d7.svg', ratio: 1.0355, width: 296.06, height: 285.92, bytes: 3413 },
-  fy: { src: logo_fy, file: 'airlines/fy.svg', ratio: 2.2662, width: 306.24, height: 135.13, bytes: 5311 },
-  sq: { src: logo_sq, file: 'airlines/sq.svg', ratio: 10.5166, width: 473.82, height: 45.05, bytes: 4426 },
-  tr: { src: logo_tr, file: 'airlines/tr.svg', ratio: 1.1331, width: 48.53, height: 42.83, bytes: 1333 },
-  ek: { src: logo_ek, file: 'airlines/ek.svg', ratio: 1.4516, width: 131.03, height: 90.27, bytes: 16114 },
-  qr: { src: logo_qr, file: 'airlines/qr.svg', ratio: 2.9498, width: 101.17, height: 34.3, bytes: 5663 },
-  jl: { src: logo_jl, file: 'airlines/jl.svg', ratio: 3.7123, width: 240.07, height: 64.67, bytes: 391 },
-  kl: { src: logo_kl, file: 'airlines/kl.svg', ratio: 1.7204, width: 357, height: 207.51, bytes: 1812 },
-  nh: { src: logo_nh, file: 'airlines/nh.svg', ratio: 3.9163, width: 304.09, height: 77.65, bytes: 925 },
-  tk: { src: logo_tk, file: 'airlines/tk.svg', ratio: 3.7176, width: 59.96, height: 16.13, bytes: 3639 },
-  ai: { src: logo_ai, file: 'airlines/ai.svg', ratio: 4.336, width: 171.7, height: 39.6, bytes: 2003 },
-};
-
-/** Built shop and restaurant brand marks by id. */
-export const BRAND_LOGO_FILES: Partial<Record<(typeof BRAND_LOGO_IDS)[number], GeneratedLogoFile>> = {
-  'burger-king': { src: logo_burger_king, file: 'brands/burger-king.svg', ratio: 0.9155, width: 560.84, height: 612.62, bytes: 5049 },
-  mcdonalds: { src: logo_mcdonalds, file: 'brands/mcdonalds.svg', ratio: 1.1448, width: 276.24, height: 241.3, bytes: 339 },
-  kfc: { src: logo_kfc, file: 'brands/kfc.svg', ratio: 3.2064, width: 969, height: 302.21, bytes: 1543 },
-  subway: { src: logo_subway, file: 'brands/subway.svg', ratio: 5.0157, width: 244.8, height: 48.81, bytes: 1359 },
-};
 
 /** Where each built file comes from (the Commons file page as fetched on the retrieved date). */
 export const LOGO_SOURCES: Partial<Record<(typeof AIRLINE_LOGO_IDS)[number] | (typeof BRAND_LOGO_IDS)[number], GeneratedLogoSource>> = {
   ak: { kind: 'airline', iata: 'AK', owner: 'Capital A Berhad', commonsTitle: 'AirAsia New Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-03-12', retrieved: '2026-12-08', sha1: '0bd5b0d1269ba0f21854a4c6793a96c577e17af9' },
   d7: { kind: 'airline', iata: 'D7', owner: 'AirAsia X Berhad', commonsTitle: 'AirAsia X Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2013-08-20', retrieved: '2026-12-08', sha1: 'b65d8822199f6047409cc2969d7408d8b9365276' },
   fy: { kind: 'airline', iata: 'FY', owner: 'Firefly Sdn Bhd', commonsTitle: 'Firefly Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2011-08-19', retrieved: '2026-12-08', sha1: '10da1138ec88e2dd3c5c3e3e49b7f1778ad54de3' },
+  my: { kind: 'airline', iata: 'MY', owner: 'AirBorneo', commonsTitle: 'Air Borneo Logo.png', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2026-07-10', retrieved: '2026-12-09', sha1: '2c5402626d3f633f6274d39564b1ab13aba2fe66', rendered: 'png' },
   sq: { kind: 'airline', iata: 'SQ', owner: 'Singapore Airlines Limited', commonsTitle: 'Singapore Airlines Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2019-08-31', retrieved: '2026-12-08', sha1: '0ee331f5c78bdc6c2c303a4978138d8f5431e8c7' },
   tr: { kind: 'airline', iata: 'TR', owner: 'Scoot Pte Ltd', commonsTitle: 'Scoot logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2024-10-07', retrieved: '2026-12-08', sha1: '41eefbce2dae0585cae85f5b076458546fdf20d4' },
   ek: { kind: 'airline', iata: 'EK', owner: 'Emirates', commonsTitle: 'Emirates logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-05-08', retrieved: '2026-12-08', sha1: '918ad1b61ab8bb24b8961652b5215fd493ca1c43' },
@@ -113,9 +77,43 @@ export const LOGO_SOURCES: Partial<Record<(typeof AIRLINE_LOGO_IDS)[number] | (t
   kl: { kind: 'airline', iata: 'KL', owner: 'KLM Royal Dutch Airlines', commonsTitle: 'KLM logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2022-07-18', retrieved: '2026-12-08', sha1: '72f74ee7f90816422beab1ddfa5338f9ebcf84e2' },
   nh: { kind: 'airline', iata: 'NH', owner: 'All Nippon Airways Co., Ltd.', commonsTitle: 'All Nippon Airways Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2016-11-25', retrieved: '2026-12-08', sha1: 'aec7849a2713e2401aa3cbb39b3d420c2d27f589' },
   tk: { kind: 'airline', iata: 'TK', owner: 'Turkish Airlines', commonsTitle: 'Turkish Airlines logo 2019 compact.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2020-11-24', retrieved: '2026-12-08', sha1: '5d542504a0d353979cb4c1c30f892a8c91bc9835' },
+  ba: { kind: 'airline', iata: 'BA', owner: 'British Airways Plc', commonsTitle: 'British Airways 1997 wordmark.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-09-06', retrieved: '2026-12-09', sha1: '8bc8ec81056db4a223ac63a2dd260e51c2f9d4f8', rendered: 'svg' },
+  ke: { kind: 'airline', iata: 'KE', owner: 'Korean Air Lines Co., Ltd.', commonsTitle: 'Korean Air 2025.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-03-12', retrieved: '2026-12-09', sha1: 'b82d6a12088689dd39789facd4c34d7fd16b3baf', rendered: 'svg' },
+  ey: { kind: 'airline', iata: 'EY', owner: 'Etihad Airways', commonsTitle: 'Etihad-airways-logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2024-12-18', retrieved: '2026-12-09', sha1: 'be7ba1f28a1f398ce525387bff722e64e204b80c', rendered: 'svg' },
   ai: { kind: 'airline', iata: 'AI', owner: 'Air India Limited', commonsTitle: 'Air India 2023.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2024-01-27', retrieved: '2026-12-08', sha1: '23a9c932765f1a5c1425b2fc70bce39ba9986625' },
+  bi: { kind: 'airline', iata: 'BI', owner: 'Royal Brunei Airlines Sdn Bhd', commonsTitle: 'Royal Brunei Airlines logo.svg', licence: 'PD-shape', trademarkTemplate: true, uploaded: '2025-11-20', retrieved: '2026-12-09', sha1: '7565301a2db1b9ed4e2556ee11eadd57e6c5baf7', rendered: 'svg' },
+  ci: { kind: 'airline', iata: 'CI', owner: 'China Airlines', commonsTitle: 'China Airlines wordmark.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2026-10-09', retrieved: '2026-12-09', sha1: 'cbf2f6062d935e6fabb0b53bbf941df01db637ca', rendered: 'svg' },
   'burger-king': { kind: 'brand', owner: 'Burger King Company LLC', commonsTitle: 'Burger King 2020.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2022-06-20', retrieved: '2026-12-08', sha1: '32a4b97c8e3b4c16c1ea4be207775672c7a7ab97' },
   mcdonalds: { kind: 'brand', owner: 'McDonald\'s Corporation', commonsTitle: 'McDonald\'s Golden Arches.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2024-09-02', retrieved: '2026-12-08', sha1: 'c0959f14b3462e472663ef3f97ae1662bbe6fd64' },
   kfc: { kind: 'brand', owner: 'KFC Corporation', commonsTitle: 'KFC 2026 (wordmark).svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2026-06-15', retrieved: '2026-12-08', sha1: '97ffee7f3c03d17985d9dd907c4359fb4531d58d' },
   subway: { kind: 'brand', owner: 'Subway IP LLC', commonsTitle: 'Subway 2016 logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2021-08-13', retrieved: '2026-12-08', sha1: '490dffdba22d3ca7992d1b9623f840eb1961a651' },
+  dunkin: { kind: 'brand', owner: 'Dunkin\' Donuts, LLC', commonsTitle: 'Dunkin\' 2022.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-08-06', retrieved: '2026-12-09', sha1: '1459351eeb4437c86c2e3abbb06be4e83a0973c4', rendered: 'svg' },
+  'krispy-kreme': { kind: 'brand', owner: 'Krispy Kreme Doughnut Corporation', commonsTitle: 'Krispy Kreme logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2019-09-12', retrieved: '2026-12-09', sha1: 'ff3e5e4fff8d2ed1acbce6d20e8120c1120c57ef', rendered: 'svg' },
+  jollibee: { kind: 'brand', owner: 'Jollibee Foods Corporation', commonsTitle: 'Jollibee 2011 wordmark.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2026-07-30', retrieved: '2026-12-09', sha1: '0deb38d1b1b2d8e6dd78063402b8c392448e486d', rendered: 'svg' },
+  'hard-rock-cafe': { kind: 'brand', owner: 'Hard Rock Cafe International', commonsTitle: 'Hard Rock Cafe Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-08-06', retrieved: '2026-12-09', sha1: '97cdbc95974e4bd1aa5dede66fc127874ca3a822', rendered: 'svg' },
+  starbucks: { kind: 'brand', owner: 'Starbucks Corporation', commonsTitle: 'Starbucks-wordmark-green.svg', licence: 'PD-textlogo', trademarkTemplate: false, uploaded: '2026-09-22', retrieved: '2026-12-09', sha1: '5aaab41141555678f9b848aad11addbc2baba724', rendered: 'svg' },
+  illy: { kind: 'brand', owner: 'illycaffè S.p.A.', commonsTitle: 'Logo Illy.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2014-10-10', retrieved: '2026-12-09', sha1: '76dc28dd81e8b5fe4ca524a240362ab75dbf0541', rendered: 'svg' },
+  arabica: { kind: 'brand', owner: '% Arabica', commonsTitle: '% Arabica percent logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-08-12', retrieved: '2026-12-09', sha1: 'd42772942097af90eacc6d6f49526c26b4f42c58', rendered: 'svg' },
+  'zus-coffee': { kind: 'brand', owner: 'ZUS Coffee', commonsTitle: 'Zus Coffee white wordmark.svg', licence: 'PD-textlogo', trademarkTemplate: false, uploaded: '2026-07-12', retrieved: '2026-12-09', sha1: 'b27c107f1317fb7a361c412265a52d912a73938f', rendered: 'svg' },
+  tealive: { kind: 'brand', owner: 'Loob Holding Sdn Bhd', commonsTitle: 'Tealive logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2024-03-04', retrieved: '2026-12-09', sha1: 'c6991cdcd85b2fa76e51162ed19c931a2106133e', rendered: 'svg' },
+  'kopi-kenangan': { kind: 'brand', owner: 'PT Bumi Berkah Boga', commonsTitle: 'Kopi Kenangan.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2023-06-02', retrieved: '2026-12-09', sha1: '29e23e295d273ebd0ba351ed96c4d884c52e5c4b', rendered: 'svg' },
+  '7-eleven': { kind: 'brand', owner: 'Seven & i Holdings Co., Ltd.', commonsTitle: '7-Eleven logo 2021.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2023-05-17', retrieved: '2026-12-09', sha1: 'ceb9e43471086333436ee12b2a406d78c0d184f4', rendered: 'svg' },
+  familymart: { kind: 'brand', owner: 'FamilyMart Co., Ltd.', commonsTitle: 'FamilyMart Logo (2016-).svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2016-09-02', retrieved: '2026-12-09', sha1: 'f785e42e2da0b9d9925980200530c63ad87b594e', rendered: 'svg' },
+  whsmith: { kind: 'brand', owner: 'WH Smith PLC', commonsTitle: 'WHSmith logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2018-10-17', retrieved: '2026-12-09', sha1: 'b5d38ae078fd1650d7b9748f6c97188de672a504', rendered: 'svg' },
+  heinemann: { kind: 'brand', owner: 'Gebr. Heinemann SE & Co. KG', commonsTitle: 'Heinemann logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2023-11-06', retrieved: '2026-12-09', sha1: '6dab2149dbfb641e42880d1d894dc9f2b61f1684', rendered: 'svg' },
+  sony: { kind: 'brand', owner: 'Sony Group Corporation', commonsTitle: 'Sony logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2025-06-19', retrieved: '2026-12-09', sha1: 'd6c3c31618262467d4be6d2b0fceb50de3d285ed', rendered: 'svg' },
+  boss: { kind: 'brand', owner: 'HUGO BOSS AG', commonsTitle: 'Boss logo 2021.svg', licence: 'PD-shape', trademarkTemplate: true, uploaded: '2025-06-19', retrieved: '2026-12-09', sha1: '85d04dfd29dc530eb55c1de0a5a795de03ea778f', rendered: 'svg' },
+  bvlgari: { kind: 'brand', owner: 'Bulgari S.p.A.', commonsTitle: 'Bulgari logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2016-05-12', retrieved: '2026-12-09', sha1: 'eb4e8a329d12c3be2ce0fc1d7b63cfca1edc40ee', rendered: 'svg' },
+  coach: { kind: 'brand', owner: 'Tapestry, Inc.', commonsTitle: 'Coach New Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2018-01-21', retrieved: '2026-12-09', sha1: '05a37340dbdcc12fa4e5ba241eb70d06b051e6c8', rendered: 'svg' },
+  'michael-kors': { kind: 'brand', owner: 'Michael Kors (Capri Holdings Limited)', commonsTitle: 'Michael Kors Logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2012-12-28', retrieved: '2026-12-09', sha1: '58daf00250332eea072033178c66bb8f477263a9', rendered: 'svg' },
+  'tory-burch': { kind: 'brand', owner: 'Tory Burch LLC', commonsTitle: 'Tory Burch logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2022-05-14', retrieved: '2026-12-09', sha1: '7a41eb0e15aeb724142bcc431d8bd2f229cd2ef6', rendered: 'svg' },
+  'bath-body-works': { kind: 'brand', owner: 'Bath & Body Works, Inc.', commonsTitle: 'Bath & Body Works logo.svg', licence: 'PD-shape', trademarkTemplate: true, uploaded: '2018-04-11', retrieved: '2026-12-09', sha1: '195b6fe204fcbb83097a2d23b51fb3ab445504f0', rendered: 'svg' },
+  'victorias-secret': { kind: 'brand', owner: 'Victoria\'s Secret & Co.', commonsTitle: 'Victoria’s Secret (logo, 2021).svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2021-08-20', retrieved: '2026-12-09', sha1: 'ca002146c9b34778a5f83ad8aa3fa105950e906c', rendered: 'svg' },
+  dior: { kind: 'brand', owner: 'Christian Dior Couture', commonsTitle: 'Dior Logo 2022.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2022-07-17', retrieved: '2026-12-09', sha1: '63c7ea441a13b87c6cd6cb43cc49f7912c925994', rendered: 'svg' },
+  lancome: { kind: 'brand', owner: 'L\'Oréal', commonsTitle: 'Lancôme logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2018-07-05', retrieved: '2026-12-09', sha1: '12922effb9ff37390125c7004b88841fe9667150', rendered: 'svg' },
+  'charles-keith': { kind: 'brand', owner: 'Charles & Keith Group', commonsTitle: 'Charles & Keith logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2021-06-25', retrieved: '2026-12-09', sha1: '516c32865fe6eb5e6a1c8f4ac672ca0600849dfd', rendered: 'svg' },
+  furla: { kind: 'brand', owner: 'Furla S.p.A.', commonsTitle: 'Furla logo 2019.svg', licence: 'PD-shape', trademarkTemplate: true, uploaded: '2025-07-13', retrieved: '2026-12-09', sha1: '298283c474b1b38ce792f3f97f41ecbb8c29e4db', rendered: 'svg' },
+  giordano: { kind: 'brand', owner: 'Giordano International Limited', commonsTitle: 'Giordano.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2017-03-24', retrieved: '2026-12-09', sha1: 'a4d7c48ff7b42119cd9a910b196ab45abf7c33ef', rendered: 'svg' },
+  'ralph-lauren': { kind: 'brand', owner: 'Ralph Lauren Corporation', commonsTitle: 'Ralph Lauren logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2018-08-03', retrieved: '2026-12-09', sha1: '7391fc96c6333de6b3cc8ba6b2d36299e6f9d957', rendered: 'svg' },
+  'charlotte-tilbury': { kind: 'brand', owner: 'Charlotte Tilbury Beauty', commonsTitle: 'Charlotte Tilbury logo.svg', licence: 'PD-textlogo', trademarkTemplate: true, uploaded: '2022-05-15', retrieved: '2026-12-09', sha1: '81ca49d558c2db5641984b02e2fa817e38c2206b', rendered: 'svg' },
 };

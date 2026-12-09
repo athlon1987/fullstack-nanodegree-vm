@@ -2,6 +2,8 @@
  * One mark's credit line (round 14, spec 8.3), in either language:
  *   "{Brand}: trademark of {owner}. File:{title}, Wikimedia Commons ({file page}). Public domain
  *    in the United States ({tag}). Retrieved {date}. Trimmed and resized{, shown in one ink}."
+ * A mark shipped as Commons' own PNG render (polish F1) says so first: "Rendered to PNG by
+ * Wikimedia Commons, trimmed and resized{, shown in one ink}."
  * The wording lives in `creditsPages.logos` (src/lib/i18n/features/credits.ts); this module fills
  * it from a manifest record. The credits page renders `{link}` as a link to `commonsUrl`.
  */
@@ -25,6 +27,12 @@ export interface LogoCreditValues {
   changes: string;
 }
 
+/** "Trimmed and resized{, shown in one ink}", after "Rendered to PNG by Wikimedia Commons, " for a Commons render. */
+function changesOf(logo: LogoRecord, changes: (typeof STRINGS)[Lang]['changes']): string {
+  const ours = logo.mono ? changes.oneInk : changes.resized;
+  return logo.rendered ? `${changes.rendered[logo.rendered]}, ${ours.charAt(0).toLowerCase()}${ours.slice(1)}` : ours;
+}
+
 export function logoCreditValues(logo: LogoRecord, lang: Lang): LogoCreditValues {
   const strings = STRINGS[lang];
   return {
@@ -36,7 +44,7 @@ export function logoCreditValues(logo: LogoRecord, lang: Lang): LogoCreditValues
     tag: logo.licence,
     // Midday in Kuala Lumpur, so the date is the same in every time zone that reads it.
     date: formatDate(`${logo.retrieved}T04:00:00Z`, lang, 'long'),
-    changes: logo.mono ? strings.changes.oneInk : strings.changes.resized,
+    changes: changesOf(logo, strings.changes),
   };
 }
 

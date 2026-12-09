@@ -155,7 +155,7 @@ export function SavedFlightCard({ saved, flight, now, next, deadline, selected, 
               <p className="type-body-sm mt-1 flex min-w-0 items-center gap-2.5 text-ink-2">
                 <AirlineMark code={flight.airline.code} size="sm" />
                 {/* A name plate already shows the name: the text is then for screen readers only. */}
-                <span className={cn('min-w-0 truncate', !airlineMark(flight.airline.code).image && 'sr-only')}>{flight.airline.name}</span>
+                <span className={cn('min-w-0 truncate', !airlineMark(flight.airline.code).image?.fit.boardStacked && 'sr-only')}>{flight.airline.name}</span>
               </p>
             </div>
           </div>

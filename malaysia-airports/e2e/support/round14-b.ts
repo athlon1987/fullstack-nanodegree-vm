@@ -41,7 +41,7 @@ export interface RowFacts {
   cityCut: boolean;
   /** The row link's accessible name (its `aria-label`). */
   name: string;
-  plate: { width: number; height: number; kind: string; code: string; nameCut: boolean; img: { src: string; alt: string | null; loaded: boolean } | null };
+  plate: { width: number; height: number; kind: string; code: string; nameCut: boolean; img: { src: string; alt: string | null; loaded: boolean; width: number; height: number } | null };
   /** Pairs of the row's parts that overlap (time, place, code, plate, flight, status, gate, save): none expected. */
   overlaps: string[];
   /** Parts drawn outside the row's box. */
@@ -98,7 +98,15 @@ export function boardRows(page: Page): Promise<RowFacts[]> {
           kind: plate.dataset.plateKind ?? '',
           code: plate.dataset.airlinePlate ?? '',
           nameCut: Boolean(name && name.getClientRects().length > 0 && name.scrollWidth > name.clientWidth + 0.5),
-          img: imgShown ? { src: new URL(imgShown.currentSrc || imgShown.src).pathname, alt: imgShown.getAttribute('alt'), loaded: imgShown.complete && imgShown.naturalWidth > 0 } : null,
+          img: imgShown
+            ? {
+                src: new URL(imgShown.currentSrc || imgShown.src).pathname,
+                alt: imgShown.getAttribute('alt'),
+                loaded: imgShown.complete && imgShown.naturalWidth > 0,
+                width: imgShown.getBoundingClientRect().width,
+                height: imgShown.getBoundingClientRect().height,
+              }
+            : null,
         },
       };
     }),

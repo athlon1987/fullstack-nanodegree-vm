@@ -1,0 +1,267 @@
+# Round 14 polish: fix log
+
+The lead's review of the integrated round-14 build (I2) found the items below. Each fixer appends a
+section. Spec: `docs/design/round14-spec.md` (binding; "Revised:" rules win); owner decisions D-1 to
+D-16 (every default accepted).
+
+## F1: directory tiles, airline plates and the missing logos (9 December 2026)
+
+Build `.next-r14f1`, served on port 3660 (`next start`, `METRICS_STORE=memory`,
+`TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`). The step was cut off at about 03:30 UTC by a container
+restart while its specs ran; it was resumed from the uncommitted tree (see "After the restart"). Screens, contact sheets and scripts are in the scratch
+folder `r14/polish/F1`; the contact sheets are copied to `docs/qa/fixes/round14-polish/`.
+
+### What changed
+
+| Lead's item | Done |
+|---|---|
+| 1. The directory repeats every name | The name row under the plate is gone. The plate carries the identity: the brand's mark, or the name set as a **wordmark** (600, `tracking-tight` −0.02 em, line height 1.12, `text-wrap: balance`, sized in container units of the plate: 17 px on the narrowest 138 px plate, 12.3 % of its width, at most 28 px), so every name wraps the same way at every tile width and sits in its plate the way a logo does. Never clamped or cut; at most three lines at default settings. One step down (14 px) only for names that do not fit three lines, by the tested rule below: 4 of 171 names. A listing lot code ("Hard Rock Cafe (SAT-M-A16)") is set small under the wordmark or the mark, so two outlets of one brand stay apart on the plate. The full name stays in the link's name and on the plate |
+| 2. The meta line was cut with an ellipsis | Three reserved lines under the plate, none ever cut: the **category** (two lines; three in tiles under 10.5rem, i.e. 320 and 360 px; at the top of its reservation, so it hangs from the plate), the **location** "T2 · After security" / "T2 · Selepas keselamatan" (one line; two in tiles under 10rem, and in Malay under 12.75rem; at the bottom of its reservation, so it sits on the status) ending in the map pin or arrow, and the **status**. A tile's spare lines are one space between the category and the location. Checked at 320, 390 and 1440 in both languages: every tile the same size, nothing past its reservation, nothing cut |
+| 3. Airline plates: compact marks too small, Emirates illegible | New `plate` rule in `fitLogo`: marks up to 2.2:1 are 84 % of the plate's height (a disc 18.5 px on the phone plate, 30.2 px on the wide one); wider marks get shorter by (2.2 / ratio)^0.45, so long wordmarks reach the plate's usable width (90 %). Emirates, Etihad and Royal Brunei show their names on the small plate, where their marks are not legible (judged at 1x and 2x on the contact sheet) |
+| 4. 36 marks missing (HTTP 429 on every original) | A thumbnail path in the pipeline: `fetch.mjs --thumbs` fetched Commons' own PNG render of all **36** pending files through `commons.wikimedia.org/w/thumb.php` (640 px wide, one every 15 s, no 429 on any render) after a fresh licence check of each file page; `build.mjs` trims, resizes and optimises them. **35 shipped** (The Coffee Bean & Tea Leaf, 20.4:1, fits no box and keeps the typographic plate, as its SVG would have). Now **51 marks**: all 18 airlines and 33 of 34 brands; **62 of 214 directory tiles** show a mark (was 11). All 35 renders are at most 12 KB (largest 12,122 B, Krispy Kreme; 235,900 B together). The six `current: 'check'` marks pass the lead's rule of 15:30 |
+
+### Files
+
+| Path | What |
+|---|---|
+| `scripts/logos/fetch.mjs` | `--thumbs` (and `--thumb-width`): for every accepted mark whose original is not on disk, a fresh check of its file page (the same licence verdict; the SHA-1 Commons will render recorded), then the render from `thumb.php`, saved to `raw/<id>.render.png`, recorded under `render` in `fetched.json` (URL, size, SHA-1, `sourceSha1`) with the day's `retrieved` date. Renders at least 15 s apart; on 429/503 one wait of `Retry-After` (at least a minute, at most 15 minutes) per file, then the file is skipped; a longer `Retry-After` stops the run. File pages are now read with their categories too |
+| `scripts/logos/build.mjs` | Render path: trim to the drawn pixels (alpha > 0), 1 % padding, resize to twice the largest size the mark is drawn at (`fitLogo` in its kind's boxes; never enlarged), palette PNG with alpha, fewer colours until 12 KB (none needed it). A white opaque ground is refused (a one-ink mask of it would be a block); opaque coloured corners are reported as a filled shape (must be `mono: false`). A mark too wide for every box is not built. The generated tables are now one module per kind (`logos-airlines.generated.ts`, `logos-brands.generated.ts`, re-exported by `logos.generated.ts`) |
+| `scripts/logos/contact-sheet.mjs`, `README.md` | `CONTACT_SCALE=2`; the small-plate names and the dark theme's hover; the `--thumbs` step |
+| `scripts/logos/fetched.json` | 36 render records (9 December) beside the 16 originals (8 December) |
+| `src/assets/logos/**` | 35 new PNG marks (6 airlines, 29 brands) |
+| `src/content/logos.generated.ts`, `logos-airlines.generated.ts`, `logos-brands.generated.ts` | Generated |
+| `src/content/airline-plates.ts` (new) | `AIRLINE_PLATE_NAMES`, `AIRLINES_WITHOUT_MARK` and the new `AIRLINES_NAME_ON_SMALL_PLATE` (EK, EY, BI), moved out of `logos.ts` so the board's client code does not import the file tables (re-exported by `logos.ts`) |
+| `src/content/logos.ts` | `rendered` on a record; `mono: false` for Krispy Kreme and Hard Rock Cafe (names reversed out of a banner and a disc); the six `check` flags cleared |
+| `src/lib/logos/fit.ts` | `mode: 'plate'` (`compact`, `taper`) for the two board boxes |
+| `src/lib/logos/marks.ts`, `shop-marks.ts` (new) | `marks.ts` is airline-only on the client (`airlineMark`, the shared `image()`, `PlateMark`); the shops' `brandMark` and `allBrandMarks` moved to `shop-marks.ts` (server) |
+| `src/lib/logos/wordmark.ts`, `wordmark-parts.ts`, `wordmark.test.ts` (new) | The wordmark rule (`wordmarkStep`, from Inter's advance widths; server only) and the client-safe split of a name and its lot code |
+| `src/lib/logos/credits.ts`, `schema.ts`, `src/lib/i18n/features/credits.ts` | "Rendered to PNG by Wikimedia Commons, trimmed and resized{, shown in one ink}" / "Dijana sebagai PNG oleh Wikimedia Commons, dipangkas dan diubah saiz{, …}" ("Reduced in size by Wikimedia Commons" / "Dikecilkan oleh Wikimedia Commons" for Air Borneo, whose original is a PNG) |
+| `src/components/commerce/outlet-tile.tsx` | The new anatomy; the plate is the link (stretched over the tile); the link's name says a lot code after a comma; after the restart, the category at the top of its reservation and the location at the bottom of its own |
+| `src/components/commerce/logo-plate.tsx` | Wordmark, lot code, `@container/plate`, never clips; `size="badge"` keeps the lounge cards' small plate as it was; no colour cross-fade in the dark theme |
+| `src/components/commerce/commerce-view*.ts`, `outlet-mark.ts` | `OutletView.wordmark` and `OutletView.mark` computed on the server (`wordmarkStep`, `tileMark`), so no client bundle carries the font metrics, the brand table or the shops' files; `tileCategory` moved to the client-safe module |
+| `src/components/flights/flight-row.tsx`, `flight-status-hero.tsx`, `saved-flight-card.tsx` | The airline's name in text is left out (or read-out only) wherever the small plate already shows it, now including EK, EY and BI. After the restart: the stacked row's "was 09:15" note is shown whole or not at all (P-T7) |
+| `src/app/globals.css` | `logo-ink`: `mask-mode: alpha` stated (PNG masks) |
+| `src/components/commerce/lounge-card.tsx`, `design-system/*`, `[outlet]/page.tsx`, `docs/design/design-system.md` | Callers and the style guide's words (both languages) |
+| Tests | `logos.test.ts`, `fit.test.ts`, `wordmark.test.ts`, `flight-row.test.ts`, `commerce-view.test.ts`; e2e `round14-directory` (S-T1 now also checks where the lines sit), `round14-board`, `round14-logos`, `support/round14-b.ts` |
+
+### Item 1: the wordmark and its rule
+
+`wordmarkStep(name)` (`src/lib/logos/wordmark.ts`): set the name (less a lot code) in Inter 600 at
+17 px with −0.02 em tracking, wrap it greedily into 92 % of the narrowest plate's text width (138 px
+less 8 px a side = 122 px; 92 % = 112.2 px); if it needs more than three lines, or a word is wider
+than a line, it steps down to 14 px. The 8 % margin covers San Francisco (a little wider than Inter)
+and the browser's balanced wrapping. Because the size is a share of the plate (container units),
+the same rule holds at every tile width. Tested on all 171 directory names in both languages: every
+name fits three lines at its size; four step down: "Dimensi Beauty Perfumes & Cosmetics" (four
+lines at 17), "Chocolate & Confectionery" and "gateway@klia2" (a word wider than the line; "@" is
+not in the advance table and counts as a W), "Eraman Chocolate and Liquor Duty Free". In the browser
+(`round14-directory` S-T1): one size for every base wordmark at each width, at most four small ones,
+none over three lines or clamped, no plate taller than 3:2 or clipping, at 320, 390 and 1440 px in
+both languages.
+
+Decisions: the plate padding is 8 px a side (5.8 % of the plate), not 12, so "Eraman Chocolate and
+Liquor Duty Free" fits three lines at 14 px; the wordmark is capped at 28 px (a 248 px tile at 540 px
+would otherwise set 30 px). The lounge cards' plate (5 to 8rem beside a heading that carries the full
+name) keeps B5's 17/600 three-line clamp (`size="badge"`): at 80 px "Sama-Sama Express KLIA Terminal 1
+(airside transit hotel)" cannot be set whole at any readable size. The outlet page's plate uses the
+wordmark at a smaller share of its larger plate (8.75 %, 24 to 36 px).
+
+### Item 2: three reserved lines
+
+Widths measured in Inter at 14 px: "T2 · Sebelum keselamatan" 174.5 px, "T2 · Before security"
+130.5 px, the map pin and its gap 20 px; tiles are 138 px at 320, 173 at 390 and 190 at 1440. So the
+location reserves two lines below 10rem of tile (English and Malay) and below 12.75rem in Malay,
+one line otherwise; the category reserves two lines, three below 10.5rem ("Minuman keras, tembakau
+dan rokok" and "Fashion, accessories and apparel" in medium weight take three at 138 px). The
+reservations follow the tile's own width (`@container/tile`, in rem) and the page language
+(`:lang(ms)`). S-T1 now checks, for every tile at 320, 390 and 1440 in both languages: equal width
+and height across the directory, each line within its reservation and not cut, and no line under
+the plate that repeats the name.
+
+Where the spare lines go (changed after the restart, by eye): the first build set the category at the
+bottom of its reservation, so a one-line category sat on the location. At 1440 px that put the text
+of a one-line tile 33 px under its own plate and 17 px above the next row's plate, closer to the
+wrong plate (`shots3/shop-en-1440-light.png` in scratch); Malay tiles at 1440 also had a blank line
+between the location and the status. Now the category hangs from the plate (10 px under it in every
+tile) and the location sits on the status line, so a tile reads as its plate and caption, then where
+and when, and the location and status lines align across a row; a tile's spare lines are one space
+between the two. S-T1 checks it: the category's first line the same distance under every plate, the
+location's last line the same distance above every status line (spread at most 1 px, 320, 390 and
+1440 px, both languages). The Malay location keeps its two-line reservation below 12.75rem although
+Inter sets "T1 · Sebelum keselamatan" and the pin in 186 px of the 190 px tile at 1440: San
+Francisco is wider, and a third line would make that tile taller than the rest. So a Malay tile at
+1440 with a one-line category has two lines of space in the middle.
+
+### Item 3: the airline plates
+
+Contact sheet before and after (light theme, 2x): `docs/qa/fixes/round14-polish/f1-airlines-before-after.jpg`.
+
+| Mark | Ratio | Phone plate 112 × 22, before → after | Wide plate 120 × 36, before → after | File |
+|---|---|---|---|---|
+| AK AirAsia | 1.00 | 18 × 18.0 → 18 × 18.5 | 28 × 28.1 → 30 × 30.2 | SVG |
+| D7 AirAsia X | 1.04 | 19 × 18.0 → 19 × 18.5 | 29 × 28.1 → 31 × 30.2 | SVG |
+| TR Scoot | 1.13 | 20 × 18.0 → 21 × 18.5 | 32 × 28.1 → 34 × 30.2 | SVG |
+| EK Emirates | 1.45 | 26 × 18.0 → **name** | 41 × 28.1 → 44 × 30.2 | SVG |
+| KL KLM | 1.72 | 31 × 18.0 → 32 × 18.5 | 45 × 26.1 → 52 × 30.2 | SVG |
+| FY Firefly | 2.27 | 38 × 16.8 → 41 × 18.2 | 51 × 22.7 → 68 × 29.8 | SVG |
+| BI Royal Brunei | 2.44 | (name) → **name** | (name) → 70 × 28.8 | PNG, new |
+| EY Etihad | 2.80 | (name) → **name** | (name) → 76 × 27.1 | PNG, new |
+| QR Qatar Airways | 2.95 | 43 × 14.7 → 48 × 16.2 | 59 × 19.9 → 78 × 26.5 | SVG |
+| JL Japan Airlines | 3.71 | 49 × 13.1 → 54 × 14.6 | 66 × 17.8 → 89 × 23.9 | SVG |
+| TK Turkish Airlines | 3.72 | 49 × 13.1 → 54 × 14.6 | 66 × 17.7 → 89 × 23.9 | SVG |
+| NH ANA | 3.92 | 50 × 12.8 → 56 × 14.3 | 68 × 17.3 → 91 × 23.3 | SVG |
+| AI Air India | 4.34 | 53 × 12.1 → 59 × 13.6 | 71 × 16.4 → 97 × 22.3 | SVG |
+| MY AirBorneo | 4.82 | (name) → 63 × 13.0 | (name) → 102 × 21.2 | PNG, new |
+| KE Korean Air | 6.55 | (name) → 74 × 11.3 | (name) → 108 × 16.5 | PNG, new |
+| SQ Singapore Airlines | 10.52 | 84 × 8.0 → 96 × 9.1 | 108 × 10.3 → 108 × 10.3 | SVG |
+| CI China Airlines | 10.80 | (name) → 98 × 9.0 | (name) → 108 × 10.0 | PNG, new |
+| BA British Airways | 10.85 | (name) → 98 × 9.0 | (name) → 108 × 10.0 | PNG, new |
+
+The lead measured the AirAsia disc at about 16 px of a 22 px plate and 20 px of a 36 px plate. The
+red pixels of the lead's own screenshots measure 16 and 25 to 26 px (anti-aliased edges left out),
+so B0's rule already gave a compact mark 82 and 78 % of the plates; the eye read them small beside
+wordmarks that filled the plate. The new rule raises compact marks a little (84 %) and, more
+visibly, lets every wider mark grow towards the plate's width, so the rows read at one size. The
+first candidate, a plain "contain" into 90 % × 84 % of the plate, made JAL, ANA and Turkish fill
+the wide plate edge to edge (106 × 28.6) and outweigh everything else; the taper of 0.45 keeps them
+at about 89 × 24. `round14-board` F-T4 now measures, on every row of both boards: a compact mark
+(AK, D7, TR, KL, EK) between 80 and 86 % of its plate's height, a long wordmark (SQ, BA, CI) at
+least 82 % of its plate's width, every mark inside its plate.
+
+Legibility on the phone plate, by eye at 1x and 2x (`contact/after/1x`, `2x` in scratch): Emirates
+(its calligraphy and "Emirates" are a smudge at 18.5 px), Etihad (outlined capitals about 5 px
+tall, with Arabic above) and Royal Brunei ("ROYAL BRUNEI" about 4 px beside a large swash) show their
+names there; their marks stay on the wide plate. AirAsia's and Scoot's discs and AirAsia X's cross
+stay: their scripts are small at 1x, but the shape and colour identify them and the row names the
+airline in text. Where the small plate shows a name, the row no longer repeats it in text.
+
+### Item 4: the missing marks
+
+Run (`thumbs-run1.log` in scratch), 9 December 2026, 01:55 to 02:05 UTC, User-Agent
+"MAHBConceptPrototype/1.0 (https://github.com/athlon1987/fullstack-nanodegree-vm) image-research"
+(the approved one, passed in `LOGO_FETCH_USER_AGENT`): 52 file pages accepted from the cache; the 36
+pending ones checked again (four API requests; the API answered HTTP 429 twice, waited out at 20 and
+40 s), every verdict unchanged and every SHA-1 the same as on 8 December; then 36 renders, one every
+15 s, every one HTTP 200 `image/png`, 640 px wide (4,295 to 66,776 B). No render met a 429.
+
+Build: every render trimmed and resized to twice its largest display size (brands: the outlet page's
+230 px of width or 107 px of height; airlines: the wide plate's 108 × 30 px), palette PNG with alpha,
+3,476 to 12,122 B (35 files, 235,900 B). Every shipped PNG has an alpha channel (`logos.test.ts`
+checks the colour type or `tRNS`), so the one-ink mask (`mask-mode: alpha`, now stated in
+`logo-ink`) draws the mark, not its box. By eye on the contact sheet (`f1-brands-before.jpg`,
+`f1-brands-after.jpg`): Krispy Kreme and Hard Rock Cafe have their names reversed out of a filled
+shape, so one ink showed a blank banner and a blank disc: both `mono: false` (colour), like illy,
+7-Eleven, McDonald's and Burger King. In the dark theme the hover cross-fade drew BOSS, Dior, Coach,
+Furla, WHSmith and other black or navy marks on the dark plate, where they vanished: the cross-fade
+is now light theme only (the mark stays in one ink in the dark theme). Charles & Keith (14.4:1) and
+Ralph Lauren (13.6:1) are built and credited but too wide for the tile, which shows their wordmark.
+
+Credits: every shipped mark is on `/credits` with its file, owner, tag and date (L-T2, L-T5), the 35
+renders with "Rendered to PNG by Wikimedia Commons, trimmed and resized, shown in one ink" (or the
+Malay), Air Borneo "Reduced in size by Wikimedia Commons" (its original is a PNG). `logos.test.ts`
+checks that each render was asked of the same file title and that the version Commons rendered has
+the SHA-1 whose licence was checked; `round14-logos` checks the served files (sizes, types, the
+immutable cache) and the credit lines in both languages.
+
+**The six `current: 'check'` marks, by the lead's rule of 15:30** (Commons API, 9 December, file
+categories and a title search for newer logos of the brand; saved in scratch `checkrule/`):
+
+| Mark | File's categories | Newer logo of the brand on Commons | Result |
+|---|---|---|---|
+| AirAsia X | AirAsia logos, Air Asia X, SVG logos of airlines (no former or historical category) | none | current |
+| Firefly | Firefly (airline), Logos of airlines of Malaysia | none ("Firefly logo.jpg" is 2010, older) | current |
+| Royal Brunei Airlines | 2012 logos, Logos of Brunei, Royal Brunei Airlines (the file was re-uploaded on 20 November 2025) | none | current |
+| KFC | 2026 SVG logos, SVG logos of Kentucky Fried Chicken | "KFC Logo 2026.svg" (uploaded 7 October 2026) is the same 2026 identity, not a later one, and carries no PD tag | current (see decision 3) |
+| Dunkin' | Dunkin' logos (file version of 6 August 2025) | none (the newer uploads are older designs: 1967, 1977, "Dunkin Donuts") | current |
+| Michael Kors | Michael Kors, SVG black text logos | none | current |
+
+### After the restart
+
+The first attempt's last runs (scratch `e2e-run4.log.*`) had two failures; the resumed step rebuilt
+`.next-r14f1` (`build8.log`), ran the seven specs (`e2e-run6.log`: 257 passed, 3 failed), fixed, looked
+again, rebuilt (`build10.log`) and ran them again (Tests).
+
+| Failure | Cause | Fix |
+|---|---|---|
+| `commerce` "near your gate" (phone): axe `label-content-name-mismatch` on three tiles (Little Malaysia SAT-P-A11a and SAT-P-A22, Eraman Chocolate & Liquor) | the plate shows the lot code under the wordmark; the link's name had it in brackets, which label-in-name checks drop | fixed just before the restart (03:23): the link's name says the code after a comma, the plate puts a space between the name and the code. Passes in both projects on the new builds |
+| `round14-proportion` P-T7 on the board, `/ms/kul/flights` at 320 px (and 390 px at 125 %): "· asal 11:35" cut with an ellipsis | not F1's change: the stacked row's "was" note was the one part of line 3 allowed to truncate (spec 5.2, B2), and P-T7 (Revised) forbids cutting a time. Whether it shows depends on the clock: a moved flight with a long Malay status ("Menaiki pesawat") at about 11:30 MYT; I2's whole-suite run passed it at another hour | `flight-row.tsx`: the note is `flex: none`, never truncated, in a status group that wraps and shows one line (`max-height: 1lh`, `overflow-y: clip`), so a note that does not fit beside the status and the gate drops whole to the hidden second line. Nothing is clipped sideways, so the status word and the live dot's ring are never cut. Measured on the final build at 12:15 MYT (scratch `resume/was3.cjs`), 9 moved flights: English at 320, 360, 390, 768 px and 390 px/125 % shows every note; Malay leaves out 2 at 320 and 360 px and at 390 px/125 %, 1 at 390 px, none at 768 px (each a "Panggilan terakhir"); none cut; rows still 92 px (115 px at 125 %). With WCAG 1.4.12 spacing at 320 px in Malay, "Daftar masuk ditutup" runs 13 px past its group towards the gate, as it did before this change (an intermediate build with `overflow: hidden` clipped it; `overflow-y: clip` does not). Decision 6 |
+| `round14-directory` S-T7 (desktop, 4x CPU): one long task of 64 ms while idle | at the margin in both builds: the I2 code (built from HEAD in scratch) fails it too, 2 of 8 repeats; repeats on F1 also showed a CLS of 0.035 in 3 of 18 (below) | none; decision 8 |
+| `round14-board` F-T12 (desktop, 4x CPU): one long task of 61 ms while a page of rows is added | the open item of round 14 (I1: median 89 ms, I2: 73 ms; "not met", for the owner) | none in F1: repeats pass 4 of 5 on F1 and 3 of 5 on the I2 code (Tests) |
+
+**S-T7 under repeats.** One worker, fresh servers, F1 against the I2 code on port 3661: I2 passes 6
+of 8 (an idle long task of 69 ms; one first-tap INP of 456 ms); F1 passes 13 of 18 (one INP of
+232 ms, one idle long task of 65 ms, and in 3 runs a CLS of 0.0335, which I2 never showed). The
+shift is the filter sidebar's own: after "All" (from "Dining" with "Cafes") the category list grows
+and moves the groups under it. It is caused by the tap, but the list follows in the deferred render
+and is painted 333 to 720 ms after the tap on I2 (median about 475) and 364 to 809 ms on F1 (median
+about 557), so it falls on either side of the 500 ms input window. F1's tiles cost that step about
+10 % more on the main thread (CDP metrics, 8 runs each, `resume/st7cost.cjs`: task 873 against
+791 ms, style 198 against 145, layout 101 against 73); switching the size containers off in the page
+(the plate's: 906 ms over 8 runs; the plate's and the tile's: 962 ms over 4) did not lower it, so the
+containers are not the cause.
+Not changed here (the sidebar is B5's `outlet-directory.tsx`): decision 8.
+
+The by-eye look at the directory (320, 390, 1440 px, both languages, light and dark: scratch
+`shots4/`) led to the alignment change under item 2. The board at 390 and 1440, light and dark (scratch `shots5/`, and
+`resume/dbg-*.png` with WCAG 1.4.12 spacing): one plate size per layout, AirAsia's disc at the
+plate's height, Qatar's wordmark across it, Malaysia Airlines as a name plate, the "was" notes whole.
+
+### Measurements (final build)
+
+| Check | Result |
+|---|---|
+| First-load JS (`scripts/qa/first-load-js.mjs`) | board 235.2 KB (I2 235.2), My journey 230.2 (I2 231.3), shop-dine **226.2 (I2 228.6)**, outlet page 184.1, credits 170.7. An intermediate build carried the 35 PNG imports (each with Next.js's blur placeholder) in every bundle that drew a plate: +5.5 KB on the board, +6.4 on shop-dine, +4.4 on My journey. Splitting the file tables by kind and handing the tiles their marks from the server took all of it back and more |
+| First-load CSS (node gzip -9, both stylesheets) | **42,613 B** (42,282 + 331): **+261 B on I2's 42,352**, 1,346 B over M-T9's 41,267 B (I2: 1,085); the board row's one-line status group adds 13 B of it. What it buys: the wordmark's container units, the tile's container reservations and the Malay ones. Already trimmed: the outlet page's sizes moved inline, `tracking-tight` reused. Decision 1 |
+| Unit tests | see Tests |
+
+### Tests
+
+Final build `.next-r14f1` (`build10.log`), port 3660, 9 December 2026, 04:10 to 04:40 UTC; logs in
+scratch `r14/polish/F1`.
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit` | 0 errors |
+| `npx eslint` | 0 problems |
+| `npx vitest run` | **70 files, 1,061 tests pass** (I2: 69 files, 1,053) |
+| Playwright, both projects, two workers: `round14-directory`, `commerce`, `round14-board`, `flights`, `flight-round5`, `round14-logos`, `round14-proportion` (`e2e-run7.log`) | **259 passed, 1 failed, 90 skipped** (the projects' own skips), 25.8 min. The failure is F-T12 (long tasks of 57 and 54 ms while a page of rows is added), the round's open item. S-T1 (with the new line-position checks), S-T3 (62 of 214 tiles show a mark), S-T7 (INP 88, 48, 32, 64 ms, CLS 0.0011, no idle long task), F-T4 (plate sizes), L-T1, L-T2, L-T5 and P-T7 on the board pass |
+| The same specs on the build before the last fixes (`build8`, `e2e-run6.log`) | 257 passed, 3 failed: F-T12 (61 ms), S-T7 (an idle long task of 64 ms), P-T7 on the board (the "was" note, fixed above) |
+| F-T12 repeats (one worker, five each) | F1 4 of 5 pass (one run: 50 and 56 ms); the I2 code 3 of 5 (63 and 51 ms) |
+| S-T7 repeats | see "After the restart" and decision 8 |
+| First-load JS and CSS | Measurements above |
+
+### Decisions for the owner
+
+1. **First-load CSS +261 B** (M-T9 was already open, now 1,346 B over): the cost of the tile's
+   reserved lines and the wordmark (and 13 B for the board's "was" note). The alternative, fixed reservations for the worst case in both
+   languages, would cost no CSS but leave a blank line in most English tiles.
+2. **Etihad on the small plate** shows its name, as Emirates and Royal Brunei do; the lead named only
+   Emirates. At 2x its letters are readable but faint; at 1x they are not.
+3. **KFC** passes the rule as read: "KFC Logo 2026.svg" is a later upload of the same 2026 identity,
+   not a newer logo. Read literally ("no newer logo file"), KFC would take the typographic plate.
+4. **Dark theme hover**: one-ink marks no longer cross-fade to their colours there (they vanished).
+5. **Lounge cards** keep their small plate's three-line clamp (B5); their heading names the place in
+   full beside it.
+6. **The board's "was 09:15" note is left out where it does not fit**, rather than cut (spec 5.2 let
+   it truncate; P-T7, Revised, forbids cutting a time). On a 320 px phone in Malay a moved flight with
+   a long status shows its new time in the delayed colour and its status, without the old time; the
+   flight's page and the row's spoken name still give it. The alternative, a third line for it, would
+   change the 92 px row (F-T1).
+7. **Tile anatomy**: the category hangs from the plate and the location sits on the status, so the
+   spare space is in the middle of a tile (two lines of it in a Malay tile at 1440 px with a one-line
+   category), not under the plate.
+8. **S-T7 at 4x CPU is at the margin** in both builds (I2 6 of 8 repeats, F1 13 of 18). F1 adds a
+   CLS mode (3 of 18): the filter sidebar's growth after a kind change, caused by the tap but painted
+   just past the 500 ms input window. The fix belongs to the sidebar: render its category list with
+   the tap (the urgent update) instead of with the list, at some INP cost, or reserve its height. Not
+   done in F1; the threshold is unchanged.
+
+### Unfinished
+
+- S-T7's CLS mode under repeats (decision 8): the directory sidebar's category list should change
+  with the tap, not with the deferred list.
+
+- Coffee Bean & Tea Leaf (20.4:1) fits no box: typographic plate (as its SVG would have).
+- The originals of the 35 rendered marks are still not downloaded (upload.wikimedia.org): when it
+  answers again, `fetch.mjs` without `--thumbs` replaces each render with its SVG (the records keep
+  both SHA-1s).
