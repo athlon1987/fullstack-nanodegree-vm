@@ -81,6 +81,8 @@ export interface MapExplorerProps {
   facilitiesHref?: string;
   officialMapUrl?: string;
   officialAirportUrl: string;
+  /** Round 15: tours others publish, by terminal id (`src/content/virtual-tours.ts`); linked, not rebuilt. */
+  virtualTourUrls?: Record<string, string>;
   /**
    * Round 12, part 2 (map bytes): the two inline scripts (`src/lib/inline-scripts-map.ts`), passed
    * by the server page so their text travels in the page, not in the map's JavaScript.
@@ -257,6 +259,7 @@ function MapWorkspace({
   facilitiesHref,
   officialMapUrl,
   officialAirportUrl,
+  virtualTourUrls,
   inlineScripts,
 }: MapExplorerProps & {
   map: MapView;
@@ -1117,6 +1120,11 @@ function MapWorkspace({
             <ExternalLink href={officialAirportUrl} variant="action">
               {t('mapPages.officialAirportPage')}
             </ExternalLink>
+            {virtualTourUrls?.[map.terminal] ? (
+              <ExternalLink href={virtualTourUrls[map.terminal]} variant="action">
+                {t('mapPages.virtualTour')}
+              </ExternalLink>
+            ) : null}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-x-6">
             <SourceNote sources={sourcesFor(map.sourceIds, sources)} />

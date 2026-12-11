@@ -10,6 +10,7 @@ import { buildMapView, mapSourceIds, needsTranslationNotice, officialPages, sour
 import { airportsWithSection, allAirportParams } from '@/components/shell/sections.server';
 import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
 import { Icon } from '@/components/ui/icon';
+import { virtualTourUrls } from '@/content/virtual-tours';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { MAP_ROUTE_NAMES_SCRIPT, MAP_ROUTE_STRIP_SCRIPT } from '@/lib/inline-scripts-map';
 
@@ -126,6 +127,7 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
             facilitiesHref={facilitiesHref}
             officialMapUrl={official.map?.url}
             officialAirportUrl={official.airport}
+            virtualTourUrls={virtualTourUrls(airport.slug)}
             inlineScripts={{ routeNames: MAP_ROUTE_NAMES_SCRIPT, routeStrip: MAP_ROUTE_STRIP_SCRIPT }}
           />
         ) : (
