@@ -21,10 +21,13 @@ export interface OutletTileProps {
 }
 
 /**
- * One place in the store directory (round 14, spec 6.2): the 3:2 logo plate (the brand's one-ink
- * mark, or its name in type), then the name (17/600, two lines, clamped: listing data whose full
- * text is on the target and in the link's name), the meta line ("Cafes · T1 · After security", one
- * line, clamped) and the status line (one line, never cut: it carries a time).
+ * One place in the store directory (round 14, spec 6.2; round 15): the logo plate, then the name
+ * (17/600, two lines, clamped: listing data whose full text is on the target and in the link's
+ * name), the category line, the place line ("T1 · After security", with the link's icon) and the
+ * status line (one line, never cut: it carries a time). A place with no mark shows its name in a
+ * taller typographic plate that also takes the name line's space, so the name shows once and the
+ * tile stays the size of the others; its link is then the tile itself, with the name as text that
+ * only assistive technology reads.
  *
  * The whole tile is one link, the name's, stretched over it: a curated outlet opens its page (an
  * arrow at the end of the meta line), a listing place opens the floor plan with its details card
@@ -40,17 +43,22 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
   const href = outlet.href ?? outlet.mapHref;
   const category = tileCategory(outlet);
   const zone = outlet.zone === 'airside' || outlet.zone === 'landside' || outlet.zone === 'both' ? t(`commercePages.directory.zone.${outlet.zone}`) : undefined;
-  const meta = [category, showTerminal ? outlet.terminal : undefined, zone].filter(Boolean).join(' · ');
+  const place = [showTerminal ? outlet.terminal : undefined, zone].filter(Boolean).join(' · ');
   const halal = outlet.halal;
+  const mark = markForName(outlet.name);
+  // A tile with no mark shows its name in the plate (round 15): no second copy under it.
+  const nameInPlate = !mark?.fit.tile;
+  const label = `${outlet.name}, ${category}, ${outlet.terminalLabel}${outlet.href ? '' : `, ${t('commercePages.directory.onPlan')}`}`;
   return (
     <div
       data-outlet-tile={outlet.id}
-      className="group/tile card-uniform relative transition-[translate,scale] duration-base ease-out motion-ok:hover:-translate-y-0.5 motion-ok:active:scale-[0.98]"
+      className="group/tile card-uniform @container relative transition-[translate,scale] duration-base ease-out motion-ok:hover:-translate-y-0.5 motion-ok:active:scale-[0.98]"
     >
       <LogoPlate
-        mark={markForName(outlet.name)}
+        mark={mark}
         box="tile"
         name={outlet.name}
+        tall
         className="shadow-xs transition-shadow duration-base group-hover/tile:shadow-md group-focus-within/tile:shadow-md"
         corner={
           halal ? (
@@ -67,27 +75,47 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
         }
         cornerEnd={outlet.provenance !== defaultProvenance ? <ProvenanceTag provenance={outlet.provenance} length="short" /> : undefined}
       />
-      <p data-clamp="listing" className="type-title-sm clamp-2 mt-3 text-ink">
-        {href ? (
+      {nameInPlate ? (
+        href ? (
           <LocaleLink
             href={href}
             data-tile-link=""
-            // The visible name first (WCAG 2.5.3), then what the meta line and the icon say. A label rather
-            // than read-out-only text: Chromium put a space before the comma of a separate span.
-            aria-label={`${outlet.name}, ${category}, ${outlet.terminalLabel}${outlet.href ? '' : `, ${t('commercePages.directory.onPlan')}`}`}
-            className="outline-none after:absolute after:-inset-1.5 after:rounded-[1.5rem] after:content-[''] focus-visible:after:focus-ring"
+            // The name is in the plate (hidden from assistive technology), so the link carries it as text a
+            // screen reader reads and the link's name starts with it (WCAG 2.5.3). The link covers the tile.
+            aria-label={label}
+            className="absolute -inset-1.5 rounded-[1.5rem] outline-none focus-visible:focus-ring"
           >
-            {outlet.name}
+            <span className="sr-only">{outlet.name}</span>
           </LocaleLink>
         ) : (
-          outlet.name
-        )}
+          <p className="sr-only">{outlet.name}</p>
+        )
+      ) : (
+        <p data-clamp="listing" className="type-title-sm clamp-2 mt-3 text-ink">
+          {href ? (
+            <LocaleLink
+              href={href}
+              data-tile-link=""
+              // The visible name first (WCAG 2.5.3), then what the lines below and the icon say. A label rather
+              // than read-out-only text: Chromium put a space before the comma of a separate span.
+              aria-label={label}
+              className="outline-none after:absolute after:-inset-1.5 after:rounded-[1.5rem] after:content-[''] focus-visible:after:focus-ring"
+            >
+              {outlet.name}
+            </LocaleLink>
+          ) : (
+            outlet.name
+          )}
+        </p>
+      )}
+      {/* Round 15 (owner: locations were cut, "After…"): category and place each have a line of their own,
+          reserved (`slot-1`) and never clamped, so a longer label wraps rather than losing its end. */}
+      <p aria-hidden="true" className={cn('type-body-sm slot-1 text-ink-2', nameInPlate ? 'mt-3' : 'mt-0.5')}>
+        {category}
       </p>
-      <p aria-hidden="true" className="mt-0.5 flex items-center gap-1.5">
-        <span data-clamp="listing" className="type-body-sm clamp-1 min-w-0 flex-1 text-ink-2">
-          {meta}
-        </span>
-        {href ? <Icon name={outlet.href ? 'arrow-right' : 'map-pin'} size="sm" className="shrink-0 text-ink-2" /> : null}
+      <p aria-hidden="true" className="mt-0.5 flex items-start gap-1.5">
+        <span className="type-body-sm slot-1 min-w-0 flex-1 text-ink-2">{place}</span>
+        {href ? <Icon name={outlet.href ? 'arrow-right' : 'map-pin'} size="sm" className="mt-0.5 shrink-0 text-ink-2" /> : null}
       </p>
       <StatusLine hours={outlet.hours} />
     </div>

@@ -15,6 +15,13 @@ export interface LogoPlateProps {
   corner?: ReactNode;
   /** The same in the top-right corner (a provenance tag that differs from the list's default). */
   cornerEnd?: ReactNode;
+  /**
+   * Round 15 (owner: "each name shows twice"): a typographic plate that also covers the space of the
+   * name line under it (`mt-3` and two `type-title-sm` lines), so a tile with no mark shows its name
+   * once, large, and stays the same height as a tile with a mark. Needs an `@container` ancestor (the
+   * tile): its width sets the 3:2 part. A plate with a mark ignores it.
+   */
+  tall?: boolean;
   className?: string;
 }
 
@@ -34,13 +41,15 @@ export interface LogoPlateProps {
  * No hooks and no browser APIs: Server Components (lounge cards) and Client Components (the
  * directory's tiles) both render it. The plate's hover classes follow `group/tile` on an ancestor.
  */
-export function LogoPlate({ mark, box, name, size = 'tile', corner, cornerEnd, className }: LogoPlateProps) {
+export function LogoPlate({ mark, box, name, size = 'tile', corner, cornerEnd, tall = false, className }: LogoPlateProps) {
   const fit = mark?.fit[box] ?? null;
+  const stretched = tall && !(mark && fit);
   return (
     <div
       data-logo-plate={mark && fit ? 'mark' : 'type'}
       className={cn(
-        'relative grid aspect-[3/2] w-full place-items-center overflow-hidden rounded-xl border border-line bg-surface text-ink',
+        'relative grid w-full place-items-center overflow-hidden rounded-xl border border-line bg-surface text-ink',
+        stretched ? 'type-title-sm h-[calc(100cqi*2/3+0.75rem+2lh)]' : 'aspect-[3/2]',
         'forced-colors:border-[CanvasText]',
         className,
       )}

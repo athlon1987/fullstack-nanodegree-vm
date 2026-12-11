@@ -70,6 +70,13 @@ export interface AirlineMark {
   image?: MarkImage<AirlineBox>;
 }
 
+/**
+ * Round 15 (owner: "Emirates is unreadable on phones"): marks whose detail is lost on the 22 px
+ * phone plate (Emirates' calligraphy over its name, 18 px tall there) show the airline's name on
+ * that plate instead (`fit.boardStacked` is null); the wide plate keeps the mark.
+ */
+export const NAME_ON_PHONE_PLATE: ReadonlySet<string> = new Set(['ek']);
+
 const airlineCache = new Map<string, AirlineMark>();
 const AIRLINE_FILES: Readonly<Record<string, FileEntry>> = AIRLINE_LOGO_FILES;
 const BRAND_FILES: Readonly<Record<string, FileEntry>> = BRAND_LOGO_FILES;
@@ -81,7 +88,9 @@ export function airlineMark(code: string): AirlineMark {
   if (!mark) {
     const id = key.toLowerCase();
     const file = AIRLINE_FILES[id];
-    mark = { code: key, plateName: AIRLINE_PLATE_NAMES[key] ?? key, ...(file ? { image: image(id as LogoId, file, AIRLINE_BOXES, AIRLINE_LOOK) } : {}) };
+    const picture = file ? image(id as LogoId, file, AIRLINE_BOXES, AIRLINE_LOOK) : undefined;
+    if (picture && NAME_ON_PHONE_PLATE.has(id)) picture.fit = { ...picture.fit, boardStacked: null };
+    mark = { code: key, plateName: AIRLINE_PLATE_NAMES[key] ?? key, ...(picture ? { image: picture } : {}) };
     airlineCache.set(key, mark);
   }
   return mark;

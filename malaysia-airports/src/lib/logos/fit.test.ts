@@ -11,13 +11,13 @@ describe('fitLogo (spec 8.4)', () => {
     expect(fitLogo(1, BOXES.tile)!.w).toBeCloseTo(50, 5);
   });
 
-  it("sizes Singapore Airlines' 9.8:1 wordmark 79 × 8 on the phone board and 107 × 11 wide", () => {
+  it("sizes Singapore Airlines' 9.8:1 wordmark 78 × 8 on the phone board and 97 × 10 wide", () => {
     const phone = fitLogo(9.8, BOXES.boardStacked)!;
-    expect(phone.h).toBeCloseTo(8.08, 2);
-    expect(Math.round(phone.w)).toBe(79);
+    expect(phone.h).toBe(8);
+    expect(Math.round(phone.w)).toBe(78);
     const wide = fitLogo(9.8, BOXES.boardWide)!;
-    expect(wide.h).toBeCloseTo(10.92, 2);
-    expect(Math.round(wide.w)).toBe(107);
+    expect(wide.h).toBeCloseTo(9.89, 2);
+    expect(Math.round(wide.w)).toBe(97);
   });
 
   it('holds a very wide wordmark at the minimum height, then at the usable width', () => {
@@ -87,7 +87,7 @@ describe('fitLogo (spec 8.4)', () => {
 describe('fitPercent and fitAllBoxes', () => {
   it('expresses a fit as percentages of the box, to a tenth', () => {
     expect(fitPercent(1, BOXES.tile)).toEqual({ width: 33.3, height: 50 });
-    expect(fitPercent(9.8, BOXES.boardStacked)).toEqual({ width: 70.7, height: 36.7 });
+    expect(fitPercent(9.8, BOXES.boardStacked)).toEqual({ width: 70, height: 36.4 });
     expect(fitPercent(20, BOXES.tile)).toBeNull();
   });
 

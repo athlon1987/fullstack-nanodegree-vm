@@ -40,6 +40,13 @@ export interface LogoBox {
  * At 1.15 and 0.95 a 1:1 disc reaches the plate's usable height (18 and 28 px), a 3:1 mark is
  * 15 and 20 px tall, and the widest airline wordmarks still stop at 90 % of the plate.
  *
+ *
+ * Round 15 (owner: "AirAsia looks undersized"): a 1:1 disc cannot grow past the plate's usable
+ * height, so at 1.15 and 0.95 every wider mark carried about twice a disc's area (640 and 1,170 px²
+ * against 325 and 788). `k` is now 0.97 and 0.86, the geometric mean of the old `k` and `maxH`:
+ * wider marks carry 455 and 959 px², closer to the disc, while a 3:1 mark (Qatar Airways) stays
+ * above 12 px tall on the phone plate and 18 px on the wide one.
+ *
  * - `boardStacked`: the white plate on a phone board row, 7rem × 1.375rem (2 px inner padding).
  * - `boardWide`: the white plate on a wide board row, 7.5rem × 2.25rem.
  * - `tile`: the directory tile's 3:2 plate at its minimum width (10.5rem → about 150 px at 320 px).
@@ -50,8 +57,8 @@ export interface LogoBox {
  * - `outletPage`: the 3:2 plate at the top of a curated outlet's page (20rem wide from `md`).
  */
 export const BOXES = {
-  boardStacked: { w: 112, h: 22, k: 1.15, maxW: 0.92, maxH: 0.82, minH: 8 },
-  boardWide: { w: 120, h: 36, k: 0.95, maxW: 0.9, maxH: 0.78, minH: 9 },
+  boardStacked: { w: 112, h: 22, k: 0.97, maxW: 0.92, maxH: 0.82, minH: 8 },
+  boardWide: { w: 120, h: 36, k: 0.86, maxW: 0.9, maxH: 0.78, minH: 9 },
   tile: { w: 150, h: 100, k: 0.5, maxW: 0.72, maxH: 0.5, minH: 10 },
   outletPage: { w: 320, h: 213, k: 0.42, maxW: 0.72, maxH: 0.5, minH: 14 },
 } as const satisfies Record<string, LogoBox>;

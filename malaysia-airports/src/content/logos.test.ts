@@ -6,7 +6,7 @@ import { directoryEntries } from '@/components/commerce/commerce-view.server';
 import { BOXES, fitLogo } from '@/lib/logos/fit';
 import { logoCreditLine } from '@/lib/logos/credits';
 import { interWidth } from '@/lib/logos/inter-advances';
-import { airlineMark, brandMark } from '@/lib/logos/marks';
+import { airlineMark, brandMark, NAME_ON_PHONE_PLATE } from '@/lib/logos/marks';
 import { LogoRecordSchema } from '@/lib/logos/schema';
 import { DEMO_AIRLINES } from '@/lib/providers/demo-routes';
 import { BRAND_NAMES, brandIdForName, normaliseBrandName } from './brand-marks';
@@ -265,7 +265,9 @@ describe('airline marks on the board (spec 5.3)', () => {
       }
       expect(mark.image?.mono, code).toBe(false);
       expect(mark.image?.ratio, code).toBe(logo.ratio);
-      expect(mark.image?.fit.boardStacked?.width, code).toBeGreaterThan(0);
+      // Round 15: Emirates shows its name on the phone plate, where its mark's detail is lost.
+      if (NAME_ON_PHONE_PLATE.has(code.toLowerCase())) expect(mark.image?.fit.boardStacked, code).toBeNull();
+      else expect(mark.image?.fit.boardStacked?.width, code).toBeGreaterThan(0);
       expect(mark.image?.fit.boardWide?.width, code).toBeGreaterThan(0);
     }
     expect(airlineMark('MH').image).toBeUndefined();
