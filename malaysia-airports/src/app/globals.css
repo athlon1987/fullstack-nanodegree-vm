@@ -253,18 +253,6 @@
   --text-base--line-height: 1.47;
   --text-lg: 1.1875rem;
   --text-lg--line-height: 1.47;
-  --text-xl: 1.3125rem;
-  --text-xl--line-height: 1.24;
-  --text-2xl: 1.5rem;
-  --text-2xl--line-height: 1.17;
-  --text-3xl: 2.5rem;
-  --text-3xl--line-height: 1.1;
-  --text-4xl: 3rem;
-  --text-4xl--line-height: 1.08;
-  --text-5xl: 4rem;
-  --text-5xl--line-height: 1.06;
-  --text-6xl: 5rem;
-  --text-6xl--line-height: 1.05;
 
   /* --- Tracking. Round 14 (spec 2.4): one value per step of the scale, after Inter's
          dynamic-metrics curve (tracking = -0.0223 + 0.185 * e^(-0.1745 * size) em, rounded),
@@ -285,8 +273,6 @@
   --tracking-caption: 0em;
   --tracking-display: -0.024em;
   --tracking-tight: -0.02em;
-  --tracking-eyebrow: 0.14em;
-  --tracking-overline: 0.16em;
   --tracking-data: 0.04em;
 
   /* --- Radii: soft, generous corners. Controls 12, cards 20, media 24 to 28, pills for actions. --- */
@@ -300,22 +286,10 @@
   --radius-pill: 999px;
 
   /* --- Elevation: soft and layered (a contact shadow plus one or two ambient layers) --- */
-  --shadow-xs: 0 1px 2px rgb(var(--elevation-rgb) / calc(0.06 * var(--elevation-alpha)));
-  --shadow-sm:
-    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
-    0 2px 8px -2px rgb(var(--elevation-rgb) / calc(0.08 * var(--elevation-alpha)));
-  --shadow-md:
-    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
-    0 4px 12px -4px rgb(var(--elevation-rgb) / calc(0.07 * var(--elevation-alpha))),
-    0 16px 36px -12px rgb(var(--elevation-rgb) / calc(0.12 * var(--elevation-alpha)));
   --shadow-lg:
     0 2px 4px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
     0 12px 24px -8px rgb(var(--elevation-rgb) / calc(0.1 * var(--elevation-alpha))),
     0 32px 64px -20px rgb(var(--elevation-rgb) / calc(0.2 * var(--elevation-alpha)));
-  --shadow-xl:
-    0 4px 8px rgb(var(--elevation-rgb) / calc(0.05 * var(--elevation-alpha))),
-    0 24px 48px -12px rgb(var(--elevation-rgb) / calc(0.16 * var(--elevation-alpha))),
-    0 56px 96px -28px rgb(var(--elevation-rgb) / calc(0.3 * var(--elevation-alpha)));
   /* Glass: a top highlight and a deep, soft drop. */
   --shadow-glass:
     inset 0 1px 0 rgb(255 255 255 / 0.18),
@@ -335,7 +309,6 @@
   --duration-drift: 26s; /* round 11: one leg of a key page's hero picture drifting, back and forth, until paused */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
   /* A long, soft landing: fast at first, then settling (reveals, the hero photograph). */
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
   /* A small overshoot, for a map marker popping into place. */
@@ -345,17 +318,13 @@
      EASE_SETTLE = --ease-settle, DUR.fast/base/slow/reveal = --duration-fast/base/slow/reveal,
      RISE = --motion-rise, STAGGER = --motion-stagger, LIST_STAGGER = --motion-stagger-list). */
   --motion-rise: 1.5rem; /* how far a revealed card or heading travels (24 px) */
-  --motion-rise-row: 0.75rem; /* an appended board row or a new tile (12 px) */
   --motion-nudge: 0.5rem; /* a chat bubble, a menu section */
-  --motion-lift: 0.125rem; /* a card or tile lifting on hover (2 px) */
-  --motion-press: 0.98; /* a card or tile pressed */
   --motion-hero-zoom: 1.1; /* where a hero photograph starts before it settles to 1 (polish 0: 1.06 was imperceptible) */
   /* Round 14 (spec 7.4, M-T13): the home hero as it scrolls out: its picture grows to 1.06 and its
      words rise 32 px (transform only; motion-ok only, as every scroll-driven rule). */
   --motion-hero-exit-zoom: 1.06;
   --motion-hero-exit-rise: -2rem;
   --motion-stagger: 60ms; /* the step between siblings (capped at the sixth) */
-  --motion-stagger-list: 30ms; /* the step between appended board rows (the first 8 only) */
   --duration-crossfade: 160ms; /* a list replaced by a filter change; a grid crossfading */
   --duration-flash: 1200ms; /* a board row's one accent flash when its status changes (motion-ok only) */
   --default-transition-duration: 160ms;
@@ -478,7 +447,6 @@
   }
 
   /* --- Layout --- */
-  --breakpoint-xs: 25rem;
   --container-reading: 42rem;
   --container-narrow: 56rem;
   --container-page: 77.5rem;
@@ -522,6 +490,45 @@
   /* The narrowest directory tile (two columns at 320 to 480 px):
      `grid-cols-[repeat(auto-fill,minmax(min(var(--size-tile-min),calc(50%-0.375rem)),1fr))]`. */
   --size-tile-min: 10.5rem;
+}
+
+/* Round 15 (speed: first paint): tokens that no rule reads through `var()`. The shadow and type
+ * utilities write their values out in full and the rest are spare, so `@theme static` shipped them
+ * as unused variables on every page. In a plain `@theme` block Tailwind still makes their utilities
+ * and variants, and emits a variable only when something reads it. */
+@theme {
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.24;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.17;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.08;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1.06;
+  --text-6xl: 5rem;
+  --text-6xl--line-height: 1.05;
+  --tracking-eyebrow: 0.14em;
+  --tracking-overline: 0.16em;
+  --shadow-xs: 0 1px 2px rgb(var(--elevation-rgb) / calc(0.06 * var(--elevation-alpha)));
+  --shadow-sm:
+    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
+    0 2px 8px -2px rgb(var(--elevation-rgb) / calc(0.08 * var(--elevation-alpha)));
+  --shadow-md:
+    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
+    0 4px 12px -4px rgb(var(--elevation-rgb) / calc(0.07 * var(--elevation-alpha))),
+    0 16px 36px -12px rgb(var(--elevation-rgb) / calc(0.12 * var(--elevation-alpha)));
+  --shadow-xl:
+    0 4px 8px rgb(var(--elevation-rgb) / calc(0.05 * var(--elevation-alpha))),
+    0 24px 48px -12px rgb(var(--elevation-rgb) / calc(0.16 * var(--elevation-alpha))),
+    0 56px 96px -28px rgb(var(--elevation-rgb) / calc(0.3 * var(--elevation-alpha)));
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --motion-rise-row: 0.75rem; /* an appended board row or a new tile (12 px) */
+  --motion-lift: 0.125rem; /* a card or tile lifting on hover (2 px) */
+  --motion-press: 0.98; /* a card or tile pressed */
+  --motion-stagger-list: 30ms; /* the step between appended board rows (the first 8 only) */
+  --breakpoint-xs: 25rem;
 }
 
 /* ------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getT } from '@/lib/i18n';
 import { PEN, makeFlight } from '@/lib/testing/fixtures';
-import { airlineMark } from '@/lib/logos/marks';
+import { airlineMark, NAME_ON_PHONE_PLATE } from '@/lib/logos/marks';
 import { AIRLINE_PLATE_NAMES } from '@/content/logos';
 import { DEMO_AIRLINES } from '@/lib/providers/demo-routes';
 import { flightRowName } from './flight-row';
@@ -52,7 +52,9 @@ describe('airline plates', () => {
       const mark = airlineMark(code);
       expect(mark.plateName, code).toBe(AIRLINE_PLATE_NAMES[code]);
       if (mark.image) {
-        expect(mark.image.fit.boardStacked, code).not.toBeNull();
+        // Round 15: Emirates shows its name on the phone plate (NAME_ON_PHONE_PLATE).
+        if (NAME_ON_PHONE_PLATE.has(code.toLowerCase())) expect(mark.image.fit.boardStacked, code).toBeNull();
+        else expect(mark.image.fit.boardStacked, code).not.toBeNull();
         expect(mark.image.fit.boardWide, code).not.toBeNull();
       }
     }
