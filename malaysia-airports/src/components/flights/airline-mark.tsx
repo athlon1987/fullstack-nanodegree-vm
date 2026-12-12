@@ -6,8 +6,9 @@ export interface AirlineMarkProps {
   /** IATA airline code: `MH`, `ak`. */
   code: string;
   /**
-   * `row`: the board row's plate, which follows the row's own width (`@container/row` on the row):
-   * 7rem x 1.375rem stacked, 7.5rem x 2.25rem from 58rem of row (the wide layout).
+   * `row`: the board row's plate, which follows the row's own width: 7rem x 1.375rem stacked,
+   * 7.5rem x 2.25rem from 58rem of row (the wide layout), by the row's `board-row` rules
+   * (globals.css, polish F2), so it is only for `FlightRow`.
    * `sm`: always the stacked plate (cards, the flight page). `lg`: always the wide plate.
    */
   size?: 'row' | 'sm' | 'lg';
@@ -31,6 +32,12 @@ export interface AirlineMarkProps {
  *
  * @example <AirlineMark code={flight.airline.code} size="row" loading={index < 8 ? 'eager' : 'lazy'} />
  */
+/** Where a part of a row's plate shows: `wide` or `stacked` only, or both (no attribute). */
+function rowShow(stacked: boolean, wide: boolean): 'wide' | 'stacked' | undefined {
+  if (stacked === wide) return undefined;
+  return wide ? 'wide' : 'stacked';
+}
+
 export function AirlineMark({ code, size = 'sm', loading = 'lazy', className }: AirlineMarkProps) {
   const mark = airlineMark(code);
   const image = mark.image;
@@ -51,11 +58,8 @@ export function AirlineMark({ code, size = 'sm', loading = 'lazy', className }: 
         'logo-plate inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-line select-none',
         // The hairline only where the surface around the plate is light (spec 5.3).
         'dark:border-transparent on-board:border-transparent on-media:border-transparent',
-        size === 'lg'
-          ? 'h-(--size-mark-board-lg-h) w-(--size-mark-board-lg-w)'
-          : size === 'row'
-            ? 'h-(--size-mark-board-h) w-(--size-mark-board-w) @min-[58rem]/row:h-(--size-mark-board-lg-h) @min-[58rem]/row:w-(--size-mark-board-lg-w)'
-            : 'h-(--size-mark-board-h) w-(--size-mark-board-w)',
+        // A row's plate grows to the wide size with the row (`board-row` in globals.css).
+        size === 'lg' ? 'h-(--size-mark-board-lg-h) w-(--size-mark-board-lg-w)' : 'h-(--size-mark-board-h) w-(--size-mark-board-w)',
         className,
       )}
       style={style}
@@ -70,13 +74,10 @@ export function AirlineMark({ code, size = 'sm', loading = 'lazy', className }: 
           decoding="async"
           loading={loading}
           draggable={false}
-          className={cn(
-            'block h-auto max-w-none',
-            'w-(--mark-sm)',
-            size === 'row' && '@min-[58rem]/row:w-(--mark-lg)',
-            !pictureIn.sm && 'hidden',
-            size === 'row' && (pictureIn.lg ? '@min-[58rem]/row:block' : '@min-[58rem]/row:hidden'),
-          )}
+          // In a row the wide layout may differ (`data-plate-show`: the picture only in the wide or
+          // only in the stacked plate; `board-row` in globals.css).
+          data-plate-show={size === 'row' ? rowShow(pictureIn.sm, pictureIn.lg) : undefined}
+          className={cn('block h-auto max-w-none w-(--mark-sm)', !pictureIn.sm && 'hidden')}
         />
       ) : null}
       {!(pictureIn.sm && pictureIn.lg) ? (
@@ -84,11 +85,8 @@ export function AirlineMark({ code, size = 'sm', loading = 'lazy', className }: 
         // the 108 px text box of the stacked plate), dark on the white plate in every theme.
         <span
           data-plate-name=""
-          className={cn(
-            'type-data-xs block min-w-0 truncate px-0.5 text-center font-semibold tracking-normal text-board',
-            pictureIn.sm && 'hidden',
-            size === 'row' && (pictureIn.lg ? '@min-[58rem]/row:hidden' : pictureIn.sm ? '@min-[58rem]/row:block' : ''),
-          )}
+          data-plate-show={size === 'row' ? rowShow(!pictureIn.sm, !pictureIn.lg) : undefined}
+          className={cn('type-data-xs block min-w-0 truncate px-0.5 text-center font-semibold tracking-normal text-board', pictureIn.sm && 'hidden')}
         >
           {mark.plateName}
         </span>

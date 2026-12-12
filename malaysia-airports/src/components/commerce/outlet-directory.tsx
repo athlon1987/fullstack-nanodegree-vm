@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { formatList } from '@/lib/format';
 import { useAirportContext } from '@/lib/hooks';
 import { notifyUrlChange, useUrlSearchParams } from '@/lib/hooks/use-url';
+import { DIRECTORY_FILTERED_ATTRIBUTE, DIRECTORY_FILTER_FLAG_SCRIPT } from '@/lib/inline-scripts-directory';
 import { useLang, useT } from '@/lib/i18n/client';
 import { Reveal } from '@/lib/motion';
 import { AnimatePresence, DUR, EASE_OUT, LayoutGroup, RouteMotion, SPRING_LAYOUT, m, prefersReducedMotion, useMotionReady, useSiteReducedMotion } from '@/lib/motion/client';
@@ -262,6 +263,18 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
   }, [sort, gate, shown, lang, t, multiTerminal, terminals]);
   const azMode = groups.length > 0 && sort !== 'gate' && !(sort === 'terminal' && multiTerminal);
   const present = useMemo(() => new Set<AzKey>(azMode ? groups.map((group) => group.id as AzKey) : []), [azMode, groups]);
+
+  /*
+   * Polish F2 (round14.md open item 4): a link with filters in it. `DIRECTORY_FILTER_FLAG_SCRIPT`
+   * marked `<html>` while the page parsed, so the static, unfiltered list was held out of sight (with
+   * a note in its place); the mark goes in the commit that shows the list the link asked for (the
+   * URL has been read and the list has caught up with it).
+   */
+  const urlRead = params.toString() !== '';
+  useLayoutEffect(() => {
+    if (urlRead && current === urgent) document.documentElement.removeAttribute(DIRECTORY_FILTERED_ATTRIBUTE);
+  }, [urlRead, current, urgent]);
+  useEffect(() => () => document.documentElement.removeAttribute(DIRECTORY_FILTERED_ATTRIBUTE), []);
 
   /* ---- Motion: does this change glide (spec 7.4)? ---- */
   const ready = useMotionReady();
@@ -609,75 +622,82 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
         </aside>
 
         <div className="min-w-0">
-          {dropped.length > 0 ? (
-            <p data-dropped-filters="" className="type-body-sm mb-4 flex gap-2 rounded-lg border border-line-strong bg-page-subtle p-3 text-ink">
-              <Icon name="info" size="sm" className="mt-0.5 shrink-0 text-ink-2" />
-              <span>{t('commercePages.filters.dropped', { list: unavailableText(dropped) })}</span>
-            </p>
-          ) : null}
+          {/* Polish F2: a link with filters holds the static list out of sight until it is filtered (see above). */}
+          <DirectoryFilterFlag />
+          <p data-directory-pending="" className="type-body-sm hidden py-1.5 text-ink-2">
+            {t('commercePages.directory.applying')}
+          </p>
+          <div data-directory-results="">
+            {dropped.length > 0 ? (
+              <p data-dropped-filters="" className="type-body-sm mb-4 flex gap-2 rounded-lg border border-line-strong bg-page-subtle p-3 text-ink">
+                <Icon name="info" size="sm" className="mt-0.5 shrink-0 text-ink-2" />
+                <span>{t('commercePages.filters.dropped', { list: unavailableText(dropped) })}</span>
+              </p>
+            ) : null}
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <p data-directory-count="" className="type-body-sm tabular text-ink">
-              {countText}
-            </p>
-            {defaultProvenance ? <ProvenanceDefault provenance={defaultProvenance} /> : null}
-          </div>
-          <p ref={statusRegion} role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <p data-directory-count="" className="type-body-sm tabular text-ink">
+                {countText}
+              </p>
+              {defaultProvenance ? <ProvenanceDefault provenance={defaultProvenance} /> : null}
+            </div>
+            <p ref={statusRegion} role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
 
-          {azMode ? <AzJumpBar present={present} /> : null}
+            {azMode ? <AzJumpBar present={present} /> : null}
 
-          {shown.length === 0 ? (
-            <div className="mt-6">
-              {servicesEmpty ? (
-                <EmptyState
-                  icon="hand-helping"
-                  headingLevel={3}
-                  title={t('commercePages.empty.servicesTitle')}
-                  action={
-                    loungesHref ? (
-                      <Button asChild variant="secondary" iconEnd="arrow-right">
-                        <LocaleLink href={loungesHref}>{t('commercePages.loungesLink')}</LocaleLink>
+            {shown.length === 0 ? (
+              <div className="mt-6">
+                {servicesEmpty ? (
+                  <EmptyState
+                    icon="hand-helping"
+                    headingLevel={3}
+                    title={t('commercePages.empty.servicesTitle')}
+                    action={
+                      loungesHref ? (
+                        <Button asChild variant="secondary" iconEnd="arrow-right">
+                          <LocaleLink href={loungesHref}>{t('commercePages.loungesLink')}</LocaleLink>
+                        </Button>
+                      ) : undefined
+                    }
+                  >
+                    {t('commercePages.empty.servicesBody')}
+                  </EmptyState>
+                ) : filters.openNow ? (
+                  <EmptyState
+                    icon="clock"
+                    headingLevel={3}
+                    title={t('commercePages.empty.openNowTitle')}
+                    action={
+                      <Button variant="secondary" iconStart="x" onClick={() => update({ openNow: false })}>
+                        {t('commercePages.empty.turnOffOpenNow')}
                       </Button>
-                    ) : undefined
-                  }
-                >
-                  {t('commercePages.empty.servicesBody')}
-                </EmptyState>
-              ) : filters.openNow ? (
-                <EmptyState
-                  icon="clock"
-                  headingLevel={3}
-                  title={t('commercePages.empty.openNowTitle')}
-                  action={
-                    <Button variant="secondary" iconStart="x" onClick={() => update({ openNow: false })}>
-                      {t('commercePages.empty.turnOffOpenNow')}
-                    </Button>
-                  }
-                >
-                  {t('commercePages.empty.openNowBody')}
-                </EmptyState>
-              ) : (
-                <EmptyState
-                  icon="search-x"
-                  headingLevel={3}
-                  title={t('commercePages.empty.title')}
-                  action={
-                    <Button variant="secondary" iconStart="x" onClick={clearAll}>
-                      {t('commercePages.filters.clear')}
-                    </Button>
-                  }
-                >
-                  {t('commercePages.empty.body')}
-                </EmptyState>
-              )}
-            </div>
-          ) : (
-            <div ref={groupsRef} data-directory-groups="" className="relative mt-6 @container">
-              {tiles}
-            </div>
-          )}
+                    }
+                  >
+                    {t('commercePages.empty.openNowBody')}
+                  </EmptyState>
+                ) : (
+                  <EmptyState
+                    icon="search-x"
+                    headingLevel={3}
+                    title={t('commercePages.empty.title')}
+                    action={
+                      <Button variant="secondary" iconStart="x" onClick={clearAll}>
+                        {t('commercePages.filters.clear')}
+                      </Button>
+                    }
+                  >
+                    {t('commercePages.empty.body')}
+                  </EmptyState>
+                )}
+              </div>
+            ) : (
+              <div ref={groupsRef} data-directory-groups="" className="relative mt-6 @container">
+                {tiles}
+              </div>
+            )}
 
-          {notice ? <div className="mt-12">{notice}</div> : null}
+            {notice ? <div className="mt-12">{notice}</div> : null}
+          </div>
         </div>
       </div>
     </section>
@@ -745,6 +765,20 @@ const DirectoryGroups = memo(function DirectoryGroups({ groups, glide, enter, sh
     </LayoutGroup>
   );
 });
+
+/**
+ * Runs `DIRECTORY_FILTER_FLAG_SCRIPT` while the HTML parses, before the list. Plain text on the
+ * client, so React never creates a script element after hydration (Next.js notes, section 4).
+ */
+function DirectoryFilterFlag() {
+  return (
+    <script
+      suppressHydrationWarning
+      type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
+      dangerouslySetInnerHTML={{ __html: DIRECTORY_FILTER_FLAG_SCRIPT }}
+    />
+  );
+}
 
 const TILE_ITEM_CLASS = 'min-w-0 scroll-mt-[calc(var(--spacing-sticky)+3.5rem)]';
 
@@ -864,7 +898,7 @@ function AzJumpBar({ present }: { present: ReadonlySet<AzKey> }) {
       ref={bar}
       aria-label={t('commercePages.directory.jumpLabel')}
       data-az-bar=""
-      className="sticky top-sticky z-20 -mx-1 mt-4 border-b border-line bg-page/95 px-1 backdrop-blur-sm [html[data-compact-chrome]_&]:static"
+      className="sticky top-sticky z-20 -mx-1 mt-4 border-b border-line bg-page/95 px-1 [backdrop-filter:blur(8px)] [html[data-compact-chrome]_&]:static"
     >
       <ol className="flex h-11 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:overflow-visible">
         {AZ_KEYS.map((key) =>

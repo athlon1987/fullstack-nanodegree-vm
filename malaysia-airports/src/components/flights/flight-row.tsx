@@ -137,7 +137,8 @@ function PlainRowItem(props: FlightRowItemProps) {
 
 /*
  * Layout (round 14, spec 5.1 to 5.4). One `<li data-flight-row>` per flight. The row is a size
- * container (`@container/row`), so it follows its own width wherever it is listed:
+ * container (`board-row` in globals.css: `container: row / inline-size`), so it follows its own
+ * width wherever it is listed:
  *
  * - Stacked (below 58rem of row: phones, tablets, search results), 92 px, three lines:
  *     09:15  Kota Kinabalu  BKI                    [save]
@@ -151,36 +152,33 @@ function PlainRowItem(props: FlightRowItemProps) {
  * Each line is one line (no wrapping): every part is `flex: none` except the one that may
  * truncate (the city; the airline name truncates first). The "was" note holds a time, so it is
  * never cut: it shows whole or not at all (polish F1, P-T7). Heights are minimums
- * in rem from A's tokens (`min-h-row-board`, `-stacked`, `-narrow`) and every line has a fixed
+ * in rem from A's tokens (`--spacing-row-board`, `-stacked`, `-narrow`) and every line has a fixed
  * minimum height, so every row of a layout is the same height at any text size and they grow
  * together under WCAG 1.4.12 spacing.
  *
  * The wide line is the same DOM as the stacked lines: the line wrappers become `display:
- * contents` and their parts are placed on named grid areas. The classes are written out in full
- * (no template strings) so Tailwind finds them.
+ * contents` and their parts are placed on named grid areas.
+ *
+ * Polish F2: the rules that change with the row's width (the narrow and wide layouts, which part
+ * shows where) are one `board-row` utility in globals.css, keyed on short marker classes (`br-*`)
+ * and the parts' `data-row-*` attributes, instead of about 70 container-query classes on the
+ * elements; what holds in every layout stays utilities on the elements. The rows are lighter too
+ * (about 31 elements instead of 37): no wrapper round the save button or inside the place, and the
+ * terminal badge and the status dot without the read-out copies a line hidden from assistive
+ * technology never needed.
  */
-
-/**
- * Wide grid templates by (save button, airport column). The spec's columns (5.2), tightened so a
- * 1024 px window (a 940 px board: the page gutter is 4vw) keeps 236 px for the place, which the
- * longest demo place needs ("Bangkok (Don Mueang)" 193 px and its code 33 px at 17 and 14 px):
- * time 6rem (a moved time and the struck old one), flight 5.75rem ("MH 2822 +1"), status 10rem
- * ("Daftar masuk ditutup" and its dot, 158 px), 10 px between columns, and the save button
- * reaching into the row's right padding.
- */
-const WIDE_GRID = {
-  plain: '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_7rem_10rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_gate_status"]',
-  save: '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_7rem_10rem_2.75rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_gate_status_save"] @min-[58rem]/row:pr-1',
-  airport: '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_3.5rem_7rem_10rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_airport_gate_status"]',
-  airportSave:
-    '@min-[58rem]/row:grid-cols-[6rem_7.5rem_5.75rem_minmax(0,1fr)_3.5rem_7rem_10rem_2.75rem] @min-[58rem]/row:[grid-template-areas:"time_mark_flight_dest_airport_gate_status_save"] @min-[58rem]/row:pr-1',
-} as const;
 
 /**
  * Where a focused link or save button stops below the sticky header and the hour divider (WCAG
  * 2.4.11), and below the board's floating updates pill while it shows (`--board-pill`, spec 5.6).
  */
 const SCROLL_MARGIN = 'scroll-mt-[calc(var(--spacing-sticky)+var(--spacing-board-divider)+0.5rem+var(--board-pill,0px))]';
+
+/** The wide grid's columns by (save button, airport column): `data-cols` on the row's grid (see `board-row`). */
+function wideColumns(airport: boolean, save: boolean): string | undefined {
+  if (airport) return save ? 'airport-save' : 'airport';
+  return save ? 'save' : undefined;
+}
 
 /**
  * One flight. The time leads (tabular figures), then the airline's plate, the flight number, the
@@ -209,7 +207,6 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
   const shares = flight.codeshares ?? [];
   // A name plate: no mark, or a mark the small plate shows as the name (polish F1: EK, EY, BI).
   const namePlate = !airlineMark(flight.airline.code).image?.fit.boardStacked;
-  const grid = WIDE_GRID[boardAirport ? (onSaveChange ? 'airportSave' : 'airport') : onSaveChange ? 'save' : 'plain'];
 
   return (
     <Item
@@ -217,41 +214,26 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
       data-flight-id={flight.id}
       flightId={flight.id}
       values={`${cancelled ? 'x' : flight.estimated}|${flight.status}|${stand ?? ''}`}
-      className={cn(
-        // Every row ends in a 1 px hairline, inside its height (the inner grid is 1 px shorter).
-        '@container/row relative border-b border-line',
-        // Round 14: the focus ring is drawn by the link's stretched `::after` (below), not by
-        // `:has(a:focus-visible)` here: with a day of rows, `:has()` made every inserted page
-        // re-match its ancestors (about a quarter of the style time of a page, measured in B3).
-        'transition-colors duration-fast hover:bg-surface-raised/60 forced-colors:border-[CanvasText]',
-        className,
-      )}
+      // Every row ends in a 1 px hairline, inside its height (the inner grid is 1 px shorter). The
+      // focus ring is drawn by the link's stretched `::after`, not by `:has(a:focus-visible)` here:
+      // with a day of rows, `:has()` made every inserted page re-match its ancestors (B3).
+      className={cn('board-row relative border-b border-line transition-colors duration-fast hover:bg-surface-raised/60 forced-colors:border-[CanvasText]', className)}
     >
       <div
-        className={cn(
-          // Stacked: three lines, 10 px above and 9 px plus the hairline below, 4 px then 2 px
-          // between them (92 px with the hairline).
-          'flex min-h-[calc(var(--spacing-row-board-stacked)-1px)] flex-col justify-center px-4 pt-2.5 pb-[calc(0.625rem-1px)]',
-          // Narrow (200 % zoom): 8 px at each end, so the longest status word ("Dalam penerbangan",
-          // 152 px with its dot) stays inside a 161 px row.
-          '@max-[20rem]/row:px-3 @max-[17rem]/row:min-h-[calc(var(--spacing-row-board-narrow)-1px)] @max-[17rem]/row:px-2',
-          // Wide: one 64 px line on the grid (with the hairline), 16 px at each end.
-          '@min-[58rem]/row:grid @min-[58rem]/row:min-h-[calc(var(--spacing-row-board)-1px)] @min-[58rem]/row:items-center @min-[58rem]/row:gap-x-2.5 @min-[58rem]/row:py-0',
-          grid,
-        )}
+        data-cols={wideColumns(Boolean(boardAirport), Boolean(onSaveChange))}
+        // Stacked: three lines, 10 px above and 9 px plus the hairline below, 4 px then 2 px between them (92 px with the hairline).
+        className="br-g flex min-h-[calc(var(--spacing-row-board-stacked)-1px)] flex-col justify-center px-4 pt-2.5 pb-[calc(0.625rem-1px)]"
       >
         {/* Line 1: the time, the place and its code, the save button. */}
-        <div
-          className={cn(
-            // Tight gaps, and the save button reaching into the row's padding, so line 1 keeps
-            // 190 px for the place at 390 px ("Bangkok (Don Mueang)" is 189 px at 17/600).
-            'flex min-h-6 min-w-0 items-center gap-2',
-            '@max-[17rem]/row:grid @max-[17rem]/row:grid-cols-[auto_minmax(0,1fr)_auto] @max-[17rem]/row:grid-rows-[minmax(1.5rem,auto)_minmax(1.375rem,auto)] @max-[17rem]/row:gap-x-2 @max-[17rem]/row:gap-y-1',
-            '@min-[58rem]/row:contents',
-          )}
-        >
-          <span aria-hidden="true" data-row-time="" className="flex flex-none items-baseline gap-1.5 whitespace-nowrap @min-[58rem]/row:[grid-area:time]">
-            {moved && !cancelled ? <s className="type-data-sm hidden text-ink-2 @min-[58rem]/row:inline">{formatTime(flight.scheduled)}</s> : null}
+        {/* Tight gaps, and the save button reaching into the row's padding, so line 1 keeps 190 px
+            for the place at 390 px ("Bangkok (Don Mueang)" is 189 px at 17/600). */}
+        <div className="br-l1 flex min-h-6 min-w-0 items-center gap-2">
+          <span aria-hidden="true" data-row-time="" className="flex flex-none items-baseline gap-1.5 whitespace-nowrap">
+            {moved && !cancelled ? (
+              <s className="type-data-sm hidden text-ink-2">
+                {formatTime(flight.scheduled)}
+              </s>
+            ) : null}
             <span className={cn('type-data-lg', cancelled ? 'text-ink-2 line-through' : moved ? 'text-flight-delayed-fg' : 'text-board-accent')}>
               {formatTime(cancelled || !moved ? flight.scheduled : flight.estimated)}
             </span>
@@ -261,60 +243,55 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
               </span>
             ) : null}
           </span>
-          <span className="flex min-w-0 flex-1 items-baseline gap-2 @max-[17rem]/row:contents @min-[58rem]/row:flex @min-[58rem]/row:[grid-area:dest] @min-[69rem]/row:grid @min-[69rem]/row:grid-cols-[minmax(0,1fr)_9.5rem] @min-[69rem]/row:gap-x-3">
-            <span className="flex min-w-0 items-baseline gap-2 @max-[17rem]/row:contents @min-[58rem]/row:gap-1.5">
-              <LocaleLink
-                href={flightHref(flight)}
-                aria-label={name}
-                onClick={onNavigate}
-                className={cn(
-                  // The one part of line 1 that may truncate (spec 5.2); the code stays.
-                  'type-title-sm min-w-0 flex-[0_1_auto] truncate text-ink outline-none after:absolute after:inset-0 focus-visible:after:focus-ring-inset',
-                  '@max-[17rem]/row:col-span-2 @max-[17rem]/row:row-start-2',
-                  SCROLL_MARGIN,
-                  cancelled && 'text-ink-2 line-through',
-                )}
-              >
-                {city}
-              </LocaleLink>
-              <span aria-hidden="true" data-row-code="" className="type-data-sm flex-none font-semibold text-ink-2 @max-[17rem]/row:col-start-2 @max-[17rem]/row:row-start-1">
-                {remote.code}
-              </span>
+          <span className="br-d flex min-w-0 flex-1 items-baseline gap-2">
+            {/* The one part of line 1 that may truncate (spec 5.2); the code stays. */}
+            <LocaleLink
+              href={flightHref(flight)}
+              aria-label={name}
+              onClick={onNavigate}
+              className={cn(
+                'br-c type-title-sm min-w-0 flex-[0_1_auto] truncate text-ink outline-none after:absolute after:inset-0 focus-visible:after:focus-ring-inset',
+                SCROLL_MARGIN,
+                cancelled && 'text-ink-2 line-through',
+              )}
+            >
+              {city}
+            </LocaleLink>
+            <span aria-hidden="true" data-row-code="" className="br-co type-data-sm flex-none font-semibold text-ink-2">
+              {remote.code}
             </span>
             {/* Wide rows from 69rem: the airline's name in a column of its own (it truncates first). */}
-            <span aria-hidden="true" className="type-body-sm hidden min-w-0 truncate text-ink-2 @min-[69rem]/row:block">
+            <span aria-hidden="true" className="br-aw type-body-sm hidden min-w-0 truncate text-ink-2">
               {flight.airline.name}
             </span>
           </span>
           {onSaveChange ? (
-            <span className="relative z-10 -my-2.5 -mr-4 -ml-1 flex flex-none items-center @max-[20rem]/row:-mr-3 @max-[17rem]/row:col-start-3 @max-[17rem]/row:row-span-2 @max-[17rem]/row:row-start-1 @max-[17rem]/row:my-0 @max-[17rem]/row:-mr-2 @min-[58rem]/row:m-0 @min-[58rem]/row:justify-self-end @min-[58rem]/row:[grid-area:save]">
-              <IconButton
-                icon={saved ? 'bookmark-check' : 'bookmark'}
-                label={t('flightPages.board.saveFlight', { number })}
-                pressed={saved}
-                size="md"
-                variant={saved ? 'secondary' : 'quiet'}
-                onClick={() => onSaveChange(!saved)}
-                className={SCROLL_MARGIN}
-              />
-            </span>
+            <IconButton
+              icon={saved ? 'bookmark-check' : 'bookmark'}
+              label={t('flightPages.board.saveFlight', { number })}
+              pressed={saved}
+              size="md"
+              variant={saved ? 'secondary' : 'quiet'}
+              onClick={() => onSaveChange(!saved)}
+              className={cn('br-sv relative z-10 -my-2.5 -mr-4 -ml-1', SCROLL_MARGIN)}
+            />
           ) : null}
         </div>
 
         {/* Line 2: the airline's plate, the flight number (with its codeshares when wide), the airline. */}
-        <div aria-hidden="true" className="mt-1 flex min-h-[1.375rem] min-w-0 items-center gap-2.5 @max-[17rem]/row:min-h-5 @min-[58rem]/row:contents">
-          <AirlineMark code={flight.airline.code} size="row" loading={eager ? 'eager' : 'lazy'} className="@max-[17rem]/row:hidden @min-[58rem]/row:[grid-area:mark]" />
-          <span data-row-flight="" className="type-data-sm flex flex-none items-center gap-1.5 font-semibold whitespace-nowrap text-ink @min-[58rem]/row:[grid-area:flight]">
+        <div aria-hidden="true" className="br-l2 mt-1 flex min-h-[1.375rem] min-w-0 items-center gap-2.5">
+          <AirlineMark code={flight.airline.code} size="row" loading={eager ? 'eager' : 'lazy'} />
+          <span data-row-flight="" className="type-data-sm flex flex-none items-center gap-1.5 font-semibold whitespace-nowrap text-ink">
             {number}
             {shares.length > 0 ? (
-              <span data-row-codeshares="" className="type-data-xs hidden h-5 items-center rounded-pill bg-fill px-1.5 text-ink-2 @min-[58rem]/row:inline-flex">
+              <span data-row-codeshares="" className="type-data-xs hidden h-5 items-center rounded-pill bg-fill px-1.5 text-ink-2">
                 +{shares.length}
               </span>
             ) : null}
           </span>
-          {/* The airline's name after the number, unless the plate already shows it (a name plate). */}
+          {/* The airline's name after the number ("· Malaysia Airlines"), unless the plate already shows it. */}
           {namePlate ? null : (
-            <span className="type-body-sm min-w-0 flex-[0_1_auto] truncate text-ink-2 @min-[58rem]/row:hidden">
+            <span className="br-a type-body-sm min-w-0 flex-[0_1_auto] truncate text-ink-2">
               <span className="mr-2.5">·</span>
               {flight.airline.name}
             </span>
@@ -322,33 +299,36 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
         </div>
 
         {/* Line 3: the status (and, stacked, the time it replaced), the airport, the terminal and gate or belt. */}
-        <div aria-hidden="true" className="mt-0.5 flex min-h-5 min-w-0 items-center gap-3 @max-[17rem]/row:flex-col @max-[17rem]/row:items-start @max-[17rem]/row:gap-0.5 @min-[58rem]/row:contents">
+        <div aria-hidden="true" className="br-l3 mt-0.5 flex min-h-5 min-w-0 items-center gap-3">
           {/* The "was 09:15" note is shown whole or not at all (polish F1; P-T7: a time is never cut):
               the group wraps and shows its first line only (`overflow-y: clip`), so a note that does
               not fit beside the status and the gate goes to the hidden second line (a long Malay
               status at 320 px or at 125 % text). Nothing is clipped sideways: the status word and the
               live dot's ring are never cut. Wide rows hide the note. */}
-          <span className="type-body-sm flex max-h-[1lh] min-h-5 min-w-0 flex-[0_1_auto] flex-wrap items-center gap-2 overflow-y-clip leading-5 @max-[17rem]/row:w-full @min-[58rem]/row:[grid-area:status]">
+          <span className="br-st type-body-sm flex max-h-[1lh] min-h-5 min-w-0 flex-[0_1_auto] flex-wrap items-center gap-2 overflow-y-clip leading-5">
             {/* 20 px lines (14 px text at 1.43 would be 20.02 px and make the row 92.02 px). */}
             <FlightStatusText status={flight.status} className="flex-none leading-5" />
             {moved && !cancelled ? (
-              <span data-row-was="" className="type-body-sm flex-none leading-5 whitespace-nowrap text-ink-2 @min-[58rem]/row:hidden">
+              <span data-row-was="" className="type-body-sm flex-none leading-5 whitespace-nowrap text-ink-2">
                 <span className="mr-2">·</span>
                 {t('flightPages.board.row.was', { time: formatTime(flight.scheduled) })}
               </span>
             ) : null}
           </span>
-          <span className="ml-auto flex min-h-5 flex-none items-center gap-2 whitespace-nowrap @max-[17rem]/row:ml-0 @min-[58rem]/row:contents">
+          <span className="br-w ml-auto flex min-h-5 flex-none items-center gap-2 whitespace-nowrap">
             {boardAirport ? (
-              <abbr title={boardAirport.name} className="type-data-xs flex-none rounded-xs border border-line-control px-1 text-ink no-underline @min-[58rem]/row:justify-self-start @min-[58rem]/row:[grid-area:airport]">
+              <abbr title={boardAirport.name} className="type-data-xs flex-none rounded-xs border border-line-control px-1 text-ink no-underline">
                 {boardAirport.code}
               </abbr>
             ) : null}
-            <span data-row-stand="" className="type-data-sm flex flex-none items-center gap-1.5 @min-[58rem]/row:[grid-area:gate]">
-              <TerminalBadge terminal={flight.terminal} size="sm" />
+            <span data-row-stand="" className="type-data-sm flex flex-none items-center gap-1.5">
+              {/* "T1" as shown: the line is hidden from assistive technology (the link's name says "Terminal 1"). */}
+              <TerminalBadge terminal={flight.terminal} size="sm" announce="visible" />
               {/* Below 19rem of row (320 px phones, 125 % text) the word goes, so the status and the
                   gate still share line 3 ("Daftar masuk dibuka" is 155 px with its dot). */}
-              <span className="text-ink-2 @max-[19rem]/row:hidden">{departing ? t('flightPages.board.row.gateLabel') : t('flightPages.board.row.beltLabel')}</span>
+              <span className="br-gw text-ink-2">
+                {departing ? t('flightPages.board.row.gateLabel') : t('flightPages.board.row.beltLabel')}
+              </span>
               <span className="font-semibold text-ink">{stand ?? '–'}</span>
             </span>
           </span>

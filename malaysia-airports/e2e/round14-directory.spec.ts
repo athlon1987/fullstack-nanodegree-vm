@@ -681,3 +681,56 @@ test.describe('Lounges: the tile’s plate on equal cards (spec 4.4 grid 7, 6.6)
     }
   });
 });
+
+test.describe('Polish F2: a link with filters in it (round14.md open item 4)', () => {
+  test('the static, unfiltered list is never shown: its place holds a note until the filtered list is in (en, ms)', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'checkVisibility and the layout-shift entries');
+    await preferences(page);
+    await watchLayoutShift(page);
+    // What the page shows while it parses, and in every frame while the list is held: no tile of the
+    // static list is ever visible (React reveals the list's segment with its own script, then the
+    // directory filters it after hydration).
+    await page.addInitScript(() => {
+      const w = window as unknown as { __parsed: { marked: boolean; note: boolean; shownWhileHeld: boolean; held: boolean } };
+      w.__parsed = { marked: false, note: false, shownWhileHeld: false, held: false };
+      document.addEventListener('DOMContentLoaded', () => {
+        const html = document.documentElement;
+        const note = document.querySelector<HTMLElement>('main [data-directory-pending]');
+        w.__parsed.marked = html.hasAttribute('data-directory-filtered');
+        w.__parsed.note = note ? note.checkVisibility() : false;
+        const sample = () => {
+          if (!html.hasAttribute('data-directory-filtered')) return;
+          w.__parsed.held = true;
+          if ([...document.querySelectorAll('main [data-outlet-tile]')].some((tile) => tile.checkVisibility())) w.__parsed.shownWhileHeld = true;
+          requestAnimationFrame(sample);
+        };
+        sample();
+      });
+    });
+    for (const [lang, applying, count] of [
+      ['en', 'Applying the filters in the link…', /^\d+ of 214 places$/],
+      ['ms', 'Menggunakan penapis dalam pautan…', /^\d+ daripada 214 tempat$/],
+    ] as const) {
+      await page.goto(`/${lang}/kul/shop-dine?kind=dine`);
+      await expect(page.locator('main [data-directory-pending]')).toHaveText(applying);
+      // Then the filtered list, and the mark and the note are gone.
+      await expect(page.locator('main [data-outlet-tile]').first()).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('html')).not.toHaveAttribute('data-directory-filtered');
+      const parsed = await page.evaluate(() => (window as unknown as { __parsed: unknown }).__parsed);
+      expect(parsed, `${lang}: while the HTML parsed and the list was held`).toEqual({ marked: true, note: true, shownWhileHeld: false, held: true });
+      await expect(page.locator('main [data-directory-pending]')).toBeHidden();
+      await expect(countLine(page)).toHaveText(count);
+      const shown = await tiles(page).count();
+      expect(shown, lang).toBeLessThan(214);
+      await page.waitForTimeout(1_000);
+      const shift = await layoutShift(page);
+      expect(shift.total, `${lang}: ${JSON.stringify(shift.entries)}`).toBeLessThanOrEqual(0.01);
+    }
+    // Without filters (or with a sort that keeps the A to Z list) nothing is held.
+    for (const path of ['/en/kul/shop-dine', '/en/kul/shop-dine?sort=suggested']) {
+      await page.goto(path);
+      await expect(page.locator('main [data-outlet-tile]').first()).toBeVisible({ timeout: 30_000 });
+      expect(await page.evaluate(() => (window as unknown as { __parsed: unknown }).__parsed), path).toEqual({ marked: false, note: false, shownWhileHeld: false, held: false });
+    }
+  });
+});

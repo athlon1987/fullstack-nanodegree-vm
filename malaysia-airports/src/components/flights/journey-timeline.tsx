@@ -259,7 +259,7 @@ function JourneyStepItem({ state, next, stateLabel, nowLabel, nextLabel, time, e
     >
       <span
         className={cn(
-          'type-data-lg text-right tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:pb-1 max-sm:text-left max-sm:text-[0.875rem] max-sm:leading-[1.6] max-sm:empty:hidden sm:pt-2',
+          'type-data-lg text-right [font-variant-numeric:tabular-nums] max-sm:col-start-2 max-sm:row-start-1 max-sm:pb-1 max-sm:text-left max-sm:text-[0.875rem] max-sm:leading-[1.6] max-sm:empty:hidden sm:pt-2',
           gone ? 'text-ink-3' : 'text-ink',
           current && 'sm:pt-5',
         )}

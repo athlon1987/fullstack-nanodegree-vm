@@ -389,7 +389,8 @@ Round 14 (spec 2; owner request 1, "make all typefaces similar to what Apple.com
   Grotesk and Geist Mono (`font-mono`, `--font-mono`). Their files, exports and tokens are deleted;
   `src/design-guards.test.ts` fails on any of those classes under `src/`. Every page requests exactly
   one font file.
-- **Figures** are the same family with `tabular-nums lining-nums` (`type-data-*`, `tabular-nums`), so
+- **Figures** are the same family with `tabular-nums lining-nums` (`type-data-*`, or
+  `[font-variant-numeric:tabular-nums]` since polish F2, which retired Tailwind's `tabular-nums`), so
   columns of times line up; IATA codes keep `AirportCode`.
 - **At most eight sizes on a page** (A-14, `scripts/qa/type-sizes.mjs`); the clamps are exact at 390
   and 1440 px so a clamp never adds a size of its own. Tracking lives in tokens (`--tracking-*`), one

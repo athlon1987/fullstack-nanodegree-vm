@@ -36,8 +36,8 @@ const NAV_AT: Record<Lang, { nav: string; menu: string; airportLabel: string }> 
 const BAR_LAYER = cn(
   'pointer-events-none absolute inset-0 -z-10 border-b [--bar:var(--color-surface)] [--bar-alpha:97%] dark:[--bar:var(--color-midnight)] dark:[--bar-alpha:92%]',
   'border-line shadow-[0_10px_28px_-18px_rgb(11_18_48/0.4)] dark:border-[rgb(255_255_255/0.1)] dark:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.45)]',
-  'bg-[color-mix(in_srgb,var(--bar)_var(--bar-alpha),transparent)] backdrop-blur-xl backdrop-saturate-150',
-  'hc:bg-(--bar) [@media(prefers-reduced-transparency:reduce)]:bg-(--bar) [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none',
+  'bg-[color-mix(in_srgb,var(--bar)_var(--bar-alpha),transparent)] [backdrop-filter:blur(24px)_saturate(1.5)]',
+  'hc:bg-(--bar) [@media(prefers-reduced-transparency:reduce)]:bg-(--bar) [@media(prefers-reduced-transparency:reduce)]:[backdrop-filter:none]',
 );
 
 /** Links in the slim utility strip. */

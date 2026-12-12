@@ -41,7 +41,7 @@ export function NoticesStatus({ notices }: { notices: readonly NoticeView[] }) {
         {ROWS.map((row) => (
           <div key={row.key} className="flex min-w-0 flex-col-reverse justify-end gap-0.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-2.5">
             <dt className="type-body-sm text-ink-2">{t(row.label)}</dt>
-            <dd className="type-display-sm h-[1.15em] text-ink tabular-nums">
+            <dd className="type-display-sm h-[1.15em] text-ink [font-variant-numeric:tabular-nums]">
               {counts ? formatNumber(counts[row.key], lang) : <Skeleton className="inline-block h-[0.9em] w-7 align-middle" />}
             </dd>
           </div>

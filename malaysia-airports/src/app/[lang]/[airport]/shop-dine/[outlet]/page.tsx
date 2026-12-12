@@ -111,7 +111,7 @@ async function Outlet({ params }: { params: OutletPageProps['params'] }) {
 
   return (
     <>
-      <header data-outlet-intro="" className="bg-linear-to-b from-surface to-page">
+      <header data-outlet-intro="" className="bg-[linear-gradient(to_bottom_in_oklab,var(--color-surface),var(--color-page))]">
         <Container className="pt-3 pb-10 sm:pt-4 sm:pb-14">
           <div data-page-breadcrumbs="" className="mb-5 sm:mb-9">
             <Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.shopDine'), href: shopDine }, { label: outlet.name }]} />

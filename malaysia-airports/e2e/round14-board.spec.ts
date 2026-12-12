@@ -319,6 +319,39 @@ test.describe('replacements for round-13 board tests', () => {
     expect(await page.locator('main [data-flight-row]').evaluateAll((rows) => rows.filter((row) => getComputedStyle(row).opacity !== '1').length)).toBe(0);
   });
 
+  // Polish F2 (F-T12): the sentinel adds a page only while it is wholly below the window, so those
+  // rows mount out of view: they do not ease in (their layers made the page's long tasks).
+  test('a page added by scrolling mounts below the window and starts no row animation', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'measured once, on the desktop board');
+    await preferences(page, { reducedMotion: false });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __rowAnimations: string[] };
+      w.__rowAnimations = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+        const row = this.closest('[data-flight-row]');
+        if (row && this === row) w.__rowAnimations.push((row as HTMLElement).dataset.flightId ?? '');
+        return animate.apply(this, args);
+      };
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/en/kul/flights?dir=d');
+    await page.locator('main [data-flight-row]').first().waitFor();
+    await page.waitForTimeout(4_000);
+    const before = await rowIds(page);
+    await page.evaluate(() => {
+      const sentinel = document.querySelector('[data-board-sentinel]')!;
+      window.scrollBy(0, sentinel.getBoundingClientRect().top - window.innerHeight - 1300);
+    });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollBy(0, 200));
+    await expect.poll(() => page.locator('main [data-board-list] [data-flight-row]').count()).toBe(before.length + 30);
+    const added = (await rowIds(page)).slice(before.length);
+    const firstTop = await page.locator(`main [data-flight-id="${added[0]}"]`).evaluate((row) => row.getBoundingClientRect().top - window.innerHeight);
+    expect(firstTop, 'the first added row is below the window').toBeGreaterThan(0);
+    expect(await page.evaluate(() => (window as unknown as { __rowAnimations: string[] }).__rowAnimations)).toEqual([]);
+  });
+
   // screens-round13.spec.ts:75 reads "Show earlier flights" (now "Show earlier flights today (n)", a toggle).
   test('the phone board keeps Earlier beside the search and Pause after the chips (en, ms)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

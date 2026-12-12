@@ -141,7 +141,7 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
             <p className="type-caption font-semibold text-on-midnight-dim">{airlineLabel}</p>
             {/* Lining, tabular figures for the flight number in the display face (ux-frequent-20). */}
             <h1 className="type-display-md mt-2 text-balance text-ink">
-              <span className="lining-nums tabular-nums">{title}</span>
+              <span className="[font-variant-numeric:lining-nums_tabular-nums]">{title}</span>
             </h1>
           </>
         ),

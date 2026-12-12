@@ -95,7 +95,7 @@ function PlaceBand({ image, motion, answerOver = false, className }: { image: Me
   return (
     <div data-place-band="" data-hero-motion={motion ? 'drift' : undefined} className={cn('relative isolate h-[8.75rem] overflow-hidden bg-midnight sm:h-44 lg:h-[13.75rem]', className)}>
       {motion ? <HeroDrift className="-z-10">{photo}</HeroDrift> : photo}
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-[color-mix(in_srgb,var(--color-scrim)_38%,transparent)] to-transparent" />
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-[linear-gradient(to_top_in_oklab,color-mix(in_srgb,var(--color-scrim)_38%,transparent),transparent)]" />
       {/* Round 11 verification: from `lg` the answer rises 4.25rem over the band's lower edge
           (`ServiceIntro`), and at 1024 to 1440 px it covered the credit and part of the Pause button
           moved to the bottom right corner (KLIA transport). Where an answer rises, that corner is
@@ -114,7 +114,7 @@ function PlaceBand({ image, motion, answerOver = false, className }: { image: Me
 export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadcrumbs, answer, answerClassName, meta, actions, place, placeMotion, compact, className }: ServiceIntroProps) {
   if (compact) {
     return (
-      <header data-service-intro="" className={cn('bg-linear-to-b from-surface to-page', className)}>
+      <header data-service-intro="" className={cn('bg-[linear-gradient(to_bottom_in_oklab,var(--color-surface),var(--color-page))]', className)}>
         <Container className="pt-3 pb-5 sm:pt-4 sm:pb-6">
           {breadcrumbs ? (
             <div data-page-breadcrumbs="" className="mb-3 sm:mb-4">
@@ -136,7 +136,7 @@ export function ServiceIntro({ eyebrow, title, summary, summaryClassName, breadc
     </div>
   ) : null;
   return (
-    <header data-service-intro="" className={cn('bg-linear-to-b from-surface to-page', className)}>
+    <header data-service-intro="" className={cn('bg-[linear-gradient(to_bottom_in_oklab,var(--color-surface),var(--color-page))]', className)}>
       {/* From 640 px the band opens the page; on a phone it follows the title (A-01: a section page
           starts with its own heading on the first phone screen), full bleed, before the answer. One
           image URL for both, so the phone downloads it once. */}

@@ -65,7 +65,7 @@ export function DeferredImage({ src, alt, sizes, quality, blurDataURL, rootMargi
     >
       {blurDataURL ? (
         <span
-          className="absolute -inset-4 scale-105 bg-cover blur-lg"
+          className="absolute -inset-4 scale-105 bg-cover [filter:blur(16px)]"
           style={{ backgroundImage: `url("${blurDataURL}")`, backgroundPosition: typeof position === 'string' ? position : '50% 50%' }}
         />
       ) : null}

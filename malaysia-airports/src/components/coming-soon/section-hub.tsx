@@ -219,7 +219,7 @@ export function SectionHub({ lang, hub }: { lang: Lang; hub: HubId }) {
                               <li key={section}>
                                 <LocaleLink
                                   href={sectionPath(airport.slug, section)}
-                                  className="type-body-sm relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-pill bg-[rgb(255_255_255/0.14)] px-3.5 font-semibold text-ink ring-1 ring-[rgb(255_255_255/0.28)] backdrop-blur-sm transition-colors duration-fast hover:bg-[rgb(255_255_255/0.24)]"
+                                  className="type-body-sm relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-pill bg-[rgb(255_255_255/0.14)] px-3.5 font-semibold text-ink ring-1 ring-[rgb(255_255_255/0.28)] [backdrop-filter:blur(8px)] transition-colors duration-fast hover:bg-[rgb(255_255_255/0.24)]"
                                 >
                                   {sectionLabel(section)}
                                   <Icon name="arrow-right" size="sm" strokeWidth={2} />

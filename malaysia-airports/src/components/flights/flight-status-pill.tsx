@@ -60,14 +60,15 @@ const TEXT_TONES: Record<StatusPillTone, { word: string; dot: string }> = {
 export function FlightStatusText({ status, className }: { status: FlightStatus; className?: string }) {
   const t = useT();
   const tone = TEXT_TONES[flightStatusPill(status).tone];
-  const live = LIVE_STATUSES.has(status);
+  // Polish F2: the dot holds its live ring, and the word is a text node: two elements fewer in
+  // every board row. (In forced colours the system draws no box shadow, so the dot's former
+  // `forced-colors:ring-1` drew nothing; its CanvasText fill is what shows.)
   return (
     <span data-status={status} className={cn('type-body-sm inline-flex items-center gap-2 font-semibold whitespace-nowrap', tone.word, className)}>
-      <span aria-hidden="true" className="relative inline-flex size-2 shrink-0">
-        {live ? <span className={cn('absolute inset-0 rounded-full opacity-0 motion-ok:animate-live-ring', tone.dot)} /> : null}
-        <span className={cn('relative size-2 rounded-full forced-colors:bg-[CanvasText] forced-colors:ring-1 forced-colors:ring-[CanvasText]', tone.dot)} />
+      <span aria-hidden="true" className={cn('relative size-2 shrink-0 rounded-full forced-colors:bg-[CanvasText]', tone.dot)}>
+        {LIVE_STATUSES.has(status) ? <span className={cn('absolute inset-0 rounded-full opacity-0 motion-ok:animate-live-ring', tone.dot)} /> : null}
       </span>
-      <span>{t(flightStatusMeta(status).i18nKey)}</span>
+      {t(flightStatusMeta(status).i18nKey)}
     </span>
   );
 }

@@ -32,6 +32,17 @@
    which made the CSS of the very classes the round removed. */
 @source not '../**/*.test.ts';
 @source not '../**/*.test.tsx';
+/* Polish F2: words in comments and plain strings that Tailwind read as class names and wrote rules
+   for, though no element uses them: `transform`, `transition`, `filter`, `blur` (`'transform'` in
+   the reveal engine, `cause: 'filter'`, `placeholder: 'blur'`...), and a few names quoted only in
+   comments (`collapse`, `h-64`, `lg:w-32`...). The first ones pulled in families of registered
+   `--tw-*` variables. The page's own filters and frosted glass are arbitrary properties
+   (`[filter:blur(24px)]`, `[backdrop-filter:blur(24px)_saturate(1.5)]`), gradients are
+   `bg-[linear-gradient(to_top_in_oklab,…)]` and figures `[font-variant-numeric:tabular-nums]`, so no
+   page declares Tailwind's filter, backdrop, gradient or numeric variables (with the names below,
+   about 1.1 KB of every page's stylesheet, gzipped). To use one of these utilities on an element,
+   take its name out of this list first. */
+@source not inline('transform transition filter blur backdrop-filter tabular-nums lining-nums collapse h-64 not-sr-only forced-colors:ring-1 text-wrap lg:w-32');
 
 /* ------------------------------------------------------------------------------------------
  * Variants
@@ -233,7 +244,7 @@
      self-hosted Inter. `system-ui` is deliberately NOT before Inter: it would give Windows
      Segoe UI and Android Roboto.
      sans / heading  the stack above: headings, interface, body text and data (times, gates and
-                     codes use its tabular figures: `type-data-*` or `tabular-nums`).
+                     codes use its tabular figures: `type-data-*` or `[font-variant-numeric:tabular-nums]`).
      Fraunces (`--font-serif`, `--font-display`, `type-serif-*`) and Geist Mono (`--font-mono`)
      were retired in round 14 (spec 2.7); `src/design-guards.test.ts` keeps them out, and
      `--font-*: initial` drops Tailwind's default serif and mono families too, so `font-serif`
@@ -253,18 +264,6 @@
   --text-base--line-height: 1.47;
   --text-lg: 1.1875rem;
   --text-lg--line-height: 1.47;
-  --text-xl: 1.3125rem;
-  --text-xl--line-height: 1.24;
-  --text-2xl: 1.5rem;
-  --text-2xl--line-height: 1.17;
-  --text-3xl: 2.5rem;
-  --text-3xl--line-height: 1.1;
-  --text-4xl: 3rem;
-  --text-4xl--line-height: 1.08;
-  --text-5xl: 4rem;
-  --text-5xl--line-height: 1.06;
-  --text-6xl: 5rem;
-  --text-6xl--line-height: 1.05;
 
   /* --- Tracking. Round 14 (spec 2.4): one value per step of the scale, after Inter's
          dynamic-metrics curve (tracking = -0.0223 + 0.185 * e^(-0.1745 * size) em, rounded),
@@ -283,10 +282,7 @@
   --tracking-body: -0.012em;
   --tracking-body-sm: -0.006em;
   --tracking-caption: 0em;
-  --tracking-display: -0.024em;
   --tracking-tight: -0.02em;
-  --tracking-eyebrow: 0.14em;
-  --tracking-overline: 0.16em;
   --tracking-data: 0.04em;
 
   /* --- Radii: soft, generous corners. Controls 12, cards 20, media 24 to 28, pills for actions. --- */
@@ -300,22 +296,10 @@
   --radius-pill: 999px;
 
   /* --- Elevation: soft and layered (a contact shadow plus one or two ambient layers) --- */
-  --shadow-xs: 0 1px 2px rgb(var(--elevation-rgb) / calc(0.06 * var(--elevation-alpha)));
-  --shadow-sm:
-    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
-    0 2px 8px -2px rgb(var(--elevation-rgb) / calc(0.08 * var(--elevation-alpha)));
-  --shadow-md:
-    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
-    0 4px 12px -4px rgb(var(--elevation-rgb) / calc(0.07 * var(--elevation-alpha))),
-    0 16px 36px -12px rgb(var(--elevation-rgb) / calc(0.12 * var(--elevation-alpha)));
   --shadow-lg:
     0 2px 4px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
     0 12px 24px -8px rgb(var(--elevation-rgb) / calc(0.1 * var(--elevation-alpha))),
     0 32px 64px -20px rgb(var(--elevation-rgb) / calc(0.2 * var(--elevation-alpha)));
-  --shadow-xl:
-    0 4px 8px rgb(var(--elevation-rgb) / calc(0.05 * var(--elevation-alpha))),
-    0 24px 48px -12px rgb(var(--elevation-rgb) / calc(0.16 * var(--elevation-alpha))),
-    0 56px 96px -28px rgb(var(--elevation-rgb) / calc(0.3 * var(--elevation-alpha)));
   /* Glass: a top highlight and a deep, soft drop. */
   --shadow-glass:
     inset 0 1px 0 rgb(255 255 255 / 0.18),
@@ -323,11 +307,9 @@
     0 20px 48px -16px rgb(0 0 0 / 0.45);
 
   /* --- Motion: smooth, short, never decorative for its own sake. All zero under reduced motion. --- */
-  --duration-instant: 80ms;
   --duration-fast: 140ms;
   --duration-base: 240ms;
   --duration-slow: 420ms;
-  --duration-slower: 700ms;
   /* Round 10 (client request 2, docs/qa/fixes/round10-motion.md): the longer, one-off moves. */
   --duration-reveal: 700ms; /* a card or a heading rising into place as it scrolls into view (round 14: 700 ms, was 760) */
   --duration-draw: 1100ms; /* a line drawing itself (the network map's hub lines, a planned route) */
@@ -335,7 +317,6 @@
   --duration-drift: 26s; /* round 11: one leg of a key page's hero picture drifting, back and forth, until paused */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
   /* A long, soft landing: fast at first, then settling (reveals, the hero photograph). */
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
   /* A small overshoot, for a map marker popping into place. */
@@ -345,19 +326,12 @@
      EASE_SETTLE = --ease-settle, DUR.fast/base/slow/reveal = --duration-fast/base/slow/reveal,
      RISE = --motion-rise, STAGGER = --motion-stagger, LIST_STAGGER = --motion-stagger-list). */
   --motion-rise: 1.5rem; /* how far a revealed card or heading travels (24 px) */
-  --motion-rise-row: 0.75rem; /* an appended board row or a new tile (12 px) */
   --motion-nudge: 0.5rem; /* a chat bubble, a menu section */
-  --motion-lift: 0.125rem; /* a card or tile lifting on hover (2 px) */
-  --motion-press: 0.98; /* a card or tile pressed */
   --motion-hero-zoom: 1.1; /* where a hero photograph starts before it settles to 1 (polish 0: 1.06 was imperceptible) */
   /* Round 14 (spec 7.4, M-T13): the home hero as it scrolls out: its picture grows to 1.06 and its
      words rise 32 px (transform only; motion-ok only, as every scroll-driven rule). */
   --motion-hero-exit-zoom: 1.06;
   --motion-hero-exit-rise: -2rem;
-  --motion-stagger: 60ms; /* the step between siblings (capped at the sixth) */
-  --motion-stagger-list: 30ms; /* the step between appended board rows (the first 8 only) */
-  --duration-crossfade: 160ms; /* a list replaced by a filter change; a grid crossfading */
-  --duration-flash: 1200ms; /* a board row's one accent flash when its status changes (motion-ok only) */
   --default-transition-duration: 160ms;
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -478,7 +452,6 @@
   }
 
   /* --- Layout --- */
-  --breakpoint-xs: 25rem;
   --container-reading: 42rem;
   --container-narrow: 56rem;
   --container-page: 77.5rem;
@@ -527,6 +500,52 @@
 /* ------------------------------------------------------------------------------------------
  * Theme overrides
  * --------------------------------------------------------------------------------------- */
+/* Tokens that no utility in use reads (polish F2). Kept as part of the design language, but in a
+   plain `@theme`, which emits a variable only when something uses it: `@theme static` above wrote
+   all of them into every page's stylesheet (33 variables, about 300 bytes gzipped). Use them as
+   usual (`text-3xl`, `shadow-xl`, `var(--motion-lift)`) and Tailwind emits what is used; a
+   duration that gains a user needs its zero in the reduced-motion blocks below. */
+@theme {
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.24;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.17;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 3rem;
+  --text-4xl--line-height: 1.08;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1.06;
+  --text-6xl: 5rem;
+  --text-6xl--line-height: 1.05;
+  --tracking-display: -0.024em;
+  --tracking-eyebrow: 0.14em;
+  --tracking-overline: 0.16em;
+  --shadow-xs: 0 1px 2px rgb(var(--elevation-rgb) / calc(0.06 * var(--elevation-alpha)));
+  --shadow-sm:
+    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
+    0 2px 8px -2px rgb(var(--elevation-rgb) / calc(0.08 * var(--elevation-alpha)));
+  --shadow-md:
+    0 1px 2px rgb(var(--elevation-rgb) / calc(0.04 * var(--elevation-alpha))),
+    0 4px 12px -4px rgb(var(--elevation-rgb) / calc(0.07 * var(--elevation-alpha))),
+    0 16px 36px -12px rgb(var(--elevation-rgb) / calc(0.12 * var(--elevation-alpha)));
+  --shadow-xl:
+    0 4px 8px rgb(var(--elevation-rgb) / calc(0.05 * var(--elevation-alpha))),
+    0 24px 48px -12px rgb(var(--elevation-rgb) / calc(0.16 * var(--elevation-alpha))),
+    0 56px 96px -28px rgb(var(--elevation-rgb) / calc(0.3 * var(--elevation-alpha)));
+  --duration-instant: 80ms;
+  --duration-slower: 700ms;
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --motion-rise-row: 0.75rem; /* an appended board row or a new tile (12 px) */
+  --motion-lift: 0.125rem; /* a card or tile lifting on hover (2 px) */
+  --motion-press: 0.98; /* a card or tile pressed */
+  --motion-stagger: 60ms; /* the step between siblings (capped at the sixth) */
+  --motion-stagger-list: 30ms; /* the step between appended board rows (the first 8 only) */
+  --duration-crossfade: 160ms; /* a list replaced by a filter change; a grid crossfading */
+  --duration-flash: 1200ms; /* a board row's one accent flash when its status changes (motion-ok only) */
+  --breakpoint-xs: 25rem;
+}
+
 @layer theme {
   :root {
     color-scheme: light;
@@ -1282,6 +1301,210 @@
 @utility row-h-narrow {
   --row-h: var(--spacing-row-board-narrow);
 }
+/* A flight board row (`FlightRow`, spec 5.1 to 5.4; polish F2): a size container, and the rules
+   that change with its width, which were about 70 container-query classes on the row's elements.
+   What holds in every layout (stacked: three lines) stays utilities on the elements; the parts
+   that change are found by short marker classes (`br-g` the row's grid, `br-l1` to `br-l3` its
+   lines, `br-d` the place, `br-c` the city link, `br-co` its code, `br-aw` the airline's wide
+   column, `br-sv` the save button, `br-a` the airline, `br-st` the status, `br-w` the gate group,
+   `br-gw` the word "Gate") and the parts' `data-row-*` attributes. Two selectors deep, so these
+   win over the elements' own utilities. Narrow (below 17rem: 200 % zoom): line 1 is a grid (the
+   time, the code and the save button; the city under them), the plate goes and the status and the
+   gate stack. Wide (58rem and up): one 64 px line on a grid of named areas, the line wrappers
+   `display: contents`; the spec's columns (5.2) tightened so a 940 px board keeps 236 px for the
+   place: time 6rem (a moved time and the struck old one), flight 5.75rem ("MH 2822 +1"), status
+   10rem ("Daftar masuk ditutup" and its dot), the save button in the row's right padding. From
+   69rem the airline's name has a 9.5rem column after the place. */
+@utility board-row {
+  container: row / inline-size;
+  @container row (width < 20rem) {
+    & .br-g {
+      padding-inline: 0.75rem;
+    }
+    & .br-sv {
+      margin-right: -0.75rem;
+    }
+  }
+  @container row (width < 19rem) {
+    & .br-gw {
+      display: none;
+    }
+  }
+  @container row (width < 17rem) {
+    & .br-g {
+      min-height: calc(var(--spacing-row-board-narrow) - 1px);
+      padding-inline: 0.5rem;
+    }
+    & .br-l1 {
+      display: grid;
+      grid-template: minmax(1.5rem, auto) minmax(1.375rem, auto) / auto minmax(0, 1fr) auto;
+      gap: 0.25rem 0.5rem;
+    }
+    & .br-d {
+      display: contents;
+    }
+    & .br-c {
+      grid-area: 2 / 1 / 3 / 3;
+    }
+    & .br-co {
+      grid-area: 1 / 2;
+    }
+    & .br-sv {
+      grid-area: 1 / 3 / 3;
+      align-self: center;
+      margin-block: 0;
+      margin-right: -0.5rem;
+    }
+    & .br-l2 {
+      min-height: 1.25rem;
+    }
+    & .br-l2 > [data-airline-plate] {
+      display: none;
+    }
+    & .br-l3 {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.125rem;
+    }
+    & .br-st {
+      width: 100%;
+    }
+    & .br-w {
+      margin-left: 0;
+    }
+  }
+  @container row (width >= 58rem) {
+    & .br-g {
+      display: grid;
+      grid-template: 'time mark flight dest gate status' / 6rem 7.5rem 5.75rem minmax(0, 1fr) 7rem 10rem;
+      align-items: center;
+      column-gap: 0.625rem;
+      min-height: calc(var(--spacing-row-board) - 1px);
+      padding-block: 0;
+    }
+    & [data-cols='save'] {
+      grid-template: 'time mark flight dest gate status save' / 6rem 7.5rem 5.75rem minmax(0, 1fr) 7rem 10rem 2.75rem;
+    }
+    & [data-cols='airport'] {
+      grid-template: 'time mark flight dest airport gate status' / 6rem 7.5rem 5.75rem minmax(0, 1fr) 3.5rem 7rem 10rem;
+    }
+    & [data-cols='airport-save'] {
+      grid-template: 'time mark flight dest airport gate status save' / 6rem 7.5rem 5.75rem minmax(0, 1fr) 3.5rem 7rem 10rem 2.75rem;
+    }
+    & [data-cols$='save'] {
+      padding-right: 0.25rem;
+    }
+    & :is(.br-l1, .br-l2, .br-l3, .br-w) {
+      display: contents;
+    }
+    & [data-row-time] {
+      grid-area: time;
+    }
+    & .br-d {
+      grid-area: dest;
+      gap: 0.375rem;
+    }
+    & .br-sv {
+      grid-area: save;
+      justify-self: end;
+      margin: 0;
+    }
+    & [data-airline-plate] {
+      grid-area: mark;
+      width: var(--size-mark-board-lg-w);
+      height: var(--size-mark-board-lg-h);
+    }
+    & [data-airline-plate] > img {
+      width: var(--mark-lg);
+    }
+    & [data-row-flight] {
+      grid-area: flight;
+    }
+    & .br-st {
+      grid-area: status;
+    }
+    & abbr {
+      grid-area: airport;
+      justify-self: start;
+    }
+    & [data-row-stand] {
+      grid-area: gate;
+    }
+    & s {
+      display: inline;
+    }
+    & [data-row-codeshares] {
+      display: inline-flex;
+    }
+    & [data-plate-show='wide'] {
+      display: block;
+    }
+    & :is([data-plate-show='stacked'], .br-a, [data-row-was]) {
+      display: none;
+    }
+  }
+  @container row (width >= 69rem) {
+    & .br-aw {
+      display: block;
+      flex: none;
+      width: 9.875rem;
+      margin-left: auto;
+      padding-left: 0.375rem;
+    }
+  }
+}
+/* A store-directory tile (`OutletTile`, spec 6.2; anatomy of polish F1): what only the tile has, in
+   one utility since polish F2. A size container: the category reserves three lines (not two) in
+   tiles under 10.5rem, the location two (not one) under 10rem, and under 12.75rem in Malay. The
+   plate is the link, stretched over the tile with its focus ring 6 px outside; hover and focus
+   deepen the plate's shadow and show a one-ink mark's colours (`data-mark-colour`: light theme,
+   motion allowed); a press scales the tile to 0.98 (motion allowed). */
+@utility dir-tile {
+  container: tile / inline-size;
+  transition-property: translate, scale;
+  & > a::after {
+    inset: -0.375rem;
+    border-radius: 1.5rem;
+  }
+  &:focus-within [data-logo-plate] {
+    --tw-shadow: var(--shadow-md);
+  }
+  @media (hover: hover) {
+    &:hover [data-logo-plate] {
+      --tw-shadow: var(--shadow-md);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduce'], [data-motion='reduced']) & {
+      &:active {
+        scale: 0.98;
+      }
+      &:focus-within [data-mark-colour] {
+        opacity: 1;
+      }
+      @media (hover: hover) {
+        &:hover [data-mark-colour] {
+          opacity: 1;
+        }
+      }
+    }
+  }
+  @container tile (width < 12.75rem) {
+    &:lang(ms) [data-tile-location] {
+      min-height: 2lh;
+    }
+  }
+  @container tile (width < 10.5rem) {
+    & [data-tile-category] {
+      min-height: 3lh;
+    }
+  }
+  @container tile (width < 10rem) {
+    & [data-tile-location] {
+      min-height: 2lh;
+    }
+  }
+}
 /* The white ground a mark sits on: the board's airline plate and a lounge or directory plate
    that needs it. White in every theme and scope (`--color-logo-plate`); in forced colours the
    system repaints it, so it gets a system-colour boundary instead. */
@@ -1649,17 +1872,14 @@ body {
  * --------------------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-instant: 0ms;
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
-    --duration-slower: 0ms;
     --duration-reveal: 0ms;
     --duration-draw: 0ms;
     --duration-hero: 0ms;
-    /* Round 14 (integration; round14-b.md, B6 request 3): the round-14 tokens drop to zero too. */
-    --duration-crossfade: 0ms;
-    --duration-flash: 0ms;
+    /* Polish F2: the instant, slower, crossfade and flash durations are no longer emitted (nothing
+       reads them, see the plain `@theme` block); give one its zero here when it gains a user. */
   }
   *,
   *::before,
@@ -1676,16 +1896,12 @@ body {
   }
 }
 html:where([data-motion='reduce'], [data-motion='reduced']) {
-  --duration-instant: 0ms;
   --duration-fast: 0ms;
   --duration-base: 0ms;
   --duration-slow: 0ms;
-  --duration-slower: 0ms;
   --duration-reveal: 0ms;
   --duration-draw: 0ms;
   --duration-hero: 0ms;
-  --duration-crossfade: 0ms;
-  --duration-flash: 0ms;
 }
 html:where([data-motion='reduce'], [data-motion='reduced']) *,
 html:where([data-motion='reduce'], [data-motion='reduced']) *::before,

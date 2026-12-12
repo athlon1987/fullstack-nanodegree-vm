@@ -280,7 +280,7 @@ async function Overview({ params }: { params: AirportPageParams }) {
                     </>
                   )}
                   <div className={cn('flex flex-col', photo && 'scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-6 pb-5 [--scrim-behind-fade:3rem] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6')}>
-                    {count ? <span className="type-display-md text-gold-bright tabular-nums">{count}</span> : null}
+                    {count ? <span className="type-display-md text-gold-bright [font-variant-numeric:tabular-nums]">{count}</span> : null}
                     <h3 className="type-title-lg mt-1 text-ink">
                       <CardLink href={sectionPath(airport.slug, section.id)}>
                         {t(section.labelKey)}

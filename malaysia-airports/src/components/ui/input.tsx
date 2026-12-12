@@ -33,7 +33,7 @@ export function Input({ label, hideLabel, hint, error, optionalLabel, iconStart,
           id={inputId}
           aria-describedby={describedBy(inputId, hint, error)}
           aria-invalid={error ? true : undefined}
-          className={cn(controlClasses, iconStart && 'pl-11', mono && 'tabular-nums', className)}
+          className={cn(controlClasses, iconStart && 'pl-11', mono && '[font-variant-numeric:tabular-nums]', className)}
           {...rest}
         />
       </div>

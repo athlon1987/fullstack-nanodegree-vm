@@ -6,14 +6,18 @@
  * the home and airport previews, search results and My journey, which list the same rows, carry
  * none of it.
  *
- * - `BoardRowItem` is the row's `<li>` (`FlightRow`'s `item`). A row that enters in a batch (a page
- *   added by scrolling or "Show 30 more", a new list after a filter) eases in once: appended rows
+ * - `BoardRowItem` is the row's `<li>` (`FlightRow`'s `item`). A row that enters in a batch ("Show
+ *   30 more", the next day, a refresh, a new list after a filter) eases in once: appended rows
  *   rise 12 px and fade in, 240 ms, 30 ms apart (the first 8 of the page); a new list fades in,
  *   160 ms, 15 ms apart (its first 12 rows). The choice is made when the row mounts and kept, so
  *   nothing replays: not on refresh, not after the board switches between its wide and stacked
  *   layouts (the same element restyled), not when a route kept by `<Activity>` is shown again. The
  *   first rows (the first screen) do not move, nor does any row under reduced motion, before
- *   `RouteMotion`'s features arrive, or if they never do (`useMotionReady`).
+ *   `RouteMotion`'s features arrive, or if they never do (`useMotionReady`). Polish F2: a page
+ *   added by scrolling does not move either. The sentinel adds it only while it is wholly below the
+ *   window, so its rows mount out of view and their rise could not be seen, while the composited
+ *   layers of eight rising rows made the frames that add the page's rows the board's long tasks at
+ *   4x CPU (F-T12).
  * - When a refresh changes a row's time, status or gate, the new value fades in from 0.4 to 1 over
  *   200 ms and the row's background flashes the accent at 10 % to nothing over 1.2 s, once. Web
  *   Animations on the row's own cells (no second copy of a value is laid over an ellipsised cell);
@@ -45,6 +49,17 @@ const REPLACE_STAGGER = 0.015;
 export function rowEntries(kind: RowEntries['kind'], ids: readonly string[]): RowEntries {
   const limit = kind === 'append' ? APPEND_ANIMATED : REPLACE_ANIMATED;
   return { kind, order: new Map(ids.slice(0, limit).map((id, index) => [id, index])) };
+}
+
+/**
+ * How long the animated rows of an appended batch take to settle, in ms: the last one's delay plus
+ * the rise (7 x 30 + 240 = 450 ms for a page). Polish F2 (F-T12): the explorer adds the rows after
+ * them only once they have settled, so no frame both starts row layers and lays out new rows (at
+ * 4x CPU those frames were the page's long tasks). 0 when nothing in the batch animates.
+ */
+export function entryHoldMs(entries: RowEntries | null): number {
+  if (!entries || entries.kind !== 'append' || entries.order.size === 0) return 0;
+  return Math.round(((entries.order.size - 1) * LIST_STAGGER + DUR.base) * 1000);
 }
 
 export function BoardRowItem({ flightId, values, className, children, ...data }: FlightRowItemProps) {

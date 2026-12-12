@@ -12,7 +12,7 @@
  * `system-ui` is deliberately not before Inter: it would give Windows Segoe UI and Android Roboto.
  *
  *   sans      Inter (OFL 1.1)  headings, interface, body and data (times, gates and codes use its
- *                              tabular figures through `type-data-*` and `tabular-nums`)
+ *                              tabular figures through `type-data-*` and `[font-variant-numeric:tabular-nums]`)
  *
  * Fraunces (serif) and Geist Mono were retired in round 14 (spec 2.7): their files, exports and
  * the `--font-serif`, `--font-display` and `--font-mono` tokens are gone, and

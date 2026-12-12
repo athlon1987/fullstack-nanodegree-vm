@@ -38,9 +38,12 @@ export interface OutletTileProps {
  * stretched over the whole tile; hover and focus lift the tile 2 px and shadow the plate; a press
  * scales it to 0.98 (motion allowed only).
  *
- * The reservations follow the tile's own width (`@container/tile`, in rem, so they scale with the
- * text setting) and, for the longer Malay words, the page language (`:lang(ms)`). At 320, 390 and
+ * The reservations follow the tile's own width (a `tile` size container, in rem, so they scale with
+ * the text setting) and, for the longer Malay words, the page language (`:lang(ms)`). At 320, 390 and
  * 1440 px the round14-directory spec checks that nothing in them wraps past its reservation or is cut.
+ * Polish F2: the rules that only the tile has (its size container and the reservations that follow
+ * it, the press, the link's ring 6 px outside the plate, the plate's shadow and the colour mark on
+ * hover and focus) are one `dir-tile` utility in globals.css instead of a dozen variant classes.
  *
  * Memoised: the directory re-renders on every filter change, a tile only when its place changes.
  */
@@ -61,7 +64,7 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
       box="tile"
       name={outlet.name}
       wordmark={outlet.wordmark}
-      className="shadow-xs transition-shadow duration-base group-hover/tile:shadow-md group-focus-within/tile:shadow-md"
+      className="shadow-xs transition-shadow duration-base"
     />
   );
   // The halal chip and a provenance tag sit on the plate's corners but outside the link, so the
@@ -92,17 +95,17 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
     <div
       data-outlet-tile={outlet.id}
       data-tile-name={outlet.name}
-      className="group/tile card-uniform @container/tile relative transition-[translate,scale] duration-base ease-out motion-ok:hover:-translate-y-0.5 motion-ok:active:scale-[0.98]"
+      className="dir-tile card-uniform relative duration-base ease-out motion-ok:hover:-translate-y-0.5"
     >
       {href ? (
         <LocaleLink
           href={href}
           data-tile-link=""
+          className="block rounded-xl outline-none after:absolute focus-visible:after:focus-ring"
           // The name the plate shows first (WCAG 2.5.3), then what the lines under it and the icon say.
           // A lot code is said as the plate shows it, after a comma rather than in brackets ("Hard
           // Rock Cafe, SAT-M-A16"): label-in-name checks drop bracketed text from the name.
           aria-label={`${spokenName}, ${category}, ${outlet.terminalLabel}${outlet.href ? '' : `, ${t('commercePages.directory.onPlan')}`}`}
-          className="block rounded-xl outline-none after:absolute after:-inset-1.5 after:rounded-[1.5rem] after:content-[''] focus-visible:after:focus-ring"
         >
           {plate}
         </LocaleLink>
@@ -115,10 +118,10 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
             status line (bottom of its reservation), so a tile's spare lines are one space between
             the two, never a gap under the plate or above the status, and the location and status
             lines align across a row. */}
-        <p data-tile-category="" className="type-body-sm slot-2 font-medium text-ink @max-[10.5rem]/tile:slot-3">
+        <p data-tile-category="" className="type-body-sm slot-2 font-medium text-ink">
           {category}
         </p>
-        <p data-tile-location="" className="type-body-sm slot-1 flex flex-col justify-end text-ink-2 @max-[10rem]/tile:slot-2 @max-[12.75rem]/tile:[&:lang(ms)]:slot-2">
+        <p data-tile-location="" className="type-body-sm slot-1 flex flex-col justify-end text-ink-2">
           <span>
             {href ? (
               <>

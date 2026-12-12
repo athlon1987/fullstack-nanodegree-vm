@@ -122,7 +122,7 @@ export function DepartingNow({ className }: { className?: string }) {
                   {placeCity(place, lang)}
                 </LocaleLink>
                 <span className="type-caption flex items-center gap-2 whitespace-nowrap text-ink-2">
-                  <span className="tabular-nums">{formatFlightNumber(flight)}</span>
+                  <span className="[font-variant-numeric:tabular-nums]">{formatFlightNumber(flight)}</span>
                   <FlightStatusPill status={flight.status} className="ml-auto shrink-0" />
                 </span>
               </span>

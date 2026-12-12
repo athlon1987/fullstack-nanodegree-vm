@@ -99,8 +99,8 @@ function Bar() {
       className={cn(
         'fixed inset-x-0 bottom-0 z-40 border-t border-line pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-12px_rgb(7_12_34/0.28)] md:hidden',
         // Frosted glass that follows the theme; solid for "reduce transparency" and high contrast.
-        'bg-[color-mix(in_srgb,var(--color-surface)_var(--glass-light-alpha),transparent)] backdrop-blur-xl backdrop-saturate-150',
-        'hc:bg-surface [@media(prefers-reduced-transparency:reduce)]:bg-surface [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none',
+        'bg-[color-mix(in_srgb,var(--color-surface)_var(--glass-light-alpha),transparent)] [backdrop-filter:blur(24px)_saturate(1.5)]',
+        'hc:bg-surface [@media(prefers-reduced-transparency:reduce)]:bg-surface [@media(prefers-reduced-transparency:reduce)]:[backdrop-filter:none]',
       )}
     >
       {/* Flights and Journey get the widest columns: their Malay labels are the longest. */}

@@ -126,7 +126,7 @@ export function HeroMedia({
         {/* A soft top veil keeps the photograph calm under the header. */}
         {scrim !== 'none' ? <span aria-hidden="true" className={cn('absolute inset-x-0 top-0 h-28 scrim-top opacity-60', phoneBand && 'max-md:hidden')} /> : null}
         {/* The phone band's foot melts into the midnight the words stand on. */}
-        {phoneBand ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-midnight to-transparent md:hidden" /> : null}
+        {phoneBand ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-[linear-gradient(to_top_in_oklab,var(--color-midnight),transparent)] md:hidden" /> : null}
       </div>
       {children ? (
         <div

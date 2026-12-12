@@ -36,7 +36,7 @@ export default async function ConciergePage() {
           steps of how an answer is built stay one tap away, in a native disclosure. The `h1` is
           static HTML, as before. From 1024 px the conversation and the side column sit in one calm
           row under the same header. */}
-      <div className="bg-linear-to-b from-surface to-page">
+      <div className="bg-[linear-gradient(to_bottom_in_oklab,var(--color-surface),var(--color-page))]">
         <Container className="pt-3 pb-section sm:pt-4">
           <div data-page-breadcrumbs="" className="mb-4 sm:mb-8">
             <Breadcrumbs items={[{ label: t('conciergePage.title') }]} />

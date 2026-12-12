@@ -100,7 +100,7 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
           {!live ? (
             waiting('h-11 w-28')
           ) : (
-            <span className={cn('type-display-md tabular-nums', cancelled ? 'text-ink-2 line-through' : moved ? 'text-board-accent' : 'text-ink')}>{time(shownTime)}</span>
+            <span className={cn('type-display-md [font-variant-numeric:tabular-nums]', cancelled ? 'text-ink-2 line-through' : moved ? 'text-board-accent' : 'text-ink')}>{time(shownTime)}</span>
           )}
           <span className="type-caption mt-1 text-ink-2">
             {!live ? (
@@ -197,7 +197,7 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
                   <span className={cn(!airlineMark(flight.airline.code).image?.fit.boardStacked && 'sr-only')}>
                     {flight.airline.name} <span aria-hidden="true">·</span>{' '}
                   </span>
-                  <span className="font-semibold text-ink tabular-nums">{formatFlightNumber(flight)}</span>
+                  <span className="font-semibold text-ink [font-variant-numeric:tabular-nums]">{formatFlightNumber(flight)}</span>
                 </span>
               </span>
             </div>

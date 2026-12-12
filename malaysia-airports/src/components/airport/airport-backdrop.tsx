@@ -125,7 +125,7 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
         />
         <span className="absolute inset-x-0 top-0 h-32 scrim-top opacity-50 max-sm:hidden lg:hidden" />
         <span className="absolute inset-x-0 bottom-0 h-1/2 scrim-bottom opacity-40 max-sm:hidden lg:hidden" />
-        <span className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-midnight to-transparent sm:hidden" />
+        <span className="absolute inset-x-0 bottom-0 h-16 bg-[linear-gradient(to_top_in_oklab,var(--color-midnight),transparent)] sm:hidden" />
       </div>
     );
   }
@@ -138,7 +138,7 @@ export function AirportBackdrop({ slug, code, lang, variant }: AirportBackdropPr
       <div aria-hidden="true" className="on-media absolute inset-0 -z-10 overflow-hidden bg-midnight">
         {entry.blurDataURL ? (
           <span
-            className="absolute -inset-6 bg-cover opacity-70 blur-xl"
+            className="absolute -inset-6 bg-cover opacity-70 [filter:blur(24px)]"
             style={{ backgroundImage: `url("${entry.blurDataURL}")`, backgroundPosition: objectPosition(entry.focal) }}
           />
         ) : null}

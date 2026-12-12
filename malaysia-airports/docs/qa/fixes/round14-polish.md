@@ -265,3 +265,196 @@ scratch `r14/polish/F1`.
 - The originals of the 35 rendered marks are still not downloaded (upload.wikimedia.org): when it
   answers again, `fetch.mjs` without `--thumbs` replaces each render with its SVG (the records keep
   both SHA-1s).
+
+## F2: speed and CSS (9 and 12 December 2026)
+
+The first attempt (9 December) stopped on a usage limit partway through item 1, with the CSS
+consolidation and the lighter board row uncommitted; the step was resumed on 12 December from that
+tree, which was kept (below: "first attempt"). Before-build: `.next-r14f2-base`, the build of
+`e5a8562` (F1's commit), checked by its stylesheet (42,282 B gzip -9, F1's figure) and by the absence
+of the first attempt's class names in its chunks; port 3664. After-build: `.next-r14f2`, port 3663
+(`next start`, `METRICS_STORE=memory`, `TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`). Every before/after
+pair below was measured on those two servers in one session (12 December, 15:55 to 17:20 UTC).
+Scripts, logs, profiles and screenshots: scratch `r14/polish/F2` (`r/` for the resumed step).
+
+### What changed
+
+| Item | Done | Result |
+|---|---|---|
+| 1. F-T12: long tasks while a page of rows is added | Rows a page adds **by scrolling** no longer ease in: the sentinel adds a page only while it is wholly below the window, so those rows mount out of view, and the composited layers of eight rising rows were what made the frames that add the rows long (a trace without the entry animation: style 94 → 43 ms, layout 62 → 34, paint 131 → 53, layerize 86 → 35 over the page). "Show 30 more" (rows added in view) keeps the rise of its first 8 rows, and the explorer adds the rows after them only once they have settled (`entryHoldMs`, 450 ms), so no frame both starts rising rows and lays out new ones. Kept from the first attempt: the five-row chunks rendered in a transition, the derived counts (updates, chip counts, earlier and next-day counts) recomputed only when the list's composition changes, not when a page is added, and a lighter row (31 elements instead of 37: no wrappers round the save button and the place, the status dot holds its live ring, the terminal badge without a read-out copy inside a line hidden from assistive technology) | **F-T12 passes 5 of 5** (no long task over 50 ms while paging; INP 24 to 64 ms). Same session, before-build: 3 of 5 (51 and 51 ms); first attempt: 2 of 5 (58, 55, 53 ms) |
+| 2. Main stylesheet past the two-trip size | The first attempt's consolidation (the board row's ~70 container-query classes and the tile's variant classes as two `@utility` rules, `board-row` and `dir-tile`; 33 unused tokens out of `@theme static`), plus: Tailwind's false positives excluded (`@source not inline(...)`: `transform`, `transition`, `filter`, `blur` and a few names that appear only in comments or plain strings), and the page's few filter, frosted-glass, gradient and tabular-figure uses written as arbitrary properties, so no page declares Tailwind's filter (13), backdrop (9), gradient (10) and numeric (5) registered variables and their fallbacks | **Main stylesheet on the wire 44,522 → 43,120 B** (−1,402; 680 B under 43,800). **M-T9 met: 41,179 B** gzip -9, both stylesheets (F1: 42,613; budget 41,267). Lighthouse first paint **−149 to −152 ms** on all three pages measured. Screenshot diff of 48 pages: no change |
+| 3. Shop-dine LCP | Lighter tile markup (the tile's variant classes in `dir-tile`): the page's HTML 944,784 → 878,051 B raw (−67 KB; −0.9 KB on the wire). `content-visibility: auto` measured and **not shipped** (below) | **LCP not reduced**: median 3,544 → 3,785 ms (runs 2,813 to 3,926 before, 3,545 to 3,919 after: within one session's spread). FCP −149 ms, TBT 158 → 165 ms. The page's LCP is bound by the bytes requested before the hero paints (below); for the owner |
+| 4. A filtered link changes once after hydration | Fixed without making the route dynamic: a small inline script (`DIRECTORY_FILTER_FLAG_SCRIPT`, hashed for the CSP like the others) marks `<html>` while the page parses when the link carries a filter that changes the list; two rules it adds hold the static list's place out of sight (`content-visibility: hidden`, one window high) with a note, "Applying the filters in the link…" / "Menggunakan penapis dalam pautan…"; the directory removes the mark in the commit that shows the filtered list, the script itself after 8 s (a failed or very slow start then shows the whole list, as before). Without JavaScript, nothing is hidden | New test: in every frame while the list is held, no tile is visible; the filtered list and its count follow; CLS ≤ 0.01; links without filters (or `?sort=suggested`) hold nothing. Route marker unchanged (static) |
+
+### Item 1: F-T12
+
+**Same session, before-build, first attempt, after** (`e2e/round14-board.spec.ts` F-T12, desktop, 5
+repeats, one worker; the longest task while a page was added, per run):
+
+| Build | Runs | Long tasks while paging (ms) | Passes |
+|---|---|---|---|
+| Before (F1, `e5a8562`) | 5 | none, none, 51, none, 51 | 3 of 5 |
+| First attempt (transition, lighter rows, memoised counts) | 5 | 58, none, none, 55, 53 | 2 of 5 |
+| **After** | 5 + 5 | none in any of ten runs alone (`r/ft12-cand2.log`; `r/ft12-final.log` on the final build); one task of 155 ms in the three-worker batch run (Tests) | **5 of 5** |
+
+The first attempt's tree did not help on its own: a trace of the scroll append (`exp-append.cjs`, 7
+runs, 4x CPU, tracing on) measured it heavier than the before-build (median longest task 72 against
+51 ms; script 316 against 215 ms over the page, style 94 against 66, paint 131 against 105, layerize 86
+against 64). The experiments that found the cause (stub of `Element.prototype.animate` in the page,
+same harness): no entry animation, longest task 39 ms (34 to 47) and style, layout, paint and
+layerize each halved; opacity only, 59 ms; no stagger delay, 49 ms. So the rows' entry animation, not
+their render, made the long frames. **After**: longest task median 41 ms (40 to 46), script 212, style
+44, layout 32, paint 55, layerize 28 ms.
+
+The button path ("Show 30 more", `exp-button.cjs`, same harness): median longest task 66 ms before,
+69 after under tracing (whose categories add 10 to 30 % to every task); in F-T12's own measurement
+(the `longtask` observer, no tracing) no task passed 50 ms in ten runs. Its first two chunks still
+start the rows that rise (the spec's motion), so its margin is thinner than the scroll path's
+(decision 2).
+
+Files: `flight-board-explorer.tsx` (the scroll page's rows have no entries; the chunk effect holds
+after an animated batch; from the first attempt, the transition and the composition fields),
+`board-motion.tsx` (`entryHoldMs`, the module's doc), `flight-row.tsx`, `airline-mark.tsx`,
+`flight-status-pill.tsx` (first attempt: the row's container rules in `board-row`, fewer elements),
+`e2e/round14-board.spec.ts` (new: a page added by scrolling mounts below the window and starts no
+row animation; F-T14, the button path's 8 rising rows, unchanged and passing).
+
+### Item 2: the stylesheet
+
+| Step | Main stylesheet gzip -9 | gzip -6 | on the wire |
+|---|---|---|---|
+| Before (F1) | 42,282 | 42,613 | 44,522 |
+| First attempt: `board-row`, `dir-tile`, 33 tokens out of `@theme static` | 41,945 (−337) | 42,261 | 44,170 |
+| + false positives excluded (`.transform` alone declared five rotate and skew variables) | −240 | | |
+| + filter and backdrop utilities as arbitrary properties (22 registered variables gone) | −514 | | |
+| + gradients (`bg-[linear-gradient(to_top_in_oklab,…)]`, ten variables) | −216 | | |
+| + tabular figures (`[font-variant-numeric:tabular-nums]`, five variables) | −122 | | |
+| **After** | **40,848** (−1,434) | **41,157** | **43,120** (−1,402) |
+
+(The middle rows are deltas of a stand-alone compile, `r/twc.cjs`, the way `@tailwindcss/turbopack`
+compiles; the first and last rows are the builds.) **M-T9: 40,848 + 331 = 41,179 B, 88 B under
+41,267.** Lighthouse's network model delivers 43,800 B in two round trips; the stylesheet is now 680 B
+under it, and the first paint came back by one trip on every page measured (FCP median of 3, same
+session: shop-dine 1,663 → 1,514 ms, `/en` 1,664 → 1,512, parking 1,515 → 1,366).
+
+What replaced what (the computed values are the same; `cs-compare.cjs` read them on 13 pages at 390
+and 1440 px, and the only differences on the pages whose markup did not change are a gradient's
+`0%`/`100%` stops written out): `backdrop-blur-xl backdrop-saturate-150` →
+`[backdrop-filter:blur(24px)_saturate(1.5)]` (header, phone bar), `backdrop-blur-md` →
+`[backdrop-filter:blur(12px)]` (secondary button), `backdrop-blur-sm` → `[backdrop-filter:blur(8px)]`
+(the board's hour dividers, the A to Z bar, a hub chip), `blur-xl`/`blur-lg` → `[filter:blur(24px)]`
+/ `[filter:blur(16px)]`, `hover:brightness-90` → `hover:[filter:brightness(0.9)]`,
+`bg-linear-to-t from-midnight to-transparent` → `bg-[linear-gradient(to_top_in_oklab,var(--color-midnight),transparent)]`
+(and two more gradients), `tabular-nums` → `[font-variant-numeric:tabular-nums]` (11 files). Lightning
+CSS still writes `-webkit-backdrop-filter` for Safari 16.4 to 17.
+
+**By eye**: full-page screenshots of the home, both boards, search results, the directory and the
+lounges at 390 and 1440 px, both languages, light and dark (48 pairs, same clock, reduced motion,
+`shots.cjs`, `diff.py`): 42 identical; the six that differ (a Demo label shown or not under the
+sticky divider, a hero photograph not yet decoded, 89 px of JPEG decoding in a home card) differ the
+same way between two runs of the before-build. Hover (the colour mark), keyboard focus (the ring
+6 px outside the plate), the press, and a board row's hover and focus, light and dark: pixel-identical
+(`states.cjs`).
+
+Files: `globals.css` (`@source not inline`, the first attempt's `board-row`, `dir-tile` and token
+blocks), `button.tsx`, `site-header.tsx`, `mobile-bar.tsx`, `flight-board.tsx`, `outlet-directory.tsx`,
+`section-hub.tsx`, `home-sections.tsx`, `airport-backdrop.tsx`, `deferred-image.tsx`,
+`hero-media.tsx`, `service-frame.tsx`, the concierge and outlet pages, and the eleven files with
+tabular figures; `design-system.md` and `src/fonts/index.ts` name the new class.
+
+### Item 3: shop-dine LCP
+
+Lighthouse mobile, 3 runs per build, interleaved in one session (`r/lh-session.txt`):
+
+| `/en/kul/shop-dine` | Performance | LCP (ms) | FCP (ms) | TBT (ms) |
+|---|---|---|---|---|
+| Before, runs | 83, 94, 88 | 3,926, 2,813, 3,544 | 1,663, 1,675, 1,659 | 256, 128, 158 |
+| After, runs | 85, 86, 87 | 3,919, 3,785, 3,545 | 1,514, 1,517, 1,510 | 165, 151, 182 |
+| **Median** | 88 → 86 | **3,544 → 3,785** | **1,663 → 1,514** | 158 → 165 |
+
+The same session's other pages: `/en` LCP 3,256 → 3,253, parking 3,075 → 3,268 (FCP −152 and −149).
+The LCP element is the hero photograph (`img.hero-settle`), painted at about 300 to 500 ms in the
+unthrottled trace; Lantern's estimate then rests on what was requested before it: the document
+(86 KB on the wire, 47 KB of it the RSC payload, 14 KB of that the 214 places' data) and **37 scripts,
+485 KB** (lounges: 34 scripts, 421 KB; parking: 34, 430 KB). The page's own first-load chunks are
+Motion's component and animation code for the directory's glide (16 KB gzip), the directory itself
+(17 KB) and a chunk that holds the gate panel's flight feed among other code (12 KB).
+
+`content-visibility: auto` on the letter groups, measured through a proxy that injected the rule
+into the page's HTML (same build, 3 runs each, interleaved): LCP 3,472 / 3,634 / 3,629 without,
+3,652 / 3,584 / 3,945 with; TBT 113 / 151 / 329 without, 51 / 46 / 110 with; 26 fewer image requests
+(the marks of skipped groups load later). No LCP gain; not shipped, because on the group it also
+cancels the groups' scroll reveal (Reveal's first report reads a skipped list's empty box as in
+view, so every group was shown at once), on the list it clips the tiles' focus rings and shadows (paint
+containment) unless padded, and accurate placeholder heights for the A to Z jumps cost about 150 B
+of the stylesheet that item 2 had just recovered. Decision 3.
+
+### Item 4: a link with filters
+
+`/en/kul/shop-dine?kind=dine` before: the static HTML's 214 tiles (React reveals the list's segment
+before hydration), then, after hydration and a frame, 94. After: the list's place shows "Applying the
+filters in the link…" (Malay: "Menggunakan penapis dalam pautan…") from the first paint, then the 94
+tiles. The controls show the link's filters from the first render after hydration; the count line
+("94 of 214 places") and the tiles appear together, in the commit that removes the mark. The new test (`round14-directory`, both projects, en and ms) samples every frame
+while `<html>` carries the mark: no tile visible in any of them; CLS ≤ 0.01 (the held place is one
+window high, below the controls; the page's content below it is out of view). The filters that count:
+`q`, `kind`, `cat`, `cuisine`, `t`, `level`, `area`, `halal`, `open`, `near`, `price`, `gate`,
+`filters`, and `sort=terminal|gate`. A link from the page's own glance panel navigates on the client,
+where the script does not run (React renders it as plain text there) and the list is filtered from
+its first render (by construction; not a separate test). The script and its
+attribute live in `src/lib/inline-scripts-directory.ts`, not `inline-scripts.ts`, which the shell
+imports: there the string added 0.25 KB gzip to every route's first load (measured, then moved).
+
+Files: `src/lib/inline-scripts-directory.ts` (new), `next.config.ts` (CSP hash),
+`outlet-directory.tsx` (`DirectoryFilterFlag`, the note, `data-directory-results`, the mark's
+removal), `src/lib/i18n/features/commerce.ts` (`commercePages.directory.applying`, en and ms),
+`e2e/round14-directory.spec.ts`.
+
+### Measurements
+
+| Check | Before (F1) | After |
+|---|---|---|
+| First-load CSS, both stylesheets, gzip -9 (M-T9 ≤ 41,267) | 42,613 B | **41,179 B** (met) |
+| Main stylesheet on the wire (two trips: ≤ 43,800 B) | 44,522 B | **43,120 B** |
+| First-load JS (`scripts/qa/first-load-js.mjs`): board / My journey / shop-dine / home | 235.2 / 230.2 / 226.2 / 205.8 KB | 234.9 / 229.8 / **226.5** / 205.4 KB (shop-dine +344 B: the directory's script and note; the other 46 routes −463 to +11 B) |
+| Shop-dine HTML, raw / on the wire | 944,784 / 84,079 B | 878,051 / 83,138 B |
+| F-T12 (no long task over 50 ms, 5 runs) | 3 of 5 pass | **5 of 5** |
+
+### Tests
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit`, `npx eslint` | 0 errors, 0 problems |
+| `npx vitest run` | **70 files, 1,061 tests pass** |
+| Playwright, both projects, three workers, 11 specs: `round14-board`, `flights`, `flight-round5`, `round14-proportion`, `round14-motion`, `round14-directory`, `commerce`, `round14-logos`, `logo-round11`, `shell`, `smoke` (`r/e2e-run1.log`, the build before the last change below) | **526 passed, 1 failed, 99 skipped** (the projects' own skips), 23.2 min. The failure is F-T12 with one task of 155 ms while two other workers' browsers ran; alone it passes 10 of 10 (before and after the last change). F1's batch runs failed it the same way (57 and 54 ms) |
+| Final build (the directory's script moved out of `inline-scripts.ts`, above): F-T12, desktop, 5 repeats, one worker (`r/ft12-final.log`) | **5 of 5**, no long task while paging, INP 24 to 56 ms |
+| Final build: `round14-directory`, `commerce`, `smoke`, both projects (`r/e2e-run2.log`) | 86 passed, 14 skipped |
+| New tests | `round14-board`: a page added by scrolling mounts below the window and starts no row animation (desktop). `round14-directory`: a link with filters never shows the unfiltered list (both projects, en and ms) |
+| Route table (A-T12) | identical to the before-build's (184 lines; shop-dine still `○` per airport) |
+| CSP | the new script's SHA-256 is in the report-only policy on `/en/kul/shop-dine` |
+
+### Decisions for the owner
+
+1. **A page added by scrolling no longer eases in** (spec 7.4 lists "a page added by scrolling or
+   'Show 30 more'"). Its rows mount below the window, so nobody saw the rise; it cost the long tasks
+   of F-T12. "Show 30 more", the next day and a refresh keep it.
+2. **"Show 30 more"**: the rows after the first 8 follow 450 ms after them (once they have risen),
+   not in the next frames. Under a trace its first two frames still reach 55 to 74 ms at 4x CPU;
+   F-T12's own measurement passes. If the owner wants a wider margin: animate the first 5 rows
+   instead of 8, or add the animated rows three at a time.
+3. **Shop-dine LCP is not reduced.** The suggested means (lighter tiles, `content-visibility`) do
+   not move Lighthouse's LCP, which rests on the bytes requested before the hero: options, with
+   their size, are to load the directory's glide code (Motion's components, about 16 KB gzip) only
+   when a result is small enough to glide, and the gate panel's flight feed (up to 12 KB) only for
+   a reader with a saved departing flight; together about 140 ms of Lighthouse's estimate. Not done
+   here (B6's motion design and the gate panel's loading states would change).
+   `content-visibility: auto` would lower TBT by about 60 %, at the costs listed under item 3.
+4. **A filtered link shows a note in the list's place until the list is filtered** (at most 8 s,
+   then the whole list). The alternative, a server-filtered variant, makes the route dynamic.
+5. **Tailwind's `transform`, `transition`, `filter`, `blur`, `backdrop-filter`, `tabular-nums` and
+   `lining-nums` utilities are off** (`@source not inline` in `globals.css`): the code uses arbitrary
+   properties instead. Using one again means taking it out of that list (and paying its variables).
+
+### Unfinished
+
+- Item 3 (decision 3).

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from 'react';
+import { startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { getAirport, localizeAirport, terminalLabel } from '@/content/airports';
 import type { Airport, TerminalId } from '@/content/types';
 import { groupFlightsByHour, type Flight, type FlightDirection, type FlightHourGroup } from '@/lib/flights';
@@ -41,7 +41,7 @@ import {
   type BoardParams,
   type StatusGroupId,
 } from './board-model';
-import { BoardRowItem, RowEntryContext, UpdatesPill, rowEntries, type RowEntries } from './board-motion';
+import { BoardRowItem, RowEntryContext, UpdatesPill, entryHoldMs, rowEntries, type RowEntries } from './board-motion';
 import { BoardToolbar } from './board-toolbar';
 import { FeedNotice } from './feed-notice';
 import { FlightBoard } from './flight-board';
@@ -170,7 +170,6 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const zone = airport.timezone;
   const [query, setQuery] = useState(params.q);
   const [searchKey, setSearchKey] = useState(0);
-  const [, startTransition] = useTransition();
   const urlTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [userPaused, setUserPaused] = useState(false);
   const [held, setHeld] = useState({ focus: false, pointer: false });
@@ -308,14 +307,30 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   /* The next day is fetched in the background once most of the list is rendered (spec 5.5). */
   if (list && !fetchNext && !searching && list.rendered >= 0.8 * list.ids.length) setFetchNext(true);
 
+  /*
+   * The list's composition, field by field (polish F2). The values derived from it below are passes
+   * over the whole pool (the updates count, the chip counts, the earlier and next-day counts):
+   * together 40 to 60 ms at 4x CPU, in one task. Adding a page changes the list's `rendered`,
+   * `entries` and `cause` and keeps these fields (the same arrays), so it recomputes none of them
+   * (F-T12: no long task while a page is added).
+   */
+  const listKey = list?.key;
+  const listIds = list?.ids;
+  const listDates = list?.dates;
+  const listDay0 = list?.day0;
+  const listFrom = list?.start;
+  const listAnchor = list?.anchor;
+  const listEarlier = list?.earlier ?? false;
+  const listHead = list?.head;
+
   /* What a rebuild would show now: the "{n} updates" pill counts the difference (spec 5.6). */
   const fresh = useMemo(() => {
-    if (!list || list.key !== filterKey || now === null) return null;
-    const composed = compose({ anchor: now, earlier: list.earlier, days: list.dates.length - 1, allowQuiet: false });
+    if (!listDates || listKey !== filterKey || now === null) return null;
+    const composed = compose({ anchor: now, earlier: listEarlier, days: listDates.length - 1, allowQuiet: false });
     return typeof composed === 'string' ? null : composed;
     // `compose` reads the same inputs as these dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pool, list, filterKey, now]);
+  }, [pool, listKey, listDates, listEarlier, filterKey, now]);
   const updates = list && fresh ? listChanges(list.ids, fresh.ids) : 0;
 
   /*
@@ -329,52 +344,68 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   if (list && (!painted || painted.generation !== list.generation)) setPainted({ generation: list.generation, count: list.rendered });
   const shownCount = !list ? 0 : !painted || painted.generation !== list.generation ? list.rendered : Math.min(list.rendered, painted.count);
   const catchingUp = list !== null && shownCount < list.rendered;
+  /*
+   * Polish F2 (F-T12): when a batch's first rows ease in ("Show 30 more", the next day), the rows
+   * after them follow once they have settled (`entryHoldMs`, 450 ms for a page), not in the next
+   * frame: frames that both start the rising rows' layers and lay out five more rows measured 50 to
+   * 135 ms at 4x CPU. Below the risen rows, the rest of the page arrives out of view or under them.
+   */
+  const heldFor = useRef<RowEntries | null>(null);
   useEffect(() => {
     if (!list || !catchingUp) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const entries = list.entries;
+    const hold = motionReady && entries && heldFor.current !== entries ? entryHoldMs(entries) : 0;
+    // The batch's animated rows are all in the DOM: wait for them before the next chunk.
+    const settle = hold > 0 && entries ? [...entries.order.keys()].every((id) => list.ids.indexOf(id) < shownCount) : false;
+    if (settle) heldFor.current = entries;
     // After the next frame has painted the rows already added.
     const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setPainted((current) => (current && current.generation === list.generation ? { ...current, count: Math.min(list.rendered, current.count + ROW_CHUNK) } : current)), 0);
+      // In a transition (polish F2): React renders the chunk in slices and yields to the browser
+      // between them, so the explorer's own render and the rows' never add up to one long task.
+      timer = setTimeout(
+        () => startTransition(() => setPainted((current) => (current && current.generation === list.generation ? { ...current, count: Math.min(list.rendered, current.count + ROW_CHUNK) } : current))),
+        settle ? hold : 0,
+      );
     });
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
-  }, [list, catchingUp, shownCount]);
+  }, [list, catchingUp, shownCount, motionReady]);
 
   /* The rendered rows, in the frozen order, with their latest data. */
-  const listFlights = useMemo(() => (list ? list.ids.map((id) => byId.get(id)).filter((flight): flight is Flight => Boolean(flight)) : null), [list, byId]);
+  const listFlights = useMemo(() => (listIds ? listIds.map((id) => byId.get(id)).filter((flight): flight is Flight => Boolean(flight)) : null), [listIds, byId]);
   const visible = useMemo(() => (list && listFlights ? listFlights.slice(0, shownCount) : null), [list, listFlights, shownCount]);
   const remaining = list ? list.ids.length - list.rendered : 0;
-  const lastDate = list ? list.dates[list.dates.length - 1] : undefined;
   /* Rows left on today (the first date) for "Show 30 more ({n} left today)". */
   const leftToday = list ? Math.max(0, list.perDate[0] - list.rendered) : 0;
 
   /* Status chip counts: the list's span with the search but no status filter, none set aside. */
   const counts = useMemo(() => {
-    if (!pool || !list) return null;
-    const all = selectDayList(pool, { direction, dates: list.dates, start: list.start, timeZone: zone, q: searching ? query : '', groups: [], setAside: false, now: list.anchor });
+    if (!pool || !listDates) return null;
+    const all = selectDayList(pool, { direction, dates: listDates, start: listFrom, timeZone: zone, q: searching ? query : '', groups: [], setAside: false, now: listAnchor });
     return countByGroup(all.flights, direction);
-  }, [pool, list, direction, zone, searching, query]);
+  }, [pool, listDates, listFrom, listAnchor, direction, zone, searching, query]);
 
   /* "Show earlier flights today ({n})": today's flights before the start and those set aside. */
   const earlierCount = useMemo(() => {
-    if (!pool || !list || searching) return 0;
-    const whole = selectDayList(pool, { direction, dates: [list.day0], timeZone: zone, q: '', groups: params.groups, setAside: false });
-    const start = list.start ?? boardRange(list.anchor, 0, 0, direction).from.getTime();
-    const anchored = selectDayList(pool, { direction, dates: [list.day0], start, timeZone: zone, q: '', groups: params.groups, setAside: params.groups.length === 0 });
+    if (!pool || !listDay0 || listAnchor === undefined || searching) return 0;
+    const whole = selectDayList(pool, { direction, dates: [listDay0], timeZone: zone, q: '', groups: params.groups, setAside: false });
+    const start = listFrom ?? boardRange(listAnchor, 0, 0, direction).from.getTime();
+    const anchored = selectDayList(pool, { direction, dates: [listDay0], start, timeZone: zone, q: '', groups: params.groups, setAside: params.groups.length === 0 });
     return Math.max(0, whole.perDate[0] - anchored.perDate[0]);
-  }, [pool, list, direction, zone, searching, params.groups]);
+  }, [pool, listDay0, listFrom, listAnchor, direction, zone, searching, params.groups]);
 
   /* The day after the list's last date, for the end block's button: its count once it is held. */
   const nextDay = useMemo(() => {
-    if (!list || !lastDate || searching || !provider || !pool) return null;
-    const date = shiftDateKey(list.day0, list.dates.length);
-    if (list.dates.length > DAYS_AHEAD) return { date, count: null, beyond: true };
+    if (!listDates || !listDay0 || searching || !provider || !pool) return null;
+    const date = shiftDateKey(listDay0, listDates.length);
+    if (listDates.length > DAYS_AHEAD) return { date, count: null, beyond: true };
     if (!provider.has(airport.slug, date, direction)) return { date, count: null, beyond: false };
-    const added = selectDayList(pool, { direction, dates: [...list.dates, date], start: list.start, timeZone: zone, q: '', groups: params.groups, setAside: false }).flights.filter((flight) => flight.date === date);
+    const added = selectDayList(pool, { direction, dates: [...listDates, date], start: listFrom, timeZone: zone, q: '', groups: params.groups, setAside: false }).flights.filter((flight) => flight.date === date);
     return { date, count: added.length, beyond: false, ids: added.map((flight) => flight.id) };
-  }, [list, lastDate, searching, provider, pool, airport.slug, direction, zone, params.groups]);
+  }, [listDates, listDay0, listFrom, searching, provider, pool, airport.slug, direction, zone, params.groups]);
 
   /* Search: both tabs count their matches. */
   const searchCounts = useMemo(() => {
@@ -427,13 +458,18 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
 
   /* ---- Reader actions ---- */
 
-  /* A page of 30 more rows, rendered in a transition (spec 5.9: no long task while a page is added). */
+  /*
+   * A page of 30 more rows, rendered in a transition (spec 5.9: no long task while a page is added).
+   * Polish F2: rows a page adds by scrolling do not ease in. The sentinel adds the page only while it
+   * is wholly below the window, so they mount out of view (their rise could not be seen) and their
+   * animated layers made the frames that add the rows the long tasks of F-T12.
+   */
   const appendPage = useCallback((cause: 'page' | 'button') => {
     startTransition(() =>
       setList((current) => {
         if (!current || current.rendered >= current.ids.length) return current;
         const rendered = Math.min(current.ids.length, current.rendered + BOARD_PAGE);
-        return { ...current, rendered, entries: rowEntries('append', current.ids.slice(current.rendered, rendered)), cause };
+        return { ...current, rendered, entries: rowEntries('append', cause === 'page' ? [] : current.ids.slice(current.rendered, rendered)), cause };
       }),
     );
   }, []);
@@ -759,16 +795,16 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const nowDate = now === null ? null : dateKey(now, zone);
   const firstGroupOf = useMemo(() => {
     const firsts = new Set<string>();
-    if (!list || !listFlights) return firsts;
+    if (!listDates || !listFlights) return firsts;
     const seen = new Set<string>();
     for (const flight of listFlights) {
-      if (flight.date === list.day0 || seen.has(flight.date) || !list.dates.includes(flight.date)) continue;
+      if (flight.date === listDay0 || seen.has(flight.date) || !listDates.includes(flight.date)) continue;
       seen.add(flight.date);
       firsts.add(`${flight.date}T${zonedParts(flight.scheduled, zone).hour}`);
     }
     return firsts;
-  }, [list, listFlights, zone]);
-  const head = useMemo(() => list?.head ?? [], [list]);
+  }, [listDates, listDay0, listFlights, zone]);
+  const head = useMemo(() => listHead ?? [], [listHead]);
   const groupTotals = useMemo(() => {
     const totals = new Map<string, number>();
     for (const flight of listFlights ?? []) {

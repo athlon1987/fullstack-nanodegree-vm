@@ -53,8 +53,8 @@ export interface LogoPlateProps {
  * settings a long name may make it taller than 3:2 rather than be cut.
  *
  * No hooks and no browser APIs: Server Components (lounge cards, the outlet page) and Client
- * Components (the directory's tiles) both render it. The plate's hover classes follow `group/tile`
- * on an ancestor.
+ * Components (the directory's tiles) both render it. In a directory tile (`dir-tile`) the tile's
+ * hover and focus show the colour mark (`data-mark-colour`) and deepen the plate's shadow.
  */
 export function LogoPlate({ mark, box, name, wordmark = 'base', size = 'tile', corner, cornerEnd, className }: LogoPlateProps) {
   const fit = mark?.fit[box] ?? null;
@@ -82,7 +82,8 @@ export function LogoPlate({ mark, box, name, wordmark = 'base', size = 'tile', c
                 height={mark.height}
                 loading="lazy"
                 decoding="async"
-                className="absolute inset-0 size-full opacity-0 transition-opacity duration-base ease-out forced-colors:hidden dark:hidden motion-ok:group-hover/tile:opacity-100 motion-ok:group-focus-within/tile:opacity-100"
+                data-mark-colour=""
+                className="absolute inset-0 size-full opacity-0 transition-opacity duration-base ease-out forced-colors:hidden dark:hidden"
               />
             ) : null}
           </span>

@@ -173,7 +173,7 @@ export function HomeHero({ lang, notices, shownInStrip }: { lang: Lang; notices:
                 examplesOnFocus
                 className={cn(
                   'max-w-[60rem]',
-                  '[&>div]:rounded-3xl [&>div]:border-[rgb(255_255_255/0.5)] [&>div]:shadow-xl [&>div]:backdrop-blur-[20px] [&>div]:backdrop-saturate-150',
+                  '[&>div]:rounded-3xl [&>div]:border-[rgb(255_255_255/0.5)] [&>div]:shadow-xl [&>div]:[backdrop-filter:blur(20px)_saturate(1.5)]',
                   '[&>div]:bg-[color-mix(in_srgb,var(--color-surface)_94%,transparent)]',
                   'hc:[&>div]:bg-surface [@media(prefers-reduced-transparency:reduce)]:[&>div]:bg-surface',
                 )}
@@ -542,7 +542,7 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
                       '-mx-5 -mb-5 rounded-b-[inherit] bg-[linear-gradient(to_top,color-mix(in_srgb,var(--color-scrim)_var(--scrim-text-alpha),transparent)_0,color-mix(in_srgb,var(--color-scrim)_var(--scrim-text-alpha),transparent)_calc(100%-3rem),transparent)] px-5 pt-12 pb-5 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pt-14 sm:pb-6 hc:bg-[color-mix(in_srgb,var(--color-scrim)_92%,transparent)]',
                   )}
                 >
-                  <span aria-hidden="true" className="type-display-md text-gold-bright tabular-nums">
+                  <span aria-hidden="true" className="type-display-md text-gold-bright [font-variant-numeric:tabular-nums]">
                     {item.count}
                   </span>
                   <span className="sr-only">{t.count('home.shop.published', item.count, { airport: item.name })}</span>

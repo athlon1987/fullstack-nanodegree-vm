@@ -38,7 +38,7 @@ export function Freshness({ updatedAt, refreshSeconds, intervalClassName, contex
         {updatedAt === null ? (
           <span>{t('common.labels.loading')}</span>
         ) : (
-          <time dateTime={toIsoWithOffset(updatedAt)} className="text-ink tabular-nums">
+          <time dateTime={toIsoWithOffset(updatedAt)} className="text-ink [font-variant-numeric:tabular-nums]">
             {t('freshness.updated', { time: formatTime(updatedAt) })}
           </time>
         )}

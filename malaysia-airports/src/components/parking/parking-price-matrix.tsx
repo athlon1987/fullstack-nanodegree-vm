@@ -170,7 +170,7 @@ export function ParkingKeyAnswer({ data, t, lang }: Omit<ParkingPriceMatrixProps
             <span className="sr-only">{t('transportPages.matrix.atMost')} </span>
           </>
         )}
-        <span className="type-display-sm tabular-nums">{best.cell.kind === 'reported' && best.cell.min !== best.cell.max ? `${money(best.cell.min)}–${money(best.cell.max)}` : money(best.amount)}</span>
+        <span className="type-display-sm [font-variant-numeric:tabular-nums]">{best.cell.kind === 'reported' && best.cell.min !== best.cell.max ? `${money(best.cell.min)}–${money(best.cell.max)}` : money(best.amount)}</span>
         <span className="type-body text-ink-2">{t('transportPages.frame.parkingAnswerPerDay')}</span>
       </p>
       <p className="type-title-sm mt-1 text-ink">{best.carPark.name}</p>

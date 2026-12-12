@@ -349,7 +349,7 @@ export function FlightBoard({
                               divider never cover most of a zoomed phone screen. */}
                           <GroupHeading
                             id={id}
-                            className="sticky top-sticky z-20 flex h-board-divider items-center justify-between gap-3 border-b border-line bg-board-raised/95 px-4 backdrop-blur-sm [html[data-compact-chrome]_&]:static"
+                            className="sticky top-sticky z-20 flex h-board-divider items-center justify-between gap-3 border-b border-line bg-board-raised/95 px-4 [backdrop-filter:blur(8px)] [html[data-compact-chrome]_&]:static"
                           >
                             <span className="flex min-w-0 items-baseline gap-2.5">
                               <span className="type-data-sm font-semibold whitespace-nowrap text-board-accent">{groupLabel(group)}</span>

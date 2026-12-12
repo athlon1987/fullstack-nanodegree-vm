@@ -103,7 +103,7 @@ export default async function CorporateGovernancePage() {
           <ul aria-label={t('corporatePages.governance.reportsCaption')} className="flex flex-col border-t border-line">
             {REPORT_LIBRARY.map((entry) => (
               <li key={entry.year} className="grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                <h3 className="type-title-md text-ink tabular-nums">{entry.year}</h3>
+                <h3 className="type-title-md text-ink [font-variant-numeric:tabular-nums]">{entry.year}</h3>
                 <ul className="flex flex-wrap gap-x-6 gap-y-1">
                   {entry.reports.map((report) => {
                     const name = t(`corporatePages.governance.reportKinds.${report.kind}` as TKey);

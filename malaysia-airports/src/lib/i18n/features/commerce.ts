@@ -110,6 +110,8 @@ export const commercePagesEn = {
     halal: { certified: 'Halal', 'pork-free': 'Pork-free', 'non-halal': 'Not halal' },
     zone: { airside: 'After security', landside: 'Before security', both: 'Both sides' },
     onPlan: 'show on floor plan',
+    // Polish F2: where the list will be while a link's filters are applied (before the page has started).
+    applying: 'Applying the filters in the link…',
   },
   // Round 13: the note over a directory built from Malaysia Airports' own listing.
   listing: {
@@ -379,6 +381,7 @@ export const commercePagesMs: typeof commercePagesEn = {
     halal: { certified: 'Halal', 'pork-free': 'Tanpa babi', 'non-halal': 'Tidak halal' },
     zone: { airside: 'Selepas keselamatan', landside: 'Sebelum keselamatan', both: 'Kedua-dua belah' },
     onPlan: 'tunjuk pada pelan lantai',
+    applying: 'Menggunakan penapis dalam pautan…',
   },
   listing: {
     eyebrow: 'Daripada senarai Malaysia Airports',

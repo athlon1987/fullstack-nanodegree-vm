@@ -10,7 +10,7 @@ const BASE =
   // Round 14 (spec 2.5): labels in weight 500, sentence case, tracked like the text around them.
   'relative inline-flex max-w-full shrink-0 items-center justify-center rounded-pill border border-transparent text-center font-medium select-none ' +
   'transition-[background-color,border-color,color,box-shadow,scale] duration-fast ease-out motion-ok:active:scale-[0.97] ' +
-  'disabled:border-transparent disabled:bg-fill disabled:text-ink-3 disabled:shadow-none disabled:backdrop-blur-none motion-ok:disabled:active:scale-100 ' +
+  'disabled:border-transparent disabled:bg-fill disabled:text-ink-3 disabled:shadow-none disabled:[backdrop-filter:none] motion-ok:disabled:active:scale-100 ' +
   'aria-disabled:cursor-not-allowed data-[loading=true]:cursor-progress';
 
 const VARIANTS = {
@@ -20,7 +20,7 @@ const VARIANTS = {
   gold: 'bg-gold text-on-gold shadow-sm hover:bg-gold-hover hover:shadow-md',
   /** Secondary actions: frosted surface glass with a hairline. White on a page, glassy over media. */
   secondary:
-    'border-line-strong bg-[color-mix(in_srgb,var(--color-surface)_78%,transparent)] text-ink shadow-xs backdrop-blur-md hover:border-line-control hover:bg-surface',
+    'border-line-strong bg-[color-mix(in_srgb,var(--color-surface)_78%,transparent)] text-ink shadow-xs [backdrop-filter:blur(12px)] hover:border-line-control hover:bg-surface',
   /** Over photographs: smoky midnight glass with white text, in both themes. */
   glass: 'glass-dark on-media text-ink hover:bg-[color-mix(in_srgb,var(--color-glass-dark)_86%,transparent)]',
   /** Tertiary actions in toolbars and cards: brand ink, no border. */
@@ -28,7 +28,7 @@ const VARIANTS = {
   /** The lowest emphasis: reads as text until hovered. */
   quiet: 'text-ink-2 hover:bg-fill hover:text-ink',
   /** Destructive actions only (clear, remove). */
-  danger: 'bg-critical-fg text-page shadow-xs hover:brightness-90',
+  danger: 'bg-critical-fg text-page shadow-xs hover:[filter:brightness(0.9)]',
 } as const;
 
 /** Round 14: 14 px labels at `sm`, 17 px (the body size) at `md` and `lg`; `lg` is only taller. */
