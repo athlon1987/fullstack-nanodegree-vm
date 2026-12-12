@@ -8,21 +8,16 @@ import {
   countByGroup,
   datesInRange,
   flightAvailability,
-  flightIdFromHash,
-  headHours,
   isSearching,
-  lateInDay,
-  laterDays,
-  listChanges,
   readBoardParams,
   readQueryKind,
   sameFlightOn,
   searchRange,
   selectBoardFlights,
-  selectDayList,
   setAsideFinished,
   statusGroupOf,
 } from './board-model';
+import { flightIdFromHash, headHours, hourKey, hourKeyAtOrAfter, lateInDay, laterDays, listChanges, selectDayList, sortByAppliedTime } from './board-list';
 
 const ZONE = 'Asia/Kuala_Lumpur';
 const NOW = '2026-11-17T10:00:00+08:00';
@@ -178,7 +173,7 @@ describe('the day list (round 14, spec 5.5)', () => {
   ];
   const base = { direction: 'd' as const, timeZone: ZONE, q: '', groups: [], now: NOW };
 
-  it('runs from the anchored start to the end of today, in scheduled order, finished flights set aside', () => {
+  it('runs from the anchored start to the end of today, in the order of the time that applies, finished flights set aside', () => {
     const list = selectDayList(pool, { ...base, dates: ['2026-11-17'], start, setAside: true });
     expect(list.flights.map((flight) => flight.number)).toEqual(['MH90', 'MH2', 'MH4', 'MH5']);
     expect(list.perDate).toEqual([4]);
@@ -187,7 +182,22 @@ describe('the day list (round 14, spec 5.5)', () => {
 
   it('shows the whole of today without a start (earlier flights), nothing set aside', () => {
     const list = selectDayList(pool, { ...base, dates: ['2026-11-17'], setAside: false });
-    expect(list.flights.map((flight) => flight.number)).toEqual(['MH90', 'MH1', 'MH2', 'MH3', 'MH4', 'MH5']);
+    // Polish X1 (spec 5.6): by the time that applies, so yesterday's 23:50, now leaving at 10:05,
+    // follows today's 09:55, and today's 09:30, now 10:20, follows it.
+    expect(list.flights.map((flight) => flight.number)).toEqual(['MH1', 'MH3', 'MH90', 'MH2', 'MH4', 'MH5']);
+  });
+
+  it('sorts by the time that applies: the expected time, or the scheduled one when cancelled', () => {
+    const flights = [
+      makeFlight({ digits: '11', time: '09:45', estimated: at('11:35'), status: 'delayed' }),
+      makeFlight({ digits: '12', time: '09:50' }),
+      makeFlight({ digits: '13', time: '10:15', estimated: at('12:00'), status: 'delayed' }),
+      makeFlight({ digits: '14', time: '10:20', estimated: at('13:00'), status: 'cancelled' }),
+    ];
+    expect(sortByAppliedTime(flights).map((flight) => flight.number)).toEqual(['MH12', 'MH14', 'MH11', 'MH13']);
+    // A row's hour follows the same time.
+    expect(hourKey(flights[0], ZONE)).toBe('2026-11-17T11');
+    expect(hourKey(flights[3], ZONE)).toBe('2026-11-17T10');
   });
 
   it('adds whole later days after today, counted per day', () => {
@@ -206,7 +216,19 @@ describe('the day list (round 14, spec 5.5)', () => {
     expect(listChanges(['a', 'b', 'c'], ['b', 'c'])).toBe(1);
     expect(listChanges(['a', 'b'], ['a', 'b', 'd'])).toBe(1);
     expect(listChanges(['a', 'b'], ['c', 'b', 'd'])).toBe(3);
-    expect(listChanges(['a', 'b', 'c'], ['a', 'c', 'b'])).toBe(2);
+    // Polish X1: a move counts once (the rows outside the longest run kept in order).
+    expect(listChanges(['a', 'b', 'c'], ['a', 'c', 'b'])).toBe(1);
+    expect(listChanges(['a', 'b', 'c', 'd', 'e', 'f'], ['b', 'c', 'd', 'e', 'f', 'a'])).toBe(1);
+    expect(listChanges(['a', 'b', 'c', 'd'], ['d', 'c', 'b', 'a'])).toBe(3);
+    expect(listChanges(['a', 'b', 'c'], ['c', 'a', 'x'])).toBe(3);
+  });
+
+  it('compares hour keys across days', () => {
+    expect(hourKeyAtOrAfter('2026-11-18T9', '2026-11-18T9')).toBe(true);
+    expect(hourKeyAtOrAfter('2026-11-18T10', '2026-11-18T9')).toBe(true);
+    expect(hourKeyAtOrAfter('2026-11-18T2', '2026-11-18T10')).toBe(false);
+    expect(hourKeyAtOrAfter('2026-11-19T0', '2026-11-18T23')).toBe(true);
+    expect(hourKeyAtOrAfter('2026-11-17T23', '2026-11-18T0')).toBe(false);
   });
 
   it('reads the later day a URL opened, within a week', () => {
@@ -242,14 +264,22 @@ describe('the day list (round 14, spec 5.5)', () => {
 describe('the first divider (round 14, F-T13)', () => {
   const hour = (time: string, digits: string, date = '2026-11-18') => makeFlight({ digits, time, date });
 
-  it('covers whole following hours until it holds four flights', () => {
+  it('covers whole following hours until it holds five flights', () => {
     const flights = [hour('09:30', '1'), hour('09:45', '2'), hour('09:50', '3'), hour('10:05', '4'), hour('10:20', '5'), hour('11:00', '6')];
     expect(headHours(flights, ZONE)).toEqual(['2026-11-18T9', '2026-11-18T10']);
   });
 
-  it('is one hour when that hour already holds four', () => {
-    const flights = [hour('09:30', '1'), hour('09:35', '2'), hour('09:45', '3'), hour('09:50', '4'), hour('10:05', '5')];
+  it('is one hour when that hour already holds five', () => {
+    const flights = [hour('09:30', '1'), hour('09:35', '2'), hour('09:45', '3'), hour('09:50', '4'), hour('09:55', '6'), hour('10:05', '5')];
     expect(headHours(flights, ZONE)).toEqual(['2026-11-18T9']);
+    // Four are not enough (polish X1: five rows above the desktop fold).
+    expect(headHours(flights.filter((flight) => flight.number !== 'MH6'), ZONE)).toEqual(['2026-11-18T9', '2026-11-18T10']);
+  });
+
+  it('counts a delayed flight under the hour of its new time', () => {
+    const flights = [hour('09:30', '1'), hour('09:45', '2'), makeFlight({ digits: '3', time: '09:50', date: '2026-11-18', estimated: '2026-11-18T10:40:00+08:00', status: 'delayed' }), hour('10:05', '4'), hour('11:00', '5')];
+    // 09:30, 09:45, 10:05, 10:40 (the 09:50 delayed), then 11:00: four in the first two hours.
+    expect(headHours(sortByAppliedTime(flights), ZONE)).toEqual(['2026-11-18T9', '2026-11-18T10', '2026-11-18T11']);
   });
 
   it('never runs into the next day', () => {

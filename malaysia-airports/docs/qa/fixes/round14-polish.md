@@ -458,3 +458,45 @@ removal), `src/lib/i18n/features/commerce.ts` (`commercePages.directory.applying
 ### Unfinished
 
 - Item 3 (decision 3).
+
+## X1: the flights board, fix group G1 (12 December 2026)
+
+Thirteen items from the review of the integrated build, all in the board's files (G1's scope:
+`src/components/flights/**` but the ops status, `flights.ts`, the board's e2e specs). The detail,
+with every measurement, is in `docs/qa/fixes/round14-fix-board.md`. Before-build `.next-r14x1-base`
+(`746b024`, F2's commit) on port 3697, after-build `.next-r14x1` on port 3696; each item reproduced on
+the first from its evidence and confirmed the same way on the second. Scratch: `r14/polish/X1`.
+
+| Item | Done | Before → after |
+|---|---|---|
+| board-hold-note-cls (blocker) | The footer line's live and "Updates wait…" versions share one grid cell, the inactive one invisible and `aria-hidden` | Pointer on and off a row: 0.002 to 0.069 per transition → 0 (en, ms; 390, 768, 1440) |
+| wt1-home-preview-chip-test-stale (blocker) | `data-status-label` on the status word; the test writes there and checks it wrote | pages-round11 chips: 4 of 4 fail → pass |
+| board-times-out-of-order | Sorted by the time that applies when the list is built, each row's hour frozen with it (spec 5.6 Revised; **B3 decision 1 replaced**); a move a rebuild would make counts once towards "{n} updates" | Rows earlier than the row above in 60 rows: 4 and 6 → 0 |
+| board-wide-duplicate-airline-name | The airline column only beside a logo plate | Rows at 1440 repeating the airline: up to 17 of the first 30 → 0 |
+| board-show-more-late-shift | Rows still to draw keep their exact height from the click's first commit | 0.0094 (1920 × 1080), 0.0126 (1680 × 1050) at +525 to 552 ms → 0 |
+| ft12-intermittent | Rising rows three a frame; F2's hold kept; no Motion component in the board's tree | F-T12 alone 10 of 10 (cold first run); longest task at 6x CPU 107 → 64 ms |
+| mt9-first-load-js-board | The updates pill's motion (`RouteMotion`, `AnimatePresence`, `m.div`) in a lazy chunk; the day-list code out of the module the home imports | Board 234.9 → **217.0 KB** (round 13 + 12.3 KB: **M-T9 met**); home, journey, flight page −0.4 to −0.5 KB |
+| board-load-shift | The window line's placeholder as wide as the default line; the freshness line and actions new elements on the first answer | 0.0052 / 0.0077 at 1440 → 0 (390, 1440; en, ms) |
+| night-first-divider-not-now | "Now · {time}" on today's group holding the current hour, else today's first group reaching the board's start | 01:40 "From 02:00" → "Now · 01:40"; Penang 23:30 "From 22:00" → "Now · 23:30" |
+| board-weave-ornament | Weave removed from the board | — |
+| preview-gate-misaligned | Single-terminal rows keep a badge-sized slot in the wide row | "Gate" x 993/1025 → 1025 |
+| codeshare-pill-overflow | 4 px gap and padding | 4 px past the cell → 2 px inside, 12 px to the place |
+| malay-board-search-placeholder | "Kod atau bandar" | Cut at 360 and 390 → fits |
+
+**Tests**: `tsc` and `eslint` 0; `vitest` 70 files, 1,064 tests. `round14-board`, `pages-round11`,
+`flights`, `flight-round5`, both projects: 172 passed, 0 failed. Ten new tests in `round14-board`
+("polish X1: the board"); 8 of them fail on the before-build. F-T12 alone, ten runs from a cold
+server: 10 of 10. Whole suite, both projects, 3 workers: 1,357 passed, 2 failed, 173 skipped; F-T12
+passed inside it. The two failures are `services-redesign2.spec.ts:46` (a PNG shop mark where the test
+expects SVG), failing the same way on the before-build: not the board's (G2).
+
+**Decisions for the owner** (detail in the fix log): (1) the board sorted by the time that applies;
+(2) the first divider holds at least five flights (four left the fifth desktop row below the fold);
+(3) "Now · {time}" can sit over later flights at night; (4) `RouteMotion` wraps only the updates
+pill, in its own chunk; (5) the footer line always keeps room for the hold sentence (one line more on
+phones); (6) single-terminal rows keep an empty badge slot before "Gate"; (7) Malay placeholder "Kod
+atau bandar"; (8) rows still to draw are blank board surface for up to about 450 ms, below the rising
+rows.
+
+**For the next round**: a `br-*` hook for the badge slot in the `board-row` utility (`globals.css`,
+G3), and the site header's intermittent early load shift (shell).

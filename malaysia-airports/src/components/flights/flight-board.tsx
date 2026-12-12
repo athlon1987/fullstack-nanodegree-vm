@@ -5,7 +5,6 @@ import { cn } from '@/lib/cn';
 import { groupFlightsByHour, type Flight, type FlightDirection, type FlightHourGroup } from '@/lib/flights';
 import { useT } from '@/lib/i18n/client';
 import { dateKey, type Instant } from '@/lib/time';
-import { WeaveTexture } from '@/components/art/patterns';
 import { DemoDataBanner } from '@/components/common/demo-data-banner';
 import { Freshness } from '@/components/common/freshness';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -91,7 +90,7 @@ export interface FlightBoardProps {
   groupFlights?: (flights: readonly Flight[]) => FlightHourGroup[];
   /** Inside the list, before the first hour group (the skip link, the floating updates pill). */
   listStart?: ReactNode;
-  /** Inside the list, after the last row (the paging sentinel). */
+  /** Inside the list, after the last row (the full board's room for rows still to draw, and its paging sentinel). */
   listEnd?: ReactNode;
   /** Style of the list element (custom properties such as the updates pill's height). */
   listStyle?: CSSProperties;
@@ -250,7 +249,8 @@ export function FlightBoard({
           hideBanner ? 'rounded-2xl' : 'rounded-b-2xl border-t-0',
         )}
       >
-        <WeaveTexture className="absolute right-0 bottom-0 h-14 w-2/5 max-sm:hidden" />
+        {/* Polish X1 (spec 2.6): no weave texture in the corner any more; it ran under the board's
+            action link, "Show tomorrow's departures" and the footer line. */}
         <div
           className={cn(
             'relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line px-4 py-4 sm:px-5',
@@ -274,7 +274,14 @@ export function FlightBoard({
               the actions sit at the right edge, so the line growing when the feed answers moves
               neither (it was right-aligned and slid left). */}
           <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', compactHeader && 'max-sm:contents sm:flex-1')}>
+            {/* Polish X1: the freshness line and the actions are new elements once the boards answer
+                (`key`), not the loading line and the Pause placeholder resized: "Loading…" becomes the
+                airport, the day and "Updated 09:40", and the placeholder at the right edge becomes
+                "Show earlier flights today (n)" and Pause, which grow leftwards. What was on screen is
+                replaced, so nothing that a reader was looking at slides (0.0026 en, 0.0052 ms at 1440 px
+                once the time window kept its width). */}
             <Freshness
+              key={updatedAt === null ? 'freshness-waiting' : 'freshness'}
               live={live}
               updatedAt={updatedAt}
               refreshSeconds={refreshSeconds}
@@ -285,7 +292,11 @@ export function FlightBoard({
               context={context}
               className={compactHeader ? 'max-sm:col-start-1 max-sm:row-start-1' : undefined}
             />
-            {headerActions ? <div className={cn('contents', compactHeader && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:flex max-sm:items-center max-sm:gap-1 sm:ml-auto sm:block')}>{headerActions}</div> : null}
+            {headerActions ? (
+              <div key={updatedAt === null ? 'actions-waiting' : 'actions'} className={cn('contents', compactHeader && 'max-sm:col-start-2 max-sm:row-start-1 max-sm:flex max-sm:items-center max-sm:gap-1 sm:ml-auto sm:block')}>
+                {headerActions}
+              </div>
+            ) : null}
           </div>
         </div>
 

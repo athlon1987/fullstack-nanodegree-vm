@@ -43,10 +43,13 @@ test.describe('home board preview (item 1)', () => {
         await page.locator('.surface-board').filter({ has: page.locator('[data-status]') }).first().scrollIntoViewIfNeeded();
         await expectBoardFits(page, `${lang} at ${width}`);
         // The longest Malay labels ("Daftar masuk ditutup", "Panggilan terakhir") on every row.
-        await page.evaluate(() => {
+        // Polish X1: into the status word itself (`data-status-label`), not the status dot.
+        const written = await page.evaluate(() => {
           let index = 0;
-          for (const label of document.querySelectorAll('.surface-board [data-status] > span:last-child')) label.textContent = ['Daftar masuk ditutup', 'Panggilan terakhir', 'Dalam penerbangan'][index++ % 3];
+          for (const label of document.querySelectorAll('.surface-board [data-status] > [data-status-label]')) label.textContent = ['Daftar masuk ditutup', 'Panggilan terakhir', 'Dalam penerbangan'][index++ % 3];
+          return index;
         });
+        expect(written, `${lang} at ${width}: status words written`).toBeGreaterThan(0);
         await expectBoardFits(page, `${lang} at ${width}, longest labels`);
       }
     });

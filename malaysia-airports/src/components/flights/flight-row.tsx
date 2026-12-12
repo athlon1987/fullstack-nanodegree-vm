@@ -206,7 +206,12 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
   const name = flightRowName(flight, t, { day, boardAirport: boardAirport?.shortName });
   const shares = flight.codeshares ?? [];
   // A name plate: no mark, or a mark the small plate shows as the name (polish F1: EK, EY, BI).
-  const namePlate = !airlineMark(flight.airline.code).image?.fit.boardStacked;
+  const fit = airlineMark(flight.airline.code).image?.fit;
+  const namePlate = !fit?.boardStacked;
+  // Polish X1: the wide plate shows the name too where there is no mark for it (MH, OD, CX), so the
+  // wide row's airline column would only repeat it ("Malaysia Airlines" twice, "Batik Air" and
+  // "Batik Air Malaysia"). It is kept where the wide plate shows a logo.
+  const wideNamePlate = !fit?.boardWide;
 
   return (
     <Item
@@ -260,10 +265,13 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
             <span aria-hidden="true" data-row-code="" className="br-co type-data-sm flex-none font-semibold text-ink-2">
               {remote.code}
             </span>
-            {/* Wide rows from 69rem: the airline's name in a column of its own (it truncates first). */}
-            <span aria-hidden="true" className="br-aw type-body-sm hidden min-w-0 truncate text-ink-2">
-              {flight.airline.name}
-            </span>
+            {/* Wide rows from 69rem: the airline's name in a column of its own (it truncates first),
+                unless the wide plate already shows the name. */}
+            {wideNamePlate ? null : (
+              <span aria-hidden="true" className="br-aw type-body-sm hidden min-w-0 truncate text-ink-2">
+                {flight.airline.name}
+              </span>
+            )}
           </span>
           {onSaveChange ? (
             <IconButton
@@ -281,10 +289,12 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
         {/* Line 2: the airline's plate, the flight number (with its codeshares when wide), the airline. */}
         <div aria-hidden="true" className="br-l2 mt-1 flex min-h-[1.375rem] min-w-0 items-center gap-2.5">
           <AirlineMark code={flight.airline.code} size="row" loading={eager ? 'eager' : 'lazy'} />
-          <span data-row-flight="" className="type-data-sm flex flex-none items-center gap-1.5 font-semibold whitespace-nowrap text-ink">
+          {/* Polish X1: "MH 2822 +1" fits the wide row's 5.75rem flight column (the pill reached 4 px
+              past it, 6 px from the place): a 4 px gap and 4 px of padding in the pill, text still 12 px. */}
+          <span data-row-flight="" className="type-data-sm flex flex-none items-center gap-1 font-semibold whitespace-nowrap text-ink">
             {number}
             {shares.length > 0 ? (
-              <span data-row-codeshares="" className="type-data-xs hidden h-5 items-center rounded-pill bg-fill px-1.5 text-ink-2">
+              <span data-row-codeshares="" className="type-data-xs hidden h-5 items-center rounded-pill bg-fill px-1 text-ink-2">
                 +{shares.length}
               </span>
             ) : null}
@@ -324,6 +334,17 @@ function FlightRowView({ flight, showAirport = false, onNavigate, saved = false,
             <span data-row-stand="" className="type-data-sm flex flex-none items-center gap-1.5">
               {/* "T1" as shown: the line is hidden from assistive technology (the link's name says "Terminal 1"). */}
               <TerminalBadge terminal={flight.terminal} size="sm" announce="visible" />
+              {/* Polish X1: a single-terminal airport's row has no badge, so in a list that mixes
+                  airports (the home preview) its "Gate" started 32 px before the others'. The wide
+                  row keeps the badge's place, invisible (`data-plate-show="wide"`: shown only in the
+                  wide layout, by the `board-row` rules), so "Gate" lines up in every row; the stacked
+                  line, right-aligned, needs no slot. */}
+              {flight.terminal === 'MAIN' ? (
+                // The small badge's box (`TerminalBadge` size sm), with nothing to read or find.
+                <span data-plate-show="wide" className="type-data-xs invisible hidden h-badge-sm min-w-6 border px-1 font-bold">
+                  T1
+                </span>
+              ) : null}
               {/* Below 19rem of row (320 px phones, 125 % text) the word goes, so the status and the
                   gate still share line 3 ("Daftar masuk dibuka" is 155 px with its dot). */}
               <span className="br-gw text-ink-2">

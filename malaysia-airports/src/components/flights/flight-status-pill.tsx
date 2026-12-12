@@ -60,15 +60,19 @@ const TEXT_TONES: Record<StatusPillTone, { word: string; dot: string }> = {
 export function FlightStatusText({ status, className }: { status: FlightStatus; className?: string }) {
   const t = useT();
   const tone = TEXT_TONES[flightStatusPill(status).tone];
-  // Polish F2: the dot holds its live ring, and the word is a text node: two elements fewer in
-  // every board row. (In forced colours the system draws no box shadow, so the dot's former
-  // `forced-colors:ring-1` drew nothing; its CanvasText fill is what shows.)
+  // Polish F2: the dot holds its live ring (one element fewer in every board row). In forced
+  // colours the system draws no box shadow, so the dot's former `forced-colors:ring-1` drew
+  // nothing; its CanvasText fill is what shows. Polish X1: the word is its own element again,
+  // `data-status-label`, so pages and tests reach the word without reaching the dot (F2 made it a
+  // bare text node, and a test that wrote the longest labels into `span:last-child` wrote them into
+  // the 8 px dot); it inherits the tone and `nowrap`.
+
   return (
     <span data-status={status} className={cn('type-body-sm inline-flex items-center gap-2 font-semibold whitespace-nowrap', tone.word, className)}>
       <span aria-hidden="true" className={cn('relative size-2 shrink-0 rounded-full forced-colors:bg-[CanvasText]', tone.dot)}>
         {LIVE_STATUSES.has(status) ? <span className={cn('absolute inset-0 rounded-full opacity-0 motion-ok:animate-live-ring', tone.dot)} /> : null}
       </span>
-      {t(flightStatusMeta(status).i18nKey)}
+      <span data-status-label="">{t(flightStatusMeta(status).i18nKey)}</span>
     </span>
   );
 }

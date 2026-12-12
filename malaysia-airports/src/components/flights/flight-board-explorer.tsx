@@ -3,14 +3,14 @@
 import { startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { getAirport, localizeAirport, terminalLabel } from '@/content/airports';
 import type { Airport, TerminalId } from '@/content/types';
-import { groupFlightsByHour, type Flight, type FlightDirection, type FlightHourGroup } from '@/lib/flights';
+import type { Flight, FlightDirection, FlightHourGroup } from '@/lib/flights';
 import { useSavedJourney } from '@/lib/hooks/use-saved-journey';
 import { useUrlSearchParams } from '@/lib/hooks/use-url';
-import { RouteMotion, prefersReducedMotion, useMotionReady } from '@/lib/motion/client';
+import { prefersReducedMotion } from '@/lib/motion/use-site-reduced-motion';
 import { useFlightFeed, type FeedRequest } from '@/lib/providers/use-flight-feed';
 import { cn } from '@/lib/cn';
 import { useLang, useT } from '@/lib/i18n/client';
-import { dateKey, formatDate, formatTime, shiftDateKey, timezoneLabel, zonedDateTime, zonedParts } from '@/lib/time';
+import { dateKey, formatDate, formatTime, shiftDateKey, timezoneLabel, zonedDateTime } from '@/lib/time';
 import { AirportCode } from '@/components/common/airport-code';
 import { EmptyState } from '@/components/common/empty-state';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -29,19 +29,13 @@ import {
   countByGroup,
   datesInRange,
   dayStart,
-  flightIdFromHash,
-  headHours,
-  hourKey,
   isSearching,
-  lateInDay,
-  laterDays,
-  listChanges,
   readBoardParams,
-  selectDayList,
   type BoardParams,
   type StatusGroupId,
 } from './board-model';
-import { BoardRowItem, RowEntryContext, UpdatesPill, entryHoldMs, rowEntries, type RowEntries } from './board-motion';
+import { flightIdFromHash, headHours, hourKey, hourKeyAtOrAfter, instantHourKey, lateInDay, laterDays, listChanges, selectDayList } from './board-list';
+import { BoardRowItem, RowEntryContext, UpdatesPill, entryHoldMs, rowEntries, useBoardMotionReady, type RowEntries } from './board-motion';
 import { BoardToolbar } from './board-toolbar';
 import { FeedNotice } from './feed-notice';
 import { FlightBoard } from './flight-board';
@@ -51,6 +45,11 @@ import { toSavedFlight } from './saved-flight';
 
 /** Rows added to the DOM per frame while a list catches up with a new page (see `painted`). */
 const ROW_CHUNK = 5;
+/**
+ * Polish X1 (F-T12): rows per frame while the rows that ease in are being added ("Show 30 more":
+ * the page's first 8), so each frame starts fewer rising rows' layers.
+ */
+const ANIMATED_CHUNK = 3;
 
 /**
  * Round 6 (G8 item 9): the loading message and the empty board start at the left from sm up. When
@@ -58,6 +57,21 @@ const ROW_CHUNK = 5;
  * sideways (CLS 0.023 en, 0.041 ms at 1440 px); left-aligned, only its width changes.
  */
 const STATE_ALIGN = 'sm:items-start sm:text-left sm:[&>div:last-child]:justify-start';
+
+/** Where the window line's time goes (`withWindowTime`): a character no translation contains. */
+const TIME_SLOT = '\u0001';
+
+/** A window line ("From {from} to the end of the day") with its time in tabular figures, so every time takes the same width. */
+function withWindowTime(line: string, time: string) {
+  const [before, after = ''] = line.split(TIME_SLOT);
+  return (
+    <>
+      {before}
+      <span className="[font-variant-numeric:tabular-nums]">{time}</span>
+      {after}
+    </>
+  );
+}
 
 export interface FlightBoardExplorerProps {
   /** Airport slug: `kul`. */
@@ -93,19 +107,17 @@ export interface FlightBoardExplorerProps {
  * objects, so only changed rows re-render). Refreshing can be paused, and waits while a row has
  * focus or the pointer (WCAG 2.2.2).
  *
- * Round 14 (B4, spec 7.4): wrapped in `RouteMotion features="animation"`. Rows added by a page ease
- * in once; a new list after a filter fades in; changed values and the updates pill move gently.
+ * Round 14 (B4, spec 7.4): rows added by a page ease in once; a new list after a filter fades in;
+ * changed values and the updates pill move gently (`board-motion.tsx`). Polish X1: the rows'
+ * motion is Web Animations, so the explorer is no longer wrapped in `RouteMotion`; the updates
+ * pill brings its own, in a chunk loaded after the first answer (M-T9).
  */
 export function FlightBoardExplorer({ airport }: FlightBoardExplorerProps) {
   const record = getAirport(airport);
   if (!record) return null;
   // No `<Suspense>` (round 2): the filters come from `useUrlSearchParams`, empty until hydration,
   // so the server board hydrates in place and a search typed before hydration is kept.
-  return (
-    <RouteMotion features="animation">
-      <BoardFromUrl airport={record} />
-    </RouteMotion>
-  );
+  return <BoardFromUrl airport={record} />;
 }
 
 function BoardFromUrl({ airport }: { airport: Airport }) {
@@ -144,8 +156,14 @@ interface BoardList {
   /** Tomorrow joined by the quiet-night rule. */
   quiet: boolean;
   ids: string[];
+  /**
+   * Polish X1 (spec 5.6): the hour each row falls under (`hourKey`, the hour of the time that
+   * applies), read when the list is built and kept, like the order: a delay that arrives later
+   * leaves its row under the same divider.
+   */
+  hours: ReadonlyMap<string, string>;
   perDate: number[];
-  /** The hours the first divider covers (`headHours`: at least four rows under it), frozen with the list. */
+  /** The hours the first divider covers (`headHours`: at least five rows under it), frozen with the list. */
   head: string[];
   /** Flights set aside (departed or completed) in the default view. */
   finished: number;
@@ -157,7 +175,7 @@ interface BoardList {
   cause: ListCause;
 }
 
-type Composed = Pick<BoardList, 'day0' | 'start' | 'dates' | 'quiet' | 'ids' | 'perDate' | 'finished' | 'head'>;
+type Composed = Pick<BoardList, 'day0' | 'start' | 'dates' | 'quiet' | 'ids' | 'hours' | 'perDate' | 'finished' | 'head'>;
 
 function BoardView({ airport, params }: { airport: Airport; params: BoardParams }) {
   const t = useT();
@@ -181,7 +199,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const [dateNote, setDateNote] = useState(false);
   /** A flight named by the URL's fragment, waiting for its row (spec 5.5, the flight page's way back). */
   const [pendingHash, setPendingHash] = useState<string | null>(null);
-  const motionReady = useMotionReady();
+  const motionReady = useBoardMotionReady();
   /** The block after the list ("Show 30 more" or the end of the day), the board's top, and where focus goes after an action. */
   const afterList = useRef<HTMLDivElement>(null);
   const boardTop = useRef<HTMLDivElement>(null);
@@ -268,6 +286,8 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     if (![...needed].every(held)) return 'wait';
     const base = { direction, timeZone: zone, q: searching ? query : '', groups: params.groups, setAside: !searching && !options.earlier && params.groups.length === 0, now: options.anchor };
     const head = (flights: readonly Flight[]) => (start === undefined ? [] : headHours(flights, zone));
+    const hours = (flights: readonly Flight[]) => new Map(flights.map((flight) => [flight.id, hourKey(flight, zone)]));
+    // In the order of the time that applies (polish X1, spec 5.6): the order is frozen from here.
     const result = selectDayList(pool, { ...base, dates, start });
     if (options.allowQuiet && !searching && !options.earlier && params.groups.length === 0 && days === 0 && result.perDate[0] < QUIET_ROWS) {
       // A quiet night (spec 5.5): the first render holds tomorrow's flights too.
@@ -275,9 +295,9 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
       if (!held(tomorrow)) return 'tomorrow';
       const withTomorrow = selectDayList(pool, { ...base, dates: [day0, tomorrow], start });
       const ids = withTomorrow.flights.map((flight) => flight.id);
-      return { day0, start, dates: [day0, tomorrow], quiet: true, ids, perDate: withTomorrow.perDate, finished: withTomorrow.finished, head: head(withTomorrow.flights) };
+      return { day0, start, dates: [day0, tomorrow], quiet: true, ids, hours: hours(withTomorrow.flights), perDate: withTomorrow.perDate, finished: withTomorrow.finished, head: head(withTomorrow.flights) };
     }
-    return { day0, start, dates, quiet: false, ids: result.flights.map((flight) => flight.id), perDate: result.perDate, finished: result.finished, head: head(result.flights) };
+    return { day0, start, dates, quiet: false, ids: result.flights.map((flight) => flight.id), hours: hours(result.flights), perDate: result.perDate, finished: result.finished, head: head(result.flights) };
   };
 
   /* The list is built when the feed first answers and again when the filters change (a new list, anchored now). */
@@ -322,6 +342,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const listAnchor = list?.anchor;
   const listEarlier = list?.earlier ?? false;
   const listHead = list?.head;
+  const listHours = list?.hours;
 
   /* What a rebuild would show now: the "{n} updates" pill counts the difference (spec 5.6). */
   const fresh = useMemo(() => {
@@ -356,15 +377,21 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const entries = list.entries;
     const hold = motionReady && entries && heldFor.current !== entries ? entryHoldMs(entries) : 0;
-    // The batch's animated rows are all in the DOM: wait for them before the next chunk.
-    const settle = hold > 0 && entries ? [...entries.order.keys()].every((id) => list.ids.indexOf(id) < shownCount) : false;
+    // Polish X1: while the rows that ease in are still being added, three a frame, not five.
+    const animatedLeft = hold > 0 && entries ? [...entries.order.keys()].some((id) => list.ids.indexOf(id) >= shownCount) : false;
+    // The batch's animated rows are all in the DOM: wait for them before the next chunk. Below
+    // them the rows still to come keep their exact height (`listPending`), so nothing that follows
+    // the list moves when they arrive, however long the wait (polish X1: "Show 30 more" on a tall
+    // window pushed the button and the footer 525 to 611 ms after the click, outside the input window).
+    const settle = hold > 0 && !animatedLeft;
     if (settle) heldFor.current = entries;
+    const step = animatedLeft ? ANIMATED_CHUNK : ROW_CHUNK;
     // After the next frame has painted the rows already added.
     const frame = requestAnimationFrame(() => {
       // In a transition (polish F2): React renders the chunk in slices and yields to the browser
       // between them, so the explorer's own render and the rows' never add up to one long task.
       timer = setTimeout(
-        () => startTransition(() => setPainted((current) => (current && current.generation === list.generation ? { ...current, count: Math.min(list.rendered, current.count + ROW_CHUNK) } : current))),
+        () => startTransition(() => setPainted((current) => (current && current.generation === list.generation ? { ...current, count: Math.min(list.rendered, current.count + step) } : current))),
         settle ? hold : 0,
       );
     });
@@ -404,7 +431,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     if (listDates.length > DAYS_AHEAD) return { date, count: null, beyond: true };
     if (!provider.has(airport.slug, date, direction)) return { date, count: null, beyond: false };
     const added = selectDayList(pool, { direction, dates: [...listDates, date], start: listFrom, timeZone: zone, q: '', groups: params.groups, setAside: false }).flights.filter((flight) => flight.date === date);
-    return { date, count: added.length, beyond: false, ids: added.map((flight) => flight.id) };
+    return { date, count: added.length, beyond: false, ids: added.map((flight) => flight.id), hours: added.map((flight) => [flight.id, hourKey(flight, zone)] as const) };
   }, [listDates, listDay0, listFrom, searching, provider, pool, airport.slug, direction, zone, params.groups]);
 
   /* Search: both tabs count their matches. */
@@ -496,6 +523,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
       dates: [...list.dates, nextDay.date],
       readerDays,
       ids: [...list.ids, ...nextDay.ids],
+      hours: new Map([...list.hours, ...(nextDay.hours ?? [])]),
       perDate: [...list.perDate, nextDay.ids.length],
       rendered: list.ids.length + Math.min(BOARD_PAGE, nextDay.ids.length),
       entries: rowEntries('append', nextDay.ids),
@@ -689,10 +717,16 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const subtitle = !list ? (
     // Verification round two (D-09): the airport's name in the page language before hydration.
     // Round 5: read out only, with a placeholder the size of the span that replaces it, so the
-    // board's header keeps its height when the feed answers (night CLS).
+    // board's header keeps its height when the feed answers (night CLS). Polish X1: and its width
+    // too. The placeholder is as wide as the default window line ("From 00:00 to the end of the
+    // day", its figures tabular, as the time in the line that replaces it), drawn as generated
+    // content so no second copy of the words is in the page; the freshness line beside it no longer
+    // slides 37 to 71 px when the feed answers (0.005 en, 0.008 ms at 1440 px).
     <>
       <span className="sr-only">{localizeAirport(airport, lang).name}</span>
-      <Skeleton className="inline-block h-3.5 w-28 align-middle" />
+      <Skeleton className="inline-block h-3.5 align-middle">
+        <span data-reserve={t('flightPages.board.dayWindow', { from: '00:00' })} className="invisible [font-variant-numeric:tabular-nums] before:content-[attr(data-reserve)]" />
+      </Skeleton>
     </>
   ) : searching ? (
     t('flightPages.board.searchWindow', { query: query.trim() })
@@ -702,9 +736,9 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
       const terminal = params.terminal ? terminalLabel(airport, params.terminal, lang) : undefined;
       if (list.dates.length > 1) {
         const day = lowerDay(list.dates[list.dates.length - 1]);
-        return terminal ? t('flightPages.board.daysWindowTerminal', { terminal, from, day }) : t('flightPages.board.daysWindow', { from, day });
+        return withWindowTime(terminal ? t('flightPages.board.daysWindowTerminal', { terminal, from: TIME_SLOT, day }) : t('flightPages.board.daysWindow', { from: TIME_SLOT, day }), from);
       }
-      return terminal ? t('flightPages.board.dayWindowTerminal', { terminal, from }) : t('flightPages.board.dayWindow', { from });
+      return withWindowTime(terminal ? t('flightPages.board.dayWindowTerminal', { terminal, from: TIME_SLOT }) : t('flightPages.board.dayWindow', { from: TIME_SLOT }), from);
     })()
   );
   const generatedAt = feed.updatedAt;
@@ -790,48 +824,98 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     </EmptyState>
   );
 
-  /* Hour dividers: "Now · 09:40" on the current hour, "Tomorrow · Thursday 19 November" on a later day's first hour. */
-  const nowParts = now === null ? null : zonedParts(now, zone);
+  /* Hour dividers: "Now · 09:40" on the group that holds the board's start, "Tomorrow · Thursday 19 November" on a later day's first hour. */
   const nowDate = now === null ? null : dateKey(now, zone);
+  const head = useMemo(() => listHead ?? [], [listHead]);
+  /*
+   * Polish X1: the divider each row falls under, from the hours frozen with the list (`hours`, the
+   * hour of the time that applies when the list was built), in list order. The first divider takes
+   * the hours `head` names. Hours never go back down the list: a row whose hour is earlier than the
+   * row above it (the next day added under a flight of today delayed past midnight) joins the group
+   * above, so no hour has two dividers.
+   */
+  const rowGroups = useMemo(() => {
+    const keys = new Map<string, string>();
+    if (!listIds || !listHours) return keys;
+    let last: string | undefined;
+    for (const id of listIds) {
+      let key = listHours.get(id);
+      if (key === undefined) continue;
+      if (head.length > 1 && head.includes(key)) key = head[0];
+      if (last !== undefined && !hourKeyAtOrAfter(key, last)) key = last;
+      keys.set(id, key);
+      last = key;
+    }
+    return keys;
+  }, [listIds, listHours, head]);
+  const groupKeyOf = useCallback((flight: Flight) => rowGroups.get(flight.id) ?? hourKey(flight, zone), [rowGroups, zone]);
+  /* The groups of the whole list, in order, with the last hour each covers. */
+  const listGroups = useMemo(() => {
+    const groups: { key: string; last: string; count: number }[] = [];
+    for (const id of listIds ?? []) {
+      const key = rowGroups.get(id);
+      const hour = listHours?.get(id);
+      if (key === undefined || hour === undefined) continue;
+      const group = groups[groups.length - 1];
+      if (!group || group.key !== key) groups.push({ key, last: hour, count: 1 });
+      else {
+        group.count += 1;
+        if (hourKeyAtOrAfter(hour, group.last)) group.last = hour;
+      }
+    }
+    return groups;
+  }, [listIds, listHours, rowGroups]);
+  /* The first group of each later day ("Tomorrow · Thursday 19 November"). */
   const firstGroupOf = useMemo(() => {
     const firsts = new Set<string>();
-    if (!listDates || !listFlights) return firsts;
     const seen = new Set<string>();
-    for (const flight of listFlights) {
-      if (flight.date === listDay0 || seen.has(flight.date) || !listDates.includes(flight.date)) continue;
-      seen.add(flight.date);
-      firsts.add(`${flight.date}T${zonedParts(flight.scheduled, zone).hour}`);
+    for (const { key } of listGroups) {
+      const date = key.slice(0, key.indexOf('T'));
+      if (!listDay0 || date <= listDay0 || seen.has(date)) continue;
+      seen.add(date);
+      firsts.add(key);
     }
     return firsts;
-  }, [listDates, listDay0, listFlights, zone]);
-  const head = useMemo(() => listHead ?? [], [listHead]);
-  const groupTotals = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const flight of listFlights ?? []) {
-      const key = hourKey(flight, zone);
-      totals.set(key, (totals.get(key) ?? 0) + 1);
-    }
-    // The first divider counts every hour it covers.
-    if (head.length > 1) totals.set(head[0], head.reduce((sum, key) => sum + (totals.get(key) ?? 0), 0));
-    return totals;
-  }, [listFlights, zone, head]);
-  /* One divider per hour, except the first, which covers the hours `head` names (frozen with the list). */
+  }, [listGroups, listDay0]);
+  /* The number each divider counts: the whole group in the list, not only its rendered rows. */
+  const groupTotals = useMemo(() => new Map(listGroups.map((group) => [group.key, group.count])), [listGroups]);
+  /*
+   * The "Now · 09:40" divider (spec 5.5). The group of today that holds the current hour; else, the
+   * first group of today whose hours reach the board's start (10 minutes back for departures, 45 for
+   * arrivals), so at 01:40 a list whose first flights leave at 02:00 still opens on "Now · 01:40"
+   * (polish X1; it read "From 02:00"). None while searching, and none on a later day's first group
+   * (a quiet night with nothing left today opens on "Tomorrow · …").
+   */
+  const nowGroupKey = useMemo(() => {
+    if (searching || now === null || !nowDate) return null;
+    const nowKey = instantHourKey(now, zone);
+    const fromKey = instantHourKey(boardRange(now, 0, 0, direction).from, zone);
+    const today = listGroups.filter((group) => group.key.startsWith(`${nowDate}T`));
+    const covering = today.find((group) => hourKeyAtOrAfter(nowKey, group.key) && hourKeyAtOrAfter(group.last, nowKey));
+    return (covering ?? today.find((group) => hourKeyAtOrAfter(group.last, fromKey)))?.key ?? null;
+  }, [searching, now, nowDate, zone, direction, listGroups]);
+  /* One divider per group of `rowGroups`, in list order. */
   const groupFlights = useCallback(
     (flights: readonly Flight[]): FlightHourGroup[] => {
-      const groups = groupFlightsByHour(flights, zone);
-      if (head.length < 2) return groups;
-      const covered = groups.filter((group) => head.includes(`${group.date}T${group.hour}`));
-      if (covered.length < 2 || groups[0] !== covered[0]) return groups;
-      return [{ ...covered[0], flights: covered.flatMap((group) => group.flights) }, ...groups.slice(covered.length)];
+      const groups: FlightHourGroup[] = [];
+      let last: string | undefined;
+      for (const flight of flights) {
+        const key = groupKeyOf(flight);
+        if (key !== last) {
+          const [date, hour] = key.split('T');
+          groups.push({ date, hour: Number(hour), label: `${hour.padStart(2, '0')}:00`, flights: [] });
+          last = key;
+        }
+        groups[groups.length - 1].flights.push(flight);
+      }
+      return groups;
     },
-    [zone, head],
+    [groupKeyOf],
   );
-  const nowKey = nowParts && nowDate ? `${nowDate}T${nowParts.hour}` : null;
   const groupLabel = (group: FlightHourGroup): string | undefined => {
     const key = `${group.date}T${group.hour}`;
-    const isNow = nowKey !== null && (key === nowKey || (key === head[0] && head.includes(nowKey)));
-    if (!searching && isNow && now !== null) return t('flightPages.board.nowGroup', { time: formatTime(now, zone) });
-    if (firstGroupOf.has(`${group.date}T${group.hour}`)) {
+    if (key === nowGroupKey && now !== null) return t('flightPages.board.nowGroup', { time: formatTime(now, zone) });
+    if (firstGroupOf.has(key)) {
       const word = dayWord(group.date);
       const date = formatDate(zonedDateTime(group.date, 720, zone), lang, 'weekday', zone);
       return word === date ? date : t('flightPages.board.dayGroup', { day: word, date });
@@ -840,6 +924,24 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     if (nowDate && group.date !== nowDate) return t('flightPages.board.hourGroupDay', { time: group.label, day: lowerDay(group.date) });
     return undefined;
   };
+
+  /*
+   * Polish X1: the rows of the list not drawn yet (a page reaches the DOM a few rows a frame) and
+   * the dividers they bring, kept at their exact height after the last drawn row (`listPending`).
+   */
+  const listPending = useMemo(() => {
+    if (!list || !listFlights) return undefined;
+    const end = Math.min(list.rendered, listFlights.length);
+    if (shownCount >= end) return undefined;
+    let dividers = 0;
+    let last = shownCount > 0 ? groupKeyOf(listFlights[shownCount - 1]) : undefined;
+    for (let index = shownCount; index < end; index += 1) {
+      const key = groupKeyOf(listFlights[index]);
+      if (key !== last) dividers += 1;
+      last = key;
+    }
+    return { rows: end - shownCount, dividers };
+  }, [list, listFlights, shownCount, groupKeyOf]);
 
   /* The block after the list: "Show 30 more", or the end of the list's last day (spec 5.5). */
   const afterBlock = !list || !hasRows ? undefined : (
@@ -997,7 +1099,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
         }}
         onPointerLeave={() => setHeld((value) => (value.pointer ? { ...value, pointer: false } : value))}
       >
-        <RowEntryContext.Provider value={list?.entries ?? null}>
+        <RowEntryContext.Provider value={motionReady ? (list?.entries ?? null) : null}>
           <FlightBoard
             flights={visible}
             direction={direction}
@@ -1058,7 +1160,21 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
             beforeClassName={earlierInHeader ? 'max-sm:hidden lg:hidden' : undefined}
             before={before}
             listStart={listStart}
-            listEnd={remaining > 0 && !catchingUp ? <div key={list?.rendered} ref={setSentinel} aria-hidden="true" data-board-sentinel="" className="h-px" /> : null}
+            listEnd={
+              listPending ? (
+                // Polish X1: the rows still to draw keep their exact height after the last drawn row
+                // (rows and dividers are a known height: `--row-h`, `--spacing-board-divider`), so the
+                // list's height is final in the commit that follows the reader's action and nothing
+                // below it moves afterwards.
+                <div
+                  aria-hidden="true"
+                  data-board-pending=""
+                  style={{ height: `calc(${listPending.rows} * var(--row-h) + ${listPending.dividers} * var(--spacing-board-divider))` }}
+                />
+              ) : remaining > 0 ? (
+                <div key={list?.rendered} ref={setSentinel} aria-hidden="true" data-board-sentinel="" className="h-px" />
+              ) : null
+            }
             listStyle={updates > 0 ? ({ '--board-pill': 'calc(2.75rem + 0.5rem)' } as CSSProperties) : undefined}
             listKey={motionReady && list && list.generation > 0 ? `list-${list.generation}` : undefined}
             rowItem={BoardRowItem}
@@ -1066,17 +1182,31 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
             empty={empty}
             footer={
               list && now !== null ? (
-                <p className="type-body-sm text-ink-2">
-                  {feed.paused ? (
-                    <>
-                      <strong className="font-semibold text-ink">{userPaused ? t('flightPages.feed.paused') : t('flightPages.feed.heldForFocus')}</strong>{' '}
-                    </>
-                  ) : null}
-                  <strong className="font-semibold text-ink">{loadedText}</strong> <span aria-hidden="true">·</span>{' '}
-                  {t('flightPages.board.timesNote', {
-                    zone: timezoneLabel(now, zone),
+                // Polish X1 (F-T7, spec 1.2): the line says when updates wait while a row has focus
+                // or the pointer. The pointer entering or leaving a row toggled that sentence, and the
+                // line gained or lost a line of its own, moving everything below with no input (0.04 to
+                // 0.08 per transition). Both versions now share one grid cell, the inactive one
+                // invisible and hidden from assistive technology, so the line is always as tall as the
+                // longer and the pointer moves nothing. Paused by the reader, the paused sentence takes
+                // the held one's place: it follows a press of Pause (input), so it may change the height.
+                <div className="grid min-w-0 flex-1">
+                  {(['live', userPaused ? 'paused' : 'held'] as const).map((state) => {
+                    const shown = state === (feed.paused ? (userPaused ? 'paused' : 'held') : 'live');
+                    return (
+                      <p key={state} aria-hidden={shown ? undefined : true} className={cn('type-body-sm text-ink-2 [grid-area:1/1]', !shown && 'invisible')}>
+                        {state === 'live' ? null : (
+                          <>
+                            <strong className="font-semibold text-ink">{state === 'paused' ? t('flightPages.feed.paused') : t('flightPages.feed.heldForFocus')}</strong>{' '}
+                          </>
+                        )}
+                        <strong className="font-semibold text-ink">{loadedText}</strong> <span aria-hidden="true">·</span>{' '}
+                        {t('flightPages.board.timesNote', {
+                          zone: timezoneLabel(now, zone),
+                        })}
+                      </p>
+                    );
                   })}
-                </p>
+                </div>
               ) : undefined
             }
           />

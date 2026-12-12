@@ -463,7 +463,9 @@ export const flightPagesMs: typeof flightPagesEn = {
     tabsLabel: 'Berlepas atau ketibaan',
     searchLabel: 'Cari dalam papan ini',
     searchPlaceholder: 'Penerbangan, syarikat penerbangan, bandar atau laluan',
-    searchPlaceholderShort: 'Penerbangan atau bandar',
+    // Polish X1: "Penerbangan atau bandar" (204 px) was cut beside "Lebih awal" at 360 and 390 px
+    // (143 and 173 px of field); "Kod atau bandar" is 129 px (a flight or airport code, or a city).
+    searchPlaceholderShort: 'Kod atau bandar',
     terminalChip: 'Hanya {terminal} ditunjukkan. Tekan untuk menunjukkan semua terminal.',
     statusLabel: 'Status',
     clearFilters: 'Kosongkan penapis',

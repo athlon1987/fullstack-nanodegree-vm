@@ -2,9 +2,8 @@
 
 /**
  * Motion for the full flights board (round 14, B4; spec 7.2 item 2, 7.4 and 7.5). Only
- * `flight-board-explorer.tsx` imports this module, inside `<RouteMotion features="animation">`, so
- * the home and airport previews, search results and My journey, which list the same rows, carry
- * none of it.
+ * `flight-board-explorer.tsx` imports this module, so the home and airport previews, search
+ * results and My journey, which list the same rows, carry none of it.
  *
  * - `BoardRowItem` is the row's `<li>` (`FlightRow`'s `item`). A row that enters in a batch ("Show
  *   30 more", the next day, a refresh, a new list after a filter) eases in once: appended rows
@@ -12,22 +11,51 @@
  *   160 ms, 15 ms apart (its first 12 rows). The choice is made when the row mounts and kept, so
  *   nothing replays: not on refresh, not after the board switches between its wide and stacked
  *   layouts (the same element restyled), not when a route kept by `<Activity>` is shown again. The
- *   first rows (the first screen) do not move, nor does any row under reduced motion, before
- *   `RouteMotion`'s features arrive, or if they never do (`useMotionReady`). Polish F2: a page
- *   added by scrolling does not move either. The sentinel adds it only while it is wholly below the
- *   window, so its rows mount out of view and their rise could not be seen, while the composited
- *   layers of eight rising rows made the frames that add the page's rows the board's long tasks at
- *   4x CPU (F-T12).
+ *   first rows (the first screen) do not move, nor does any row under reduced motion or before the
+ *   browser has been idle once after hydration (`useBoardMotionReady`; the explorer provides
+ *   entries only then). Polish F2: a page added by scrolling does not move either. The sentinel
+ *   adds it only while it is wholly below the window, so its rows mount out of view and their rise
+ *   could not be seen, while the composited layers of eight rising rows made the frames that add
+ *   the page's rows the board's long tasks at 4x CPU (F-T12).
  * - When a refresh changes a row's time, status or gate, the new value fades in from 0.4 to 1 over
  *   200 ms and the row's background flashes the accent at 10 % to nothing over 1.2 s, once. Web
  *   Animations on the row's own cells (no second copy of a value is laid over an ellipsised cell);
  *   both settings of reduced motion skip it.
  * - `UpdatesPill` drops 12 px and fades in (240 ms) when a refresh has changes, and fades out
- *   (160 ms) once they are applied.
+ *   (160 ms) once they are applied: `AnimatePresence` inside `RouteMotion features="animation"`,
+ *   in a chunk of its own (`board-updates-pill.tsx`, polish X1) loaded once the list exists.
+ *
+ * Polish X1 (M-T9, the board's first-load JavaScript): this module and the explorer import no
+ * Motion component. The rows animate with Web Animations (B4, decision 5), so `RouteMotion`
+ * (`LazyMotion`, `MotionConfig`), `AnimatePresence` and `m.div` served only the updates pill; they
+ * now travel with the pill's own chunk, never in the board's first load. Readiness for the rows is
+ * `useBoardMotionReady`: motion allowed in both settings, after the browser's first idle moment
+ * (2 s at most), as `RouteMotion` decided it before.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence, DUR, EASE_OUT, LIST_STAGGER, RISE_ROW, m, prefersReducedMotion, useMotionReady } from '@/lib/motion/client';
+import { Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { DUR, EASE_OUT, LIST_STAGGER, RISE_ROW } from '@/lib/motion/tokens';
+import { prefersReducedMotion, useSiteReducedMotion } from '@/lib/motion/use-site-reduced-motion';
 import type { FlightRowItemProps } from './flight-row';
+
+/**
+ * True once motion may start on the board: neither reduced-motion setting is on, and the browser
+ * has been idle once since hydration (at most 2 s later; 200 ms where there is no
+ * `requestIdleCallback`). False on the server and during hydration. Called once, by the explorer.
+ */
+export function useBoardMotionReady(): boolean {
+  const reduced = useSiteReducedMotion();
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (idle) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(() => setIdle(true), { timeout: 2000 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = setTimeout(() => setIdle(true), 200);
+    return () => clearTimeout(timer);
+  }, [idle]);
+  return idle && !reduced;
+}
 
 /** The rows of the latest batch and their place in it. */
 export interface RowEntries {
@@ -36,7 +64,7 @@ export interface RowEntries {
   order: ReadonlyMap<string, number>;
 }
 
-/** Provided by the explorer around the board: which rows ease in when they mount. */
+/** Provided by the explorer around the board: which rows ease in when they mount (`null` until motion is ready, and under reduced motion). */
 export const RowEntryContext = createContext<RowEntries | null>(null);
 
 /** Rows of a batch that animate: the first 8 of an appended page, the first 12 of a new list (spec 7.4). */
@@ -63,11 +91,10 @@ export function entryHoldMs(entries: RowEntries | null): number {
 }
 
 export function BoardRowItem({ flightId, values, className, children, ...data }: FlightRowItemProps) {
-  const ready = useMotionReady();
   const entries = useContext(RowEntryContext);
   // Decided once, when the row mounts (spec 7.5 rule 6: plays once).
   const [entry] = useState(() => {
-    const index = ready && entries ? entries.order.get(flightId) : undefined;
+    const index = entries ? entries.order.get(flightId) : undefined;
     return index === undefined || !entries ? null : { kind: entries.kind, index };
   });
   const ref = useRef<HTMLLIElement>(null);
@@ -139,34 +166,45 @@ export interface UpdatesPillProps {
   icon?: ReactNode;
 }
 
+/** The pill's button: 36 px tall (44 px on touch), with a shadow. */
+export function UpdatesPillButton({ label, onApply, icon }: Omit<UpdatesPillProps, 'count'>) {
+  return (
+    <button
+      type="button"
+      data-board-updates=""
+      onClick={onApply}
+      className="type-body-sm pointer-events-auto inline-flex h-9 items-center gap-2 rounded-pill bg-ink px-4 font-semibold text-page shadow-lg outline-none focus-visible:focus-ring touch:h-11"
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+/** Where the pill sits in its zero-height sticky anchor: centred, 8 px below it. */
+export const PILL_FRAME = 'pointer-events-none absolute inset-x-0 top-2 flex justify-center px-4';
+
+/** The pill without motion: while its chunk loads, or for good if it cannot be fetched. */
+export function StaticUpdatesPill({ count, ...button }: UpdatesPillProps) {
+  return count > 0 ? (
+    <div className={PILL_FRAME}>
+      <UpdatesPillButton {...button} />
+    </div>
+  ) : null;
+}
+
+/* The pill with its motion (`RouteMotion`, `AnimatePresence`, `m.div`), in its own chunk. A failed
+   fetch keeps the static pill: the board never depends on the chunk. */
+const MotionUpdatesPill = lazy(() => import('./board-updates-pill').catch(() => ({ default: StaticUpdatesPill })));
+
 /**
  * The floating "{n} updates · Refresh list" button (spec 5.6). Its parent is a zero-height sticky
- * anchor, so the pill moves nothing when it appears; 36 px tall (44 px on touch), with a shadow.
+ * anchor, so the pill moves nothing when it appears.
  */
-export function UpdatesPill({ count, label, onApply, icon }: UpdatesPillProps) {
-  const ready = useMotionReady();
+export function UpdatesPill(props: UpdatesPillProps) {
   return (
-    <AnimatePresence initial={false}>
-      {count > 0 ? (
-        <m.div
-          key="updates"
-          className="pointer-events-none absolute inset-x-0 top-2 flex justify-center px-4"
-          initial={ready ? { opacity: 0, y: -RISE_ROW } : false}
-          animate={{ opacity: 1, y: 0 }}
-          exit={ready ? { opacity: 0, transition: { duration: DUR.crossfade } } : undefined}
-          transition={{ duration: DUR.base, ease: EASE_OUT }}
-        >
-          <button
-            type="button"
-            data-board-updates=""
-            onClick={onApply}
-            className="type-body-sm pointer-events-auto inline-flex h-9 items-center gap-2 rounded-pill bg-ink px-4 font-semibold text-page shadow-lg outline-none focus-visible:focus-ring touch:h-11"
-          >
-            {icon}
-            {label}
-          </button>
-        </m.div>
-      ) : null}
-    </AnimatePresence>
+    <Suspense fallback={<StaticUpdatesPill {...props} />}>
+      <MotionUpdatesPill {...props} />
+    </Suspense>
   );
 }

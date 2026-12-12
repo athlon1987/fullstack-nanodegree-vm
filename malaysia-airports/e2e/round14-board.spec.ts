@@ -631,7 +631,9 @@ test.describe('F-T10, F-T11: the way back from a flight page and the URL', () =>
     const span = page.getByRole('main').getByText(/^From \d\d:\d\d to the end of tomorrow$/);
     await expect(span).toBeAttached();
     // The board's own footer line (the polite status region says the same after a page).
-    const footer = page.locator('main .surface-board strong').filter({ hasText: /^Showing \d+ of \d+ flights$/ });
+    // Polish X1: the line is drawn twice in one cell (with and without "Updates wait…", one of
+    // them invisible, so it keeps its height); the visible one.
+    const footer = page.locator('main .surface-board strong').filter({ hasText: /^Showing \d+ of \d+ flights$/, visible: true });
     const total = (await footer.textContent())!.match(/of (\d+)/)![1];
     await page.reload();
     await expect(page.locator('main [data-board-list] [data-flight-row]').first()).toBeVisible({ timeout: 30_000 });
@@ -783,5 +785,291 @@ test.describe('F-T18: a route kept by <Activity>', () => {
     await page.waitForTimeout(150);
     expect(await runningAnimations(page), 'rows and reveals running an animation after the return').toBe(0);
     expect(await page.locator('main [data-flight-row], main [data-reveal]').evaluateAll((all) => all.filter((element) => getComputedStyle(element).opacity !== '1').length)).toBe(0);
+  });
+});
+
+/*
+ * Polish X1 (docs/qa/fixes/round14-fix-board.md): the board's footer line, its order, its wide rows,
+ * "Show 30 more" on tall windows, the night divider, the header at load, the weave and the preview's
+ * gate column.
+ */
+test.describe('polish X1: the board', () => {
+  /** Every row of the list: "Show 30 more" until the end of today's list. */
+  async function renderEveryRow(page: Page) {
+    const more = page.locator('main [data-board-end="more"] button');
+    for (let page30 = 0; page30 < 10 && (await more.count()) > 0; page30 += 1) {
+      const before = await page.locator('main [data-board-list] [data-flight-row]').count();
+      await more.click();
+      await expect.poll(() => page.locator('main [data-board-list] [data-flight-row]').count()).toBeGreaterThan(before);
+      await page.waitForTimeout(800);
+    }
+    await expect(page.locator('main [data-board-end="end"]')).toBeAttached();
+  }
+
+  test('F-T7: the pointer entering and leaving a row moves nothing (the footer line keeps its height), en and ms, 390, 768 and 1440 px', async ({ page, isMobile }, testInfo) => {
+    test.skip(isMobile, 'a mouse pointer; the sizes are set per test');
+    test.setTimeout(240_000);
+    let block = 230;
+    for (const lang of ['en', 'ms'] as const)
+      for (const width of [390, 768, 1440]) {
+        const tab = await page.context().newPage();
+        // A client address per tab, so the pages' feed requests never meet the rate limits.
+        await ownClientAddress(tab, testInfo, (block += 1));
+        await tab.clock.setFixedTime(MORNING);
+        await tab.setViewportSize({ width, height: width < 800 ? 844 : 900 });
+        await watchLayoutShift(tab);
+        await tab.goto(`/${lang}/kul/flights?dir=a`);
+        await expect(tab.locator('main [data-board-list] [data-flight-row]').first()).toBeVisible({ timeout: 30_000 });
+        await renderEveryRow(tab);
+        const rows = tab.locator('main [data-board-list] [data-flight-row]');
+        const last = rows.last();
+        await last.evaluate((row) => row.scrollIntoView({ block: 'center' }));
+        await tab.mouse.move(2, 2);
+        await tab.waitForTimeout(1_000);
+        const footer = () => tab.locator('main [data-board-list]').evaluate((list) => list.closest('.surface-board')!.lastElementChild!.getBoundingClientRect().height);
+        const before = (await layoutShift(tab)).total;
+        const heights = [await footer()];
+        for (let cycle = 0; cycle < 3; cycle += 1) {
+          const box = (await last.boundingBox())!;
+          await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+          await tab.waitForTimeout(400);
+          heights.push(await footer());
+          await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 260, { steps: 4 });
+          await tab.waitForTimeout(400);
+          heights.push(await footer());
+        }
+        const shifts = await layoutShift(tab);
+        expect(shifts.total - before, `${lang} at ${width} px: ${JSON.stringify(shifts.entries.slice(-3))}`).toBeLessThanOrEqual(0.01);
+        expect(Math.max(...heights) - Math.min(...heights), `${lang} at ${width} px: the footer line's height`).toBeLessThanOrEqual(0.5);
+        // While the pointer rests on a row the line says so (WCAG 2.2.2), from the same cell.
+        const box = (await last.boundingBox())!;
+        await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(tab.locator('main .surface-board p:visible').filter({ hasText: lang === 'en' ? 'Updates wait while you are on a flight row.' : 'Kemas kini menunggu semasa anda berada pada baris penerbangan.' })).toHaveCount(1);
+        await tab.close();
+      }
+  });
+
+  test('the list as built is in the order of the time each row shows (60 rows, en and ms, both directions), and a refresh moves no row', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    let block = 230;
+    for (const lang of ['en', 'ms'] as const)
+      for (const dir of ['d', 'a'] as const) {
+        const tab = await page.context().newPage();
+        await ownClientAddress(tab, testInfo, (block += 1));
+        await tab.clock.install({ time: MORNING });
+        await preferences(tab);
+        await tab.goto(`/${lang}/kul/flights?dir=${dir}`);
+        const rows = tab.locator('main [data-board-list] [data-flight-row]');
+        await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+        await tab.locator('main [data-board-end="more"] button').click();
+        await expect.poll(() => rows.count()).toBe(60);
+        const read = () =>
+          rows.evaluateAll((all) =>
+            all.map((row) => {
+              const time = row.querySelector('[data-row-time] > span:not([data-row-day])')!.textContent!;
+              const day = row.querySelector('[data-row-day]')?.textContent ?? '';
+              const [hours, minutes] = time.split(':').map(Number);
+              return {
+                id: (row as HTMLElement).dataset.flightId!,
+                group: row.closest('ol')!.getAttribute('aria-labelledby'),
+                shown: `${time}${day}`,
+                minutes: hours * 60 + minutes + (day === '+1' ? 1440 : day === '−1' ? -1440 : 0),
+              };
+            }),
+          );
+        const built = await read();
+        const backwards = built.filter((row, index) => index > 0 && row.minutes < built[index - 1].minutes).map((row) => `${row.id} ${row.shown}`);
+        expect(backwards, `${lang} ${dir}: rows shown earlier than the row above`).toEqual([]);
+        // Two 30-second refreshes with the clock moved on: rows update in place, none moves.
+        await tab.mouse.move(1, 1);
+        for (let refresh = 0; refresh < 2; refresh += 1) {
+          await tab.clock.runFor(31_000);
+          await tab.waitForTimeout(800);
+        }
+        const after = await read();
+        expect(after.map((row) => row.id), `${lang} ${dir}: order after refreshes`).toEqual(built.map((row) => row.id));
+        expect(after.map((row) => row.group), `${lang} ${dir}: hour groups after refreshes`).toEqual(built.map((row) => row.group));
+        await tab.close();
+      }
+  });
+
+  test('at 1440 px no row repeats a visible text (no airline name beside a name plate), en and ms, both directions', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the wide row');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const path of BOARDS) {
+      await openBoard(page, path);
+      const repeats = await page.locator('main [data-board-list] [data-flight-row]').evaluateAll((rows) =>
+        rows.flatMap((row) => {
+          const texts: string[] = [];
+          for (const element of row.querySelectorAll<HTMLElement>('*')) {
+            if (element.children.length > 0 || element.getClientRects().length === 0 || getComputedStyle(element).visibility === 'hidden') continue;
+            const text = (element.textContent ?? '').replace(/^·\s*/, '').trim();
+            if (text) texts.push(text);
+          }
+          const seen = new Set<string>();
+          const repeated = texts.filter((text) => (seen.has(text) ? true : (seen.add(text), false)));
+          // The plate's name and the airline column ("Batik Air" and "Batik Air Malaysia").
+          const plate = row.querySelector<HTMLElement>('[data-plate-name]');
+          const column = row.querySelector<HTMLElement>('.br-aw');
+          const plateShown = plate && plate.getClientRects().length > 0 ? plate.textContent!.trim() : null;
+          const columnShown = column && column.getClientRects().length > 0 ? column.textContent!.trim() : null;
+          if (plateShown && columnShown) repeated.push(`${plateShown} / ${columnShown}`);
+          return repeated.length ? [`${(row as HTMLElement).dataset.flightId}: ${repeated.join(' | ')}`] : [];
+        }),
+      );
+      expect(repeats, path).toEqual([]);
+      // Airlines whose wide plate shows a logo keep their name in the airline column.
+      expect(await page.locator('main [data-board-list] .br-aw:visible').count(), `${path}: airline column`).toBeGreaterThan(0);
+    }
+  });
+
+  for (const [width, height] of [
+    [1920, 1080],
+    [1680, 1050],
+  ] as const) {
+    test(`"Show 30 more" on a ${width} x ${height} window: the list's height is final at once, no shift after the input window`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'a large desktop window');
+      await preferences(page, { reducedMotion: false });
+      await watchLayoutShift(page);
+      await page.setViewportSize({ width, height });
+      await page.goto('/en/kul/flights');
+      await expect(page.locator('main [data-board-list] [data-flight-row]').first()).toBeVisible({ timeout: 30_000 });
+      // Rows ease in once the browser has been idle (2 s at most).
+      await page.waitForTimeout(3_500);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(1_000);
+      const more = page.locator('main [data-board-end="more"] button');
+      await expect(more).toBeInViewport();
+      const before = (await layoutShift(page)).total;
+      // On a tall window the sentinel may already have added the second page at load.
+      const rows = await page.locator('main [data-board-list] [data-flight-row]').count();
+      const box = (await more.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      // (The sentinel, 1,200 px below the window, may add the page after it too, out of view.)
+      await expect.poll(() => page.locator('main [data-board-list] [data-flight-row]').count()).toBeGreaterThanOrEqual(rows + 30);
+      await page.waitForTimeout(1_500);
+      const shifts = await layoutShift(page);
+      // `watchLayoutShift` leaves out shifts within 500 ms of input, as CLS does.
+      expect(shifts.total - before, JSON.stringify(shifts.entries)).toBeLessThanOrEqual(0.01);
+      // The first 8 new rows rose; every row is in place and visible now.
+      expect(await page.locator('main [data-board-pending]').count()).toBe(0);
+    });
+  }
+
+  test('the first divider reads "Now · {time}" at night, also when the first flights are in a later hour (en, ms, both directions)', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    let block = 230;
+    const cases = [
+      { at: NIGHT, time: '23:30', airports: ['kul', 'pen'] },
+      { at: new Date('2026-11-18T01:40:00+08:00'), time: '01:40', airports: ['kul', 'pen'] },
+    ];
+    const seen: string[] = [];
+    for (const { at, time, airports } of cases)
+      for (const airport of airports)
+        for (const lang of ['en', 'ms'] as const)
+          for (const dir of ['d', 'a'] as const) {
+            const tab = await page.context().newPage();
+            await ownClientAddress(tab, testInfo, (block += 1));
+            await tab.clock.setFixedTime(at);
+            await tab.goto(`/${lang}/${airport}/flights?dir=${dir}`);
+            const rows = tab.locator('main [data-board-list] [data-flight-row]');
+            await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+            const divider = tab.locator('main [data-board-group] > h3').first();
+            const first = (await divider.innerText()).split('\n')[0];
+            // The divider's id names its group's day: `board-d-2026-11-18-2`.
+            const groupDay = (await divider.getAttribute('id'))!.split('-').slice(2, 5).join('-');
+            const tomorrow = lang === 'en' ? /^Tomorrow · / : /^Esok · /;
+            const now = new RegExp(`^${lang === 'en' ? 'Now' : 'Kini'} · ${time}`);
+            const label = `${airport} ${lang} ${dir} at ${time}`;
+            // Never "From 02:00" on the first divider; a quiet night with nothing left today opens on tomorrow.
+            if (groupDay === '2026-11-18') expect(first, label).toMatch(now);
+            else expect(first, label).toMatch(tomorrow);
+            seen.push(`${label}: ${first}`);
+            await tab.close();
+          }
+    // The cases that read "From 02:00" and "From 22:00" before polish X1.
+    expect(seen.find((line) => line.startsWith('kul en d at 01:40'))).toMatch(/: Now · 01:40/);
+    expect(seen.find((line) => line.startsWith('kul ms d at 01:40'))).toMatch(/: Kini · 01:40/);
+    expect(seen.find((line) => line.startsWith('pen en a at 23:30'))).toMatch(/: Now · 23:30/);
+    console.log('First dividers at night:', JSON.stringify(seen));
+  });
+
+  for (const width of [390, 1440]) {
+    test(`the board's header keeps its geometry when the boards answer: no layout shift at load (${width} px, en and ms)`, async ({ page, isMobile }, testInfo) => {
+      test.skip(isMobile, 'the sizes are set per test');
+      let block = 230;
+      for (const lang of ['en', 'ms'] as const) {
+        const tab = await page.context().newPage();
+        await ownClientAddress(tab, testInfo, (block += 1));
+        await tab.clock.setFixedTime(MORNING);
+        await tab.setViewportSize({ width, height: width < 800 ? 844 : 900 });
+        // Shifts whose moved elements are in the page's main content (the board): the site header's
+        // own early shift, seen now and then on this build, is the shell's (see the fix log).
+        await tab.addInitScript(() => {
+          const w = window as unknown as { __mainShifts: { value: number; sources: string[] }[] };
+          w.__mainShifts = [];
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: { node?: Node | null }[] })[]) {
+              const nodes = (entry.sources ?? []).map((source) => source.node).filter((node): node is Element => node instanceof Element);
+              if (entry.hadRecentInput || !nodes.some((node) => node.closest('main'))) continue;
+              w.__mainShifts.push({ value: entry.value, sources: nodes.map((node) => `${node.tagName.toLowerCase()}.${[...node.classList].slice(0, 3).join('.')}`) });
+            }
+          }).observe({ type: 'layout-shift', buffered: true });
+        });
+        await tab.goto(`/${lang}/kul/flights?dir=d`);
+        await expect(tab.locator('main [data-board-list] [data-flight-row]').first()).toBeVisible({ timeout: 30_000 });
+        await tab.waitForTimeout(1_500);
+        const shifts = await tab.evaluate(() => (window as unknown as { __mainShifts: { value: number; sources: string[] }[] }).__mainShifts);
+        expect(shifts.reduce((sum, entry) => sum + entry.value, 0), `${lang} at ${width} px: ${JSON.stringify(shifts)}`).toBe(0);
+        await tab.close();
+      }
+    });
+  }
+
+  test('wide rows: "Gate" on one line in the home preview and the board, the codeshare pill inside the flight cell, no weave under the board (1024 and 1440 px)', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the wide row');
+    for (const width of [1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/en', '/en/kul/flights?dir=d']) {
+        await page.goto(path);
+        await expect(page.locator('main [data-flight-row]').first()).toBeVisible({ timeout: 30_000 });
+        const facts = await page.locator('main [data-flight-row]').evaluateAll((rows) =>
+          rows.map((row) => {
+            const stand = row.querySelector('[data-row-stand]')!;
+            const word = [...stand.children].find((child) => child.classList.contains('br-gw'))!;
+            const flight = row.querySelector('[data-row-flight]')!.getBoundingClientRect();
+            const pill = row.querySelector('[data-row-codeshares]');
+            const place = row.querySelector('.br-d')!.getBoundingClientRect();
+            return {
+              id: (row as HTMLElement).dataset.flightId,
+              gate: Math.round(word.getBoundingClientRect().left),
+              pill: pill && pill.getClientRects().length > 0 ? { right: pill.getBoundingClientRect().right, cell: flight.right, gap: place.left - pill.getBoundingClientRect().right } : null,
+            };
+          }),
+        );
+        expect(new Set(facts.map((fact) => fact.gate)).size, `${path} at ${width} px: "Gate" x positions ${JSON.stringify(facts.map((fact) => fact.gate))}`).toBe(1);
+        for (const fact of facts.filter((item) => item.pill)) {
+          expect(fact.pill!.right, `${fact.id}: pill inside the flight cell`).toBeLessThanOrEqual(fact.pill!.cell + 0.5);
+          expect(fact.pill!.gap, `${fact.id}: room before the place`).toBeGreaterThanOrEqual(9.5);
+        }
+        expect(await page.locator('main .surface-board .pattern-weave').count(), `${path}: weave`).toBe(0);
+      }
+    }
+  });
+
+  test('the Malay search placeholder fits the field at 360 and 390 px', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the sizes are set per test');
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const lang of ['en', 'ms'] as const) {
+        await openBoard(page, `/${lang}/kul/flights`);
+        const placeholder = await page.locator('main form[role="search"]').evaluate((form) => {
+          const box = form.querySelector<HTMLElement>('span[aria-hidden="true"].truncate')!;
+          const shown = [...box.children].find((child) => child.getClientRects().length > 0) ?? box;
+          return { text: shown.textContent, scroll: box.scrollWidth, client: box.clientWidth };
+        });
+        expect(placeholder.scroll, `${lang} at ${width} px: "${placeholder.text}" cut`).toBeLessThanOrEqual(placeholder.client);
+      }
+    }
   });
 });
