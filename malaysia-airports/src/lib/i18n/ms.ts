@@ -22,6 +22,10 @@ import { platformPagesMs } from './features/platform';
 import { creditsPagesMs } from './features/credits';
 import { comingSoonPagesMs } from './features/coming-soon';
 import { heroMotionMs } from './features/hero-motion';
+import { shellPagesMs } from './features/shell';
+import { homePagesMs } from './features/home';
+import { airportPagesMs } from './features/airport';
+import { helpPagesMs } from './features/help';
 
 export const ms: Dictionary = {
   common: {
@@ -927,6 +931,163 @@ export const ms: Dictionary = {
     directory: { pinnedTitle: 'Mula dengan', lastUsed: 'Pilihan terakhir anda' },
     sourceLists: { citedBy: 'Untuk: {items}', section: 'Sumber bahagian ini' },
   },
+  /**
+   * Round 15 (spec 2, 7.3, S0.6): label pokok laman dan teks navigasi bersama. DRAF untuk editor
+   * penutur asli. Perkataan panjang dalam jubin membawa sempang lembut (U+00AD): "Pener\u00ADbangan",
+   * "Kemu\u00ADdahan", "Peng\u00ADangkutan" (spec 3, "Tiles"). "Ruang menunggu" tanpa "(lounge)": label
+   * jubin mesti muat dua baris pada 320 px (LG-T3); semak dengan editor penutur asli.
+   */
+  siteNav: {
+    menus: { label: 'Utama', flights: 'Penerbangan', atAirport: 'Di lapangan terbang', guides: 'Panduan perjalanan', help: 'Bantuan' },
+    columns: {
+      flights: 'Penerbangan',
+      boards: 'Papan penerbangan',
+      chooseAirport: 'Pilih lapangan terbang',
+      inTerminal: 'Di terminal',
+      gettingHere: 'Cara ke sini',
+      beforeYouFly: 'Sebelum terbang',
+      bordersArriving: 'Sempadan dan ketibaan',
+      extraNeeds: 'Keperluan khas',
+      getHelp: 'Dapatkan bantuan',
+      helpTopics: 'Topik bantuan',
+      moreFromMahb: 'Lagi daripada Malaysia Airports',
+      atAirport: 'Di {airport}',
+    },
+    preview: {
+      flights: 'Cari penerbangan, papan penerbangan, menjemput seseorang',
+      atAirport: 'Peta, kemudahan, kedai, ruang menunggu, transit, pengangkutan, parkir',
+      guides: 'Berlepas, keselamatan, ketibaan dan 8 lagi',
+      help: 'Notis, hubungi, bantuan, Tanya Kami',
+    },
+    labels: {
+      home: 'Laman utama',
+      flights: 'Penerbangan',
+      map: 'Peta terminal',
+      facilities: 'Kemudahan',
+      shopDine: 'Kedai dan makanan',
+      lounges: 'Ruang menunggu',
+      transit: 'Transit',
+      transport: 'Pengangkutan',
+      parking: 'Parkir',
+      findFlight: 'Cari penerbangan',
+      meeting: 'Menjemput seseorang',
+      meetingAt: 'Menjemput seseorang di {airport}',
+      meetingAtList: 'Menjemput seseorang di:',
+      journey: 'Perjalanan saya',
+      airports: 'Semua {count} lapangan terbang',
+      airportOverview: '{airport} · Ringkasan',
+      guides: 'Panduan perjalanan',
+      allGuides: 'Semua panduan perjalanan',
+      guide: {
+        firstTime: 'Terbang kali pertama',
+        departing: 'Berlepas',
+        checkIn: 'Daftar masuk dan serahan bagasi',
+        security: 'Keselamatan',
+        baggage: 'Mengemas dan bagasi',
+        immigrationCustoms: 'Imigresen dan kastam',
+        arriving: 'Ketibaan',
+        families: 'Keluarga',
+        reducedMobility: 'Pergerakan terhad',
+        hiddenDisabilities: 'Ketidakupayaan tersembunyi',
+        olderTravellers: 'Pengembara warga emas',
+      },
+      help: 'Bantuan',
+      helpCentre: 'Pusat bantuan',
+      notices: 'Notis perjalanan',
+      contact: 'Hubungi Malaysia Airports',
+      accessibility: 'Bantuan dan kebolehcapaian',
+      concierge: 'Tanya Kami',
+      displaySettings: 'Tetapan paparan',
+      search: 'Carian',
+      topic: {
+        flights: 'Penerbangan dan gangguan',
+        baggage: 'Bagasi lewat atau rosak',
+        lostProperty: 'Barang hilang',
+        terminals: 'Terminal dan mencari arah',
+        parkingTransport: 'Parkir dan pengangkutan',
+        feedback: 'Maklum balas dan aduan',
+        scams: 'Amaran penipuan',
+      },
+      corporate: 'Gambaran syarikat',
+      corp: {
+        about: 'Perihal',
+        leadership: 'Kepimpinan',
+        network: 'Lapangan terbang kami',
+        business: 'Berniaga dengan kami',
+        sustainability: 'Kelestarian',
+        careers: 'Kerjaya',
+        media: 'Pusat media',
+        governance: 'Tadbir urus',
+      },
+      officialSite: 'Laman web Malaysia Airports',
+      aboutPrototype: 'Tentang prototaip ini',
+      privacy: 'Privasi',
+      terms: 'Terma',
+      accessibilityStatement: 'Penyata kebolehcapaian',
+      credits: 'Kredit foto dan video',
+      offline: 'Akses luar talian',
+      designSystem: 'Sistem reka bentuk',
+    },
+    tiles: { flights: 'Pener\u00ADbangan', facilities: 'Kemu\u00ADdahan', transport: 'Peng\u00ADangkutan' },
+    home: { explore: 'Teroka' },
+    phoneMenu: {
+      label: 'Menu',
+      back: 'Menu',
+      close: 'Tutup menu',
+      moreFromMahb: 'Lagi daripada Malaysia Airports',
+      aboutSite: 'Tentang laman ini',
+      airportSections: '{airport} · Bahagian',
+    },
+    footer: {
+      label: 'Direktori kaki laman',
+      columns: { flights: 'Penerbangan', atAirport: 'Di lapangan terbang', guides: 'Panduan perjalanan', help: 'Bantuan', mahb: 'Malaysia Airports', aboutSite: 'Tentang laman ini' },
+      groupLine: '{phone} (talian kumpulan)',
+      backToTop: 'Kembali ke atas',
+    },
+    localNav: {
+      sections: 'Bahagian',
+      flights: 'Penerbangan',
+      airportLabel: 'Bahagian {airport}',
+      corporateName: 'Malaysia Airports',
+      corporateLabel: 'Bahagian korporat',
+      everythingAt: 'Semua di {airport}',
+      changeAirport: 'Tukar lapangan terbang',
+      yourAirport: 'Lapangan terbang anda',
+      missing: 'Belum ada dalam prototaip ini: {sections}.',
+      soFar: 'Apa yang ada setakat ini',
+    },
+    airportButton: {
+      choose: 'Pilih lapangan terbang',
+      chooseName: 'Pilih lapangan terbang',
+      change: 'Tukar',
+      changeName: 'Tukar lapangan terbang',
+      sectionsName: '{airport}: bahagian dan tukar lapangan terbang',
+      withTerminal: '{airport} · {terminal}',
+    },
+    chooser: {
+      title: 'Pilih lapangan terbang',
+      titleGo: 'Pergi ke lapangan terbang',
+      search: 'Lapangan terbang, bandar atau kod',
+      main: 'Lapangan terbang utama',
+      other: 'Lapangan terbang lain',
+      showStolports: 'Tunjukkan {count} STOLport',
+      klia: 'KLIA · Terminal 1 dan 2',
+    },
+    shared: {
+      sources: 'Sumber dan tarikh',
+      labelsMeaning: 'Maksud label',
+      notChecked: 'Apa yang belum kami semak di {airport}',
+      notCheckedNetwork: 'Apa yang belum kami semak',
+      backTo: 'Kembali ke {parent}',
+      credits: {
+        photo: 'Foto: {list}',
+        photos: 'Foto: {list}',
+        video: 'Video: {list}',
+        link: 'Kredit',
+        pageLink: 'Kredit foto untuk halaman ini',
+      },
+    },
+  },
   flightPages: flightPagesMs,
   mapPages: mapPagesMs,
   transportPages: transportPagesMs,
@@ -941,6 +1102,11 @@ export const ms: Dictionary = {
   comingSoonPages: comingSoonPagesMs,
   // Pusingan 11: butang Jeda/Main bagi wira yang bergerak (di pelayan sahaja).
   heroMotion: heroMotionMs,
+  // Round 15 (spec 7.2): the streams' new feature namespaces, wired by S0 (main dictionaries are frozen after S0).
+  shellPages: shellPagesMs,
+  homePages: homePagesMs,
+  airportPages: airportPagesMs,
+  helpPages: helpPagesMs,
   // Pusingan 6: teks untuk dokumen carian sahaja (dibina di pelayan, tidak dihantar ke pelayar).
   searchIndex: {
     // Polish 0 (kritikan 11-0, penyekat 1): satu jenama di beberapa tempat pada pelan lantai.

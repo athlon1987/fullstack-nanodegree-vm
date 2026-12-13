@@ -8,7 +8,8 @@ import { resolveAbsoluteUrlWithPathname } from 'next/dist/lib/metadata/resolvers
 import { alternateLinkValue } from './link-headers';
 import { INHERITED_ALTERNATES, pageMetadata } from './metadata';
 import { airportJsonLd, breadcrumbJsonLd, organizationJsonLd } from './schemas';
-import { SITEMAP_EXCLUDED, sitemapPaths, staticRoutePaths } from './site-routes';
+import { REDIRECT_SOURCES } from './round15-redirects';
+import { SITEMAP_EXCLUDED, sitemapExclusions, sitemapPaths, staticRoutePaths } from './site-routes';
 
 describe('sitemap', () => {
   const entries = sitemap();
@@ -33,17 +34,32 @@ describe('sitemap', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it('only lists airport sections the airport has', () => {
+  it('only lists airport sections the airport offers (round 15, spec 2.5)', () => {
     const paths = sitemapPaths();
     expect(paths).toContain('/kul/map');
     expect(paths).not.toContain('/kch/parking');
+    // Round 15: not-offered pages (the short transit pages of PEN, LGK and SZB, coming-soon pages) leave the sitemap.
+    expect(paths).toContain('/kch/transit');
+    expect(paths).toContain('/bki/transit');
+    for (const path of ['/pen/transit', '/lgk/transit', '/szb/transit', '/pen/shop-dine', '/bki/map']) expect(paths, path).not.toContain(path);
+  });
+
+  it('lists the round-15 destinations from the site tree and drops redirect sources and one-airport pickers (spec 2.10, SU-T6)', () => {
+    const paths = sitemapPaths();
+    for (const path of ['/accessibility/statement', '/transit', '/kul/meeting', '/pen/meeting', '/bki/meeting']) expect(paths, path).toContain(path);
+    for (const path of ['/kch/meeting', '/pkg/meeting', '/shop-dine', ...REDIRECT_SOURCES]) expect(paths, path).not.toContain(path);
+    for (const path of ['/map', '/facilities', '/transport', '/parking', '/lounges']) expect(paths, path).toContain(path);
   });
 
   it('lists every static page folder except the deliberate exclusions (docs-01)', () => {
     const paths = new Set(sitemapPaths());
     const statics = staticRoutePaths();
+    const excluded = new Set(sitemapExclusions());
     expect(statics).toEqual(expect.arrayContaining(['/', '/corporate', '/corporate/about', '/corporate/careers', '/corporate/news', '/privacy']));
-    for (const path of statics) expect(paths.has(path) || (SITEMAP_EXCLUDED as readonly string[]).includes(path)).toBe(true);
+    for (const path of SITEMAP_EXCLUDED) expect(excluded.has(path)).toBe(true);
+    for (const path of statics) expect(paths.has(path) || excluded.has(path), path).toBe(true);
+    // Round 15: nothing is both listed and excluded.
+    for (const path of paths) expect(excluded.has(path), path).toBe(false);
   });
 
   it('matches the generateStaticParams of the dynamic routes (docs-01)', async () => {
@@ -56,7 +72,8 @@ describe('sitemap', () => {
     expect(newsParams.length).toBeGreaterThanOrEqual(14);
     for (const { slug } of newsParams) expect(paths.has(`/corporate/news/${slug}`)).toBe(true);
     for (const { topic } of guides.generateStaticParams()) expect(paths.has(`/guides/${topic}`)).toBe(true);
-    for (const { topic } of help.generateStaticParams()) expect(paths.has(`/help/${topic}`)).toBe(true);
+    // Round 15 (spec 2.10): the three moved help topics redirect, so they leave the sitemap.
+    for (const { topic } of help.generateStaticParams()) expect(paths.has(`/help/${topic}`), topic).toBe(!REDIRECT_SOURCES.includes(`/help/${topic}`));
     for (const { airport, outlet } of outlets.generateStaticParams() as { airport: string; outlet: string }[]) {
       if (outlet !== '__none__') expect(paths.has(`/${airport}/shop-dine/${outlet}`)).toBe(true);
     }

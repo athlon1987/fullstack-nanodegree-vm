@@ -22,6 +22,10 @@ import { platformPagesEn } from './features/platform';
 import { creditsPagesEn } from './features/credits';
 import { comingSoonPagesEn } from './features/coming-soon';
 import { heroMotionEn } from './features/hero-motion';
+import { shellPagesEn } from './features/shell';
+import { homePagesEn } from './features/home';
+import { airportPagesEn } from './features/airport';
+import { helpPagesEn } from './features/help';
 
 export const en = {
   common: {
@@ -950,6 +954,167 @@ export const en = {
     // Round 4 (A-14, package layout): one source list per section; each source names what it supports.
     sourceLists: { citedBy: 'For: {items}', section: 'Sources for this section' },
   },
+  /**
+   * Round 15 (spec 2, 7.3, S0.6): the site tree's labels (src/lib/nav/site-tree.ts) and the shared
+   * navigation copy: the four menus, the phone Menu, the footer directory, the local navs, the
+   * Sections panel, the airport button and chooser, and the shared parts (Sources and dates, credits
+   * line). Every destination has one label here (P11); the D-18 renames live here too ("Travel
+   * guides", "Delayed or damaged bags", "Packing and bags", "Company overview", "Display settings").
+   * `tiles` repeats the three section names whose Malay word needs a soft hyphen in a tile.
+   */
+  siteNav: {
+    menus: { label: 'Main', flights: 'Flights', atAirport: 'At the airport', guides: 'Travel guides', help: 'Help' },
+    columns: {
+      flights: 'Flights',
+      boards: 'Flight boards',
+      chooseAirport: 'Choose an airport',
+      inTerminal: 'In the terminal',
+      gettingHere: 'Getting here',
+      beforeYouFly: 'Before you fly',
+      bordersArriving: 'Borders and arriving',
+      extraNeeds: 'Extra needs',
+      getHelp: 'Get help',
+      helpTopics: 'Help topics',
+      moreFromMahb: 'More from Malaysia Airports',
+      atAirport: 'At {airport}',
+    },
+    // Phone Menu, level 1: one 14 px line under each group's title (the mockup's wording).
+    preview: {
+      flights: 'Find a flight, boards, meeting someone',
+      atAirport: 'Maps, facilities, shops, lounges, transit, transport, parking',
+      guides: 'Departing, security, arriving and 8 more',
+      help: 'Notices, contact, assistance, ask the concierge',
+    },
+    labels: {
+      home: 'Home',
+      flights: 'Flights',
+      map: 'Terminal map',
+      facilities: 'Facilities',
+      shopDine: 'Shops and food',
+      lounges: 'Lounges',
+      transit: 'Transit',
+      transport: 'Transport',
+      parking: 'Parking',
+      findFlight: 'Find a flight',
+      meeting: 'Meeting someone',
+      meetingAt: 'Meeting someone at {airport}',
+      meetingAtList: 'Meeting someone at:',
+      journey: 'My journey',
+      airports: 'All {count} airports',
+      airportOverview: '{airport} · Overview',
+      guides: 'Travel guides',
+      allGuides: 'All travel guides',
+      guide: {
+        firstTime: 'First time flying',
+        departing: 'Departing',
+        checkIn: 'Check-in and bag drop',
+        security: 'Security',
+        baggage: 'Packing and bags',
+        immigrationCustoms: 'Immigration and customs',
+        arriving: 'Arriving',
+        families: 'Families',
+        reducedMobility: 'Reduced mobility',
+        hiddenDisabilities: 'Hidden disabilities',
+        olderTravellers: 'Older travellers',
+      },
+      help: 'Help',
+      helpCentre: 'Help centre',
+      notices: 'Travel notices',
+      contact: 'Contact Malaysia Airports',
+      accessibility: 'Assistance and accessibility',
+      concierge: 'Ask the concierge',
+      displaySettings: 'Display settings',
+      search: 'Search',
+      topic: {
+        flights: 'Flights and disruption',
+        baggage: 'Delayed or damaged bags',
+        lostProperty: 'Lost property',
+        terminals: 'Terminals and finding your way',
+        parkingTransport: 'Parking and transport',
+        feedback: 'Feedback and complaints',
+        scams: 'Scam alerts',
+      },
+      corporate: 'Company overview',
+      corp: {
+        about: 'About',
+        leadership: 'Leadership',
+        network: 'Our airports',
+        business: 'Business with us',
+        sustainability: 'Sustainability',
+        careers: 'Careers',
+        media: 'Media centre',
+        governance: 'Governance',
+      },
+      officialSite: 'Malaysia Airports website',
+      aboutPrototype: 'About this prototype',
+      privacy: 'Privacy',
+      terms: 'Terms',
+      accessibilityStatement: 'Accessibility statement',
+      credits: 'Photo and video credits',
+      offline: 'Offline access',
+      designSystem: 'Design system',
+    },
+    // Tile text: the same words as `labels`, with soft hyphens (U+00AD) where the Malay word needs one.
+    tiles: { flights: 'Flights', facilities: 'Facilities', transport: 'Transport' },
+    home: { explore: 'Explore' },
+    phoneMenu: {
+      label: 'Menu',
+      back: 'Menu',
+      close: 'Close menu',
+      moreFromMahb: 'More from Malaysia Airports',
+      aboutSite: 'About this site',
+      airportSections: '{airport} · Sections',
+    },
+    footer: {
+      label: 'Footer directory',
+      columns: { flights: 'Flights', atAirport: 'At the airport', guides: 'Travel guides', help: 'Help', mahb: 'Malaysia Airports', aboutSite: 'About this site' },
+      groupLine: '{phone} (group line)',
+      backToTop: 'Back to top',
+    },
+    localNav: {
+      sections: 'Sections',
+      flights: 'Flights',
+      airportLabel: '{airport} sections',
+      corporateName: 'Malaysia Airports',
+      corporateLabel: 'Corporate sections',
+      everythingAt: 'Everything at {airport}',
+      changeAirport: 'Change airport',
+      yourAirport: 'Your airport',
+      missing: 'Not in this prototype yet: {sections}.',
+      soFar: 'What we have so far',
+    },
+    airportButton: {
+      choose: 'Choose airport',
+      chooseName: 'Choose an airport',
+      change: 'Change',
+      changeName: 'Change airport',
+      sectionsName: '{airport}: sections and change airport',
+      withTerminal: '{airport} · {terminal}',
+    },
+    chooser: {
+      title: 'Choose an airport',
+      titleGo: 'Go to an airport',
+      search: 'Airport, city or code',
+      main: 'Main airports',
+      other: 'Other airports',
+      showStolports: 'Show {count} STOLports',
+      klia: 'KLIA · Terminals 1 and 2',
+    },
+    shared: {
+      sources: 'Sources and dates',
+      labelsMeaning: 'What the labels mean',
+      notChecked: 'What we have not checked at {airport}',
+      notCheckedNetwork: 'What we have not checked',
+      backTo: 'Back to {parent}',
+      credits: {
+        photo: 'Photograph: {list}',
+        photos: 'Photographs: {list}',
+        video: 'Video: {list}',
+        link: 'Credits',
+        pageLink: 'Photo credits for this page',
+      },
+    },
+  },
   flightPages: flightPagesEn,
   mapPages: mapPagesEn,
   transportPages: transportPagesEn,
@@ -964,6 +1129,11 @@ export const en = {
   comingSoonPages: comingSoonPagesEn,
   // Round 11 (client request 2): the moving heroes' Pause/Play button (server only, see SCOPED_NAMESPACES).
   heroMotion: heroMotionEn,
+  // Round 15 (spec 7.2): the streams' new feature namespaces, wired by S0 (main dictionaries are frozen after S0).
+  shellPages: shellPagesEn,
+  homePages: homePagesEn,
+  airportPages: airportPagesEn,
+  helpPages: helpPagesEn,
   // Round 6 (third review 9.1 item 5, package ask): copy for the search documents only. Built on
   // the server (`src/lib/search/documents.ts`) and never sent with the root dictionary
   // (`SCOPED_NAMESPACES`), so it adds nothing to every page's HTML.

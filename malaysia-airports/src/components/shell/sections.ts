@@ -19,9 +19,10 @@
  * Hrefs returned here have NO locale prefix: pass them to `LocaleLink` or `localeHref`.
  */
 import { getAirport, type AirportSelection } from '@/content/airports';
-import type { AirportContent, TerminalId } from '@/content/types';
+import type { AirportContent, GuideNote, TerminalId, TransportOption } from '@/content/types';
 import type { TKey } from '@/lib/i18n/translate';
 import type { IconKey } from '@/components/ui/icon';
+import { inDisplayOrder, type SectionId } from '@/lib/nav/section-order';
 
 /** Airport sections in their fixed order. `overview` is the airport home itself. */
 export const AIRPORT_SECTION_IDS = ['overview', 'flights', 'map', 'facilities', 'transport', 'parking', 'shop-dine', 'lounges', 'transit'] as const;
@@ -98,6 +99,82 @@ export function sectionsForContent(content: SectionContentInput, options: { hasF
   return AIRPORT_SECTION_IDS.filter((id) => has[id]);
 }
 
+/* ---- Round 15: what an airport offers (spec 2.5, LN-3) --------------------------------------- */
+
+/**
+ * Round 15 (spec 2.5): the sections each airport offers inside its own surfaces (hub grid, Sections
+ * panel) and lists in the sitemap, per airport slug, in display order (`SECTION_DISPLAY_ORDER`).
+ * Same shape as `SectionAvailability` (which keeps deciding which URLs answer), minus `overview`.
+ * Computed on the server (`offeredSectionMap()` in `sections.server.ts`, or `navData()` in
+ * `src/lib/nav/site-tree.server.ts`) and handed to Client Components as data.
+ */
+export type OfferedSections = Readonly<Record<string, readonly AirportSectionId[]>>;
+
+/**
+ * The airport's transfer notes (spec 2.5, D-17): `transit` or `immigration` guide notes that are not
+ * a suggestion. This is exactly what the transit page renders as airport facts today
+ * (`src/app/[lang]/[airport]/transit/page.tsx`, the `notes` filter of the simple page), so the
+ * predicate and the page agree; the page should read this helper (request to stream B in
+ * docs/qa/fixes/round15-s0.md).
+ */
+export function transferNotes<T extends Pick<GuideNote, 'topic' | 'provenance'>>(notes: readonly T[]): T[] {
+  return notes.filter((note) => (note.topic === 'transit' || note.topic === 'immigration') && note.provenance !== 'suggestion');
+}
+
+/** A transport option that says something a passenger can act on: a fare, a journey time or a service time (spec 2.5). */
+function hasFareOrTime(option: Pick<TransportOption, 'destinations' | 'frequency' | 'frequencyMinutes' | 'hours'>): boolean {
+  return (
+    option.destinations.some((destination) => destination.fare !== undefined || destination.durationMinutes !== undefined) ||
+    option.frequency !== undefined ||
+    option.frequencyMinutes !== undefined ||
+    option.hours !== undefined
+  );
+}
+
+/** What `offeredForContent` reads: the content collections, nothing else. */
+export type OfferedContentInput = Pick<AirportContent, 'facilities' | 'outlets' | 'transport' | 'carParks' | 'maps' | 'guidesNotes'>;
+
+/**
+ * Round 15 (spec 2.5, D-17): the sections an airport **offers**, in display order. A section is
+ * offered only where it holds facts about that airport:
+ *
+ * | Section        | Offered when the airport has…                                                     |
+ * |----------------|-----------------------------------------------------------------------------------|
+ * | Flights        | a demo board (`hasFlights`, from `hasDemoRoutes`)                                 |
+ * | Terminal map   | a published map                                                                   |
+ * | Facilities     | at least one facility record                                                      |
+ * | Shops and food | at least one outlet                                                               |
+ * | Lounges        | at least one lounge, hotel or rest facility                                       |
+ * | Transit        | an inter-terminal option, or a transfer note (`transferNotes`); `hasContent` alone no longer counts |
+ * | Transport      | at least one option with a fare, a journey time or a service time (frequency or hours) |
+ * | Parking        | at least one car park                                                             |
+ *
+ * Route availability (`sectionsForContent`) does not change, so every URL and every legacy redirect
+ * keeps answering; a section that answers but is not offered is `noindex`, out of the sitemap and
+ * never linked by navigation.
+ */
+export function offeredForContent(content: OfferedContentInput, options: { hasFlights: boolean }): SectionId[] {
+  const offered: Record<SectionId, boolean> = {
+    flights: options.hasFlights,
+    map: content.maps.length > 0,
+    facilities: content.facilities.length > 0,
+    'shop-dine': content.outlets.length > 0,
+    lounges: content.facilities.some((facility) => facility.category === 'lounge' || facility.category === 'hotel' || facility.category === 'rest'),
+    transit: content.transport.some((option) => option.mode === 'inter-terminal') || transferNotes(content.guidesNotes).length > 0,
+    transport: content.transport.some(hasFareOrTime),
+    parking: content.carParks.length > 0,
+  };
+  return inDisplayOrder((Object.keys(offered) as SectionId[]).filter((id) => offered[id]));
+}
+
+/** Does this airport offer this section? `overview` always; without data, yes (as `hasSection`). */
+export function isOffered(offered: OfferedSections | undefined, airport: string, section: AirportSectionId): boolean {
+  if (section === 'overview') return true;
+  if (!offered) return true;
+  const slug = getAirport(airport)?.slug ?? airport;
+  return offered[slug]?.includes(section) ?? false;
+}
+
 /** Does this airport have this section (content exists)? Unknown airports have none; without availability data we assume yes. */
 export function hasSection(availability: SectionAvailability | undefined, airport: string, section: AirportSectionId): boolean {
   if (section === 'overview') return true;
@@ -115,9 +192,10 @@ export function isComingSoon(availability: SectionAvailability | undefined, airp
 
 /**
  * Round 10: the network page of each section, where a link named after a section leads when no
- * airport is chosen: a photographic page that features the airports where the section is ready,
- * marks the others "Coming soon" and offers the airport picker. Terminal maps, lounges and
- * transit share "At the airport" with facilities; parking also has its own page.
+ * airport is chosen. Round 15 (spec 2.3, J1): each is a one-screen national picker that answers
+ * "which airport?"; Transit has its own (`/transit`, new), so no link named Transit lands on
+ * Facilities any more. A section offered at exactly one airport skips its picker in navigation
+ * (`networkSectionHref` in `src/lib/nav/site-tree.ts`); the picker URL keeps answering.
  */
 export const SECTION_HUBS: Readonly<Record<AirportSectionId, string>> = {
   overview: '/airports',
@@ -128,15 +206,15 @@ export const SECTION_HUBS: Readonly<Record<AirportSectionId, string>> = {
   parking: '/parking',
   'shop-dine': '/shop-dine',
   lounges: '/lounges',
-  transit: '/facilities',
+  transit: '/transit',
 };
 
-/** The network page for a section (no locale prefix). */
-/** The section a network page leads to once an airport is chosen (`/parking` -> parking). */
-const HUB_SECTIONS: Readonly<Record<string, AirportSectionId>> = Object.fromEntries(
-  (Object.entries(SECTION_HUBS) as [AirportSectionId, string][]).filter(([section, hub]) => section !== 'overview' && section !== 'transit' && hub !== '/airports').map(([section, hub]) => [hub, section]),
+/** The section a network page leads to once an airport is chosen (`/parking` -> parking, `/transit` -> transit). */
+export const HUB_SECTIONS: Readonly<Record<string, SectionId>> = Object.fromEntries(
+  (Object.entries(SECTION_HUBS) as [AirportSectionId, string][]).flatMap(([section, hub]) => (section === 'overview' ? [] : [[hub, section]])),
 );
 
+/** The network page for a section (no locale prefix). */
 export function hubPath(section: AirportSectionId): string {
   return SECTION_HUBS[section];
 }
@@ -214,25 +292,48 @@ export function isSectionMissing(
 }
 
 /**
- * Where choosing an airport should lead, given the page the visitor is on (`pathname` without
- * the locale): the same section at the new airport (round 10: its coming-soon page where the
- * section has no content there, instead of silently the airport's home). Returns `null` when the
- * current page is not airport-scoped (stay where you are).
+ * Where choosing an airport leads, given the page the visitor is on (`pathname` without the
+ * locale). Round 15 (spec 2.3, D-7): choosing an airport always navigates.
+ *
+ *  - On a national picker (`/parking`, `/transit`, `/flights`): that section at the new airport if
+ *    it offers it, otherwise the new airport's hub.
+ *  - On a page under `/[airport]`: the same section at the new airport if it offers it (a flight
+ *    detail counts as Flights, an outlet as Shops and food, the Meeting page as Meeting where the new
+ *    airport has one), otherwise the new airport's hub. The hub leads to the new hub.
+ *  - Anywhere else (home, help, guides, corporate...): the new airport's hub.
+ *
+ * Returns `null` only for an unknown airport. KLIA is chosen with terminal All: the terminal in
+ * `next` (when the chooser passes one) is kept as `?t=`.
+ *
+ * @param offered  What each airport offers (`OfferedSections`, from `navData().offered`). A
+ *                 `SectionAvailability` is accepted too (callers that have not moved to the offered
+ *                 map yet): it is a superset, so at worst the visitor lands on a section page the
+ *                 airport answers but does not offer. Without data every section counts as offered.
+ * @param meeting  Slugs of the airports with a Meeting someone page (`navData().meeting`).
+ *
+ * @example sameSectionPath('/kul/transport', { airport: 'pen' }, offered) // '/pen/transport'
+ * @example sameSectionPath('/kul/shop-dine', { airport: 'pen' }, offered) // '/pen' (Penang offers no shops)
+ * @example sameSectionPath('/help', { airport: 'pen' }, offered)          // '/pen'
  */
-export function sameSectionPath(pathname: string, next: AirportSelection, availability?: SectionAvailability): string | null {
-  const [first, second] = pathname.split(/[?#]/)[0].split('/').filter(Boolean);
-  // Round 10: on a section's network page (`/parking`), the same section at the chosen airport.
-  const hubSection = first && !second ? HUB_SECTIONS[`/${first}`] : undefined;
-  if (hubSection) {
-    const chosen = getAirport(next.airport);
-    return chosen ? sectionPath(chosen.slug, hubSection, next.terminal) : null;
-  }
-  if (!first || !getAirport(first)) return null;
-  const section: AirportSectionId = isAirportSection(second) ? second : 'overview';
+export function sameSectionPath(pathname: string, next: AirportSelection, offered?: OfferedSections, meeting?: readonly string[]): string | null {
   const airport = getAirport(next.airport);
   if (!airport) return null;
-  void availability;
-  return sectionPath(airport.slug, section, next.terminal);
+  const hub = sectionPath(airport.slug, 'overview');
+  const [first, second] = pathname.split(/[?#]/)[0].split('/').filter(Boolean);
+  const wanted: AirportSectionId | 'meeting' | null = !first
+    ? null
+    : !second && HUB_SECTIONS[`/${first}`]
+      ? HUB_SECTIONS[`/${first}`]
+      : getAirport(first)
+        ? second === 'meeting'
+          ? 'meeting'
+          : isAirportSection(second)
+            ? second
+            : null
+        : null;
+  if (wanted === null || wanted === 'overview') return hub;
+  if (wanted === 'meeting') return !meeting || meeting.includes(airport.slug) ? `/${airport.slug}/meeting` : hub;
+  return isOffered(offered, airport.slug, wanted) ? sectionPath(airport.slug, wanted, next.terminal) : hub;
 }
 
 /* ---- Primary navigation --------------------------------------------------------------------- */
@@ -255,7 +356,13 @@ export interface PrimaryNavItem {
   activePrefixes?: readonly string[];
 }
 
-/** Flights, Plan your journey, At the airport, Shops and food, Transport and parking, Help, Assistance. */
+/**
+ * Flights, Plan your journey, At the airport, Shops and food, Transport and parking, Help, Assistance.
+ *
+ * @deprecated Round 15 (spec 7.4 S0.2): the header's four menus, the phone Menu and the footer read
+ * `src/lib/nav/site-tree.ts` (`SITE_MENUS`, `PHONE_MENU`, `FOOTER_COLUMNS`). Integration (I2) deletes
+ * this once stream A's new header no longer imports it.
+ */
 export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
   { id: 'flights', labelKey: 'nav.flights', icon: 'plane-takeoff', section: 'flights', hub: '/flights', activeSections: ['flights'], activePrefixes: ['/flights'] },
   { id: 'plan', labelKey: 'nav.plan', icon: 'route', href: '/guides', activePrefixes: ['/guides', '/journey'] },
@@ -299,6 +406,9 @@ export function primaryNavSection(item: PrimaryNavItem, selection: AirportSelect
  * The link of a primary navigation item for the current airport context: with no airport, the
  * item's network page (round 10); with one, the first of its sections that has content there,
  * else its own section's coming-soon page at the real URL.
+ *
+ * @deprecated Round 15: use `nodeHref` / `menuModel` from `src/lib/nav/site-tree.ts` (network rule,
+ * spec 2.2). Deleted by integration (I2) with `PRIMARY_NAV`.
  */
 export function primaryNavHref(item: PrimaryNavItem, selection: AirportSelection | null | undefined, availability?: SectionAvailability): string {
   if (!item.section) return item.href ?? '/';
@@ -307,7 +417,13 @@ export function primaryNavHref(item: PrimaryNavItem, selection: AirportSelection
   return sectionHref(section ?? item.section, selection, availability);
 }
 
-/** Is this item the current one for a pathname (without the locale)? */
+/**
+ * Is this item the current one for a pathname (without the locale)?
+ *
+ * @deprecated Round 15: menus are disclosure buttons with no "current" item; use
+ * `menuForPath` from `src/lib/nav/site-tree.ts` where a menu must know the page's category.
+ * Deleted by integration (I2) with `PRIMARY_NAV`.
+ */
 export function isPrimaryNavActive(item: PrimaryNavItem, pathname: string): boolean {
   const [first, second] = pathname.split(/[?#]/)[0].split('/').filter(Boolean);
   if (!first) return false;

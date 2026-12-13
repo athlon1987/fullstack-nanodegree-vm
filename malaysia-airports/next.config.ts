@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { NextConfig } from 'next';
 import { legacyRedirects } from './src/lib/seo/legacy-redirects';
 import { shortcutRedirects } from './src/lib/seo/shortcut-redirects';
+import { round15Redirects } from './src/lib/seo/round15-redirects';
 import { alternateLinkRules } from './src/lib/seo/link-headers';
 import { API_HEADERS, NOINDEX_HEADERS, ROUTE_SECURITY_OVERRIDES, overrideHeaders, securityHeaders } from './src/lib/seo/security-headers';
 import { EARLY_MODE_SCRIPT, EARLY_TAP_SCRIPT, SAVED_FLIGHT_FLAG_SCRIPT } from './src/lib/inline-scripts';
@@ -109,8 +110,10 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    // Round 10: typed addresses (`/contact`, `/kul/arrivals`) after the old site's addresses.
-    return [...legacyRedirects(), ...shortcutRedirects()];
+    // Round 15 (spec 2.10): the four moved pages (308, both locales) first; then the old site's
+    // addresses; then, since round 10, typed addresses (`/contact`, `/kul/arrivals`). No rule of
+    // one list matches a source of another, and no destination is a redirect source (no chains).
+    return [...round15Redirects(), ...legacyRedirects(), ...shortcutRedirects()];
   },
   async rewrites() {
     // `[lang]` is a root segment, so it matches ANY first segment (`/api/nope`, `/x.txt`): such

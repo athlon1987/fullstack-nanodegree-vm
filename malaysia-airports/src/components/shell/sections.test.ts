@@ -16,9 +16,10 @@ import {
   sectionHref,
   sectionPath,
 } from './sections';
-import { sectionAvailability } from './sections.server';
+import { offeredSectionMap, sectionAvailability } from './sections.server';
 
 const availability = sectionAvailability();
+const offered = offeredSectionMap();
 
 describe('sectionHref (A-07): a link named after a section never lands on the overview', () => {
   it('covers every airport and every section', () => {
@@ -44,7 +45,8 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
     expect(hasSection(availability, 'szb', 'parking')).toBe(false);
     expect(sectionHref('parking', { airport: 'szb' }, availability)).toBe('/szb/parking');
     expect(sectionHref('flights', null, availability)).toBe('/flights');
-    expect(sectionHref('transit', null, availability)).toBe('/facilities');
+    // Round 15 (spec 2.3, J1): Transit has its own national picker; before, links named Transit landed on Facilities.
+    expect(sectionHref('transit', null, availability)).toBe('/transit');
     for (const item of PRIMARY_NAV) {
       if (item.section) expect(primaryNavHref(item, null, availability), item.id).not.toMatch(/^\/airports/);
     }
@@ -66,12 +68,17 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
     }
   });
 
-  it('switching airport on a section page goes to the same section at the new airport', () => {
-    // Round 10: always the same section (its coming-soon page where it has no content).
+  it('switching airport on a section page goes to the same section at the new airport, or to its hub (round 15, D-7)', () => {
+    // Round 15 (spec 2.3, D-7): the same section where the new airport offers it, otherwise the
+    // new airport's hub (round 10 sent a section the airport lacks to its coming-soon page, and
+    // pages outside an airport stayed put). The offered map is the rule; the old availability is
+    // accepted as a superset (see sameSectionPath).
+    expect(sameSectionPath('/kul/parking', { airport: 'pen' }, offered)).toBe('/pen/parking');
+    expect(sameSectionPath('/kul/parking', { airport: 'szb' }, offered)).toBe('/szb');
+    expect(sameSectionPath('/parking', { airport: 'kch' }, offered)).toBe('/kch');
+    expect(sameSectionPath('/guides', { airport: 'pen' }, offered)).toBe('/pen');
     expect(sameSectionPath('/kul/parking', { airport: 'pen' }, availability)).toBe('/pen/parking');
-    expect(sameSectionPath('/kul/parking', { airport: 'szb' }, availability)).toBe('/szb/parking');
-    expect(sameSectionPath('/parking', { airport: 'kch' }, availability)).toBe('/kch/parking');
-    expect(sameSectionPath('/guides', { airport: 'pen' }, availability)).toBeNull();
+    expect(sameSectionPath('/kul/parking', { airport: 'zzz' }, offered)).toBeNull();
   });
 });
 

@@ -4,7 +4,8 @@
  */
 import { AIRPORTS, getAirportContent } from '@/content';
 import { hasDemoRoutes } from '@/lib/providers';
-import { sectionsForContent, type AirportSectionId, type SectionAvailability } from './sections';
+import type { SectionId } from '@/lib/nav/section-order';
+import { offeredForContent, sectionsForContent, type AirportSectionId, type OfferedSections, type SectionAvailability } from './sections';
 
 /** The sections an airport has, in navigation order. Unknown airports have none. */
 export function airportSections(slugOrCode: string): AirportSectionId[] {
@@ -43,4 +44,30 @@ export function sectionStaticParams(section: AirportSectionId): { airport: strin
  */
 export function allAirportParams(): { airport: string }[] {
   return AIRPORTS.map((airport) => ({ airport: airport.slug }));
+}
+
+/* ---- Round 15: what an airport offers (spec 2.5) --------------------------------------------- */
+
+/**
+ * Round 15 (spec 2.5, LN-T5): the sections this airport offers inside its own surfaces (hub grid,
+ * Sections panel) and lists in the sitemap, in display order. Unknown airports offer none.
+ * The rule is `offeredForContent` in `sections.ts`; route availability (`airportSections`) is
+ * unchanged.
+ *
+ * @example offeredSections('pen') // ['flights', 'map', 'facilities', 'lounges', 'transport', 'parking']
+ */
+export function offeredSections(slugOrCode: string): SectionId[] {
+  const content = getAirportContent(slugOrCode);
+  if (!content) return [];
+  return offeredForContent(content, { hasFlights: hasDemoRoutes(content.airport.slug) });
+}
+
+/** `offeredSections` for every airport, keyed by slug: small enough to hand to the client. */
+export function offeredSectionMap(): OfferedSections {
+  return Object.fromEntries(AIRPORTS.map((airport) => [airport.slug, offeredSections(airport.slug)]));
+}
+
+/** Slugs of the airports that offer a section, in registry order. */
+export function airportsOffering(section: SectionId): string[] {
+  return AIRPORTS.filter((airport) => offeredSections(airport.slug).includes(section)).map((airport) => airport.slug);
 }
