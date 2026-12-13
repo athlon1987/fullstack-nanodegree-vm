@@ -27,6 +27,10 @@ const FLIGHT = '/en/kul/flights/mh2626-20261118-d';
 type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
 
 async function expectNoAxeViolations(page: Page) {
+  // Round 15: airport pages, the flight page included, carry the sticky local nav (LN-1a). A link that the
+  // journey has scrolled under the sticky bars reads to axe as an obscured target (target-size), so axe
+  // runs with the page at the top, where nothing sits under them, as the other airport-page checks do.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const results = await new AxeBuilder({ page: page as unknown as AxePage }).withTags(AXE_TAGS).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   expect(summary, 'axe violations').toEqual([]);

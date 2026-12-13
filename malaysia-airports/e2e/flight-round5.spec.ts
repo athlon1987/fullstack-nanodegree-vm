@@ -179,7 +179,9 @@ test.describe('round 5: airport section pages do not move when the airport heade
         }).observe({ type: 'layout-shift', buffered: true });
       });
       await page.goto(path, { waitUntil: 'load' });
-      await expect(page.locator('[data-airport-chrome="compact"] nav').filter({ visible: true }).first()).toBeVisible();
+      // Round 15 (B1): the airport local nav replaced round 14's band and tab strip; it is in the
+      // static HTML, so it must not move <main> either.
+      await expect(page.locator('[data-local-nav]').filter({ visible: true }).first()).toBeVisible();
       await page.waitForTimeout(1500);
       // Round 4 measured 0.025 to 0.026 here (the tab row pushed the page down by 48 px), all of it in <main>.
       expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThanOrEqual(0.01);

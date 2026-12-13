@@ -122,7 +122,11 @@ test.describe('answer first and placement (6.1.6)', () => {
           const parent = node.parentElement;
           if (!parent || parent.closest('.sr-only, details:not([open]) > :not(summary)')) continue;
           const pattern = /[\p{L}\p{N}]{4,}/gu;
-          for (let match = pattern.exec(node.textContent ?? ''); match; match = pattern.exec(node.textContent ?? '')) {
+          const text = node.textContent ?? '';
+          for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+            // Round 15 (spec 3 "Tiles", LG-T3): Malay tile words carry soft hyphens (U+00AD); a break
+            // there is a designed hyphenated break ("Pener-" / "bangan"), not a word cut mid-word.
+            if (text[match.index - 1] === '\u00AD' || text[match.index + match[0].length] === '\u00AD') continue;
             const range = document.createRange();
             range.setStart(node, match.index);
             range.setEnd(node, match.index + match[0].length);

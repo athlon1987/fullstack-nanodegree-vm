@@ -1,0 +1,545 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectNoAxeViolations } from './support/axe';
+import { AIRPORT_SLUGS, BOARD_AIRPORTS, SAMPLE_FLIGHT, SAMPLE_OUTLET } from './support/round15';
+
+/**
+ * Round 15, stream B, steps B1 and B3 (docs/design/round15-spec.md 2.4, 2.5, 3.3 to 3.5, 8.2, 8.3):
+ * the airport local nav and its Sections panel on every page under an airport, and the three hub
+ * templates.
+ *
+ * - LN-T1: one local nav on every airport page (3 items at 1440, 2 at 390), the name to the hub, no
+ *   code chip, round 14's band and tab strip gone, no Sections button where nothing is offered.
+ * - LN-T2: the Sections panel lists exactly the hub's tiles and Meeting row, plus Overview and Change
+ *   airport; no terminal switch, no notices tile, no "Not at" line; the current page marked; at most
+ *   12 choices; keyboard (focus in, Escape out and back), modal on phones, a flyout on desktop.
+ * - LN-T3: on an airport page the header scrolls away above the sticky local nav and returns on an
+ *   upward scroll (the corporate half is stream C's, C2).
+ * - LN-T4 (airport part): a directory letter group and an anchor on a hub land below the sticky stack.
+ * - LN-T6: no tile or Sections entry leads to a page the airport does not offer; not-offered pages are
+ *   `noindex` and out of the sitemap; each hub with missing sections names them once, plain text, one
+ *   link to the gaps list.
+ * - PG-T2: every hub (39, both languages): its tiles are the offered sections in display order, the
+ *   Meeting row exactly at KUL, PEN, BKI, all of them on the first screen at 390 (a status line too)
+ *   and 1440; directory-only hubs have no grid and no empty section.
+ * - PG-T4 (hubs): the blocks in the order of spec 3.3; Good to know at most 3 rows with one tag each,
+ *   tiles with none (HO-T3); one departures preview with one Demo label, on hubs only (BU-6g).
+ * - CLS-T2 and RM-T1 for the Sections panel; LG-T3 for the hub's tiles and the local nav.
+ *
+ * The offered lists are spec 2.5's (`offeredSections`, LN-T5 proves them in a unit test), as the
+ * budget script encodes them. Run against a production build, both projects.
+ */
+
+const OFFERED: Record<string, readonly string[]> = {
+  kul: ['flights', 'map', 'facilities', 'shop-dine', 'lounges', 'transit', 'transport', 'parking'],
+  pen: ['flights', 'map', 'facilities', 'lounges', 'transport', 'parking'],
+  bki: ['flights', 'facilities', 'lounges', 'transit', 'transport', 'parking'],
+  kch: ['flights', 'transit'],
+};
+const offered = (slug: string): readonly string[] => OFFERED[slug] ?? (BOARD_AIRPORTS.includes(slug) ? ['flights'] : []);
+const MEETING = ['kul', 'pen', 'bki'];
+const SECTIONS = ['flights', 'map', 'facilities', 'shop-dine', 'lounges', 'transit', 'transport', 'parking'];
+
+/** Every page under an airport the spec lists (8.2 LN-T1 "sample: every listed airport page"). */
+const AIRPORT_PAGES = [
+  '/en/kul',
+  '/ms/kul',
+  '/en/pen',
+  '/en/bki',
+  '/en/kch',
+  '/en/pkg',
+  '/en/kul/flights',
+  `/en${SAMPLE_FLIGHT}`,
+  '/en/kul/map',
+  '/en/pen/map',
+  '/en/kul/facilities',
+  '/en/kul/transport',
+  '/en/pen/transport',
+  '/en/kul/parking',
+  '/en/kul/shop-dine',
+  '/ms/kul/shop-dine',
+  `/en${SAMPLE_OUTLET}`,
+  '/en/kul/lounges',
+  '/en/kul/transit',
+  '/en/bki/transit',
+  '/en/kch/transit',
+  '/en/pen/transit',
+  '/en/pen/shop-dine',
+  '/en/pkg/map',
+];
+
+async function settle(page: Page) {
+  await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** The interactive items of the local nav a visitor can see (its closed panel's links are hidden). */
+function navItems(page: Page): Locator {
+  return page.locator('[data-local-nav] :is(a[href], button)').filter({ visible: true });
+}
+
+/** A path without its locale. */
+const unlocalised = (href: string | null) => (href ?? '').replace(/^\/(en|ms)(?=\/|$)/, '') || '/';
+
+const isDesktop = (name: string) => name === 'desktop';
+
+/** Animations and transitions running on the local nav, its Sections panel or anything inside them. */
+function panelAnimations(page: Page) {
+  return page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) => {
+        const target = (animation.effect as KeyframeEffect | null)?.target;
+        return target instanceof Element && Boolean(target.closest('[data-local-nav]'));
+      })
+      .map((animation) => (animation as CSSTransition).transitionProperty ?? (animation as CSSAnimation).animationName ?? 'animation'),
+  );
+}
+
+test.describe('LN-T1: one local nav on every airport page', () => {
+  for (const path of AIRPORT_PAGES) {
+    test(`${path}`, async ({ page }, info) => {
+      const response = await page.goto(path);
+      expect(response?.status(), 'the page answers').toBeLessThan(400);
+      await settle(page);
+      const nav = page.locator('[data-local-nav]');
+      await expect(nav).toHaveCount(1);
+      await expect(nav).toBeVisible();
+      const slug = unlocalised(new URL(page.url()).pathname).split('/')[1];
+      // The name links to the hub; no code chip (the IATA code is not a separate item in the bar).
+      const name = nav.locator('a[href]').first();
+      expect(unlocalised(await name.getAttribute('href'))).toBe(`/${slug}`);
+      expect((await nav.innerText()).split(/\s+/)).not.toContain(slug.toUpperCase());
+      // Round 14's band and tab strip are gone.
+      await expect(page.locator('[data-airport-chrome], [data-airport-tabs]')).toHaveCount(0);
+      const hasSections = offered(slug).length > 0;
+      await expect(nav.locator('button[aria-expanded]')).toHaveCount(hasSections ? 1 : 0);
+      const expected = !hasSections ? 1 : isDesktop(info.project.name) ? 3 : 2;
+      await expect(navItems(page)).toHaveCount(expected);
+      // 48 px on phones, 52 px from 48rem (BU-5), sticky.
+      const box = await nav.boundingBox();
+      expect(Math.round(box!.height)).toBe(isDesktop(info.project.name) ? 52 : 48);
+      expect(await nav.evaluate((element) => getComputedStyle(element).position)).toBe('sticky');
+      await expect(page.locator('html')).toHaveAttribute('data-page', /airport|directory/);
+    });
+  }
+
+  test('the name is the current page on the hub; the Flights pill is filled on the board (desktop)', async ({ page }, info) => {
+    test.skip(!isDesktop(info.project.name), 'the pill is a desktop item');
+    await page.goto('/en/kul');
+    const name = page.locator('[data-local-nav] a[href="/en/kul"]').filter({ visible: true });
+    await expect(name).toHaveAttribute('aria-current', 'page');
+    await page.goto('/en/kul/flights');
+    const pill = page.locator('[data-local-nav] a[href="/en/kul/flights"]').filter({ visible: true });
+    await expect(pill).toHaveAttribute('aria-current', 'page');
+    await expect(name).not.toHaveAttribute('aria-current', /.*/);
+  });
+
+  test('the terminal follows the name as plain text when the URL sets one', async ({ page }) => {
+    await page.goto('/en/kul/flights?t=T1');
+    await settle(page);
+    const terminal = page.locator('[data-local-nav-terminal]');
+    await expect(terminal).toHaveText(/T1/);
+    await expect(terminal.locator('a, button')).toHaveCount(0);
+  });
+});
+
+/** The hub grid's links and its Meeting row, in order. */
+async function hubLinks(page: Page): Promise<string[]> {
+  const grid = page.locator('[data-block="hub-grid"]');
+  return (await grid.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))).map(unlocalised);
+}
+
+async function openSections(page: Page) {
+  const button = page.locator('[data-local-nav] button[aria-expanded]');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  const panel = page.locator('[data-sections-panel]');
+  await expect(panel).toBeVisible();
+  return { button, panel };
+}
+
+test.describe('LN-T2: the Sections panel', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const slug of ['kul', 'pen', 'bki', 'kch']) {
+    test(`${slug}: lists exactly the hub's tiles and Meeting row, plus Overview and Change airport`, async ({ page }) => {
+      await page.goto(`/en/${slug}`);
+      await settle(page);
+      const grid = await hubLinks(page);
+      expect(grid.slice(0, offered(slug).length)).toEqual(offered(slug).map((section) => `/${slug}/${section}`));
+      const { panel } = await openSections(page);
+      const links = (await panel.locator('a[href]').evaluateAll((items) => items.map((item) => item.getAttribute('href') ?? ''))).map(unlocalised);
+      // Overview first, the hub's grid and Meeting row link for link, then Change airport.
+      expect(links[0]).toBe(`/${slug}`);
+      expect(links.slice(1, -1)).toEqual(grid.filter((href) => !href.startsWith('/about-this-prototype')));
+      expect(links.at(-1)).toBe('/airports');
+      expect(links.length, 'BU-4: at most 12 choices').toBeLessThanOrEqual(12);
+      if (slug === 'kul') expect(links.length, 'KLIA: 11').toBe(11);
+      expect(links.some((href) => href.endsWith('/meeting'))).toBe(MEETING.includes(slug));
+      // No terminal switch, no Travel notices tile, no "Not at X yet" line.
+      await expect(panel.locator('a[href*="?t="], a[href*="/notices"]')).toHaveCount(0);
+      expect(await panel.innerText()).not.toMatch(/Not at|Not in this prototype/);
+      // Tiles state no facts: no tag inside the panel.
+      await expect(panel.locator('[data-tag]')).toHaveCount(0);
+    });
+  }
+
+  test('the current page is marked; the same list on a section page and on a flight detail page', async ({ page }) => {
+    await page.goto('/en/kul/transport');
+    await settle(page);
+    let { panel } = await openSections(page);
+    await expect(panel.locator('a[aria-current="page"]')).toHaveCount(1);
+    await expect(panel.locator('a[aria-current="page"]')).toHaveAttribute('href', '/en/kul/transport');
+    await page.goto(`/en${SAMPLE_FLIGHT}`);
+    await settle(page);
+    ({ panel } = await openSections(page));
+    expect(await panel.locator('[data-section]').count()).toBe(8);
+  });
+
+  test('keyboard: focus moves in, Escape closes and returns focus to Sections; a link closes it', async ({ page }) => {
+    await page.goto('/en/kul');
+    await settle(page);
+    const button = page.locator('[data-local-nav] button[aria-expanded]');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const panel = page.locator('[data-sections-panel]');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('a[href]').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press(' ');
+    await expect(panel).toBeVisible();
+    await panel.locator('[data-section="transport"]').click();
+    await page.waitForURL('**/en/kul/transport');
+    await expect(page.locator('[data-sections-panel]').filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('phones: a modal sheet (the rest of the page inert); desktop: a flyout without a focus trap', async ({ page }, info) => {
+    await page.goto('/en/kul');
+    await settle(page);
+    const { panel, button } = await openSections(page);
+    if (isDesktop(info.project.name)) {
+      await expect(panel).not.toHaveAttribute('aria-modal', /.*/);
+      expect(await page.evaluate(() => document.querySelectorAll('[inert]').length)).toBe(0);
+      // Tab past the last link leaves the panel and closes it.
+      await panel.locator('a[href]').last().focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(panel).toBeHidden();
+      // A click outside closes it too.
+      await openSections(page);
+      await page.mouse.click(700, 20);
+      await expect(panel).toBeHidden();
+    } else {
+      await expect(panel).toHaveAttribute('aria-modal', 'true');
+      expect(await page.locator('[data-site-header]').evaluate((element) => Boolean(element.closest('[inert]')))).toBe(true);
+      expect(await page.locator('[data-mobile-bar]').evaluate((element) => Boolean(element.closest('[inert]')))).toBe(true);
+      expect(await page.locator('[data-local-nav]').evaluate((element) => Boolean(element.closest('[inert]')))).toBe(false);
+      // The dim closes it and the page comes back.
+      await page.mouse.click(195, 800);
+      await expect(panel).toBeHidden();
+      expect(await page.evaluate(() => document.querySelectorAll('[inert]').length)).toBe(0);
+      await expect(button).toBeFocused();
+    }
+  });
+
+  test('opening and closing moves nothing on the page and runs no animation under reduced motion (CLS-T2, RM-T1)', async ({ page }) => {
+    await page.goto('/en/kul');
+    await settle(page);
+    await page.evaluate(() => {
+      (window as unknown as { shifts: number }).shifts = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!entry.hadRecentInput) (window as unknown as { shifts: number }).shifts += entry.value;
+      }).observe({ type: 'layout-shift', buffered: false });
+    });
+    const before = await page.locator('h1').boundingBox();
+    const { button, panel } = await openSections(page);
+    expect(await panelAnimations(page)).toEqual([]);
+    expect(await page.locator('h1').boundingBox()).toEqual(before);
+    await button.click();
+    await expect(panel).toBeHidden();
+    expect(await panelAnimations(page)).toEqual([]);
+    expect(await page.locator('h1').boundingBox()).toEqual(before);
+    expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBe(0);
+  });
+
+  test('Pangkor-type airports have no Sections button and no panel', async ({ page }) => {
+    await page.goto('/en/pkg');
+    await expect(page.locator('[data-local-nav] button')).toHaveCount(0);
+    await expect(page.locator('[data-sections-panel]')).toHaveCount(0);
+  });
+});
+
+test.describe('LN-T3: the header scrolls away above the local nav on an airport page', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('600 px down: header out of view, local nav at the top; 100 px up: header back above it', async ({ page }, info) => {
+    await page.goto('/en/kul');
+    await settle(page);
+    await page.mouse.wheel(0, 600);
+    await expect(page.locator('html')).toHaveAttribute('data-scroll-chrome', 'hidden');
+    await expect.poll(() => page.locator('[data-local-nav]').evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBe(0);
+    expect(await page.locator('[data-site-header]').evaluate((element) => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+    await page.mouse.wheel(0, -100);
+    await expect(page.locator('html')).toHaveAttribute('data-scroll-chrome', 'revealed');
+    const header = await page.locator('[data-site-header]').evaluate((element) => element.getBoundingClientRect().toJSON());
+    expect(Math.round(header.top)).toBe(0);
+    await expect.poll(() => page.locator('[data-local-nav]').evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBe(Math.round(header.height));
+    if (!isDesktop(info.project.name)) expect(await page.locator('[data-mobile-bar]').evaluate((element) => Math.round(element.getBoundingClientRect().bottom))).toBe(844);
+  });
+});
+
+test.describe('LN-T4 (airport pages): anchors land below the sticky stack', () => {
+  test('a directory letter group and the hub\'s sources land fully below the local nav (and the A to Z bar)', async ({ page }) => {
+    await page.goto('/en/kul/shop-dine');
+    await settle(page);
+    await expect(page.locator('html')).toHaveAttribute('data-page', 'directory');
+    const href = await page.locator('[data-az-bar] a[href^="#"]').nth(2).getAttribute('href');
+    const letter = href!.slice(1);
+    await page.goto(`/en/kul/shop-dine#${letter}`);
+    await settle(page);
+    const covered = await page.evaluate((id) => {
+      const target = document.getElementById(id)!.getBoundingClientRect();
+      const bars = [...document.querySelectorAll('[data-site-header], [data-local-nav], [data-az-bar], [data-jump-bar]')]
+        .filter((element) => ['sticky', 'fixed'].includes(getComputedStyle(element).position))
+        .map((element) => element.getBoundingClientRect())
+        .filter((box) => box.bottom > 0 && box.top < 200);
+      return Math.max(0, ...bars.map((box) => box.bottom)) - target.top;
+    }, letter!);
+    expect(covered, 'the target starts below every sticky bar').toBeLessThanOrEqual(0);
+
+    await page.goto('/en/kul#hub-sources');
+    await settle(page);
+    const top = await page.locator('#hub-sources').evaluate((element) => element.getBoundingClientRect().top);
+    const nav = await page.locator('[data-local-nav]').evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(top).toBeGreaterThanOrEqual(nav);
+  });
+});
+
+test.describe('LN-T6: nothing leads to a page the airport does not offer', () => {
+  test('hub tiles and Sections entries of every airport are offered sections (or the Meeting page)', async ({ request }) => {
+    for (const slug of AIRPORT_SLUGS) {
+      const html = await (await request.get(`/en/${slug}`)).text();
+      const hrefs = [...html.matchAll(/href="\/en\/([a-z]{3})\/([a-z-]+)(?:[?#"])/g)].filter((match) => match[1] === slug).map((match) => match[2]);
+      for (const segment of hrefs) {
+        if (!SECTIONS.includes(segment)) {
+          expect(['meeting'], `${slug}: /${segment}`).toContain(segment);
+          expect(MEETING, `${slug}: meeting link`).toContain(slug);
+        } else expect(offered(slug), `${slug}: /${segment}`).toContain(segment);
+      }
+    }
+  });
+
+  test('not-offered pages are noindex and out of the sitemap', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    for (const path of ['/pen/shop-dine', '/pen/transit', '/lgk/transit', '/szb/transit', '/bki/map', '/pkg/map', '/kch/parking']) {
+      const html = await (await request.get(`/en${path}`)).text();
+      expect(html, `${path} is noindex`).toMatch(/<meta name="robots" content="noindex/);
+      expect(sitemap, `${path} is not in the sitemap`).not.toContain(`/en${path}<`);
+    }
+  });
+
+  test('each hub with missing sections names them once, as plain text with one link to its gaps', async ({ page }) => {
+    for (const [slug, words, anchor] of [
+      ['pen', 'shops and food, transit', '#gaps-pen'],
+      ['bki', 'terminal map, shops and food', '#gaps-bki'],
+      ['kch', 'terminal map, facilities, shops and food, lounges, transport, parking', '#gaps'],
+    ] as const) {
+      await page.goto(`/en/${slug}`);
+      const line = page.locator('[data-block="not-yet"]');
+      await expect(line).toHaveCount(1);
+      await expect(line).toContainText(`Not in this prototype yet: ${words}.`);
+      await expect(line.locator('a')).toHaveCount(1);
+      expect(await line.locator('a').getAttribute('href')).toMatch(new RegExp(`/about-this-prototype${anchor === '#gaps' ? '#gaps(-kch)?$' : `${anchor}$`}`));
+    }
+    await page.goto('/en/kul');
+    await expect(page.locator('[data-block="not-yet"]')).toHaveCount(0);
+  });
+});
+
+test.describe('PG-T2: every hub shows its sections on the first screen', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const lang of ['en', 'ms'] as const) {
+    test(`all 39 hubs (${lang})`, async ({ page }, info) => {
+      test.setTimeout(240_000);
+      const desktop = isDesktop(info.project.name);
+      for (const slug of AIRPORT_SLUGS) {
+        await page.goto(`/${lang}/${slug}`, { waitUntil: 'domcontentloaded' });
+        const sections = offered(slug);
+        const grid = page.locator('[data-block="hub-grid"]');
+        if (sections.length === 0) {
+          // Directory only: no tile grid, and no empty <section> in <main> (round 14's Pangkor bug).
+          await expect(page.locator('main [data-tile-grid]')).toHaveCount(0);
+          const empty = await page.locator('main section').evaluateAll((items) => items.filter((item) => item.textContent?.trim() === '').length);
+          expect(empty, `${slug}: empty sections`).toBe(0);
+          continue;
+        }
+        const tiles = (await grid.locator('[data-tile-grid] a').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))).map(unlocalised);
+        expect(tiles, `${slug} tiles`).toEqual(sections.map((section) => `/${slug}/${section}`));
+        await expect(grid.locator('[data-meeting-row]'), `${slug} meeting row`).toHaveCount(MEETING.includes(slug) ? 1 : 0);
+        // Fully on the first screen (above the phone bar), with room for a status line.
+        await page.evaluate(() => {
+          const title = document.querySelector('[data-block="hub-title"] h1')?.parentElement;
+          if (title && !title.querySelector('[data-hub-status]')) {
+            const line = document.createElement('p');
+            line.setAttribute('data-test-status', '');
+            line.className = 'type-body-sm mt-3';
+            line.textContent = 'A status line of about one sentence, as long as the longest notice title.';
+            title.append(line);
+          }
+        });
+        const last = grid.locator('[data-meeting-row], [data-tile-grid] li').last();
+        const bottom = await last.evaluate((element) => element.getBoundingClientRect().bottom);
+        const limit = desktop ? 900 : await page.locator('[data-mobile-bar]').evaluate((element) => element.getBoundingClientRect().top);
+        expect(bottom, `${slug}: last tile or row above ${limit}`).toBeLessThanOrEqual(limit);
+      }
+    });
+  }
+
+  test('tiles are equal and two lines at most in Malay at 320, 390 and 1440 px; local nav labels are not cut (LG-T3)', async ({ browser }) => {
+    for (const width of [320, 390, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      for (const path of ['/ms/kul', '/en/kul', '/ms/bki']) {
+        await page.goto(path, { waitUntil: 'domcontentloaded' });
+        const report = await page.locator('[data-block="hub-grid"] .tile').evaluateAll((tiles) =>
+          tiles.map((tile) => {
+            const name = tile.querySelector('.tile-name > span') as HTMLElement;
+            const line = parseFloat(getComputedStyle(name).lineHeight);
+            return { h: Math.round(tile.getBoundingClientRect().height), lines: Math.round(name.getBoundingClientRect().height / line), cut: tile.scrollWidth > tile.clientWidth + 1 };
+          }),
+        );
+        expect(new Set(report.map((tile) => tile.h)).size, `${path} at ${width}: equal tiles`).toBe(1);
+        for (const tile of report) {
+          expect(tile.lines, `${path} at ${width}: two lines at most`).toBeLessThanOrEqual(2);
+          expect(tile.cut).toBe(false);
+        }
+        const navCut = await page.locator('[data-local-nav] :is(a, button)').filter({ visible: true }).evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1).length);
+        expect(navCut, `${path} at ${width}: local nav`).toBe(0);
+      }
+      await context.close();
+    }
+  });
+});
+
+test.describe('PG-T4 and HO-T3: the hub templates', () => {
+  test('full hub (KLIA): the blocks in order, Good to know with one tag a row, tiles untagged, one departures preview', async ({ page }) => {
+    await page.goto('/en/kul');
+    await settle(page);
+    const blocks = await page.locator('main [data-block]').evaluateAll((items) => items.map((item) => item.getAttribute('data-block')));
+    const order = ['hub-title', 'hub-grid', 'departures-preview', 'good-to-know', 'closers'].map((name) => blocks.indexOf(name));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    await expect(page.locator('h1')).toHaveText('Kuala Lumpur International Airport');
+    // Good to know: at most 3 rows, each one fact (the link) and exactly one tag.
+    const rows = page.locator('[data-block="good-to-know"] li');
+    expect(await rows.count()).toBeLessThanOrEqual(3);
+    expect(await rows.count()).toBeGreaterThan(0);
+    for (const row of await rows.all()) {
+      await expect(row.locator('[data-tag]')).toHaveCount(1);
+      await expect(row.locator('a[href]')).toHaveCount(1);
+    }
+    await expect(page.locator('[data-block="good-to-know"] a[href="/en/kul/transport#between-the-terminals"]')).toHaveCount(1);
+    // Tiles state no facts.
+    await expect(page.locator('[data-tile-grid] [data-tag]')).toHaveCount(0);
+    // One departures preview, with one Demo label and its link to the board (BU-6g, HO-2).
+    const preview = page.locator('[data-block="departures-preview"]');
+    await expect(preview).toHaveCount(1);
+    await expect(preview.locator('[data-tag]')).toHaveCount(1);
+    await expect(preview.locator('a[href="/en/kul/flights"]')).toHaveCount(1);
+    await expect(preview.locator('[data-flight-row]')).toHaveCount(5, { timeout: 15_000 });
+    // About and Sources closed; one Sources disclosure with the labels and gaps links (HO-5).
+    await expect(page.locator('[data-block="closers"] [data-about]')).not.toHaveAttribute('open', /.*/);
+    await expect(page.locator('[data-sources]')).toHaveCount(1);
+    await expect(page.locator('[data-sources]')).not.toHaveAttribute('open', /.*/);
+    await expect(page.locator('[data-sources] a[href="/en/about-this-prototype#labels"]')).toHaveCount(1);
+    await expect(page.locator('[data-sources] a[href="/en/about-this-prototype#gaps-kul"]')).toHaveCount(1);
+    // Gone from round 14's hub (section 4.4).
+    for (const gone of ['At a glance', 'Services now', 'Explore KLIA', 'What do you need at KLIA', 'Services you can book', 'Notices for KLIA']) {
+      await expect(page.getByRole('heading', { name: gone })).toHaveCount(0);
+    }
+    await expect(page.locator('main input[type="search"], main [role="search"]')).toHaveCount(0);
+  });
+
+  test('Penang: the not-yet line follows the departures (one About this prototype link on the first screen)', async ({ page }) => {
+    await page.goto('/en/pen');
+    const blocks = await page.locator('main [data-block]').evaluateAll((items) => items.map((item) => item.getAttribute('data-block')));
+    expect(blocks.filter((name) => ['hub-grid', 'departures-preview', 'not-yet', 'good-to-know', 'closers'].includes(name!))).toEqual(['hub-grid', 'departures-preview', 'not-yet', 'good-to-know', 'closers']);
+  });
+
+  test('short hub (Kuching): tiles, departures, the not-yet line, About; no Good to know', async ({ page }) => {
+    await page.goto('/en/kch');
+    const blocks = await page.locator('main [data-block]').evaluateAll((items) => items.map((item) => item.getAttribute('data-block')));
+    expect(blocks.filter((name) => ['hub-title', 'hub-grid', 'departures-preview', 'not-yet', 'closers'].includes(name!))).toEqual(['hub-title', 'hub-grid', 'departures-preview', 'not-yet', 'closers']);
+    await expect(page.locator('[data-block="good-to-know"]')).toHaveCount(0);
+    await expect(page.locator('[data-block="hub-grid"] [data-tile-grid] li')).toHaveCount(2);
+  });
+
+  test('directory-only hub (Pangkor): the honest sentence, where to check, the full guides, About; nothing else', async ({ page }) => {
+    await page.goto('/en/pkg');
+    await expect(page.locator('h1')).toHaveText('Pangkor Airport');
+    await expect(page.locator('main')).toContainText('This prototype has this airport’s name, code and location only.');
+    await expect(page.locator('[data-block="directory-only"] [data-where-to-check] a')).toHaveCount(2);
+    const guides = (await page.locator('[data-block="directory-only"] [data-full-guides] a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).map(unlocalised);
+    expect(guides.sort()).toEqual(['/bki', '/kul', '/pen']);
+    await expect(page.locator('[data-block="departures-preview"], [data-block="good-to-know"], [data-block="hub-grid"]')).toHaveCount(0);
+    await expect(page.locator('main [data-coming-soon]')).toHaveCount(0);
+  });
+
+  test('the departures preview is on hubs only, never on a section page (BU-6g)', async ({ page }) => {
+    for (const path of ['/en/kul/flights', '/en/kul/transport', '/en/kch/transit']) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-block="departures-preview"]')).toHaveCount(0);
+    }
+  });
+
+  test('desktop: a full hub sits on its still photograph (no video, no Pause), with its credit line', async ({ page }, info) => {
+    test.skip(!isDesktop(info.project.name), 'the photograph is a desktop element');
+    await page.goto('/en/kul');
+    await settle(page);
+    const title = page.locator('[data-block="hub-title"]');
+    expect(Math.round((await title.boundingBox())!.height)).toBe(400);
+    expect(await title.locator('img').evaluate((image: HTMLImageElement) => image.currentSrc)).toContain('klia-approach');
+    await expect(page.locator('main video')).toHaveCount(0);
+    await expect(page.locator('main [data-page-credits]')).toContainText('Meandkancil2020 (CC BY-SA 4.0)');
+  });
+
+  test('phones: the hub title shows no photograph (its <img> keeps the empty pixel; the desktop source does not match)', async ({ page }, info) => {
+    test.skip(isDesktop(info.project.name), 'phone only');
+    await page.goto('/en/kul');
+    await settle(page);
+    const title = page.locator('[data-block="hub-title"]');
+    expect(await title.locator('img').evaluate((image: HTMLImageElement) => image.currentSrc)).toMatch(/^data:image\/gif/);
+    expect(await title.locator('source').evaluate((source: HTMLSourceElement) => matchMedia(source.media).matches)).toBe(false);
+    await expect(title.locator('img')).toBeHidden();
+    await expect(page.locator('main [data-page-credits]')).toBeHidden();
+  });
+});
+
+test.describe('AX-T1 (airport part): axe on the hubs and with the Sections panel open', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const path of ['/en/kul', '/ms/kul', '/en/pen', '/en/bki', '/en/kch', '/en/pkg']) {
+    test(`${path}`, async ({ page }) => {
+      await page.goto(path);
+      await settle(page);
+      await expectNoAxeViolations(page);
+    });
+  }
+
+  test('the Sections panel open on a section page', async ({ page }) => {
+    await page.goto('/en/kul/transport');
+    await settle(page);
+    await openSections(page);
+    await expectNoAxeViolations(page, { include: '[data-local-nav]' });
+  });
+
+  test('landmarks: the local nav is named "{airport} sections" and is the only nav of that name (AX-T2)', async ({ page }) => {
+    await page.goto('/en/kul');
+    await expect(page.getByRole('navigation', { name: 'KLIA sections' })).toHaveCount(1);
+  });
+});

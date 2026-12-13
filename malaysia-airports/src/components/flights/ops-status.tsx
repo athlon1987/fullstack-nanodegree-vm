@@ -138,7 +138,8 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
   const where = lines?.some((item) => item.state === 'unknown') ? (
     <p data-ops-where="" className="type-caption mt-2 text-ink-2">
       {t('flightPages.ops.unknownWhere')}{' '}
-      <LocaleLink href={`/${airport}#airport-contacts`} className="link">
+      {/* Round 15 (B3): the hub's contact cards are gone (spec AP-KH12); Contact Malaysia Airports is the one contact page. */}
+      <LocaleLink href="/help/contact" className="link">
         {t('flightPages.ops.contacts')}
       </LocaleLink>
     </p>

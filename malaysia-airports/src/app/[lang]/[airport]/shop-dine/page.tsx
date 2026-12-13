@@ -17,6 +17,7 @@ import { servicePlace } from '@/components/facilities/service-place';
 import { GlancePanel } from '@/components/commerce/glance-panel';
 import { KIND_ICONS } from '@/components/commerce/kind-icons';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
+import { PageType } from '@/components/common/page-type';
 
 /** Airports with content for this section: they get the page below. */
 const ownPageParams = () => sectionStaticParams('shop-dine');
@@ -73,6 +74,9 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
 
   return (
     <>
+      {/* Round 15 (spec 2.4 LN-1c): the directory's A to Z bar sticks under the local nav, so anchors
+          land below both (`data-page-type`, globals.css). */}
+      <PageType type="directory" />
       {/* Redesign stage two: the service-page frame; the answer is what the directory holds, by
           kind, each row opening the directory filtered to it, under the section's photograph. */}
       <ServiceIntro
