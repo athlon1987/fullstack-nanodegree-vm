@@ -1,0 +1,2388 @@
+# Round 15, CM-T3 (docs/design/round15-spec.md 8.4): every URL the round-14 build (HEAD 93494fd) answered,
+# from its route list, both locales. Written by scripts/qa/round15-fixtures.ts (step S0.1); do not edit by hand.
+# Probed at 2026-12-13 against a production build, redirects not followed.
+# Each line: URL, the status it answered with, and for a redirect its Location.
+
+# group: routes with a catch-all, one sample each (4)
+/api/nope 404
+/en/no-such-page 404
+/ms/no-such-page 404
+/no-such-file.txt 404
+
+# group: coming-soon pages (39 airports x 8 sections without content) (540)
+/en/pen/shop-dine 200
+/ms/pen/shop-dine 200
+/en/lgk/map 200
+/ms/lgk/map 200
+/en/lgk/facilities 200
+/ms/lgk/facilities 200
+/en/lgk/transport 200
+/ms/lgk/transport 200
+/en/lgk/parking 200
+/ms/lgk/parking 200
+/en/lgk/shop-dine 200
+/ms/lgk/shop-dine 200
+/en/lgk/lounges 200
+/ms/lgk/lounges 200
+/en/bki/map 200
+/ms/bki/map 200
+/en/bki/shop-dine 200
+/ms/bki/shop-dine 200
+/en/kch/map 200
+/ms/kch/map 200
+/en/kch/facilities 200
+/ms/kch/facilities 200
+/en/kch/transport 200
+/ms/kch/transport 200
+/en/kch/parking 200
+/ms/kch/parking 200
+/en/kch/shop-dine 200
+/ms/kch/shop-dine 200
+/en/kch/lounges 200
+/ms/kch/lounges 200
+/en/szb/map 200
+/ms/szb/map 200
+/en/szb/facilities 200
+/ms/szb/facilities 200
+/en/szb/transport 200
+/ms/szb/transport 200
+/en/szb/parking 200
+/ms/szb/parking 200
+/en/szb/shop-dine 200
+/ms/szb/shop-dine 200
+/en/szb/lounges 200
+/ms/szb/lounges 200
+/en/aor/map 200
+/ms/aor/map 200
+/en/aor/facilities 200
+/ms/aor/facilities 200
+/en/aor/transport 200
+/ms/aor/transport 200
+/en/aor/parking 200
+/ms/aor/parking 200
+/en/aor/shop-dine 200
+/ms/aor/shop-dine 200
+/en/aor/lounges 200
+/ms/aor/lounges 200
+/en/aor/transit 200
+/ms/aor/transit 200
+/en/iph/map 200
+/ms/iph/map 200
+/en/iph/facilities 200
+/ms/iph/facilities 200
+/en/iph/transport 200
+/ms/iph/transport 200
+/en/iph/parking 200
+/ms/iph/parking 200
+/en/iph/shop-dine 200
+/ms/iph/shop-dine 200
+/en/iph/lounges 200
+/ms/iph/lounges 200
+/en/iph/transit 200
+/ms/iph/transit 200
+/en/kbr/map 200
+/ms/kbr/map 200
+/en/kbr/facilities 200
+/ms/kbr/facilities 200
+/en/kbr/transport 200
+/ms/kbr/transport 200
+/en/kbr/parking 200
+/ms/kbr/parking 200
+/en/kbr/shop-dine 200
+/ms/kbr/shop-dine 200
+/en/kbr/lounges 200
+/ms/kbr/lounges 200
+/en/kbr/transit 200
+/ms/kbr/transit 200
+/en/tgg/map 200
+/ms/tgg/map 200
+/en/tgg/facilities 200
+/ms/tgg/facilities 200
+/en/tgg/transport 200
+/ms/tgg/transport 200
+/en/tgg/parking 200
+/ms/tgg/parking 200
+/en/tgg/shop-dine 200
+/ms/tgg/shop-dine 200
+/en/tgg/lounges 200
+/ms/tgg/lounges 200
+/en/tgg/transit 200
+/ms/tgg/transit 200
+/en/kua/map 200
+/ms/kua/map 200
+/en/kua/facilities 200
+/ms/kua/facilities 200
+/en/kua/transport 200
+/ms/kua/transport 200
+/en/kua/parking 200
+/ms/kua/parking 200
+/en/kua/shop-dine 200
+/ms/kua/shop-dine 200
+/en/kua/lounges 200
+/ms/kua/lounges 200
+/en/kua/transit 200
+/ms/kua/transit 200
+/en/mkz/flights 200
+/ms/mkz/flights 200
+/en/mkz/map 200
+/ms/mkz/map 200
+/en/mkz/facilities 200
+/ms/mkz/facilities 200
+/en/mkz/transport 200
+/ms/mkz/transport 200
+/en/mkz/parking 200
+/ms/mkz/parking 200
+/en/mkz/shop-dine 200
+/ms/mkz/shop-dine 200
+/en/mkz/lounges 200
+/ms/mkz/lounges 200
+/en/mkz/transit 200
+/ms/mkz/transit 200
+/en/lbu/map 200
+/ms/lbu/map 200
+/en/lbu/facilities 200
+/ms/lbu/facilities 200
+/en/lbu/transport 200
+/ms/lbu/transport 200
+/en/lbu/parking 200
+/ms/lbu/parking 200
+/en/lbu/shop-dine 200
+/ms/lbu/shop-dine 200
+/en/lbu/lounges 200
+/ms/lbu/lounges 200
+/en/lbu/transit 200
+/ms/lbu/transit 200
+/en/ldu/map 200
+/ms/ldu/map 200
+/en/ldu/facilities 200
+/ms/ldu/facilities 200
+/en/ldu/transport 200
+/ms/ldu/transport 200
+/en/ldu/parking 200
+/ms/ldu/parking 200
+/en/ldu/shop-dine 200
+/ms/ldu/shop-dine 200
+/en/ldu/lounges 200
+/ms/ldu/lounges 200
+/en/ldu/transit 200
+/ms/ldu/transit 200
+/en/sdk/map 200
+/ms/sdk/map 200
+/en/sdk/facilities 200
+/ms/sdk/facilities 200
+/en/sdk/transport 200
+/ms/sdk/transport 200
+/en/sdk/parking 200
+/ms/sdk/parking 200
+/en/sdk/shop-dine 200
+/ms/sdk/shop-dine 200
+/en/sdk/lounges 200
+/ms/sdk/lounges 200
+/en/sdk/transit 200
+/ms/sdk/transit 200
+/en/twu/map 200
+/ms/twu/map 200
+/en/twu/facilities 200
+/ms/twu/facilities 200
+/en/twu/transport 200
+/ms/twu/transport 200
+/en/twu/parking 200
+/ms/twu/parking 200
+/en/twu/shop-dine 200
+/ms/twu/shop-dine 200
+/en/twu/lounges 200
+/ms/twu/lounges 200
+/en/twu/transit 200
+/ms/twu/transit 200
+/en/btu/map 200
+/ms/btu/map 200
+/en/btu/facilities 200
+/ms/btu/facilities 200
+/en/btu/transport 200
+/ms/btu/transport 200
+/en/btu/parking 200
+/ms/btu/parking 200
+/en/btu/shop-dine 200
+/ms/btu/shop-dine 200
+/en/btu/lounges 200
+/ms/btu/lounges 200
+/en/btu/transit 200
+/ms/btu/transit 200
+/en/lmn/map 200
+/ms/lmn/map 200
+/en/lmn/facilities 200
+/ms/lmn/facilities 200
+/en/lmn/transport 200
+/ms/lmn/transport 200
+/en/lmn/parking 200
+/ms/lmn/parking 200
+/en/lmn/shop-dine 200
+/ms/lmn/shop-dine 200
+/en/lmn/lounges 200
+/ms/lmn/lounges 200
+/en/lmn/transit 200
+/ms/lmn/transit 200
+/en/myy/map 200
+/ms/myy/map 200
+/en/myy/facilities 200
+/ms/myy/facilities 200
+/en/myy/transport 200
+/ms/myy/transport 200
+/en/myy/parking 200
+/ms/myy/parking 200
+/en/myy/shop-dine 200
+/ms/myy/shop-dine 200
+/en/myy/lounges 200
+/ms/myy/lounges 200
+/en/myy/transit 200
+/ms/myy/transit 200
+/en/mkm/map 200
+/ms/mkm/map 200
+/en/mkm/facilities 200
+/ms/mkm/facilities 200
+/en/mkm/transport 200
+/ms/mkm/transport 200
+/en/mkm/parking 200
+/ms/mkm/parking 200
+/en/mkm/shop-dine 200
+/ms/mkm/shop-dine 200
+/en/mkm/lounges 200
+/ms/mkm/lounges 200
+/en/mkm/transit 200
+/ms/mkm/transit 200
+/en/mzv/map 200
+/ms/mzv/map 200
+/en/mzv/facilities 200
+/ms/mzv/facilities 200
+/en/mzv/transport 200
+/ms/mzv/transport 200
+/en/mzv/parking 200
+/ms/mzv/parking 200
+/en/mzv/shop-dine 200
+/ms/mzv/shop-dine 200
+/en/mzv/lounges 200
+/ms/mzv/lounges 200
+/en/mzv/transit 200
+/ms/mzv/transit 200
+/en/sbw/map 200
+/ms/sbw/map 200
+/en/sbw/facilities 200
+/ms/sbw/facilities 200
+/en/sbw/transport 200
+/ms/sbw/transport 200
+/en/sbw/parking 200
+/ms/sbw/parking 200
+/en/sbw/shop-dine 200
+/ms/sbw/shop-dine 200
+/en/sbw/lounges 200
+/ms/sbw/lounges 200
+/en/sbw/transit 200
+/ms/sbw/transit 200
+/en/pkg/flights 200
+/ms/pkg/flights 200
+/en/pkg/map 200
+/ms/pkg/map 200
+/en/pkg/facilities 200
+/ms/pkg/facilities 200
+/en/pkg/transport 200
+/ms/pkg/transport 200
+/en/pkg/parking 200
+/ms/pkg/parking 200
+/en/pkg/shop-dine 200
+/ms/pkg/shop-dine 200
+/en/pkg/lounges 200
+/ms/pkg/lounges 200
+/en/pkg/transit 200
+/ms/pkg/transit 200
+/en/rdn/flights 200
+/ms/rdn/flights 200
+/en/rdn/map 200
+/ms/rdn/map 200
+/en/rdn/facilities 200
+/ms/rdn/facilities 200
+/en/rdn/transport 200
+/ms/rdn/transport 200
+/en/rdn/parking 200
+/ms/rdn/parking 200
+/en/rdn/shop-dine 200
+/ms/rdn/shop-dine 200
+/en/rdn/lounges 200
+/ms/rdn/lounges 200
+/en/rdn/transit 200
+/ms/rdn/transit 200
+/en/tod/flights 200
+/ms/tod/flights 200
+/en/tod/map 200
+/ms/tod/map 200
+/en/tod/facilities 200
+/ms/tod/facilities 200
+/en/tod/transport 200
+/ms/tod/transport 200
+/en/tod/parking 200
+/ms/tod/parking 200
+/en/tod/shop-dine 200
+/ms/tod/shop-dine 200
+/en/tod/lounges 200
+/ms/tod/lounges 200
+/en/tod/transit 200
+/ms/tod/transit 200
+/en/kud/flights 200
+/ms/kud/flights 200
+/en/kud/map 200
+/ms/kud/map 200
+/en/kud/facilities 200
+/ms/kud/facilities 200
+/en/kud/transport 200
+/ms/kud/transport 200
+/en/kud/parking 200
+/ms/kud/parking 200
+/en/kud/shop-dine 200
+/ms/kud/shop-dine 200
+/en/kud/lounges 200
+/ms/kud/lounges 200
+/en/kud/transit 200
+/ms/kud/transit 200
+/en/gsa/flights 200
+/ms/gsa/flights 200
+/en/gsa/map 200
+/ms/gsa/map 200
+/en/gsa/facilities 200
+/ms/gsa/facilities 200
+/en/gsa/transport 200
+/ms/gsa/transport 200
+/en/gsa/parking 200
+/ms/gsa/parking 200
+/en/gsa/shop-dine 200
+/ms/gsa/shop-dine 200
+/en/gsa/lounges 200
+/ms/gsa/lounges 200
+/en/gsa/transit 200
+/ms/gsa/transit 200
+/en/smm/flights 200
+/ms/smm/flights 200
+/en/smm/map 200
+/ms/smm/map 200
+/en/smm/facilities 200
+/ms/smm/facilities 200
+/en/smm/transport 200
+/ms/smm/transport 200
+/en/smm/parking 200
+/ms/smm/parking 200
+/en/smm/shop-dine 200
+/ms/smm/shop-dine 200
+/en/smm/lounges 200
+/ms/smm/lounges 200
+/en/smm/transit 200
+/ms/smm/transit 200
+/en/bkm/flights 200
+/ms/bkm/flights 200
+/en/bkm/map 200
+/ms/bkm/map 200
+/en/bkm/facilities 200
+/ms/bkm/facilities 200
+/en/bkm/transport 200
+/ms/bkm/transport 200
+/en/bkm/parking 200
+/ms/bkm/parking 200
+/en/bkm/shop-dine 200
+/ms/bkm/shop-dine 200
+/en/bkm/lounges 200
+/ms/bkm/lounges 200
+/en/bkm/transit 200
+/ms/bkm/transit 200
+/en/bbn/flights 200
+/ms/bbn/flights 200
+/en/bbn/map 200
+/ms/bbn/map 200
+/en/bbn/facilities 200
+/ms/bbn/facilities 200
+/en/bbn/transport 200
+/ms/bbn/transport 200
+/en/bbn/parking 200
+/ms/bbn/parking 200
+/en/bbn/shop-dine 200
+/ms/bbn/shop-dine 200
+/en/bbn/lounges 200
+/ms/bbn/lounges 200
+/en/bbn/transit 200
+/ms/bbn/transit 200
+/en/blg/flights 200
+/ms/blg/flights 200
+/en/blg/map 200
+/ms/blg/map 200
+/en/blg/facilities 200
+/ms/blg/facilities 200
+/en/blg/transport 200
+/ms/blg/transport 200
+/en/blg/parking 200
+/ms/blg/parking 200
+/en/blg/shop-dine 200
+/ms/blg/shop-dine 200
+/en/blg/lounges 200
+/ms/blg/lounges 200
+/en/blg/transit 200
+/ms/blg/transit 200
+/en/kpi/flights 200
+/ms/kpi/flights 200
+/en/kpi/map 200
+/ms/kpi/map 200
+/en/kpi/facilities 200
+/ms/kpi/facilities 200
+/en/kpi/transport 200
+/ms/kpi/transport 200
+/en/kpi/parking 200
+/ms/kpi/parking 200
+/en/kpi/shop-dine 200
+/ms/kpi/shop-dine 200
+/en/kpi/lounges 200
+/ms/kpi/lounges 200
+/en/kpi/transit 200
+/ms/kpi/transit 200
+/en/lwy/flights 200
+/ms/lwy/flights 200
+/en/lwy/map 200
+/ms/lwy/map 200
+/en/lwy/facilities 200
+/ms/lwy/facilities 200
+/en/lwy/transport 200
+/ms/lwy/transport 200
+/en/lwy/parking 200
+/ms/lwy/parking 200
+/en/lwy/shop-dine 200
+/ms/lwy/shop-dine 200
+/en/lwy/lounges 200
+/ms/lwy/lounges 200
+/en/lwy/transit 200
+/ms/lwy/transit 200
+/en/lkh/flights 200
+/ms/lkh/flights 200
+/en/lkh/map 200
+/ms/lkh/map 200
+/en/lkh/facilities 200
+/ms/lkh/facilities 200
+/en/lkh/transport 200
+/ms/lkh/transport 200
+/en/lkh/parking 200
+/ms/lkh/parking 200
+/en/lkh/shop-dine 200
+/ms/lkh/shop-dine 200
+/en/lkh/lounges 200
+/ms/lkh/lounges 200
+/en/lkh/transit 200
+/ms/lkh/transit 200
+/en/lbp/flights 200
+/ms/lbp/flights 200
+/en/lbp/map 200
+/ms/lbp/map 200
+/en/lbp/facilities 200
+/ms/lbp/facilities 200
+/en/lbp/transport 200
+/ms/lbp/transport 200
+/en/lbp/parking 200
+/ms/lbp/parking 200
+/en/lbp/shop-dine 200
+/ms/lbp/shop-dine 200
+/en/lbp/lounges 200
+/ms/lbp/lounges 200
+/en/lbp/transit 200
+/ms/lbp/transit 200
+/en/lgl/flights 200
+/ms/lgl/flights 200
+/en/lgl/map 200
+/ms/lgl/map 200
+/en/lgl/facilities 200
+/ms/lgl/facilities 200
+/en/lgl/transport 200
+/ms/lgl/transport 200
+/en/lgl/parking 200
+/ms/lgl/parking 200
+/en/lgl/shop-dine 200
+/ms/lgl/shop-dine 200
+/en/lgl/lounges 200
+/ms/lgl/lounges 200
+/en/lgl/transit 200
+/ms/lgl/transit 200
+/en/lsm/flights 200
+/ms/lsm/flights 200
+/en/lsm/map 200
+/ms/lsm/map 200
+/en/lsm/facilities 200
+/ms/lsm/facilities 200
+/en/lsm/transport 200
+/ms/lsm/transport 200
+/en/lsm/parking 200
+/ms/lsm/parking 200
+/en/lsm/shop-dine 200
+/ms/lsm/shop-dine 200
+/en/lsm/lounges 200
+/ms/lsm/lounges 200
+/en/lsm/transit 200
+/ms/lsm/transit 200
+/en/odn/flights 200
+/ms/odn/flights 200
+/en/odn/map 200
+/ms/odn/map 200
+/en/odn/facilities 200
+/ms/odn/facilities 200
+/en/odn/transport 200
+/ms/odn/transport 200
+/en/odn/parking 200
+/ms/odn/parking 200
+/en/odn/shop-dine 200
+/ms/odn/shop-dine 200
+/en/odn/lounges 200
+/ms/odn/lounges 200
+/en/odn/transit 200
+/ms/odn/transit 200
+/en/mur/flights 200
+/ms/mur/flights 200
+/en/mur/map 200
+/ms/mur/map 200
+/en/mur/facilities 200
+/ms/mur/facilities 200
+/en/mur/transport 200
+/ms/mur/transport 200
+/en/mur/parking 200
+/ms/mur/parking 200
+/en/mur/shop-dine 200
+/ms/mur/shop-dine 200
+/en/mur/lounges 200
+/ms/mur/lounges 200
+/en/mur/transit 200
+/ms/mur/transit 200
+
+# group: SITEMAP_EXCLUDED (10)
+/en/search 200
+/ms/search 200
+/en/journey 200
+/ms/journey 200
+/en/offline 200
+/ms/offline 200
+/en/design-system 200
+/ms/design-system 200
+/en/airports/not-published 308 /en/airports
+/ms/airports/not-published 308 /ms/airports
+
+# group: a not-published redirect with its parameters (2)
+/en/airports/not-published?airport=pen&section=shop-dine 308 /en/pen/shop-dine
+/ms/airports/not-published?airport=pen&section=shop-dine 308 /ms/pen/shop-dine
+
+# group: one flight detail per board airport (21, departures of 2026-11-18) (42)
+/en/kul/flights/mh2074-20261118-d 200
+/ms/kul/flights/mh2074-20261118-d 200
+/en/pen/flights/ak6337-20261118-d 200
+/ms/pen/flights/ak6337-20261118-d 200
+/en/bki/flights/my3926-20261118-d 200
+/ms/bki/flights/my3926-20261118-d 200
+/en/kch/flights/ak3598-20261118-d 200
+/ms/kch/flights/ak3598-20261118-d 200
+/en/lgk/flights/ak6557-20261118-d 200
+/ms/lgk/flights/ak6557-20261118-d 200
+/en/szb/flights/fy1819-20261118-d 200
+/ms/szb/flights/fy1819-20261118-d 200
+/en/kbr/flights/ak1642-20261118-d 200
+/ms/kbr/flights/ak1642-20261118-d 200
+/en/tgg/flights/fy1543-20261118-d 200
+/ms/tgg/flights/fy1543-20261118-d 200
+/en/iph/flights/tr444-20261118-d 200
+/ms/iph/flights/tr444-20261118-d 200
+/en/aor/flights/ak5994-20261118-d 200
+/ms/aor/flights/ak5994-20261118-d 200
+/en/kua/flights/tr478-20261118-d 200
+/ms/kua/flights/tr478-20261118-d 200
+/en/myy/flights/my3848-20261118-d 200
+/ms/myy/flights/my3848-20261118-d 200
+/en/sbw/flights/ak3937-20261118-d 200
+/ms/sbw/flights/ak3937-20261118-d 200
+/en/btu/flights/ak1062-20261118-d 200
+/ms/btu/flights/ak1062-20261118-d 200
+/en/mzv/flights/my3849-20261118-d 200
+/ms/mzv/flights/my3849-20261118-d 200
+/en/lmn/flights/my3338-20261118-d 200
+/ms/lmn/flights/my3338-20261118-d 200
+/en/lbu/flights/mh1679-20261118-d 200
+/ms/lbu/flights/mh1679-20261118-d 200
+/en/sdk/flights/ak5941-20261118-d 200
+/ms/sdk/flights/ak5941-20261118-d 200
+/en/twu/flights/ak4243-20261118-d 200
+/ms/twu/flights/ak4243-20261118-d 200
+/en/ldu/flights/my3667-20261118-d 200
+/ms/ldu/flights/my3667-20261118-d 200
+/en/mkm/flights/my3183-20261118-d 200
+/ms/mkm/flights/my3183-20261118-d 200
+
+# group: JSON, feed, plan and image routes (68)
+/en/search/index.json 200
+/ms/search/index.json 200
+/en/concierge/knowledge.json 200
+/ms/concierge/knowledge.json 200
+/en/journey/content/kul 200
+/ms/journey/content/kul 200
+/en/journey/content/pen 200
+/ms/journey/content/pen 200
+/en/journey/content/bki 200
+/ms/journey/content/bki 200
+/en/journey/content/kch 200
+/ms/journey/content/kch 200
+/en/journey/content/lgk 200
+/ms/journey/content/lgk 200
+/en/journey/content/szb 200
+/ms/journey/content/szb 200
+/en/kul/map/plan/T1 200
+/ms/kul/map/plan/T1 200
+/en/kul/map/plan/T2 200
+/ms/kul/map/plan/T2 200
+/en/pen/map/plan/MAIN 200
+/ms/pen/map/plan/MAIN 200
+/en/kul/flights/feed?date=2026-11-18&dir=d 200
+/ms/kul/flights/feed?date=2026-11-18&dir=d 200
+/en/pen/flights/feed?date=2026-11-18&dir=d 200
+/ms/pen/flights/feed?date=2026-11-18&dir=d 200
+/en/bki/flights/feed?date=2026-11-18&dir=d 200
+/ms/bki/flights/feed?date=2026-11-18&dir=d 200
+/en/kch/flights/feed?date=2026-11-18&dir=d 200
+/ms/kch/flights/feed?date=2026-11-18&dir=d 200
+/en/lgk/flights/feed?date=2026-11-18&dir=d 200
+/ms/lgk/flights/feed?date=2026-11-18&dir=d 200
+/en/szb/flights/feed?date=2026-11-18&dir=d 200
+/ms/szb/flights/feed?date=2026-11-18&dir=d 200
+/en/kbr/flights/feed?date=2026-11-18&dir=d 200
+/ms/kbr/flights/feed?date=2026-11-18&dir=d 200
+/en/tgg/flights/feed?date=2026-11-18&dir=d 200
+/ms/tgg/flights/feed?date=2026-11-18&dir=d 200
+/en/iph/flights/feed?date=2026-11-18&dir=d 200
+/ms/iph/flights/feed?date=2026-11-18&dir=d 200
+/en/aor/flights/feed?date=2026-11-18&dir=d 200
+/ms/aor/flights/feed?date=2026-11-18&dir=d 200
+/en/kua/flights/feed?date=2026-11-18&dir=d 200
+/ms/kua/flights/feed?date=2026-11-18&dir=d 200
+/en/myy/flights/feed?date=2026-11-18&dir=d 200
+/ms/myy/flights/feed?date=2026-11-18&dir=d 200
+/en/sbw/flights/feed?date=2026-11-18&dir=d 200
+/ms/sbw/flights/feed?date=2026-11-18&dir=d 200
+/en/btu/flights/feed?date=2026-11-18&dir=d 200
+/ms/btu/flights/feed?date=2026-11-18&dir=d 200
+/en/mzv/flights/feed?date=2026-11-18&dir=d 200
+/ms/mzv/flights/feed?date=2026-11-18&dir=d 200
+/en/lmn/flights/feed?date=2026-11-18&dir=d 200
+/ms/lmn/flights/feed?date=2026-11-18&dir=d 200
+/en/lbu/flights/feed?date=2026-11-18&dir=d 200
+/ms/lbu/flights/feed?date=2026-11-18&dir=d 200
+/en/sdk/flights/feed?date=2026-11-18&dir=d 200
+/ms/sdk/flights/feed?date=2026-11-18&dir=d 200
+/en/twu/flights/feed?date=2026-11-18&dir=d 200
+/ms/twu/flights/feed?date=2026-11-18&dir=d 200
+/en/ldu/flights/feed?date=2026-11-18&dir=d 200
+/ms/ldu/flights/feed?date=2026-11-18&dir=d 200
+/en/mkm/flights/feed?date=2026-11-18&dir=d 200
+/ms/mkm/flights/feed?date=2026-11-18&dir=d 200
+/en/flights/feed?date=2026-11-18&dir=d&airports=kul,pen,bki,kch,lgk,szb,kbr,tgg,iph,aor,kua,myy,sbw,btu,mzv,lmn,lbu,sdk,twu,ldu,mkm 200
+/ms/flights/feed?date=2026-11-18&dir=d&airports=kul,pen,bki,kch,lgk,szb,kbr,tgg,iph,aor,kua,myy,sbw,btu,mzv,lmn,lbu,sdk,twu,ldu,mkm 200
+/en/opengraph-image.png 200
+/ms/opengraph-image.png 200
+
+# group: SHORTCUTS sources (70)
+/en/contact 307 /en/help/contact
+/ms/contact 307 /ms/help/contact
+/en/contact-us 307 /en/help/contact
+/ms/contact-us 307 /ms/help/contact
+/en/about 307 /en/corporate/about
+/ms/about 307 /ms/corporate/about
+/en/about-us 307 /en/corporate/about
+/ms/about-us 307 /ms/corporate/about
+/en/faq 307 /en/help
+/ms/faq 307 /ms/help
+/en/faqs 307 /en/help
+/ms/faqs 307 /ms/help
+/en/careers 307 /en/corporate/careers
+/ms/careers 307 /ms/corporate/careers
+/en/news 307 /en/corporate/news
+/ms/news 307 /ms/corporate/news
+/en/press 307 /en/corporate/news
+/ms/press 307 /ms/corporate/news
+/en/media 307 /en/corporate/news
+/ms/media 307 /ms/corporate/news
+/en/media-centre 307 /en/corporate/news
+/ms/media-centre 307 /ms/corporate/news
+/en/lost-property 307 /en/help/lost-property
+/ms/lost-property 307 /ms/help/lost-property
+/en/lost-and-found 307 /en/help/lost-property
+/ms/lost-and-found 307 /ms/help/lost-property
+/en/special-assistance 307 /en/accessibility
+/ms/special-assistance 307 /ms/accessibility
+/en/sustainability 307 /en/corporate/sustainability
+/ms/sustainability 307 /ms/corporate/sustainability
+/en/business 307 /en/corporate/business
+/ms/business 307 /ms/corporate/business
+/en/arrivals 307 /en/flights
+/ms/arrivals 307 /ms/flights
+/en/departures 307 /en/flights
+/ms/departures 307 /ms/flights
+/en/flight-information 307 /en/flights
+/ms/flight-information 307 /ms/flights
+/en/klia 307 /en/kul
+/ms/klia 307 /ms/kul
+/en/wifi 307 /en/facilities
+/ms/wifi 307 /ms/facilities
+/en/at-the-airport 307 /en/facilities
+/ms/at-the-airport 307 /ms/facilities
+/en/shopping 307 /en/shop-dine
+/ms/shopping 307 /ms/shop-dine
+/en/dining 307 /en/shop-dine
+/ms/dining 307 /ms/shop-dine
+/en/maps 307 /en/map
+/ms/maps 307 /ms/map
+/en/terminal-map 307 /en/map
+/ms/terminal-map 307 /ms/map
+/en/car-park 307 /en/parking
+/ms/car-park 307 /ms/parking
+/en/carpark 307 /en/parking
+/ms/carpark 307 /ms/parking
+/en/getting-here 307 /en/transport
+/ms/getting-here 307 /ms/transport
+/en/taxi 307 /en/transport
+/ms/taxi 307 /ms/transport
+/en/hubungi 307 /en/help/contact
+/ms/hubungi 307 /ms/help/contact
+/en/penerbangan 307 /en/flights
+/ms/penerbangan 307 /ms/flights
+/en/pengangkutan 307 /en/transport
+/ms/pengangkutan 307 /ms/transport
+/en/parkir 307 /en/parking
+/ms/parkir 307 /ms/parking
+/en/kedai-dan-makanan 307 /en/shop-dine
+/ms/kedai-dan-makanan 307 /ms/shop-dine
+
+# group: AIRPORT_SHORTCUTS sources (every airport) (702)
+/en/kul/arrivals 307 /en/kul/flights?dir=a
+/ms/kul/arrivals 307 /ms/kul/flights?dir=a
+/en/kul/departures 307 /en/kul/flights?dir=d
+/ms/kul/departures 307 /ms/kul/flights?dir=d
+/en/kul/car-park 307 /en/kul/parking
+/ms/kul/car-park 307 /ms/kul/parking
+/en/kul/carpark 307 /en/kul/parking
+/ms/kul/carpark 307 /ms/kul/parking
+/en/kul/shopping 307 /en/kul/shop-dine
+/ms/kul/shopping 307 /ms/kul/shop-dine
+/en/kul/dining 307 /en/kul/shop-dine
+/ms/kul/dining 307 /ms/kul/shop-dine
+/en/kul/terminal-map 307 /en/kul/map
+/ms/kul/terminal-map 307 /ms/kul/map
+/en/kul/maps 307 /en/kul/map
+/ms/kul/maps 307 /ms/kul/map
+/en/kul/getting-here 307 /en/kul/transport
+/ms/kul/getting-here 307 /ms/kul/transport
+/en/pen/arrivals 307 /en/pen/flights?dir=a
+/ms/pen/arrivals 307 /ms/pen/flights?dir=a
+/en/pen/departures 307 /en/pen/flights?dir=d
+/ms/pen/departures 307 /ms/pen/flights?dir=d
+/en/pen/car-park 307 /en/pen/parking
+/ms/pen/car-park 307 /ms/pen/parking
+/en/pen/carpark 307 /en/pen/parking
+/ms/pen/carpark 307 /ms/pen/parking
+/en/pen/shopping 307 /en/pen/shop-dine
+/ms/pen/shopping 307 /ms/pen/shop-dine
+/en/pen/dining 307 /en/pen/shop-dine
+/ms/pen/dining 307 /ms/pen/shop-dine
+/en/pen/terminal-map 307 /en/pen/map
+/ms/pen/terminal-map 307 /ms/pen/map
+/en/pen/maps 307 /en/pen/map
+/ms/pen/maps 307 /ms/pen/map
+/en/pen/getting-here 307 /en/pen/transport
+/ms/pen/getting-here 307 /ms/pen/transport
+/en/lgk/arrivals 307 /en/lgk/flights?dir=a
+/ms/lgk/arrivals 307 /ms/lgk/flights?dir=a
+/en/lgk/departures 307 /en/lgk/flights?dir=d
+/ms/lgk/departures 307 /ms/lgk/flights?dir=d
+/en/lgk/car-park 307 /en/lgk/parking
+/ms/lgk/car-park 307 /ms/lgk/parking
+/en/lgk/carpark 307 /en/lgk/parking
+/ms/lgk/carpark 307 /ms/lgk/parking
+/en/lgk/shopping 307 /en/lgk/shop-dine
+/ms/lgk/shopping 307 /ms/lgk/shop-dine
+/en/lgk/dining 307 /en/lgk/shop-dine
+/ms/lgk/dining 307 /ms/lgk/shop-dine
+/en/lgk/terminal-map 307 /en/lgk/map
+/ms/lgk/terminal-map 307 /ms/lgk/map
+/en/lgk/maps 307 /en/lgk/map
+/ms/lgk/maps 307 /ms/lgk/map
+/en/lgk/getting-here 307 /en/lgk/transport
+/ms/lgk/getting-here 307 /ms/lgk/transport
+/en/bki/arrivals 307 /en/bki/flights?dir=a
+/ms/bki/arrivals 307 /ms/bki/flights?dir=a
+/en/bki/departures 307 /en/bki/flights?dir=d
+/ms/bki/departures 307 /ms/bki/flights?dir=d
+/en/bki/car-park 307 /en/bki/parking
+/ms/bki/car-park 307 /ms/bki/parking
+/en/bki/carpark 307 /en/bki/parking
+/ms/bki/carpark 307 /ms/bki/parking
+/en/bki/shopping 307 /en/bki/shop-dine
+/ms/bki/shopping 307 /ms/bki/shop-dine
+/en/bki/dining 307 /en/bki/shop-dine
+/ms/bki/dining 307 /ms/bki/shop-dine
+/en/bki/terminal-map 307 /en/bki/map
+/ms/bki/terminal-map 307 /ms/bki/map
+/en/bki/maps 307 /en/bki/map
+/ms/bki/maps 307 /ms/bki/map
+/en/bki/getting-here 307 /en/bki/transport
+/ms/bki/getting-here 307 /ms/bki/transport
+/en/kch/arrivals 307 /en/kch/flights?dir=a
+/ms/kch/arrivals 307 /ms/kch/flights?dir=a
+/en/kch/departures 307 /en/kch/flights?dir=d
+/ms/kch/departures 307 /ms/kch/flights?dir=d
+/en/kch/car-park 307 /en/kch/parking
+/ms/kch/car-park 307 /ms/kch/parking
+/en/kch/carpark 307 /en/kch/parking
+/ms/kch/carpark 307 /ms/kch/parking
+/en/kch/shopping 307 /en/kch/shop-dine
+/ms/kch/shopping 307 /ms/kch/shop-dine
+/en/kch/dining 307 /en/kch/shop-dine
+/ms/kch/dining 307 /ms/kch/shop-dine
+/en/kch/terminal-map 307 /en/kch/map
+/ms/kch/terminal-map 307 /ms/kch/map
+/en/kch/maps 307 /en/kch/map
+/ms/kch/maps 307 /ms/kch/map
+/en/kch/getting-here 307 /en/kch/transport
+/ms/kch/getting-here 307 /ms/kch/transport
+/en/szb/arrivals 307 /en/szb/flights?dir=a
+/ms/szb/arrivals 307 /ms/szb/flights?dir=a
+/en/szb/departures 307 /en/szb/flights?dir=d
+/ms/szb/departures 307 /ms/szb/flights?dir=d
+/en/szb/car-park 307 /en/szb/parking
+/ms/szb/car-park 307 /ms/szb/parking
+/en/szb/carpark 307 /en/szb/parking
+/ms/szb/carpark 307 /ms/szb/parking
+/en/szb/shopping 307 /en/szb/shop-dine
+/ms/szb/shopping 307 /ms/szb/shop-dine
+/en/szb/dining 307 /en/szb/shop-dine
+/ms/szb/dining 307 /ms/szb/shop-dine
+/en/szb/terminal-map 307 /en/szb/map
+/ms/szb/terminal-map 307 /ms/szb/map
+/en/szb/maps 307 /en/szb/map
+/ms/szb/maps 307 /ms/szb/map
+/en/szb/getting-here 307 /en/szb/transport
+/ms/szb/getting-here 307 /ms/szb/transport
+/en/aor/arrivals 307 /en/aor/flights?dir=a
+/ms/aor/arrivals 307 /ms/aor/flights?dir=a
+/en/aor/departures 307 /en/aor/flights?dir=d
+/ms/aor/departures 307 /ms/aor/flights?dir=d
+/en/aor/car-park 307 /en/aor/parking
+/ms/aor/car-park 307 /ms/aor/parking
+/en/aor/carpark 307 /en/aor/parking
+/ms/aor/carpark 307 /ms/aor/parking
+/en/aor/shopping 307 /en/aor/shop-dine
+/ms/aor/shopping 307 /ms/aor/shop-dine
+/en/aor/dining 307 /en/aor/shop-dine
+/ms/aor/dining 307 /ms/aor/shop-dine
+/en/aor/terminal-map 307 /en/aor/map
+/ms/aor/terminal-map 307 /ms/aor/map
+/en/aor/maps 307 /en/aor/map
+/ms/aor/maps 307 /ms/aor/map
+/en/aor/getting-here 307 /en/aor/transport
+/ms/aor/getting-here 307 /ms/aor/transport
+/en/iph/arrivals 307 /en/iph/flights?dir=a
+/ms/iph/arrivals 307 /ms/iph/flights?dir=a
+/en/iph/departures 307 /en/iph/flights?dir=d
+/ms/iph/departures 307 /ms/iph/flights?dir=d
+/en/iph/car-park 307 /en/iph/parking
+/ms/iph/car-park 307 /ms/iph/parking
+/en/iph/carpark 307 /en/iph/parking
+/ms/iph/carpark 307 /ms/iph/parking
+/en/iph/shopping 307 /en/iph/shop-dine
+/ms/iph/shopping 307 /ms/iph/shop-dine
+/en/iph/dining 307 /en/iph/shop-dine
+/ms/iph/dining 307 /ms/iph/shop-dine
+/en/iph/terminal-map 307 /en/iph/map
+/ms/iph/terminal-map 307 /ms/iph/map
+/en/iph/maps 307 /en/iph/map
+/ms/iph/maps 307 /ms/iph/map
+/en/iph/getting-here 307 /en/iph/transport
+/ms/iph/getting-here 307 /ms/iph/transport
+/en/kbr/arrivals 307 /en/kbr/flights?dir=a
+/ms/kbr/arrivals 307 /ms/kbr/flights?dir=a
+/en/kbr/departures 307 /en/kbr/flights?dir=d
+/ms/kbr/departures 307 /ms/kbr/flights?dir=d
+/en/kbr/car-park 307 /en/kbr/parking
+/ms/kbr/car-park 307 /ms/kbr/parking
+/en/kbr/carpark 307 /en/kbr/parking
+/ms/kbr/carpark 307 /ms/kbr/parking
+/en/kbr/shopping 307 /en/kbr/shop-dine
+/ms/kbr/shopping 307 /ms/kbr/shop-dine
+/en/kbr/dining 307 /en/kbr/shop-dine
+/ms/kbr/dining 307 /ms/kbr/shop-dine
+/en/kbr/terminal-map 307 /en/kbr/map
+/ms/kbr/terminal-map 307 /ms/kbr/map
+/en/kbr/maps 307 /en/kbr/map
+/ms/kbr/maps 307 /ms/kbr/map
+/en/kbr/getting-here 307 /en/kbr/transport
+/ms/kbr/getting-here 307 /ms/kbr/transport
+/en/tgg/arrivals 307 /en/tgg/flights?dir=a
+/ms/tgg/arrivals 307 /ms/tgg/flights?dir=a
+/en/tgg/departures 307 /en/tgg/flights?dir=d
+/ms/tgg/departures 307 /ms/tgg/flights?dir=d
+/en/tgg/car-park 307 /en/tgg/parking
+/ms/tgg/car-park 307 /ms/tgg/parking
+/en/tgg/carpark 307 /en/tgg/parking
+/ms/tgg/carpark 307 /ms/tgg/parking
+/en/tgg/shopping 307 /en/tgg/shop-dine
+/ms/tgg/shopping 307 /ms/tgg/shop-dine
+/en/tgg/dining 307 /en/tgg/shop-dine
+/ms/tgg/dining 307 /ms/tgg/shop-dine
+/en/tgg/terminal-map 307 /en/tgg/map
+/ms/tgg/terminal-map 307 /ms/tgg/map
+/en/tgg/maps 307 /en/tgg/map
+/ms/tgg/maps 307 /ms/tgg/map
+/en/tgg/getting-here 307 /en/tgg/transport
+/ms/tgg/getting-here 307 /ms/tgg/transport
+/en/kua/arrivals 307 /en/kua/flights?dir=a
+/ms/kua/arrivals 307 /ms/kua/flights?dir=a
+/en/kua/departures 307 /en/kua/flights?dir=d
+/ms/kua/departures 307 /ms/kua/flights?dir=d
+/en/kua/car-park 307 /en/kua/parking
+/ms/kua/car-park 307 /ms/kua/parking
+/en/kua/carpark 307 /en/kua/parking
+/ms/kua/carpark 307 /ms/kua/parking
+/en/kua/shopping 307 /en/kua/shop-dine
+/ms/kua/shopping 307 /ms/kua/shop-dine
+/en/kua/dining 307 /en/kua/shop-dine
+/ms/kua/dining 307 /ms/kua/shop-dine
+/en/kua/terminal-map 307 /en/kua/map
+/ms/kua/terminal-map 307 /ms/kua/map
+/en/kua/maps 307 /en/kua/map
+/ms/kua/maps 307 /ms/kua/map
+/en/kua/getting-here 307 /en/kua/transport
+/ms/kua/getting-here 307 /ms/kua/transport
+/en/mkz/arrivals 307 /en/mkz/flights?dir=a
+/ms/mkz/arrivals 307 /ms/mkz/flights?dir=a
+/en/mkz/departures 307 /en/mkz/flights?dir=d
+/ms/mkz/departures 307 /ms/mkz/flights?dir=d
+/en/mkz/car-park 307 /en/mkz/parking
+/ms/mkz/car-park 307 /ms/mkz/parking
+/en/mkz/carpark 307 /en/mkz/parking
+/ms/mkz/carpark 307 /ms/mkz/parking
+/en/mkz/shopping 307 /en/mkz/shop-dine
+/ms/mkz/shopping 307 /ms/mkz/shop-dine
+/en/mkz/dining 307 /en/mkz/shop-dine
+/ms/mkz/dining 307 /ms/mkz/shop-dine
+/en/mkz/terminal-map 307 /en/mkz/map
+/ms/mkz/terminal-map 307 /ms/mkz/map
+/en/mkz/maps 307 /en/mkz/map
+/ms/mkz/maps 307 /ms/mkz/map
+/en/mkz/getting-here 307 /en/mkz/transport
+/ms/mkz/getting-here 307 /ms/mkz/transport
+/en/lbu/arrivals 307 /en/lbu/flights?dir=a
+/ms/lbu/arrivals 307 /ms/lbu/flights?dir=a
+/en/lbu/departures 307 /en/lbu/flights?dir=d
+/ms/lbu/departures 307 /ms/lbu/flights?dir=d
+/en/lbu/car-park 307 /en/lbu/parking
+/ms/lbu/car-park 307 /ms/lbu/parking
+/en/lbu/carpark 307 /en/lbu/parking
+/ms/lbu/carpark 307 /ms/lbu/parking
+/en/lbu/shopping 307 /en/lbu/shop-dine
+/ms/lbu/shopping 307 /ms/lbu/shop-dine
+/en/lbu/dining 307 /en/lbu/shop-dine
+/ms/lbu/dining 307 /ms/lbu/shop-dine
+/en/lbu/terminal-map 307 /en/lbu/map
+/ms/lbu/terminal-map 307 /ms/lbu/map
+/en/lbu/maps 307 /en/lbu/map
+/ms/lbu/maps 307 /ms/lbu/map
+/en/lbu/getting-here 307 /en/lbu/transport
+/ms/lbu/getting-here 307 /ms/lbu/transport
+/en/ldu/arrivals 307 /en/ldu/flights?dir=a
+/ms/ldu/arrivals 307 /ms/ldu/flights?dir=a
+/en/ldu/departures 307 /en/ldu/flights?dir=d
+/ms/ldu/departures 307 /ms/ldu/flights?dir=d
+/en/ldu/car-park 307 /en/ldu/parking
+/ms/ldu/car-park 307 /ms/ldu/parking
+/en/ldu/carpark 307 /en/ldu/parking
+/ms/ldu/carpark 307 /ms/ldu/parking
+/en/ldu/shopping 307 /en/ldu/shop-dine
+/ms/ldu/shopping 307 /ms/ldu/shop-dine
+/en/ldu/dining 307 /en/ldu/shop-dine
+/ms/ldu/dining 307 /ms/ldu/shop-dine
+/en/ldu/terminal-map 307 /en/ldu/map
+/ms/ldu/terminal-map 307 /ms/ldu/map
+/en/ldu/maps 307 /en/ldu/map
+/ms/ldu/maps 307 /ms/ldu/map
+/en/ldu/getting-here 307 /en/ldu/transport
+/ms/ldu/getting-here 307 /ms/ldu/transport
+/en/sdk/arrivals 307 /en/sdk/flights?dir=a
+/ms/sdk/arrivals 307 /ms/sdk/flights?dir=a
+/en/sdk/departures 307 /en/sdk/flights?dir=d
+/ms/sdk/departures 307 /ms/sdk/flights?dir=d
+/en/sdk/car-park 307 /en/sdk/parking
+/ms/sdk/car-park 307 /ms/sdk/parking
+/en/sdk/carpark 307 /en/sdk/parking
+/ms/sdk/carpark 307 /ms/sdk/parking
+/en/sdk/shopping 307 /en/sdk/shop-dine
+/ms/sdk/shopping 307 /ms/sdk/shop-dine
+/en/sdk/dining 307 /en/sdk/shop-dine
+/ms/sdk/dining 307 /ms/sdk/shop-dine
+/en/sdk/terminal-map 307 /en/sdk/map
+/ms/sdk/terminal-map 307 /ms/sdk/map
+/en/sdk/maps 307 /en/sdk/map
+/ms/sdk/maps 307 /ms/sdk/map
+/en/sdk/getting-here 307 /en/sdk/transport
+/ms/sdk/getting-here 307 /ms/sdk/transport
+/en/twu/arrivals 307 /en/twu/flights?dir=a
+/ms/twu/arrivals 307 /ms/twu/flights?dir=a
+/en/twu/departures 307 /en/twu/flights?dir=d
+/ms/twu/departures 307 /ms/twu/flights?dir=d
+/en/twu/car-park 307 /en/twu/parking
+/ms/twu/car-park 307 /ms/twu/parking
+/en/twu/carpark 307 /en/twu/parking
+/ms/twu/carpark 307 /ms/twu/parking
+/en/twu/shopping 307 /en/twu/shop-dine
+/ms/twu/shopping 307 /ms/twu/shop-dine
+/en/twu/dining 307 /en/twu/shop-dine
+/ms/twu/dining 307 /ms/twu/shop-dine
+/en/twu/terminal-map 307 /en/twu/map
+/ms/twu/terminal-map 307 /ms/twu/map
+/en/twu/maps 307 /en/twu/map
+/ms/twu/maps 307 /ms/twu/map
+/en/twu/getting-here 307 /en/twu/transport
+/ms/twu/getting-here 307 /ms/twu/transport
+/en/btu/arrivals 307 /en/btu/flights?dir=a
+/ms/btu/arrivals 307 /ms/btu/flights?dir=a
+/en/btu/departures 307 /en/btu/flights?dir=d
+/ms/btu/departures 307 /ms/btu/flights?dir=d
+/en/btu/car-park 307 /en/btu/parking
+/ms/btu/car-park 307 /ms/btu/parking
+/en/btu/carpark 307 /en/btu/parking
+/ms/btu/carpark 307 /ms/btu/parking
+/en/btu/shopping 307 /en/btu/shop-dine
+/ms/btu/shopping 307 /ms/btu/shop-dine
+/en/btu/dining 307 /en/btu/shop-dine
+/ms/btu/dining 307 /ms/btu/shop-dine
+/en/btu/terminal-map 307 /en/btu/map
+/ms/btu/terminal-map 307 /ms/btu/map
+/en/btu/maps 307 /en/btu/map
+/ms/btu/maps 307 /ms/btu/map
+/en/btu/getting-here 307 /en/btu/transport
+/ms/btu/getting-here 307 /ms/btu/transport
+/en/lmn/arrivals 307 /en/lmn/flights?dir=a
+/ms/lmn/arrivals 307 /ms/lmn/flights?dir=a
+/en/lmn/departures 307 /en/lmn/flights?dir=d
+/ms/lmn/departures 307 /ms/lmn/flights?dir=d
+/en/lmn/car-park 307 /en/lmn/parking
+/ms/lmn/car-park 307 /ms/lmn/parking
+/en/lmn/carpark 307 /en/lmn/parking
+/ms/lmn/carpark 307 /ms/lmn/parking
+/en/lmn/shopping 307 /en/lmn/shop-dine
+/ms/lmn/shopping 307 /ms/lmn/shop-dine
+/en/lmn/dining 307 /en/lmn/shop-dine
+/ms/lmn/dining 307 /ms/lmn/shop-dine
+/en/lmn/terminal-map 307 /en/lmn/map
+/ms/lmn/terminal-map 307 /ms/lmn/map
+/en/lmn/maps 307 /en/lmn/map
+/ms/lmn/maps 307 /ms/lmn/map
+/en/lmn/getting-here 307 /en/lmn/transport
+/ms/lmn/getting-here 307 /ms/lmn/transport
+/en/myy/arrivals 307 /en/myy/flights?dir=a
+/ms/myy/arrivals 307 /ms/myy/flights?dir=a
+/en/myy/departures 307 /en/myy/flights?dir=d
+/ms/myy/departures 307 /ms/myy/flights?dir=d
+/en/myy/car-park 307 /en/myy/parking
+/ms/myy/car-park 307 /ms/myy/parking
+/en/myy/carpark 307 /en/myy/parking
+/ms/myy/carpark 307 /ms/myy/parking
+/en/myy/shopping 307 /en/myy/shop-dine
+/ms/myy/shopping 307 /ms/myy/shop-dine
+/en/myy/dining 307 /en/myy/shop-dine
+/ms/myy/dining 307 /ms/myy/shop-dine
+/en/myy/terminal-map 307 /en/myy/map
+/ms/myy/terminal-map 307 /ms/myy/map
+/en/myy/maps 307 /en/myy/map
+/ms/myy/maps 307 /ms/myy/map
+/en/myy/getting-here 307 /en/myy/transport
+/ms/myy/getting-here 307 /ms/myy/transport
+/en/mkm/arrivals 307 /en/mkm/flights?dir=a
+/ms/mkm/arrivals 307 /ms/mkm/flights?dir=a
+/en/mkm/departures 307 /en/mkm/flights?dir=d
+/ms/mkm/departures 307 /ms/mkm/flights?dir=d
+/en/mkm/car-park 307 /en/mkm/parking
+/ms/mkm/car-park 307 /ms/mkm/parking
+/en/mkm/carpark 307 /en/mkm/parking
+/ms/mkm/carpark 307 /ms/mkm/parking
+/en/mkm/shopping 307 /en/mkm/shop-dine
+/ms/mkm/shopping 307 /ms/mkm/shop-dine
+/en/mkm/dining 307 /en/mkm/shop-dine
+/ms/mkm/dining 307 /ms/mkm/shop-dine
+/en/mkm/terminal-map 307 /en/mkm/map
+/ms/mkm/terminal-map 307 /ms/mkm/map
+/en/mkm/maps 307 /en/mkm/map
+/ms/mkm/maps 307 /ms/mkm/map
+/en/mkm/getting-here 307 /en/mkm/transport
+/ms/mkm/getting-here 307 /ms/mkm/transport
+/en/mzv/arrivals 307 /en/mzv/flights?dir=a
+/ms/mzv/arrivals 307 /ms/mzv/flights?dir=a
+/en/mzv/departures 307 /en/mzv/flights?dir=d
+/ms/mzv/departures 307 /ms/mzv/flights?dir=d
+/en/mzv/car-park 307 /en/mzv/parking
+/ms/mzv/car-park 307 /ms/mzv/parking
+/en/mzv/carpark 307 /en/mzv/parking
+/ms/mzv/carpark 307 /ms/mzv/parking
+/en/mzv/shopping 307 /en/mzv/shop-dine
+/ms/mzv/shopping 307 /ms/mzv/shop-dine
+/en/mzv/dining 307 /en/mzv/shop-dine
+/ms/mzv/dining 307 /ms/mzv/shop-dine
+/en/mzv/terminal-map 307 /en/mzv/map
+/ms/mzv/terminal-map 307 /ms/mzv/map
+/en/mzv/maps 307 /en/mzv/map
+/ms/mzv/maps 307 /ms/mzv/map
+/en/mzv/getting-here 307 /en/mzv/transport
+/ms/mzv/getting-here 307 /ms/mzv/transport
+/en/sbw/arrivals 307 /en/sbw/flights?dir=a
+/ms/sbw/arrivals 307 /ms/sbw/flights?dir=a
+/en/sbw/departures 307 /en/sbw/flights?dir=d
+/ms/sbw/departures 307 /ms/sbw/flights?dir=d
+/en/sbw/car-park 307 /en/sbw/parking
+/ms/sbw/car-park 307 /ms/sbw/parking
+/en/sbw/carpark 307 /en/sbw/parking
+/ms/sbw/carpark 307 /ms/sbw/parking
+/en/sbw/shopping 307 /en/sbw/shop-dine
+/ms/sbw/shopping 307 /ms/sbw/shop-dine
+/en/sbw/dining 307 /en/sbw/shop-dine
+/ms/sbw/dining 307 /ms/sbw/shop-dine
+/en/sbw/terminal-map 307 /en/sbw/map
+/ms/sbw/terminal-map 307 /ms/sbw/map
+/en/sbw/maps 307 /en/sbw/map
+/ms/sbw/maps 307 /ms/sbw/map
+/en/sbw/getting-here 307 /en/sbw/transport
+/ms/sbw/getting-here 307 /ms/sbw/transport
+/en/pkg/arrivals 307 /en/pkg/flights?dir=a
+/ms/pkg/arrivals 307 /ms/pkg/flights?dir=a
+/en/pkg/departures 307 /en/pkg/flights?dir=d
+/ms/pkg/departures 307 /ms/pkg/flights?dir=d
+/en/pkg/car-park 307 /en/pkg/parking
+/ms/pkg/car-park 307 /ms/pkg/parking
+/en/pkg/carpark 307 /en/pkg/parking
+/ms/pkg/carpark 307 /ms/pkg/parking
+/en/pkg/shopping 307 /en/pkg/shop-dine
+/ms/pkg/shopping 307 /ms/pkg/shop-dine
+/en/pkg/dining 307 /en/pkg/shop-dine
+/ms/pkg/dining 307 /ms/pkg/shop-dine
+/en/pkg/terminal-map 307 /en/pkg/map
+/ms/pkg/terminal-map 307 /ms/pkg/map
+/en/pkg/maps 307 /en/pkg/map
+/ms/pkg/maps 307 /ms/pkg/map
+/en/pkg/getting-here 307 /en/pkg/transport
+/ms/pkg/getting-here 307 /ms/pkg/transport
+/en/rdn/arrivals 307 /en/rdn/flights?dir=a
+/ms/rdn/arrivals 307 /ms/rdn/flights?dir=a
+/en/rdn/departures 307 /en/rdn/flights?dir=d
+/ms/rdn/departures 307 /ms/rdn/flights?dir=d
+/en/rdn/car-park 307 /en/rdn/parking
+/ms/rdn/car-park 307 /ms/rdn/parking
+/en/rdn/carpark 307 /en/rdn/parking
+/ms/rdn/carpark 307 /ms/rdn/parking
+/en/rdn/shopping 307 /en/rdn/shop-dine
+/ms/rdn/shopping 307 /ms/rdn/shop-dine
+/en/rdn/dining 307 /en/rdn/shop-dine
+/ms/rdn/dining 307 /ms/rdn/shop-dine
+/en/rdn/terminal-map 307 /en/rdn/map
+/ms/rdn/terminal-map 307 /ms/rdn/map
+/en/rdn/maps 307 /en/rdn/map
+/ms/rdn/maps 307 /ms/rdn/map
+/en/rdn/getting-here 307 /en/rdn/transport
+/ms/rdn/getting-here 307 /ms/rdn/transport
+/en/tod/arrivals 307 /en/tod/flights?dir=a
+/ms/tod/arrivals 307 /ms/tod/flights?dir=a
+/en/tod/departures 307 /en/tod/flights?dir=d
+/ms/tod/departures 307 /ms/tod/flights?dir=d
+/en/tod/car-park 307 /en/tod/parking
+/ms/tod/car-park 307 /ms/tod/parking
+/en/tod/carpark 307 /en/tod/parking
+/ms/tod/carpark 307 /ms/tod/parking
+/en/tod/shopping 307 /en/tod/shop-dine
+/ms/tod/shopping 307 /ms/tod/shop-dine
+/en/tod/dining 307 /en/tod/shop-dine
+/ms/tod/dining 307 /ms/tod/shop-dine
+/en/tod/terminal-map 307 /en/tod/map
+/ms/tod/terminal-map 307 /ms/tod/map
+/en/tod/maps 307 /en/tod/map
+/ms/tod/maps 307 /ms/tod/map
+/en/tod/getting-here 307 /en/tod/transport
+/ms/tod/getting-here 307 /ms/tod/transport
+/en/kud/arrivals 307 /en/kud/flights?dir=a
+/ms/kud/arrivals 307 /ms/kud/flights?dir=a
+/en/kud/departures 307 /en/kud/flights?dir=d
+/ms/kud/departures 307 /ms/kud/flights?dir=d
+/en/kud/car-park 307 /en/kud/parking
+/ms/kud/car-park 307 /ms/kud/parking
+/en/kud/carpark 307 /en/kud/parking
+/ms/kud/carpark 307 /ms/kud/parking
+/en/kud/shopping 307 /en/kud/shop-dine
+/ms/kud/shopping 307 /ms/kud/shop-dine
+/en/kud/dining 307 /en/kud/shop-dine
+/ms/kud/dining 307 /ms/kud/shop-dine
+/en/kud/terminal-map 307 /en/kud/map
+/ms/kud/terminal-map 307 /ms/kud/map
+/en/kud/maps 307 /en/kud/map
+/ms/kud/maps 307 /ms/kud/map
+/en/kud/getting-here 307 /en/kud/transport
+/ms/kud/getting-here 307 /ms/kud/transport
+/en/gsa/arrivals 307 /en/gsa/flights?dir=a
+/ms/gsa/arrivals 307 /ms/gsa/flights?dir=a
+/en/gsa/departures 307 /en/gsa/flights?dir=d
+/ms/gsa/departures 307 /ms/gsa/flights?dir=d
+/en/gsa/car-park 307 /en/gsa/parking
+/ms/gsa/car-park 307 /ms/gsa/parking
+/en/gsa/carpark 307 /en/gsa/parking
+/ms/gsa/carpark 307 /ms/gsa/parking
+/en/gsa/shopping 307 /en/gsa/shop-dine
+/ms/gsa/shopping 307 /ms/gsa/shop-dine
+/en/gsa/dining 307 /en/gsa/shop-dine
+/ms/gsa/dining 307 /ms/gsa/shop-dine
+/en/gsa/terminal-map 307 /en/gsa/map
+/ms/gsa/terminal-map 307 /ms/gsa/map
+/en/gsa/maps 307 /en/gsa/map
+/ms/gsa/maps 307 /ms/gsa/map
+/en/gsa/getting-here 307 /en/gsa/transport
+/ms/gsa/getting-here 307 /ms/gsa/transport
+/en/smm/arrivals 307 /en/smm/flights?dir=a
+/ms/smm/arrivals 307 /ms/smm/flights?dir=a
+/en/smm/departures 307 /en/smm/flights?dir=d
+/ms/smm/departures 307 /ms/smm/flights?dir=d
+/en/smm/car-park 307 /en/smm/parking
+/ms/smm/car-park 307 /ms/smm/parking
+/en/smm/carpark 307 /en/smm/parking
+/ms/smm/carpark 307 /ms/smm/parking
+/en/smm/shopping 307 /en/smm/shop-dine
+/ms/smm/shopping 307 /ms/smm/shop-dine
+/en/smm/dining 307 /en/smm/shop-dine
+/ms/smm/dining 307 /ms/smm/shop-dine
+/en/smm/terminal-map 307 /en/smm/map
+/ms/smm/terminal-map 307 /ms/smm/map
+/en/smm/maps 307 /en/smm/map
+/ms/smm/maps 307 /ms/smm/map
+/en/smm/getting-here 307 /en/smm/transport
+/ms/smm/getting-here 307 /ms/smm/transport
+/en/bkm/arrivals 307 /en/bkm/flights?dir=a
+/ms/bkm/arrivals 307 /ms/bkm/flights?dir=a
+/en/bkm/departures 307 /en/bkm/flights?dir=d
+/ms/bkm/departures 307 /ms/bkm/flights?dir=d
+/en/bkm/car-park 307 /en/bkm/parking
+/ms/bkm/car-park 307 /ms/bkm/parking
+/en/bkm/carpark 307 /en/bkm/parking
+/ms/bkm/carpark 307 /ms/bkm/parking
+/en/bkm/shopping 307 /en/bkm/shop-dine
+/ms/bkm/shopping 307 /ms/bkm/shop-dine
+/en/bkm/dining 307 /en/bkm/shop-dine
+/ms/bkm/dining 307 /ms/bkm/shop-dine
+/en/bkm/terminal-map 307 /en/bkm/map
+/ms/bkm/terminal-map 307 /ms/bkm/map
+/en/bkm/maps 307 /en/bkm/map
+/ms/bkm/maps 307 /ms/bkm/map
+/en/bkm/getting-here 307 /en/bkm/transport
+/ms/bkm/getting-here 307 /ms/bkm/transport
+/en/bbn/arrivals 307 /en/bbn/flights?dir=a
+/ms/bbn/arrivals 307 /ms/bbn/flights?dir=a
+/en/bbn/departures 307 /en/bbn/flights?dir=d
+/ms/bbn/departures 307 /ms/bbn/flights?dir=d
+/en/bbn/car-park 307 /en/bbn/parking
+/ms/bbn/car-park 307 /ms/bbn/parking
+/en/bbn/carpark 307 /en/bbn/parking
+/ms/bbn/carpark 307 /ms/bbn/parking
+/en/bbn/shopping 307 /en/bbn/shop-dine
+/ms/bbn/shopping 307 /ms/bbn/shop-dine
+/en/bbn/dining 307 /en/bbn/shop-dine
+/ms/bbn/dining 307 /ms/bbn/shop-dine
+/en/bbn/terminal-map 307 /en/bbn/map
+/ms/bbn/terminal-map 307 /ms/bbn/map
+/en/bbn/maps 307 /en/bbn/map
+/ms/bbn/maps 307 /ms/bbn/map
+/en/bbn/getting-here 307 /en/bbn/transport
+/ms/bbn/getting-here 307 /ms/bbn/transport
+/en/blg/arrivals 307 /en/blg/flights?dir=a
+/ms/blg/arrivals 307 /ms/blg/flights?dir=a
+/en/blg/departures 307 /en/blg/flights?dir=d
+/ms/blg/departures 307 /ms/blg/flights?dir=d
+/en/blg/car-park 307 /en/blg/parking
+/ms/blg/car-park 307 /ms/blg/parking
+/en/blg/carpark 307 /en/blg/parking
+/ms/blg/carpark 307 /ms/blg/parking
+/en/blg/shopping 307 /en/blg/shop-dine
+/ms/blg/shopping 307 /ms/blg/shop-dine
+/en/blg/dining 307 /en/blg/shop-dine
+/ms/blg/dining 307 /ms/blg/shop-dine
+/en/blg/terminal-map 307 /en/blg/map
+/ms/blg/terminal-map 307 /ms/blg/map
+/en/blg/maps 307 /en/blg/map
+/ms/blg/maps 307 /ms/blg/map
+/en/blg/getting-here 307 /en/blg/transport
+/ms/blg/getting-here 307 /ms/blg/transport
+/en/kpi/arrivals 307 /en/kpi/flights?dir=a
+/ms/kpi/arrivals 307 /ms/kpi/flights?dir=a
+/en/kpi/departures 307 /en/kpi/flights?dir=d
+/ms/kpi/departures 307 /ms/kpi/flights?dir=d
+/en/kpi/car-park 307 /en/kpi/parking
+/ms/kpi/car-park 307 /ms/kpi/parking
+/en/kpi/carpark 307 /en/kpi/parking
+/ms/kpi/carpark 307 /ms/kpi/parking
+/en/kpi/shopping 307 /en/kpi/shop-dine
+/ms/kpi/shopping 307 /ms/kpi/shop-dine
+/en/kpi/dining 307 /en/kpi/shop-dine
+/ms/kpi/dining 307 /ms/kpi/shop-dine
+/en/kpi/terminal-map 307 /en/kpi/map
+/ms/kpi/terminal-map 307 /ms/kpi/map
+/en/kpi/maps 307 /en/kpi/map
+/ms/kpi/maps 307 /ms/kpi/map
+/en/kpi/getting-here 307 /en/kpi/transport
+/ms/kpi/getting-here 307 /ms/kpi/transport
+/en/lwy/arrivals 307 /en/lwy/flights?dir=a
+/ms/lwy/arrivals 307 /ms/lwy/flights?dir=a
+/en/lwy/departures 307 /en/lwy/flights?dir=d
+/ms/lwy/departures 307 /ms/lwy/flights?dir=d
+/en/lwy/car-park 307 /en/lwy/parking
+/ms/lwy/car-park 307 /ms/lwy/parking
+/en/lwy/carpark 307 /en/lwy/parking
+/ms/lwy/carpark 307 /ms/lwy/parking
+/en/lwy/shopping 307 /en/lwy/shop-dine
+/ms/lwy/shopping 307 /ms/lwy/shop-dine
+/en/lwy/dining 307 /en/lwy/shop-dine
+/ms/lwy/dining 307 /ms/lwy/shop-dine
+/en/lwy/terminal-map 307 /en/lwy/map
+/ms/lwy/terminal-map 307 /ms/lwy/map
+/en/lwy/maps 307 /en/lwy/map
+/ms/lwy/maps 307 /ms/lwy/map
+/en/lwy/getting-here 307 /en/lwy/transport
+/ms/lwy/getting-here 307 /ms/lwy/transport
+/en/lkh/arrivals 307 /en/lkh/flights?dir=a
+/ms/lkh/arrivals 307 /ms/lkh/flights?dir=a
+/en/lkh/departures 307 /en/lkh/flights?dir=d
+/ms/lkh/departures 307 /ms/lkh/flights?dir=d
+/en/lkh/car-park 307 /en/lkh/parking
+/ms/lkh/car-park 307 /ms/lkh/parking
+/en/lkh/carpark 307 /en/lkh/parking
+/ms/lkh/carpark 307 /ms/lkh/parking
+/en/lkh/shopping 307 /en/lkh/shop-dine
+/ms/lkh/shopping 307 /ms/lkh/shop-dine
+/en/lkh/dining 307 /en/lkh/shop-dine
+/ms/lkh/dining 307 /ms/lkh/shop-dine
+/en/lkh/terminal-map 307 /en/lkh/map
+/ms/lkh/terminal-map 307 /ms/lkh/map
+/en/lkh/maps 307 /en/lkh/map
+/ms/lkh/maps 307 /ms/lkh/map
+/en/lkh/getting-here 307 /en/lkh/transport
+/ms/lkh/getting-here 307 /ms/lkh/transport
+/en/lbp/arrivals 307 /en/lbp/flights?dir=a
+/ms/lbp/arrivals 307 /ms/lbp/flights?dir=a
+/en/lbp/departures 307 /en/lbp/flights?dir=d
+/ms/lbp/departures 307 /ms/lbp/flights?dir=d
+/en/lbp/car-park 307 /en/lbp/parking
+/ms/lbp/car-park 307 /ms/lbp/parking
+/en/lbp/carpark 307 /en/lbp/parking
+/ms/lbp/carpark 307 /ms/lbp/parking
+/en/lbp/shopping 307 /en/lbp/shop-dine
+/ms/lbp/shopping 307 /ms/lbp/shop-dine
+/en/lbp/dining 307 /en/lbp/shop-dine
+/ms/lbp/dining 307 /ms/lbp/shop-dine
+/en/lbp/terminal-map 307 /en/lbp/map
+/ms/lbp/terminal-map 307 /ms/lbp/map
+/en/lbp/maps 307 /en/lbp/map
+/ms/lbp/maps 307 /ms/lbp/map
+/en/lbp/getting-here 307 /en/lbp/transport
+/ms/lbp/getting-here 307 /ms/lbp/transport
+/en/lgl/arrivals 307 /en/lgl/flights?dir=a
+/ms/lgl/arrivals 307 /ms/lgl/flights?dir=a
+/en/lgl/departures 307 /en/lgl/flights?dir=d
+/ms/lgl/departures 307 /ms/lgl/flights?dir=d
+/en/lgl/car-park 307 /en/lgl/parking
+/ms/lgl/car-park 307 /ms/lgl/parking
+/en/lgl/carpark 307 /en/lgl/parking
+/ms/lgl/carpark 307 /ms/lgl/parking
+/en/lgl/shopping 307 /en/lgl/shop-dine
+/ms/lgl/shopping 307 /ms/lgl/shop-dine
+/en/lgl/dining 307 /en/lgl/shop-dine
+/ms/lgl/dining 307 /ms/lgl/shop-dine
+/en/lgl/terminal-map 307 /en/lgl/map
+/ms/lgl/terminal-map 307 /ms/lgl/map
+/en/lgl/maps 307 /en/lgl/map
+/ms/lgl/maps 307 /ms/lgl/map
+/en/lgl/getting-here 307 /en/lgl/transport
+/ms/lgl/getting-here 307 /ms/lgl/transport
+/en/lsm/arrivals 307 /en/lsm/flights?dir=a
+/ms/lsm/arrivals 307 /ms/lsm/flights?dir=a
+/en/lsm/departures 307 /en/lsm/flights?dir=d
+/ms/lsm/departures 307 /ms/lsm/flights?dir=d
+/en/lsm/car-park 307 /en/lsm/parking
+/ms/lsm/car-park 307 /ms/lsm/parking
+/en/lsm/carpark 307 /en/lsm/parking
+/ms/lsm/carpark 307 /ms/lsm/parking
+/en/lsm/shopping 307 /en/lsm/shop-dine
+/ms/lsm/shopping 307 /ms/lsm/shop-dine
+/en/lsm/dining 307 /en/lsm/shop-dine
+/ms/lsm/dining 307 /ms/lsm/shop-dine
+/en/lsm/terminal-map 307 /en/lsm/map
+/ms/lsm/terminal-map 307 /ms/lsm/map
+/en/lsm/maps 307 /en/lsm/map
+/ms/lsm/maps 307 /ms/lsm/map
+/en/lsm/getting-here 307 /en/lsm/transport
+/ms/lsm/getting-here 307 /ms/lsm/transport
+/en/odn/arrivals 307 /en/odn/flights?dir=a
+/ms/odn/arrivals 307 /ms/odn/flights?dir=a
+/en/odn/departures 307 /en/odn/flights?dir=d
+/ms/odn/departures 307 /ms/odn/flights?dir=d
+/en/odn/car-park 307 /en/odn/parking
+/ms/odn/car-park 307 /ms/odn/parking
+/en/odn/carpark 307 /en/odn/parking
+/ms/odn/carpark 307 /ms/odn/parking
+/en/odn/shopping 307 /en/odn/shop-dine
+/ms/odn/shopping 307 /ms/odn/shop-dine
+/en/odn/dining 307 /en/odn/shop-dine
+/ms/odn/dining 307 /ms/odn/shop-dine
+/en/odn/terminal-map 307 /en/odn/map
+/ms/odn/terminal-map 307 /ms/odn/map
+/en/odn/maps 307 /en/odn/map
+/ms/odn/maps 307 /ms/odn/map
+/en/odn/getting-here 307 /en/odn/transport
+/ms/odn/getting-here 307 /ms/odn/transport
+/en/mur/arrivals 307 /en/mur/flights?dir=a
+/ms/mur/arrivals 307 /ms/mur/flights?dir=a
+/en/mur/departures 307 /en/mur/flights?dir=d
+/ms/mur/departures 307 /ms/mur/flights?dir=d
+/en/mur/car-park 307 /en/mur/parking
+/ms/mur/car-park 307 /ms/mur/parking
+/en/mur/carpark 307 /en/mur/parking
+/ms/mur/carpark 307 /ms/mur/parking
+/en/mur/shopping 307 /en/mur/shop-dine
+/ms/mur/shopping 307 /ms/mur/shop-dine
+/en/mur/dining 307 /en/mur/shop-dine
+/ms/mur/dining 307 /ms/mur/shop-dine
+/en/mur/terminal-map 307 /en/mur/map
+/ms/mur/terminal-map 307 /ms/mur/map
+/en/mur/maps 307 /en/mur/map
+/ms/mur/maps 307 /ms/mur/map
+/en/mur/getting-here 307 /en/mur/transport
+/ms/mur/getting-here 307 /ms/mur/transport
+
+# group: legacy redirect sources (600)
+/en/klia1 308 /en/kul?t=T1
+/ms/klia1 308 /ms/kul?t=T1
+/en/klia1/flight-information 308 /en/kul/flights?t=T1
+/ms/klia1/flight-information 308 /ms/kul/flights?t=T1
+/en/klia1/flight-information/departures 308 /en/kul/flights?t=T1&dir=d
+/ms/klia1/flight-information/departures 308 /ms/kul/flights?t=T1&dir=d
+/en/klia1/flight-information/arrivals 308 /en/kul/flights?t=T1&dir=a
+/ms/klia1/flight-information/arrivals 308 /ms/kul/flights?t=T1&dir=a
+/en/klia1/parking 308 /en/kul/parking?t=T1
+/ms/klia1/parking 308 /ms/kul/parking?t=T1
+/en/klia1/map 308 /en/kul/map?t=T1
+/ms/klia1/map 308 /ms/kul/map?t=T1
+/en/klia1/help 308 /en/help
+/ms/klia1/help 308 /ms/help
+/en/klia1/butterfly-effect 308 /en/guides/neurodivergent
+/ms/klia1/butterfly-effect 308 /ms/guides/neurodivergent
+/en/klia1/mobile-app 307 /en/offline
+/ms/klia1/mobile-app 307 /ms/offline
+/en/klia1/myairports 307 /en/offline
+/ms/klia1/myairports 307 /ms/offline
+/en/klia1/air-travel 308 /en/guides
+/ms/klia1/air-travel 308 /ms/guides
+/en/klia1/air-travel/airport-facilities 308 /en/kul/facilities?t=T1
+/ms/klia1/air-travel/airport-facilities 308 /ms/kul/facilities?t=T1
+/en/klia1/air-travel/facilities 308 /en/kul/facilities?t=T1
+/ms/klia1/air-travel/facilities 308 /ms/kul/facilities?t=T1
+/en/klia1/air-travel/services 308 /en/kul/facilities?t=T1
+/ms/klia1/air-travel/services 308 /ms/kul/facilities?t=T1
+/en/klia1/air-travel/services/airport-care-ambassadors 307 /en/help
+/ms/klia1/air-travel/services/airport-care-ambassadors 307 /ms/help
+/en/klia1/air-travel/services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/klia1/air-travel/services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/klia1/air-travel/services/fast-track 308 /en/kul/facilities?t=T1#kul-t1-fast-track
+/ms/klia1/air-travel/services/fast-track 308 /ms/kul/facilities?t=T1#kul-t1-fast-track
+/en/klia1/air-travel/services/lost-and-found 308 /en/help/lost-property
+/ms/klia1/air-travel/services/lost-and-found 308 /ms/help/lost-property
+/en/klia1/air-travel/services/special-assistance 308 /en/accessibility
+/ms/klia1/air-travel/services/special-assistance 308 /ms/accessibility
+/en/klia1/air-travel/services/wifi 307 /en/kul/facilities?t=T1
+/ms/klia1/air-travel/services/wifi 307 /ms/kul/facilities?t=T1
+/en/klia1/air-travel/special-assistance 308 /en/accessibility
+/ms/klia1/air-travel/special-assistance 308 /ms/accessibility
+/en/klia1/air-travel/flight-transfer 308 /en/kul/transit?t=T1
+/ms/klia1/air-travel/flight-transfer 308 /ms/kul/transit?t=T1
+/en/klia1/air-travel/inter-terminal-transfer 308 /en/kul/transit?t=T1
+/ms/klia1/air-travel/inter-terminal-transfer 308 /ms/kul/transit?t=T1
+/en/klia1/air-travel/baggage 308 /en/guides/baggage
+/ms/klia1/air-travel/baggage 308 /ms/guides/baggage
+/en/klia1/air-travel/customs-and-immigration 308 /en/guides/immigration-customs
+/ms/klia1/air-travel/customs-and-immigration 308 /ms/guides/immigration-customs
+/en/klia1/air-travel/facial-recognition 307 /en/guides/immigration-customs
+/ms/klia1/air-travel/facial-recognition 307 /ms/guides/immigration-customs
+/en/klia1/air-travel/lag-restricted-items 308 /en/guides/security
+/ms/klia1/air-travel/lag-restricted-items 308 /ms/guides/security
+/en/klia1/air-travel/security-screening 308 /en/guides/security
+/ms/klia1/air-travel/security-screening 308 /ms/guides/security
+/en/klia1/air-travel/vehicle-access-management-system 307 /en/kul/transport?t=T1
+/ms/klia1/air-travel/vehicle-access-management-system 307 /ms/kul/transport?t=T1
+/en/klia1/air-travel/parking 308 /en/kul/parking?t=T1
+/ms/klia1/air-travel/parking 308 /ms/kul/parking?t=T1
+/en/klia1/air-travel/public-transport 308 /en/kul/transport?t=T1
+/ms/klia1/air-travel/public-transport 308 /ms/kul/transport?t=T1
+/en/klia1/air-travel/rental-services 307 /en/kul/transport?t=T1
+/ms/klia1/air-travel/rental-services 307 /ms/kul/transport?t=T1
+/en/klia1/air-travel/location-map 308 /en/kul/map?t=T1
+/ms/klia1/air-travel/location-map 308 /ms/kul/map?t=T1
+/en/klia1/air-travel/passenger-services-charges 307 /en/help
+/ms/klia1/air-travel/passenger-services-charges 307 /ms/help
+/en/klia1/air-travel/travel-health-sops 307 /en/notices
+/ms/klia1/air-travel/travel-health-sops 307 /ms/notices
+/en/klia1/air-travel/visa 308 /en/guides/immigration-customs
+/ms/klia1/air-travel/visa 308 /ms/guides/immigration-customs
+/en/klia1/booking-services 307 /en/kul/lounges?t=T1
+/ms/klia1/booking-services 307 /ms/kul/lounges?t=T1
+/en/klia1/booking-services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/klia1/booking-services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/klia1/booking-services/film-and-photography 307 /en/help/contact
+/ms/klia1/booking-services/film-and-photography 307 /ms/help/contact
+/en/klia1/booking-services/things-to-do 307 /en/kul/shop-dine?t=T1
+/ms/klia1/booking-services/things-to-do 307 /ms/kul/shop-dine?t=T1
+/en/klia1/booking-services/visitation-kul 307 /en/help/contact
+/ms/klia1/booking-services/visitation-kul 307 /ms/help/contact
+/en/klia1/shop-dine-services 308 /en/kul/shop-dine?t=T1
+/ms/klia1/shop-dine-services 308 /ms/kul/shop-dine?t=T1
+/en/klia1/shop-dine-services/all 308 /en/kul/shop-dine?t=T1
+/ms/klia1/shop-dine-services/all 308 /ms/kul/shop-dine?t=T1
+/en/klia1/shop-dine-services/dine 308 /en/kul/shop-dine?t=T1
+/ms/klia1/shop-dine-services/dine 308 /ms/kul/shop-dine?t=T1
+/en/klia1/shop-dine-services/shop 308 /en/kul/shop-dine?t=T1
+/ms/klia1/shop-dine-services/shop 308 /ms/kul/shop-dine?t=T1
+/en/klia1/shop-dine-services/services 308 /en/kul/facilities?t=T1
+/ms/klia1/shop-dine-services/services 308 /ms/kul/facilities?t=T1
+/en/klia1/transit/flight-transfers 308 /en/kul/transit?t=T1
+/ms/klia1/transit/flight-transfers 308 /ms/kul/transit?t=T1
+/en/klia1/transit/inter-terminal-transfer 308 /en/kul/transit?t=T1
+/ms/klia1/transit/inter-terminal-transfer 308 /ms/kul/transit?t=T1
+/en/klia1/transit/things-do 307 /en/kul/shop-dine?t=T1
+/ms/klia1/transit/things-do 307 /ms/kul/shop-dine?t=T1
+/en/klia2 308 /en/kul?t=T2
+/ms/klia2 308 /ms/kul?t=T2
+/en/klia2/flight-information 308 /en/kul/flights?t=T2
+/ms/klia2/flight-information 308 /ms/kul/flights?t=T2
+/en/klia2/flight-information/departures 308 /en/kul/flights?t=T2&dir=d
+/ms/klia2/flight-information/departures 308 /ms/kul/flights?t=T2&dir=d
+/en/klia2/flight-information/arrivals 308 /en/kul/flights?t=T2&dir=a
+/ms/klia2/flight-information/arrivals 308 /ms/kul/flights?t=T2&dir=a
+/en/klia2/parking 308 /en/kul/parking?t=T2
+/ms/klia2/parking 308 /ms/kul/parking?t=T2
+/en/klia2/map 308 /en/kul/map?t=T2
+/ms/klia2/map 308 /ms/kul/map?t=T2
+/en/klia2/help 308 /en/help
+/ms/klia2/help 308 /ms/help
+/en/klia2/butterfly-effect 308 /en/guides/neurodivergent
+/ms/klia2/butterfly-effect 308 /ms/guides/neurodivergent
+/en/klia2/mobile-app 307 /en/offline
+/ms/klia2/mobile-app 307 /ms/offline
+/en/klia2/myairports 307 /en/offline
+/ms/klia2/myairports 307 /ms/offline
+/en/klia2/air-travel 308 /en/guides
+/ms/klia2/air-travel 308 /ms/guides
+/en/klia2/air-travel/airport-facilities 308 /en/kul/facilities?t=T2
+/ms/klia2/air-travel/airport-facilities 308 /ms/kul/facilities?t=T2
+/en/klia2/air-travel/facilities 308 /en/kul/facilities?t=T2
+/ms/klia2/air-travel/facilities 308 /ms/kul/facilities?t=T2
+/en/klia2/air-travel/services 308 /en/kul/facilities?t=T2
+/ms/klia2/air-travel/services 308 /ms/kul/facilities?t=T2
+/en/klia2/air-travel/services/airport-care-ambassadors 307 /en/help
+/ms/klia2/air-travel/services/airport-care-ambassadors 307 /ms/help
+/en/klia2/air-travel/services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/klia2/air-travel/services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/klia2/air-travel/services/fast-track 308 /en/kul/facilities?t=T2#kul-t2-fast-track
+/ms/klia2/air-travel/services/fast-track 308 /ms/kul/facilities?t=T2#kul-t2-fast-track
+/en/klia2/air-travel/services/lost-and-found 308 /en/help/lost-property
+/ms/klia2/air-travel/services/lost-and-found 308 /ms/help/lost-property
+/en/klia2/air-travel/services/special-assistance 308 /en/accessibility
+/ms/klia2/air-travel/services/special-assistance 308 /ms/accessibility
+/en/klia2/air-travel/services/wifi 307 /en/kul/facilities?t=T2
+/ms/klia2/air-travel/services/wifi 307 /ms/kul/facilities?t=T2
+/en/klia2/air-travel/special-assistance 308 /en/accessibility
+/ms/klia2/air-travel/special-assistance 308 /ms/accessibility
+/en/klia2/air-travel/flight-transfer 308 /en/kul/transit?t=T2
+/ms/klia2/air-travel/flight-transfer 308 /ms/kul/transit?t=T2
+/en/klia2/air-travel/inter-terminal-transfer 308 /en/kul/transit?t=T2
+/ms/klia2/air-travel/inter-terminal-transfer 308 /ms/kul/transit?t=T2
+/en/klia2/air-travel/baggage 308 /en/guides/baggage
+/ms/klia2/air-travel/baggage 308 /ms/guides/baggage
+/en/klia2/air-travel/customs-and-immigration 308 /en/guides/immigration-customs
+/ms/klia2/air-travel/customs-and-immigration 308 /ms/guides/immigration-customs
+/en/klia2/air-travel/facial-recognition 307 /en/guides/immigration-customs
+/ms/klia2/air-travel/facial-recognition 307 /ms/guides/immigration-customs
+/en/klia2/air-travel/lag-restricted-items 308 /en/guides/security
+/ms/klia2/air-travel/lag-restricted-items 308 /ms/guides/security
+/en/klia2/air-travel/security-screening 308 /en/guides/security
+/ms/klia2/air-travel/security-screening 308 /ms/guides/security
+/en/klia2/air-travel/vehicle-access-management-system 307 /en/kul/transport?t=T2
+/ms/klia2/air-travel/vehicle-access-management-system 307 /ms/kul/transport?t=T2
+/en/klia2/air-travel/parking 308 /en/kul/parking?t=T2
+/ms/klia2/air-travel/parking 308 /ms/kul/parking?t=T2
+/en/klia2/air-travel/public-transport 308 /en/kul/transport?t=T2
+/ms/klia2/air-travel/public-transport 308 /ms/kul/transport?t=T2
+/en/klia2/air-travel/rental-services 307 /en/kul/transport?t=T2
+/ms/klia2/air-travel/rental-services 307 /ms/kul/transport?t=T2
+/en/klia2/air-travel/location-map 308 /en/kul/map?t=T2
+/ms/klia2/air-travel/location-map 308 /ms/kul/map?t=T2
+/en/klia2/air-travel/passenger-services-charges 307 /en/help
+/ms/klia2/air-travel/passenger-services-charges 307 /ms/help
+/en/klia2/air-travel/travel-health-sops 307 /en/notices
+/ms/klia2/air-travel/travel-health-sops 307 /ms/notices
+/en/klia2/air-travel/visa 308 /en/guides/immigration-customs
+/ms/klia2/air-travel/visa 308 /ms/guides/immigration-customs
+/en/klia2/booking-services 307 /en/kul/lounges?t=T2
+/ms/klia2/booking-services 307 /ms/kul/lounges?t=T2
+/en/klia2/booking-services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/klia2/booking-services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/klia2/booking-services/film-and-photography 307 /en/help/contact
+/ms/klia2/booking-services/film-and-photography 307 /ms/help/contact
+/en/klia2/booking-services/things-to-do 307 /en/kul/shop-dine?t=T2
+/ms/klia2/booking-services/things-to-do 307 /ms/kul/shop-dine?t=T2
+/en/klia2/booking-services/visitation-kul 307 /en/help/contact
+/ms/klia2/booking-services/visitation-kul 307 /ms/help/contact
+/en/klia2/shop-dine-services 308 /en/kul/shop-dine?t=T2
+/ms/klia2/shop-dine-services 308 /ms/kul/shop-dine?t=T2
+/en/klia2/shop-dine-services/all 308 /en/kul/shop-dine?t=T2
+/ms/klia2/shop-dine-services/all 308 /ms/kul/shop-dine?t=T2
+/en/klia2/shop-dine-services/dine 308 /en/kul/shop-dine?t=T2
+/ms/klia2/shop-dine-services/dine 308 /ms/kul/shop-dine?t=T2
+/en/klia2/shop-dine-services/shop 308 /en/kul/shop-dine?t=T2
+/ms/klia2/shop-dine-services/shop 308 /ms/kul/shop-dine?t=T2
+/en/klia2/shop-dine-services/services 308 /en/kul/facilities?t=T2
+/ms/klia2/shop-dine-services/services 308 /ms/kul/facilities?t=T2
+/en/klia2/transit/flight-transfers 308 /en/kul/transit?t=T2
+/ms/klia2/transit/flight-transfers 308 /ms/kul/transit?t=T2
+/en/klia2/transit/inter-terminal-transfer 308 /en/kul/transit?t=T2
+/ms/klia2/transit/inter-terminal-transfer 308 /ms/kul/transit?t=T2
+/en/klia2/transit/things-do 307 /en/kul/shop-dine?t=T2
+/ms/klia2/transit/things-do 307 /ms/kul/shop-dine?t=T2
+/en/penang 308 /en/pen
+/ms/penang 308 /ms/pen
+/en/penang/flight-information 308 /en/pen/flights
+/ms/penang/flight-information 308 /ms/pen/flights
+/en/penang/flight-information/departures 308 /en/pen/flights?dir=d
+/ms/penang/flight-information/departures 308 /ms/pen/flights?dir=d
+/en/penang/flight-information/arrivals 308 /en/pen/flights?dir=a
+/ms/penang/flight-information/arrivals 308 /ms/pen/flights?dir=a
+/en/penang/parking 308 /en/pen/parking
+/ms/penang/parking 308 /ms/pen/parking
+/en/penang/map 307 /en/pen/facilities
+/ms/penang/map 307 /ms/pen/facilities
+/en/penang/help 308 /en/help
+/ms/penang/help 308 /ms/help
+/en/penang/butterfly-effect 308 /en/guides/neurodivergent
+/ms/penang/butterfly-effect 308 /ms/guides/neurodivergent
+/en/penang/mobile-app 307 /en/offline
+/ms/penang/mobile-app 307 /ms/offline
+/en/penang/myairports 307 /en/offline
+/ms/penang/myairports 307 /ms/offline
+/en/penang/air-travel 308 /en/guides
+/ms/penang/air-travel 308 /ms/guides
+/en/penang/air-travel/airport-facilities 308 /en/pen/facilities
+/ms/penang/air-travel/airport-facilities 308 /ms/pen/facilities
+/en/penang/air-travel/facilities 308 /en/pen/facilities
+/ms/penang/air-travel/facilities 308 /ms/pen/facilities
+/en/penang/air-travel/services 308 /en/pen/facilities
+/ms/penang/air-travel/services 308 /ms/pen/facilities
+/en/penang/air-travel/services/airport-care-ambassadors 307 /en/help
+/ms/penang/air-travel/services/airport-care-ambassadors 307 /ms/help
+/en/penang/air-travel/services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/penang/air-travel/services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/penang/air-travel/services/fast-track 307 /en/pen/facilities
+/ms/penang/air-travel/services/fast-track 307 /ms/pen/facilities
+/en/penang/air-travel/services/lost-and-found 308 /en/help/lost-property
+/ms/penang/air-travel/services/lost-and-found 308 /ms/help/lost-property
+/en/penang/air-travel/services/special-assistance 308 /en/accessibility
+/ms/penang/air-travel/services/special-assistance 308 /ms/accessibility
+/en/penang/air-travel/services/wifi 307 /en/pen/facilities
+/ms/penang/air-travel/services/wifi 307 /ms/pen/facilities
+/en/penang/air-travel/special-assistance 308 /en/accessibility
+/ms/penang/air-travel/special-assistance 308 /ms/accessibility
+/en/penang/air-travel/flight-transfer 308 /en/pen/transit
+/ms/penang/air-travel/flight-transfer 308 /ms/pen/transit
+/en/penang/air-travel/inter-terminal-transfer 308 /en/pen/transit
+/ms/penang/air-travel/inter-terminal-transfer 308 /ms/pen/transit
+/en/penang/air-travel/baggage 308 /en/guides/baggage
+/ms/penang/air-travel/baggage 308 /ms/guides/baggage
+/en/penang/air-travel/customs-and-immigration 308 /en/guides/immigration-customs
+/ms/penang/air-travel/customs-and-immigration 308 /ms/guides/immigration-customs
+/en/penang/air-travel/facial-recognition 307 /en/guides/immigration-customs
+/ms/penang/air-travel/facial-recognition 307 /ms/guides/immigration-customs
+/en/penang/air-travel/lag-restricted-items 308 /en/guides/security
+/ms/penang/air-travel/lag-restricted-items 308 /ms/guides/security
+/en/penang/air-travel/security-screening 308 /en/guides/security
+/ms/penang/air-travel/security-screening 308 /ms/guides/security
+/en/penang/air-travel/vehicle-access-management-system 307 /en/pen/transport
+/ms/penang/air-travel/vehicle-access-management-system 307 /ms/pen/transport
+/en/penang/air-travel/parking 308 /en/pen/parking
+/ms/penang/air-travel/parking 308 /ms/pen/parking
+/en/penang/air-travel/public-transport 308 /en/pen/transport
+/ms/penang/air-travel/public-transport 308 /ms/pen/transport
+/en/penang/air-travel/rental-services 308 /en/pen/transport#transport-pen-car-rental
+/ms/penang/air-travel/rental-services 308 /ms/pen/transport#transport-pen-car-rental
+/en/penang/air-travel/location-map 307 /en/pen/facilities
+/ms/penang/air-travel/location-map 307 /ms/pen/facilities
+/en/penang/air-travel/passenger-services-charges 307 /en/help
+/ms/penang/air-travel/passenger-services-charges 307 /ms/help
+/en/penang/air-travel/travel-health-sops 307 /en/notices
+/ms/penang/air-travel/travel-health-sops 307 /ms/notices
+/en/penang/air-travel/visa 308 /en/guides/immigration-customs
+/ms/penang/air-travel/visa 308 /ms/guides/immigration-customs
+/en/penang/booking-services 307 /en/pen/lounges
+/ms/penang/booking-services 307 /ms/pen/lounges
+/en/penang/booking-services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/penang/booking-services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/penang/booking-services/film-and-photography 307 /en/help/contact
+/ms/penang/booking-services/film-and-photography 307 /ms/help/contact
+/en/penang/booking-services/things-to-do 307 /en/pen
+/ms/penang/booking-services/things-to-do 307 /ms/pen
+/en/penang/booking-services/visitation-kul 307 /en/help/contact
+/ms/penang/booking-services/visitation-kul 307 /ms/help/contact
+/en/penang/shop-dine-services 307 /en/pen
+/ms/penang/shop-dine-services 307 /ms/pen
+/en/penang/shop-dine-services/all 307 /en/pen
+/ms/penang/shop-dine-services/all 307 /ms/pen
+/en/penang/shop-dine-services/dine 307 /en/pen
+/ms/penang/shop-dine-services/dine 307 /ms/pen
+/en/penang/shop-dine-services/shop 307 /en/pen
+/ms/penang/shop-dine-services/shop 307 /ms/pen
+/en/penang/shop-dine-services/services 308 /en/pen/facilities
+/ms/penang/shop-dine-services/services 308 /ms/pen/facilities
+/en/penang/transit/flight-transfers 308 /en/pen/transit
+/ms/penang/transit/flight-transfers 308 /ms/pen/transit
+/en/penang/transit/inter-terminal-transfer 308 /en/pen/transit
+/ms/penang/transit/inter-terminal-transfer 308 /ms/pen/transit
+/en/penang/transit/things-do 307 /en/pen
+/ms/penang/transit/things-do 307 /ms/pen
+/en/kota-kinabalu 308 /en/bki
+/ms/kota-kinabalu 308 /ms/bki
+/en/kota-kinabalu/flight-information 308 /en/bki/flights
+/ms/kota-kinabalu/flight-information 308 /ms/bki/flights
+/en/kota-kinabalu/flight-information/departures 308 /en/bki/flights?dir=d
+/ms/kota-kinabalu/flight-information/departures 308 /ms/bki/flights?dir=d
+/en/kota-kinabalu/flight-information/arrivals 308 /en/bki/flights?dir=a
+/ms/kota-kinabalu/flight-information/arrivals 308 /ms/bki/flights?dir=a
+/en/kota-kinabalu/parking 308 /en/bki/parking
+/ms/kota-kinabalu/parking 308 /ms/bki/parking
+/en/kota-kinabalu/map 307 /en/bki/facilities
+/ms/kota-kinabalu/map 307 /ms/bki/facilities
+/en/kota-kinabalu/help 308 /en/help
+/ms/kota-kinabalu/help 308 /ms/help
+/en/kota-kinabalu/butterfly-effect 308 /en/guides/neurodivergent
+/ms/kota-kinabalu/butterfly-effect 308 /ms/guides/neurodivergent
+/en/kota-kinabalu/mobile-app 307 /en/offline
+/ms/kota-kinabalu/mobile-app 307 /ms/offline
+/en/kota-kinabalu/myairports 307 /en/offline
+/ms/kota-kinabalu/myairports 307 /ms/offline
+/en/kota-kinabalu/air-travel 308 /en/guides
+/ms/kota-kinabalu/air-travel 308 /ms/guides
+/en/kota-kinabalu/air-travel/airport-facilities 308 /en/bki/facilities
+/ms/kota-kinabalu/air-travel/airport-facilities 308 /ms/bki/facilities
+/en/kota-kinabalu/air-travel/facilities 308 /en/bki/facilities
+/ms/kota-kinabalu/air-travel/facilities 308 /ms/bki/facilities
+/en/kota-kinabalu/air-travel/services 308 /en/bki/facilities
+/ms/kota-kinabalu/air-travel/services 308 /ms/bki/facilities
+/en/kota-kinabalu/air-travel/services/airport-care-ambassadors 307 /en/help
+/ms/kota-kinabalu/air-travel/services/airport-care-ambassadors 307 /ms/help
+/en/kota-kinabalu/air-travel/services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/kota-kinabalu/air-travel/services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/kota-kinabalu/air-travel/services/fast-track 307 /en/bki/facilities
+/ms/kota-kinabalu/air-travel/services/fast-track 307 /ms/bki/facilities
+/en/kota-kinabalu/air-travel/services/lost-and-found 308 /en/help/lost-property
+/ms/kota-kinabalu/air-travel/services/lost-and-found 308 /ms/help/lost-property
+/en/kota-kinabalu/air-travel/services/special-assistance 308 /en/accessibility
+/ms/kota-kinabalu/air-travel/services/special-assistance 308 /ms/accessibility
+/en/kota-kinabalu/air-travel/services/wifi 307 /en/bki/facilities
+/ms/kota-kinabalu/air-travel/services/wifi 307 /ms/bki/facilities
+/en/kota-kinabalu/air-travel/special-assistance 308 /en/accessibility
+/ms/kota-kinabalu/air-travel/special-assistance 308 /ms/accessibility
+/en/kota-kinabalu/air-travel/flight-transfer 308 /en/bki/transit
+/ms/kota-kinabalu/air-travel/flight-transfer 308 /ms/bki/transit
+/en/kota-kinabalu/air-travel/inter-terminal-transfer 308 /en/bki/transit
+/ms/kota-kinabalu/air-travel/inter-terminal-transfer 308 /ms/bki/transit
+/en/kota-kinabalu/air-travel/baggage 308 /en/guides/baggage
+/ms/kota-kinabalu/air-travel/baggage 308 /ms/guides/baggage
+/en/kota-kinabalu/air-travel/customs-and-immigration 308 /en/guides/immigration-customs
+/ms/kota-kinabalu/air-travel/customs-and-immigration 308 /ms/guides/immigration-customs
+/en/kota-kinabalu/air-travel/facial-recognition 307 /en/guides/immigration-customs
+/ms/kota-kinabalu/air-travel/facial-recognition 307 /ms/guides/immigration-customs
+/en/kota-kinabalu/air-travel/lag-restricted-items 308 /en/guides/security
+/ms/kota-kinabalu/air-travel/lag-restricted-items 308 /ms/guides/security
+/en/kota-kinabalu/air-travel/security-screening 308 /en/guides/security
+/ms/kota-kinabalu/air-travel/security-screening 308 /ms/guides/security
+/en/kota-kinabalu/air-travel/vehicle-access-management-system 307 /en/bki/transport
+/ms/kota-kinabalu/air-travel/vehicle-access-management-system 307 /ms/bki/transport
+/en/kota-kinabalu/air-travel/parking 308 /en/bki/parking
+/ms/kota-kinabalu/air-travel/parking 308 /ms/bki/parking
+/en/kota-kinabalu/air-travel/public-transport 308 /en/bki/transport
+/ms/kota-kinabalu/air-travel/public-transport 308 /ms/bki/transport
+/en/kota-kinabalu/air-travel/rental-services 307 /en/bki/transport
+/ms/kota-kinabalu/air-travel/rental-services 307 /ms/bki/transport
+/en/kota-kinabalu/air-travel/location-map 307 /en/bki/facilities
+/ms/kota-kinabalu/air-travel/location-map 307 /ms/bki/facilities
+/en/kota-kinabalu/air-travel/passenger-services-charges 307 /en/help
+/ms/kota-kinabalu/air-travel/passenger-services-charges 307 /ms/help
+/en/kota-kinabalu/air-travel/travel-health-sops 307 /en/notices
+/ms/kota-kinabalu/air-travel/travel-health-sops 307 /ms/notices
+/en/kota-kinabalu/air-travel/visa 308 /en/guides/immigration-customs
+/ms/kota-kinabalu/air-travel/visa 308 /ms/guides/immigration-customs
+/en/kota-kinabalu/booking-services 307 /en/bki/lounges
+/ms/kota-kinabalu/booking-services 307 /ms/bki/lounges
+/en/kota-kinabalu/booking-services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/kota-kinabalu/booking-services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/kota-kinabalu/booking-services/film-and-photography 307 /en/help/contact
+/ms/kota-kinabalu/booking-services/film-and-photography 307 /ms/help/contact
+/en/kota-kinabalu/booking-services/things-to-do 307 /en/bki
+/ms/kota-kinabalu/booking-services/things-to-do 307 /ms/bki
+/en/kota-kinabalu/booking-services/visitation-kul 307 /en/help/contact
+/ms/kota-kinabalu/booking-services/visitation-kul 307 /ms/help/contact
+/en/kota-kinabalu/shop-dine-services 307 /en/bki
+/ms/kota-kinabalu/shop-dine-services 307 /ms/bki
+/en/kota-kinabalu/shop-dine-services/all 307 /en/bki
+/ms/kota-kinabalu/shop-dine-services/all 307 /ms/bki
+/en/kota-kinabalu/shop-dine-services/dine 307 /en/bki
+/ms/kota-kinabalu/shop-dine-services/dine 307 /ms/bki
+/en/kota-kinabalu/shop-dine-services/shop 307 /en/bki
+/ms/kota-kinabalu/shop-dine-services/shop 307 /ms/bki
+/en/kota-kinabalu/shop-dine-services/services 308 /en/bki/facilities
+/ms/kota-kinabalu/shop-dine-services/services 308 /ms/bki/facilities
+/en/kota-kinabalu/transit/flight-transfers 308 /en/bki/transit
+/ms/kota-kinabalu/transit/flight-transfers 308 /ms/bki/transit
+/en/kota-kinabalu/transit/inter-terminal-transfer 308 /en/bki/transit
+/ms/kota-kinabalu/transit/inter-terminal-transfer 308 /ms/bki/transit
+/en/kota-kinabalu/transit/things-do 307 /en/bki
+/ms/kota-kinabalu/transit/things-do 307 /ms/bki
+/en/kuching 308 /en/kch
+/ms/kuching 308 /ms/kch
+/en/kuching/flight-information 308 /en/kch/flights
+/ms/kuching/flight-information 308 /ms/kch/flights
+/en/kuching/flight-information/departures 308 /en/kch/flights?dir=d
+/ms/kuching/flight-information/departures 308 /ms/kch/flights?dir=d
+/en/kuching/flight-information/arrivals 308 /en/kch/flights?dir=a
+/ms/kuching/flight-information/arrivals 308 /ms/kch/flights?dir=a
+/en/kuching/parking 307 /en/kch
+/ms/kuching/parking 307 /ms/kch
+/en/kuching/map 307 /en/kch
+/ms/kuching/map 307 /ms/kch
+/en/kuching/help 308 /en/help
+/ms/kuching/help 308 /ms/help
+/en/kuching/butterfly-effect 308 /en/guides/neurodivergent
+/ms/kuching/butterfly-effect 308 /ms/guides/neurodivergent
+/en/kuching/mobile-app 307 /en/offline
+/ms/kuching/mobile-app 307 /ms/offline
+/en/kuching/myairports 307 /en/offline
+/ms/kuching/myairports 307 /ms/offline
+/en/kuching/air-travel 308 /en/guides
+/ms/kuching/air-travel 308 /ms/guides
+/en/kuching/air-travel/airport-facilities 307 /en/kch
+/ms/kuching/air-travel/airport-facilities 307 /ms/kch
+/en/kuching/air-travel/facilities 307 /en/kch
+/ms/kuching/air-travel/facilities 307 /ms/kch
+/en/kuching/air-travel/services 307 /en/kch
+/ms/kuching/air-travel/services 307 /ms/kch
+/en/kuching/air-travel/services/airport-care-ambassadors 307 /en/help
+/ms/kuching/air-travel/services/airport-care-ambassadors 307 /ms/help
+/en/kuching/air-travel/services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/kuching/air-travel/services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/kuching/air-travel/services/fast-track 307 /en/kch
+/ms/kuching/air-travel/services/fast-track 307 /ms/kch
+/en/kuching/air-travel/services/lost-and-found 308 /en/help/lost-property
+/ms/kuching/air-travel/services/lost-and-found 308 /ms/help/lost-property
+/en/kuching/air-travel/services/special-assistance 308 /en/accessibility
+/ms/kuching/air-travel/services/special-assistance 308 /ms/accessibility
+/en/kuching/air-travel/services/wifi 307 /en/kch
+/ms/kuching/air-travel/services/wifi 307 /ms/kch
+/en/kuching/air-travel/special-assistance 308 /en/accessibility
+/ms/kuching/air-travel/special-assistance 308 /ms/accessibility
+/en/kuching/air-travel/flight-transfer 308 /en/kch/transit
+/ms/kuching/air-travel/flight-transfer 308 /ms/kch/transit
+/en/kuching/air-travel/inter-terminal-transfer 308 /en/kch/transit
+/ms/kuching/air-travel/inter-terminal-transfer 308 /ms/kch/transit
+/en/kuching/air-travel/baggage 308 /en/guides/baggage
+/ms/kuching/air-travel/baggage 308 /ms/guides/baggage
+/en/kuching/air-travel/customs-and-immigration 308 /en/guides/immigration-customs
+/ms/kuching/air-travel/customs-and-immigration 308 /ms/guides/immigration-customs
+/en/kuching/air-travel/facial-recognition 307 /en/guides/immigration-customs
+/ms/kuching/air-travel/facial-recognition 307 /ms/guides/immigration-customs
+/en/kuching/air-travel/lag-restricted-items 308 /en/guides/security
+/ms/kuching/air-travel/lag-restricted-items 308 /ms/guides/security
+/en/kuching/air-travel/security-screening 308 /en/guides/security
+/ms/kuching/air-travel/security-screening 308 /ms/guides/security
+/en/kuching/air-travel/vehicle-access-management-system 307 /en/kch
+/ms/kuching/air-travel/vehicle-access-management-system 307 /ms/kch
+/en/kuching/air-travel/parking 307 /en/kch
+/ms/kuching/air-travel/parking 307 /ms/kch
+/en/kuching/air-travel/public-transport 307 /en/kch
+/ms/kuching/air-travel/public-transport 307 /ms/kch
+/en/kuching/air-travel/rental-services 307 /en/kch
+/ms/kuching/air-travel/rental-services 307 /ms/kch
+/en/kuching/air-travel/location-map 307 /en/kch
+/ms/kuching/air-travel/location-map 307 /ms/kch
+/en/kuching/air-travel/passenger-services-charges 307 /en/help
+/ms/kuching/air-travel/passenger-services-charges 307 /ms/help
+/en/kuching/air-travel/travel-health-sops 307 /en/notices
+/ms/kuching/air-travel/travel-health-sops 307 /ms/notices
+/en/kuching/air-travel/visa 308 /en/guides/immigration-customs
+/ms/kuching/air-travel/visa 308 /ms/guides/immigration-customs
+/en/kuching/booking-services 307 /en/kch
+/ms/kuching/booking-services 307 /ms/kch
+/en/kuching/booking-services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/kuching/booking-services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/kuching/booking-services/film-and-photography 307 /en/help/contact
+/ms/kuching/booking-services/film-and-photography 307 /ms/help/contact
+/en/kuching/booking-services/things-to-do 307 /en/kch
+/ms/kuching/booking-services/things-to-do 307 /ms/kch
+/en/kuching/booking-services/visitation-kul 307 /en/help/contact
+/ms/kuching/booking-services/visitation-kul 307 /ms/help/contact
+/en/kuching/shop-dine-services 307 /en/kch
+/ms/kuching/shop-dine-services 307 /ms/kch
+/en/kuching/shop-dine-services/all 307 /en/kch
+/ms/kuching/shop-dine-services/all 307 /ms/kch
+/en/kuching/shop-dine-services/dine 307 /en/kch
+/ms/kuching/shop-dine-services/dine 307 /ms/kch
+/en/kuching/shop-dine-services/shop 307 /en/kch
+/ms/kuching/shop-dine-services/shop 307 /ms/kch
+/en/kuching/shop-dine-services/services 307 /en/kch
+/ms/kuching/shop-dine-services/services 307 /ms/kch
+/en/kuching/transit/flight-transfers 308 /en/kch/transit
+/ms/kuching/transit/flight-transfers 308 /ms/kch/transit
+/en/kuching/transit/inter-terminal-transfer 308 /en/kch/transit
+/ms/kuching/transit/inter-terminal-transfer 308 /ms/kch/transit
+/en/kuching/transit/things-do 307 /en/kch
+/ms/kuching/transit/things-do 307 /ms/kch
+/en/langkawi 308 /en/lgk
+/ms/langkawi 308 /ms/lgk
+/en/langkawi/flight-information 308 /en/lgk/flights
+/ms/langkawi/flight-information 308 /ms/lgk/flights
+/en/langkawi/flight-information/departures 308 /en/lgk/flights?dir=d
+/ms/langkawi/flight-information/departures 308 /ms/lgk/flights?dir=d
+/en/langkawi/flight-information/arrivals 308 /en/lgk/flights?dir=a
+/ms/langkawi/flight-information/arrivals 308 /ms/lgk/flights?dir=a
+/en/langkawi/parking 307 /en/lgk
+/ms/langkawi/parking 307 /ms/lgk
+/en/langkawi/map 307 /en/lgk
+/ms/langkawi/map 307 /ms/lgk
+/en/langkawi/help 308 /en/help
+/ms/langkawi/help 308 /ms/help
+/en/langkawi/butterfly-effect 308 /en/guides/neurodivergent
+/ms/langkawi/butterfly-effect 308 /ms/guides/neurodivergent
+/en/langkawi/mobile-app 307 /en/offline
+/ms/langkawi/mobile-app 307 /ms/offline
+/en/langkawi/myairports 307 /en/offline
+/ms/langkawi/myairports 307 /ms/offline
+/en/langkawi/air-travel 308 /en/guides
+/ms/langkawi/air-travel 308 /ms/guides
+/en/langkawi/air-travel/airport-facilities 307 /en/lgk
+/ms/langkawi/air-travel/airport-facilities 307 /ms/lgk
+/en/langkawi/air-travel/facilities 307 /en/lgk
+/ms/langkawi/air-travel/facilities 307 /ms/lgk
+/en/langkawi/air-travel/services 307 /en/lgk
+/ms/langkawi/air-travel/services 307 /ms/lgk
+/en/langkawi/air-travel/services/airport-care-ambassadors 307 /en/help
+/ms/langkawi/air-travel/services/airport-care-ambassadors 307 /ms/help
+/en/langkawi/air-travel/services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/langkawi/air-travel/services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/langkawi/air-travel/services/fast-track 307 /en/lgk
+/ms/langkawi/air-travel/services/fast-track 307 /ms/lgk
+/en/langkawi/air-travel/services/lost-and-found 308 /en/help/lost-property
+/ms/langkawi/air-travel/services/lost-and-found 308 /ms/help/lost-property
+/en/langkawi/air-travel/services/special-assistance 308 /en/accessibility
+/ms/langkawi/air-travel/services/special-assistance 308 /ms/accessibility
+/en/langkawi/air-travel/services/wifi 307 /en/lgk
+/ms/langkawi/air-travel/services/wifi 307 /ms/lgk
+/en/langkawi/air-travel/special-assistance 308 /en/accessibility
+/ms/langkawi/air-travel/special-assistance 308 /ms/accessibility
+/en/langkawi/air-travel/flight-transfer 308 /en/lgk/transit
+/ms/langkawi/air-travel/flight-transfer 308 /ms/lgk/transit
+/en/langkawi/air-travel/inter-terminal-transfer 308 /en/lgk/transit
+/ms/langkawi/air-travel/inter-terminal-transfer 308 /ms/lgk/transit
+/en/langkawi/air-travel/baggage 308 /en/guides/baggage
+/ms/langkawi/air-travel/baggage 308 /ms/guides/baggage
+/en/langkawi/air-travel/customs-and-immigration 308 /en/guides/immigration-customs
+/ms/langkawi/air-travel/customs-and-immigration 308 /ms/guides/immigration-customs
+/en/langkawi/air-travel/facial-recognition 307 /en/guides/immigration-customs
+/ms/langkawi/air-travel/facial-recognition 307 /ms/guides/immigration-customs
+/en/langkawi/air-travel/lag-restricted-items 308 /en/guides/security
+/ms/langkawi/air-travel/lag-restricted-items 308 /ms/guides/security
+/en/langkawi/air-travel/security-screening 308 /en/guides/security
+/ms/langkawi/air-travel/security-screening 308 /ms/guides/security
+/en/langkawi/air-travel/vehicle-access-management-system 307 /en/lgk
+/ms/langkawi/air-travel/vehicle-access-management-system 307 /ms/lgk
+/en/langkawi/air-travel/parking 307 /en/lgk
+/ms/langkawi/air-travel/parking 307 /ms/lgk
+/en/langkawi/air-travel/public-transport 307 /en/lgk
+/ms/langkawi/air-travel/public-transport 307 /ms/lgk
+/en/langkawi/air-travel/rental-services 307 /en/lgk
+/ms/langkawi/air-travel/rental-services 307 /ms/lgk
+/en/langkawi/air-travel/location-map 307 /en/lgk
+/ms/langkawi/air-travel/location-map 307 /ms/lgk
+/en/langkawi/air-travel/passenger-services-charges 307 /en/help
+/ms/langkawi/air-travel/passenger-services-charges 307 /ms/help
+/en/langkawi/air-travel/travel-health-sops 307 /en/notices
+/ms/langkawi/air-travel/travel-health-sops 307 /ms/notices
+/en/langkawi/air-travel/visa 308 /en/guides/immigration-customs
+/ms/langkawi/air-travel/visa 308 /ms/guides/immigration-customs
+/en/langkawi/booking-services 307 /en/lgk
+/ms/langkawi/booking-services 307 /ms/lgk
+/en/langkawi/booking-services/butterfly-effect 308 /en/guides/neurodivergent
+/ms/langkawi/booking-services/butterfly-effect 308 /ms/guides/neurodivergent
+/en/langkawi/booking-services/film-and-photography 307 /en/help/contact
+/ms/langkawi/booking-services/film-and-photography 307 /ms/help/contact
+/en/langkawi/booking-services/things-to-do 307 /en/lgk
+/ms/langkawi/booking-services/things-to-do 307 /ms/lgk
+/en/langkawi/booking-services/visitation-kul 307 /en/help/contact
+/ms/langkawi/booking-services/visitation-kul 307 /ms/help/contact
+/en/langkawi/shop-dine-services 307 /en/lgk
+/ms/langkawi/shop-dine-services 307 /ms/lgk
+/en/langkawi/shop-dine-services/all 307 /en/lgk
+/ms/langkawi/shop-dine-services/all 307 /ms/lgk
+/en/langkawi/shop-dine-services/dine 307 /en/lgk
+/ms/langkawi/shop-dine-services/dine 307 /ms/lgk
+/en/langkawi/shop-dine-services/shop 307 /en/lgk
+/ms/langkawi/shop-dine-services/shop 307 /ms/lgk
+/en/langkawi/shop-dine-services/services 307 /en/lgk
+/ms/langkawi/shop-dine-services/services 307 /ms/lgk
+/en/langkawi/transit/flight-transfers 308 /en/lgk/transit
+/ms/langkawi/transit/flight-transfers 308 /ms/lgk/transit
+/en/langkawi/transit/inter-terminal-transfer 308 /en/lgk/transit
+/ms/langkawi/transit/inter-terminal-transfer 308 /ms/lgk/transit
+/en/langkawi/transit/things-do 307 /en/lgk
+/ms/langkawi/transit/things-do 307 /ms/lgk
+/en/klia1/a-page-the-old-site-had 307 /en/kul?t=T1
+/ms/klia1/a-page-the-old-site-had 307 /ms/kul?t=T1
+/en/klia2/a-page-the-old-site-had 307 /en/kul?t=T2
+/ms/klia2/a-page-the-old-site-had 307 /ms/kul?t=T2
+/en/penang/a-page-the-old-site-had 307 /en/pen
+/ms/penang/a-page-the-old-site-had 307 /ms/pen
+/en/kota-kinabalu/a-page-the-old-site-had 307 /en/bki
+/ms/kota-kinabalu/a-page-the-old-site-had 307 /ms/bki
+/en/kuching/a-page-the-old-site-had 307 /en/kch
+/ms/kuching/a-page-the-old-site-had 307 /ms/kch
+/en/langkawi/a-page-the-old-site-had 307 /en/lgk
+/ms/langkawi/a-page-the-old-site-had 307 /ms/lgk
+
+# group: routes without parameters (app-path-routes-manifest.json) (71)
+/api/concierge 405
+/api/csp-report 405
+/api/flights 400
+/api/health 200
+/api/metrics 405
+/apple-icon.png 200
+/en 200
+/en/about-this-prototype 200
+/en/accessibility 200
+/en/airports 200
+/en/concierge 200
+/en/corporate 200
+/en/corporate/about 200
+/en/corporate/business 200
+/en/corporate/careers 200
+/en/corporate/contact 200
+/en/corporate/governance 200
+/en/corporate/leadership 200
+/en/corporate/network 200
+/en/corporate/news 200
+/en/corporate/sustainability 200
+/en/credits 200
+/en/facilities 200
+/en/flights 200
+/en/flights/feed 400
+/en/guides 200
+/en/help 200
+/en/lounges 200
+/en/map 200
+/en/notices 200
+/en/parking 200
+/en/privacy 200
+/en/shop-dine 200
+/en/terms 200
+/en/transport 200
+/favicon.ico 200
+/icon.svg 200
+/icon1.png 200
+/icon2.png 200
+/manifest.webmanifest 200
+/ms 200
+/ms/about-this-prototype 200
+/ms/accessibility 200
+/ms/airports 200
+/ms/concierge 200
+/ms/corporate 200
+/ms/corporate/about 200
+/ms/corporate/business 200
+/ms/corporate/careers 200
+/ms/corporate/contact 200
+/ms/corporate/governance 200
+/ms/corporate/leadership 200
+/ms/corporate/network 200
+/ms/corporate/news 200
+/ms/corporate/sustainability 200
+/ms/credits 200
+/ms/facilities 200
+/ms/flights 200
+/ms/flights/feed 400
+/ms/guides 200
+/ms/help 200
+/ms/lounges 200
+/ms/map 200
+/ms/notices 200
+/ms/parking 200
+/ms/privacy 200
+/ms/shop-dine 200
+/ms/terms 200
+/ms/transport 200
+/robots.txt 200
+/sitemap.xml 200
+
+# group: prerendered (prerender-manifest.json), the rest (253)
+/-/opengraph-image.png 200
+/en/aor 200
+/en/aor/flights 200
+/en/bbn 200
+/en/bki 200
+/en/bki/facilities 200
+/en/bki/flights 200
+/en/bki/lounges 200
+/en/bki/parking 200
+/en/bki/transit 200
+/en/bki/transport 200
+/en/bkm 200
+/en/blg 200
+/en/btu 200
+/en/btu/flights 200
+/en/corporate/news/august-2026-group-traffic 200
+/en/corporate/news/chairman-appointed-md-tenure-extended 200
+/en/corporate/news/klia-aeropolis-solar-farm-unveiled 200
+/en/corporate/news/klia-aerotrain-24-hour-service-resumes 200
+/en/corporate/news/klia-aerotrain-returns 200
+/en/corporate/news/klia-asq-2024-top-10 200
+/en/corporate/news/klia-skytrax-2025 200
+/en/corporate/news/kota-bharu-expanded-terminal-full-operation 200
+/en/corporate/news/kota-kinabalu-langkawi-carbon-accreditation 200
+/en/corporate/news/malaysia-airports-delisted 200
+/en/corporate/news/penang-kuching-carbon-accreditation 200
+/en/corporate/news/september-2026-passenger-traffic 200
+/en/corporate/news/strong-2025-passenger-growth 200
+/en/corporate/news/visit-malaysia-2026-january-traffic 200
+/en/gsa 200
+/en/guides/arriving 200
+/en/guides/baggage 200
+/en/guides/check-in 200
+/en/guides/departing 200
+/en/guides/families 200
+/en/guides/first-time 200
+/en/guides/immigration-customs 200
+/en/guides/neurodivergent 200
+/en/guides/older-travellers 200
+/en/guides/reduced-mobility 200
+/en/guides/security 200
+/en/help/about-this-site 200
+/en/help/accessibility 200
+/en/help/baggage 200
+/en/help/contact 200
+/en/help/feedback 200
+/en/help/flights 200
+/en/help/lost-property 200
+/en/help/parking-transport 200
+/en/help/privacy 200
+/en/help/scams 200
+/en/help/terminals 200
+/en/iph 200
+/en/iph/flights 200
+/en/kbr 200
+/en/kbr/flights 200
+/en/kch 200
+/en/kch/flights 200
+/en/kch/transit 200
+/en/kpi 200
+/en/kua 200
+/en/kua/flights 200
+/en/kud 200
+/en/kul 200
+/en/kul/facilities 200
+/en/kul/flights 200
+/en/kul/lounges 200
+/en/kul/map 200
+/en/kul/parking 200
+/en/kul/shop-dine 200
+/en/kul/shop-dine/7-eleven-cafe 200
+/en/kul/shop-dine/charlotte-tilbury 200
+/en/kul/shop-dine/eraman-chocolate-and-liquor-duty-free 200
+/en/kul/shop-dine/eraman-duty-free-mall-terminal-1 200
+/en/kul/shop-dine/eraman-duty-free-mall-terminal-2 200
+/en/kul/shop-dine/gateway-klia2 200
+/en/kul/shop-dine/kapten-batik 200
+/en/kul/shop-dine/paul-le-cafe 200
+/en/kul/transit 200
+/en/kul/transport 200
+/en/lbp 200
+/en/lbu 200
+/en/lbu/flights 200
+/en/ldu 200
+/en/ldu/flights 200
+/en/lgk 200
+/en/lgk/flights 200
+/en/lgk/transit 200
+/en/lgl 200
+/en/lkh 200
+/en/lmn 200
+/en/lmn/flights 200
+/en/lsm 200
+/en/lwy 200
+/en/mkm 200
+/en/mkm/flights 200
+/en/mkz 200
+/en/mur 200
+/en/myy 200
+/en/myy/flights 200
+/en/mzv 200
+/en/mzv/flights 200
+/en/not-found 404
+/en/odn 200
+/en/pen 200
+/en/pen/facilities 200
+/en/pen/flights 200
+/en/pen/lounges 200
+/en/pen/map 200
+/en/pen/parking 200
+/en/pen/transit 200
+/en/pen/transport 200
+/en/pkg 200
+/en/rdn 200
+/en/sbw 200
+/en/sbw/flights 200
+/en/sdk 200
+/en/sdk/flights 200
+/en/smm 200
+/en/szb 200
+/en/szb/flights 200
+/en/szb/transit 200
+/en/tgg 200
+/en/tgg/flights 200
+/en/tod 200
+/en/twu 200
+/en/twu/flights 200
+/ms/aor 200
+/ms/aor/flights 200
+/ms/bbn 200
+/ms/bki 200
+/ms/bki/facilities 200
+/ms/bki/flights 200
+/ms/bki/lounges 200
+/ms/bki/parking 200
+/ms/bki/transit 200
+/ms/bki/transport 200
+/ms/bkm 200
+/ms/blg 200
+/ms/btu 200
+/ms/btu/flights 200
+/ms/corporate/news/august-2026-group-traffic 200
+/ms/corporate/news/chairman-appointed-md-tenure-extended 200
+/ms/corporate/news/klia-aeropolis-solar-farm-unveiled 200
+/ms/corporate/news/klia-aerotrain-24-hour-service-resumes 200
+/ms/corporate/news/klia-aerotrain-returns 200
+/ms/corporate/news/klia-asq-2024-top-10 200
+/ms/corporate/news/klia-skytrax-2025 200
+/ms/corporate/news/kota-bharu-expanded-terminal-full-operation 200
+/ms/corporate/news/kota-kinabalu-langkawi-carbon-accreditation 200
+/ms/corporate/news/malaysia-airports-delisted 200
+/ms/corporate/news/penang-kuching-carbon-accreditation 200
+/ms/corporate/news/september-2026-passenger-traffic 200
+/ms/corporate/news/strong-2025-passenger-growth 200
+/ms/corporate/news/visit-malaysia-2026-january-traffic 200
+/ms/gsa 200
+/ms/guides/arriving 200
+/ms/guides/baggage 200
+/ms/guides/check-in 200
+/ms/guides/departing 200
+/ms/guides/families 200
+/ms/guides/first-time 200
+/ms/guides/immigration-customs 200
+/ms/guides/neurodivergent 200
+/ms/guides/older-travellers 200
+/ms/guides/reduced-mobility 200
+/ms/guides/security 200
+/ms/help/about-this-site 200
+/ms/help/accessibility 200
+/ms/help/baggage 200
+/ms/help/contact 200
+/ms/help/feedback 200
+/ms/help/flights 200
+/ms/help/lost-property 200
+/ms/help/parking-transport 200
+/ms/help/privacy 200
+/ms/help/scams 200
+/ms/help/terminals 200
+/ms/iph 200
+/ms/iph/flights 200
+/ms/kbr 200
+/ms/kbr/flights 200
+/ms/kch 200
+/ms/kch/flights 200
+/ms/kch/transit 200
+/ms/kpi 200
+/ms/kua 200
+/ms/kua/flights 200
+/ms/kud 200
+/ms/kul 200
+/ms/kul/facilities 200
+/ms/kul/flights 200
+/ms/kul/lounges 200
+/ms/kul/map 200
+/ms/kul/parking 200
+/ms/kul/shop-dine 200
+/ms/kul/shop-dine/7-eleven-cafe 200
+/ms/kul/shop-dine/charlotte-tilbury 200
+/ms/kul/shop-dine/eraman-chocolate-and-liquor-duty-free 200
+/ms/kul/shop-dine/eraman-duty-free-mall-terminal-1 200
+/ms/kul/shop-dine/eraman-duty-free-mall-terminal-2 200
+/ms/kul/shop-dine/gateway-klia2 200
+/ms/kul/shop-dine/kapten-batik 200
+/ms/kul/shop-dine/paul-le-cafe 200
+/ms/kul/transit 200
+/ms/kul/transport 200
+/ms/lbp 200
+/ms/lbu 200
+/ms/lbu/flights 200
+/ms/ldu 200
+/ms/ldu/flights 200
+/ms/lgk 200
+/ms/lgk/flights 200
+/ms/lgk/transit 200
+/ms/lgl 200
+/ms/lkh 200
+/ms/lmn 200
+/ms/lmn/flights 200
+/ms/lsm 200
+/ms/lwy 200
+/ms/mkm 200
+/ms/mkm/flights 200
+/ms/mkz 200
+/ms/mur 200
+/ms/myy 200
+/ms/myy/flights 200
+/ms/mzv 200
+/ms/mzv/flights 200
+/ms/not-found 404
+/ms/odn 200
+/ms/pen 200
+/ms/pen/facilities 200
+/ms/pen/flights 200
+/ms/pen/lounges 200
+/ms/pen/map 200
+/ms/pen/parking 200
+/ms/pen/transit 200
+/ms/pen/transport 200
+/ms/pkg 200
+/ms/rdn 200
+/ms/sbw 200
+/ms/sbw/flights 200
+/ms/sdk 200
+/ms/sdk/flights 200
+/ms/smm 200
+/ms/szb 200
+/ms/szb/flights 200
+/ms/szb/transit 200
+/ms/tgg 200
+/ms/tgg/flights 200
+/ms/tod 200
+/ms/twu 200
+/ms/twu/flights 200
