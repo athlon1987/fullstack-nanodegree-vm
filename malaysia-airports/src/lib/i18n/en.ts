@@ -853,8 +853,9 @@ export const en = {
     fromUntil: 'From {from} until {to}',
     inZone: '{period} (Malaysia time)',
     ended: 'Ended {time}. See notices.',
-    // The notices page's example panel (spec 3.3): the demonstration alert, outside the list and its counts.
-    exampleNote: 'This example is shown at the top of every page to demonstrate the alert strip. It is not a real notice, so it is not listed or counted below.',
+    // Round 15 (spec 3.17, HO-2): the notices page's example panel, two lines: its title with the Demo
+    // tag, then this one sentence. Outside the list and its counts.
+    panelNote: 'Nothing is disrupted: this is a demonstration, not a real alert. A real critical alert would show in a red strip at the top of every page.',
   },
   translation: {
     noticeTitle: 'Some content is in English',

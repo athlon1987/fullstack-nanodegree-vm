@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { getT, localeHref, type Translator } from '@/lib/i18n';
 import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
 import { Icon } from '@/components/ui/icon';
-import { currentStripAlerts, toStripView, type StripAlertView } from './alert-data.server';
+import { stripPlan, toStripView, type StripAlertView, type StripPages } from './alert-data.server';
 import { AlertTimeState } from './alert-time-state';
 
 /**
@@ -25,10 +25,13 @@ const BAND = cn(
  * the line above (text, nothing to press) and down only as far as the band's own padding, so it never
  * covers the concept banner below. `min-h-0 min-w-0` undo `link-action`'s own 44 px box, which
  * would make the line itself 44 px tall.
+ * Round 15 (HO-6): the demonstration is one line on phones now, so nothing is above it but the top of
+ * the page; the target reaches 16 px down instead of 8. The concept banner, later in the document,
+ * paints over anything below the band's foot, so the target stops there and keeps its 44 px.
  */
 const ACTION = cn(
   'link-action relative min-h-0 min-w-0 align-baseline text-critical-fg',
-  "before:absolute before:-inset-x-1 before:-inset-y-1 before:content-[''] touch:before:-top-4 touch:before:-bottom-2",
+  "before:absolute before:-inset-x-1 before:-inset-y-1 before:content-[''] touch:before:-top-4 touch:before:-bottom-4",
 );
 
 /**
@@ -47,12 +50,36 @@ function AlertLink({ lang, href, label, className, children }: { lang: Lang; hre
   );
 }
 
-/** One line of the strip: "Alert", the scope, the text and its period, the Demo tag, Details, "+n more". */
+/**
+ * The alert's words. Round 15 (spec HO-6): the demonstration has a phone line of its own
+ * (`shortText`, "Critical alerts show here."), shown below 48 rem in place of the full example text;
+ * both are in the server HTML and CSS picks one, so nothing moves. A real alert has no short line and
+ * is never shortened.
+ */
+function AlertWords({ alert, text, ended }: { alert: StripAlertView; text: string; ended: boolean }) {
+  if (!alert.shortText || ended) return <span>{text}</span>;
+  return (
+    <>
+      <span className="md:hidden">{alert.shortText}</span>
+      <span className="max-md:hidden">{text}</span>
+    </>
+  );
+}
+
+/**
+ * One line of the strip: "Alert", the scope, the text and its period, the Demo tag, Details, "+n more".
+ * Round 15 (spec HO-6): the severity word "Alert" is left out for the demonstration (its Demo tag and
+ * its words say what it is; the region is still named "Critical alerts").
+ */
 function AlertLine({ t, alert, text, ended = false }: { t: Translator; alert: StripAlertView; text: string; ended?: boolean }) {
   return (
     <p className="type-body-sm min-w-0 text-ink">
-      <span className="mr-1.5 font-semibold text-critical-fg underline-offset-2 hc:underline">{t('alertStrip.label')}</span>{' '}
-      {alert.scope ? <span className="font-semibold">{alert.scope}:</span> : null} <span>{text}</span>
+      {alert.demo ? null : (
+        <>
+          <span className="mr-1.5 font-semibold text-critical-fg underline-offset-2 hc:underline">{t('alertStrip.label')}</span>{' '}
+        </>
+      )}
+      {alert.scope ? <span className="font-semibold">{alert.scope}:</span> : null} <AlertWords alert={alert} text={text} ended={ended} />
       {alert.period && !ended ? <span> · {alert.period}</span> : null}{' '}
       {alert.demo ? <ProvenanceTagView provenance="demo" label={t('provenance.demo.short')} className="mx-0.5 align-top" /> : null}{' '}
       <AlertLink lang={t.lang} href={alert.href} label={t('alertStrip.detailsFor', { title: alert.title })} className={cn(ACTION, 'ml-1')}>
@@ -81,10 +108,13 @@ export function AlertStripView({
   alert,
   variant = 'page',
   forceState,
+  pages = 'all',
   className,
 }: {
   lang: Lang;
   alert: StripAlertView;
+  /** Round 15 (spec HO-6): `home` = shown on the home and notices pages only (`globals.css` hides it elsewhere). */
+  pages?: StripPages;
   /** `page`: the root layout's strip; `specimen`: the design-system page (no landmark, no `data-alert-strip`). */
   variant?: 'page' | 'specimen';
   forceState?: 'active' | 'ended';
@@ -106,13 +136,13 @@ export function AlertStripView({
       </div>
     );
   return (
-    <Band region={variant === 'page'} label={t('alertStrip.regionLabel')} className={className}>
+    <Band region={variant === 'page'} label={t('alertStrip.regionLabel')} pages={pages} className={className}>
       {content}
     </Band>
   );
 }
 
-function Band({ region, label, className, children }: { region: boolean; label: string; className?: string; children: ReactNode }) {
+function Band({ region, label, pages = 'all', className, children }: { region: boolean; label: string; pages?: StripPages; className?: string; children: ReactNode }) {
   const inner = (
     <div className="mx-auto flex w-full max-w-wide items-center px-4 py-2 sm:px-6">
       <div className="flex w-full min-w-0 items-start gap-3">
@@ -125,7 +155,9 @@ function Band({ region, label, className, children }: { region: boolean; label: 
     </div>
   );
   return region ? (
-    <section data-alert-strip="" aria-label={label} className={cn(BAND, className)}>
+    // `data-alert-pages` after `aria-label`: round 14's server-HTML checks look for the strip's opening tag
+    // up to its name, so they still pass unchanged with MA_DEMO_ALERT=on (SU-T2).
+    <section data-alert-strip="" aria-label={label} data-alert-pages={pages} className={cn(BAND, className)}>
       {inner}
     </section>
   ) : (
@@ -140,20 +172,29 @@ function Band({ region, label, className, children }: { region: boolean; label: 
  * the root layout (`not-found` and `error` included). The most recent critical alert for the whole
  * network, as known when the site was built; nothing when there is none (with `MA_DEMO_ALERT=off`
  * and no real critical notice, the page has no strip at all).
+ *
+ * Round 15 (spec HO-6, D-1): with the default `MA_DEMO_ALERT=home` and no real critical alert, the
+ * strip holds the demonstration and is marked `data-alert-pages="home"`: shown on the home and
+ * notices pages (those that render `<PageType type="home" | "notices">`), hidden elsewhere by CSS.
  */
 export function AlertStrip({ lang }: { lang: Lang }) {
-  const alert = toStripView(currentStripAlerts(), lang);
-  return alert ? <AlertStripView lang={lang} alert={alert} /> : null;
+  const plan = stripPlan();
+  const alert = plan ? toStripView(plan.alerts, lang) : undefined;
+  return plan && alert ? <AlertStripView lang={lang} alert={alert} pages={plan.pages} /> : null;
 }
 
 /**
  * The global 404's strip (spec 3.4): that page is its own document without the shell or providers,
  * in both languages, so the strip is too: the English line with the Malay line beside it in
- * `lang="ms"`, and Details / Butiran each to its own language's notices page.
+ * `lang="ms"`, and Details / Butiran each to its own language's notices page. Round 15: only a strip
+ * for every page (a real alert, or the demonstration with `MA_DEMO_ALERT=on`) reaches it; the 404 is
+ * neither the home nor the notices page.
  */
 export function GlobalAlertStrip() {
-  const en = toStripView(currentStripAlerts(), 'en');
-  const ms = toStripView(currentStripAlerts(), 'ms');
+  const plan = stripPlan();
+  if (!plan || plan.pages !== 'all') return null;
+  const en = toStripView(plan.alerts, 'en');
+  const ms = toStripView(plan.alerts, 'ms');
   if (!en || !ms) return null;
   const tEn = getT('en');
   const tMs = getT('ms');

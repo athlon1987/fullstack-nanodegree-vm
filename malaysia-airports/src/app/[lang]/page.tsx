@@ -7,6 +7,7 @@ import { liveAtBuild, toNoticeViews } from '@/components/airport/notice-views.se
 import { stripShownId } from '@/components/alerts/alert-data.server';
 import { HomeBoard, HomeConcierge, HomeHero, HomeJourney, HomeNetwork, HomeShopDine } from '@/components/home/home-sections';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
+import { PageType } from '@/components/common/page-type';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = toLang(await routeLang());
@@ -28,6 +29,8 @@ export default async function HomePage() {
   return (
     <I18nPageScope namespaces={['home']}>
       <>
+        {/* Round 15 (S0.5, HO-6): the home page type, where the demonstration alert shows by default. */}
+        <PageType type="home" />
         <JsonLd data={[websiteJsonLd(lang), organizationJsonLd(lang)]} />
         <HomeHero lang={lang} notices={toNoticeViews(liveAtBuild(getNotices()), lang, 'compact')} shownInStrip={stripShownId()} />
         <HomeBoard lang={lang} />

@@ -305,6 +305,10 @@
     inset 0 1px 0 rgb(255 255 255 / 0.18),
     0 1px 2px rgb(0 0 0 / 0.12),
     0 20px 48px -16px rgb(0 0 0 / 0.45);
+  /* Round 15 (S0.3, the mockups' tile shadow): equal tiles, answer rows, closed disclosures (`shadow-tile`). */
+  --shadow-tile:
+    0 1px 2px rgb(var(--elevation-rgb) / calc(0.05 * var(--elevation-alpha))),
+    0 6px 16px -8px rgb(var(--elevation-rgb) / calc(0.12 * var(--elevation-alpha)));
 
   /* --- Motion: smooth, short, never decorative for its own sake. All zero under reduced motion. --- */
   --duration-fast: 140ms;
@@ -460,10 +464,13 @@
   /* Generous sections: 56 px on phones to 112 px on wide screens. */
   --spacing-section: clamp(3.5rem, 2rem + 5vw, 7rem);
   --spacing-section-sm: clamp(2.5rem, 1.75rem + 2.5vw, 4rem);
-  --spacing-header: 4.25rem;
-  /* Round 4 (6.1.6, WCAG 2.4.11): where sticky content starts. It follows the header: the header's
-     height while the header shows, 0 while ScrollChrome has slid it away (see the end of this file). */
-  --spacing-sticky: var(--spacing-header);
+  /* Round 15 (S0.3): the header's height is the round-15 token `--header-h` (56 px on phones, 60 px
+     from 48rem), so every `h-header`, `top-header` and `-mt-header` follows it. */
+  --spacing-header: var(--header-h);
+  /* Round 4 (6.1.6, WCAG 2.4.11): where sticky content starts (`top-sticky`). Round 15: the sticky
+     stack of the page type and scroll state (`--sticky-stack`, see "Round 15: chrome" at the end of
+     this file): the header, the header and the local nav, the local nav alone, or nothing. */
+  --spacing-sticky: var(--sticky-stack);
   --spacing-touch: 2.75rem;
 
   /* --- Dense data --- */
@@ -956,8 +963,11 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    /* Keep focused elements and anchor targets clear of the sticky header. */
-    scroll-padding-top: calc(var(--spacing-header) + 1rem);
+    /* Keep focused elements and anchor targets clear of the sticky chrome. Round 15 (spec 2.4
+       LN-1c): the sticky stack of the page type and scroll state (header 56/60 px; on airport and
+       corporate pages the local nav 48/52 px, under the header while it shows), plus the A to Z bar
+       on the shops directory, plus round 4's 1rem of air so a target never touches the bar. */
+    scroll-padding-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
     background-color: var(--color-page);
   }
   html[data-text-size='112'] {
@@ -2767,34 +2777,13 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
  * Fixed chrome on phones, short windows and large text (A-01, A-11)
  * --------------------------------------------------------------------------------------- */
 
-/* Phones: a 56 px header (the wordmark and the 44 px airport control fit), so the page's own
-   heading starts higher. Scroll padding and every `h-header` / `top-header` follow the token. */
-@media (width < 40rem) {
-  :root {
-    --spacing-header: 3.5rem;
-  }
-}
+/* Round 15 (S0.3): the phone header is 56 px and the desktop header 60 px (`--header-h`, below).
+   Round 13's 40rem step (56 px under it, 68 px above) gave way to the round-15 tokens. */
 
-/* `ScrollChrome` sets these attributes. The header slides up and the bottom bar slides down
-   while the visitor scrolls down; scrolling up brings the header back; stopping brings the bar
-   back. Only on windows under 40rem high or at 112% and 125% text. */
-[data-site-header],
-[data-mobile-bar] {
-  transition: transform var(--duration-base) var(--ease-out);
-}
-html[data-scroll-chrome='hidden'] [data-site-header] {
-  transform: translateY(-100%);
-}
-html[data-scroll-chrome] [data-mobile-bar] {
-  transform: translateY(100%);
-}
-/* Round 4 (6.1.6, WCAG 2.4.11): sticky content follows the header. While the header is slid
-   away, sticky headings (the board's hour groups, the facility filters, the map) move up to the
-   top edge instead of keeping a 56 px gap through which rows showed above them at 400% zoom.
-   `top-sticky` and `top-[calc(var(--spacing-sticky)+…)]` read this token. */
-html[data-scroll-chrome='hidden'] {
-  --spacing-sticky: 0px;
-}
+/* `ScrollChrome` (src/components/shell/scroll-chrome.tsx) sets `data-compact-chrome` and
+   `data-scroll-chrome`; the round-15 rules for both modes are in "Round 15: chrome" at the end of
+   this file. Round 4's `html[data-scroll-chrome='hidden'] { --spacing-sticky: 0px }` now reads
+   `--sticky-stack` there. */
 /* Round 11 (page defects, item 10): from md up an airport section page has a second sticky bar,
    the section pills (3rem), under the site header. Focus and anchor targets scrolled to the top
    stopped 1rem under the header, that is under the pills (84 px against a 116 px sticky edge at
@@ -2849,7 +2838,8 @@ html[data-connection-notice] [data-site-footer] {
   html[data-compact-chrome='true'] {
     --spacing-sticky-bottom: 2.75rem;
   }
-  html[data-scroll-chrome] {
+  /* Round 15: only the compact mode slides the bar away; on airport and corporate pages it stays. */
+  html[data-compact-chrome]:is([data-scroll-chrome='hidden'], [data-scroll-chrome='revealed']) {
     --spacing-sticky-bottom: 0px;
   }
 }
@@ -2938,11 +2928,13 @@ html[data-compact-chrome='true'] [data-mobile-bar] [data-bar-label] {
 :is([data-airport-chrome='compact'], [data-airport-header-skeleton]):has(~ [data-airport-page] :is([data-airport-chrome='full'], [data-flight-page])) {
   display: none;
 }
+/* Round 15 (S0.3): these two rules serve round 14's airport layout only. They step aside on a page
+   with a round-15 local nav (stream B1), whose sticky stack `--sticky-stack` already describes. */
 @media (width >= 48rem) {
-  main [data-airport-page]:has([data-flight-page]) {
+  html:not(:has([data-local-nav])) main [data-airport-page]:has([data-flight-page]) {
     --spacing-sticky: var(--spacing-header);
   }
-  html[data-scroll-chrome='hidden'] main [data-airport-page]:has([data-flight-page]) {
+  html:not(:has([data-local-nav]))[data-scroll-chrome='hidden'] main [data-airport-page]:has([data-flight-page]) {
     --spacing-sticky: 0px;
   }
 }
@@ -3015,3 +3007,495 @@ html[data-saved-flight] [data-saved-flight-slot]:empty {
     padding-top: 0;
   }
 }
+
+/* ==========================================================================================
+ * Round 15 (docs/design/round15-spec.md 7.3, step S0.3): tokens and cross-stream rules.
+ *
+ * Everything below is shared by streams A, B and C and frozen until integration; each stream adds
+ * its own rules to its layer at the very end of this file (`styles/r15-a.css`, `r15-b.css`,
+ * `r15-c.css`). The public API (tokens, classes, attributes, page types, scroll states) is
+ * documented in docs/qa/fixes/round15-s0.md, "S0 summary".
+ * ======================================================================================= */
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: tokens
+ * --------------------------------------------------------------------------------------- */
+:root {
+  /* Chrome heights (spec 2.1, 2.4). In rem, so they follow the text-size setting. */
+  --header-h: 3.5rem;
+  --local-nav-h: 3rem;
+  /* The shops directory's A to Z bar (a 44 px row and its 1 px rule), sticky under the stack. */
+  --az-bar-h: 2.8125rem;
+  /* What sticks at the top of the window now (set per page type and scroll state below), and what
+     a page type adds below it for anchors (the A to Z bar). `top-sticky` reads `--sticky-stack`. */
+  --sticky-stack: var(--header-h);
+  --sticky-extra: 0px;
+  /* Overlay motion (RT-5): 240 ms in, 160 ms out; nothing at all under reduced motion. */
+  --duration-enter: 240ms;
+  --duration-exit: 160ms;
+
+  /* The desktop menu panel (spec 2.2, mockup menu-desktop): full width under the header, white,
+     columns 80 px apart, the large first column at `type-display-sm`, rows of at least 32 px (44 px
+     on touch), an 8 px drop as it opens, and a dimmed, blurred page behind it. */
+  --menu-panel-bg: var(--color-surface);
+  --menu-panel-shadow: 0 24px 48px -24px rgb(7 12 34 / 0.35);
+  --menu-panel-pad-top: 2.25rem;
+  --menu-panel-pad-bottom: 3.25rem;
+  --menu-panel-col-gap: 5rem;
+  --menu-panel-row: 2rem;
+  --menu-panel-drop: 0.5rem;
+  --menu-panel-backdrop: rgb(7 12 34 / 0.42);
+  --menu-panel-blur: 6px;
+
+  /* Equal tiles (spec 3 "Tiles", the mockups' r15.css): icon over name, 3 columns on phones. Phone:
+     88 px tall (106 px with room for three lines, the Help grid), 14 px above the 22 px icon, 6 px
+     to the name, two 18 px lines of 14 px text, 8 px gaps. Desktop (48rem and up): 112 px (104 px
+     for three-line grids), 20 px above the 24 px icon, 10 px to the name, two 22 px lines of 17 px
+     text, 12 px gaps. One row on wide desktops (`TileGrid desktop="row"`). */
+  --tile-gap: 0.5rem;
+  --tile-h: 5.5rem;
+  --tile-h-3: 6.625rem;
+  --tile-pad-top: 0.875rem;
+  --tile-pad-x: 0.5rem;
+  --tile-icon: 1.375rem;
+  --tile-name-gap: 0.375rem;
+  --tile-line: 1.125rem;
+  --tile-text: var(--text-sm);
+  --tile-weight: 500;
+  --tile-tracking: var(--tracking-body-sm);
+  --tile-radius: var(--radius-lg);
+}
+@media (width >= 48rem) {
+  :root {
+    --header-h: 3.75rem;
+    --local-nav-h: 3.25rem;
+    --tile-gap: 0.75rem;
+    --tile-h: 7rem;
+    --tile-h-3: 6.5rem;
+    --tile-pad-top: 1.25rem;
+    --tile-pad-x: 0.625rem;
+    --tile-icon: 1.5rem;
+    --tile-name-gap: 0.625rem;
+    --tile-line: 1.375rem;
+    --tile-text: var(--text-base);
+    --tile-weight: 600;
+    --tile-tracking: var(--tracking-title-sm);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: chrome. Page types, the sticky stack, scroll padding and the header's scroll states
+ * (spec 2.4 LN-1b, LN-1c, D-8)
+ *
+ * The page type: `<html data-page>` once hydrated (written by `PageType`, so a page Next.js keeps
+ * hidden with `<Activity>` never counts), else the visible marker `[data-page-type]` (server HTML,
+ * no JavaScript). `airport`, `directory` and `corporate` pages have a sticky local nav
+ * (`[data-local-nav]`, streams B and C) under a header that scrolls away; every other page keeps
+ * the sticky header alone.
+ *
+ * `data-scroll-chrome` (ScrollChrome): `top` (all chrome in place), `hidden` (the header slid up;
+ * the local nav at the top edge; compact mode: the bar slid down too), `revealed` (the header back
+ * above the local nav; compact mode: the bar waits). Transforms only: nothing moves the layout, so
+ * nothing shifts (CLS-T3). Under either reduced-motion source the change is instant (RM-T1).
+ * --------------------------------------------------------------------------------------- */
+
+/* The local nav (airport and corporate): sticky under the header; static in the compact mode, where
+   the header and bar give way on short windows and at large text and a sticky bar would take room. */
+[data-local-nav] {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 30;
+}
+html[data-compact-chrome] [data-local-nav] {
+  position: static;
+}
+
+/* The sticky stack on local-nav pages: header and local nav while the header shows (and with no
+   JavaScript, where the header never leaves); the local nav alone once it has scrolled away. */
+html:is([data-page='airport'], [data-page='directory'], [data-page='corporate']),
+html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory'], [data-page-type='corporate']) {
+  --sticky-stack: calc(var(--header-h) + var(--local-nav-h));
+}
+html:is([data-page='airport'], [data-page='directory'], [data-page='corporate'])[data-scroll-chrome='hidden'] {
+  --sticky-stack: var(--local-nav-h);
+}
+/* The directory's A to Z bar sticks under the stack; anchors land below it too. */
+html[data-page='directory'],
+html:not([data-page]):has([data-page-type='directory']) {
+  --sticky-extra: var(--az-bar-h);
+}
+/* Compact mode (any page): the header alone, or nothing while it is slid away. The local nav and
+   the A to Z bar are static there. */
+html[data-compact-chrome][data-compact-chrome] {
+  --sticky-stack: var(--header-h);
+  --sticky-extra: 0px;
+}
+html[data-compact-chrome][data-compact-chrome][data-scroll-chrome='hidden'] {
+  --sticky-stack: 0px;
+}
+
+/* The states. The header moves its own height and 1.5rem more (its shadow); the local nav follows it up. */
+html[data-scroll-chrome='hidden'] [data-site-header] {
+  transform: translateY(calc(-100% - 1.5rem));
+}
+html:not([data-compact-chrome])[data-scroll-chrome='hidden'] [data-local-nav] {
+  transform: translateY(calc(-1 * var(--header-h)));
+}
+html[data-compact-chrome]:is([data-scroll-chrome='hidden'], [data-scroll-chrome='revealed']) [data-mobile-bar] {
+  transform: translateY(100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduce'], [data-motion='reduced']) :is([data-site-header], [data-local-nav], [data-mobile-bar]) {
+    transition: transform var(--duration-enter) var(--ease-out);
+  }
+  html:not([data-motion='reduce'], [data-motion='reduced'])[data-scroll-chrome='hidden'] :is([data-site-header], [data-local-nav], [data-mobile-bar]) {
+    transition-duration: var(--duration-exit);
+  }
+}
+/* Under either reduced-motion source no transition at all, not even the 0.01 ms the global reduced
+   rules give every property: the chrome and the overlays jump to their state (RM-T1). */
+@media (prefers-reduced-motion: reduce) {
+  :is([data-site-header], [data-local-nav], [data-mobile-bar], [data-overlay]) {
+    transition-property: none;
+  }
+}
+html:where([data-motion='reduce'], [data-motion='reduced']) :is([data-site-header], [data-local-nav], [data-mobile-bar], [data-overlay]) {
+  transition-property: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: the demonstration alert on the home and notices pages only (spec HO-6, D-1)
+ *
+ * With `MA_DEMO_ALERT=home` (the default) the root layout's strip holds the demonstration and is
+ * marked `data-alert-pages="home"`. It shows where the page declares the `home` or `notices` type
+ * and nowhere else. A strip for every page (`data-alert-pages="all"`: a real critical alert, or
+ * `MA_DEMO_ALERT=on`) is never hidden.
+ * --------------------------------------------------------------------------------------- */
+html[data-page]:not([data-page='home'], [data-page='notices']) [data-alert-strip][data-alert-pages='home'],
+html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices'])) [data-alert-strip][data-alert-pages='home'] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: menus, panels and sheets (RT-5)
+ *
+ * Mark the element `data-overlay="menu" | "panel" | "sheet" | "level" | "backdrop"` and open and
+ * close it with its `hidden` attribute (or, for a `<dialog>`, its `open` state). CSS runs the enter
+ * (240 ms) and exit (160 ms) transitions: opacity, with an 8 px drop for menus and panels, a 1rem
+ * rise for sheets, and a slide in from the right for a phone Menu level. Under either reduced-motion
+ * source (the system setting, or the site's `data-motion="reduce"`) no transition is declared at
+ * all, so opening and closing start no animation (RM-T1). Overlays cover the page; they never move
+ * it (CLS-T2).
+ * --------------------------------------------------------------------------------------- */
+:is([data-overlay][hidden], dialog[data-overlay]:not([open])) {
+  opacity: 0;
+}
+:is([data-overlay='menu'], [data-overlay='panel']):is([hidden], dialog:not([open])) {
+  translate: 0 calc(-1 * var(--menu-panel-drop));
+}
+[data-overlay='sheet']:is([hidden], dialog:not([open])) {
+  translate: 0 1rem;
+}
+[data-overlay='level']:is([hidden], dialog:not([open])) {
+  translate: 100% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduce'], [data-motion='reduced']) [data-overlay] {
+    transition-property: opacity, translate, display, overlay;
+    transition-duration: var(--duration-exit);
+    transition-timing-function: var(--ease-out);
+    transition-behavior: allow-discrete;
+  }
+  html:not([data-motion='reduce'], [data-motion='reduced']) [data-overlay]:not([hidden], dialog:not([open])) {
+    transition-duration: var(--duration-enter);
+  }
+  @starting-style {
+    html:not([data-motion='reduce'], [data-motion='reduced']) [data-overlay]:not([hidden], dialog:not([open])) {
+      opacity: 0;
+    }
+    html:not([data-motion='reduce'], [data-motion='reduced']) :is([data-overlay='menu'], [data-overlay='panel']):not([hidden], dialog:not([open])) {
+      translate: 0 calc(-1 * var(--menu-panel-drop));
+    }
+    html:not([data-motion='reduce'], [data-motion='reduced']) [data-overlay='sheet']:not([hidden], dialog:not([open])) {
+      translate: 0 1rem;
+    }
+    html:not([data-motion='reduce'], [data-motion='reduced']) [data-overlay='level']:not([hidden], dialog:not([open])) {
+      translate: 100% 0;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: the static reveal group and the radio switch (J4; Parking, Facilities)
+ * --------------------------------------------------------------------------------------- */
+
+/* A group of rows or tiles a button reveals ("Show all 214") sits in the server HTML as
+   `hidden="until-found"` with `data-reveal-group`: find-in-page and fragment links open it, and with
+   scripting off it is simply shown. Zero specificity, so the group's own `grid` or `flex` class
+   keeps its layout. Use `until-found`: Tailwind's preflight forces a plain `hidden` to stay hidden. */
+@media (scripting: none) {
+  :where([data-reveal-group][hidden]) {
+    display: block;
+    content-visibility: visible;
+  }
+}
+
+/* A radio switch that shows only the chosen option's rows, with or without JavaScript:
+     <div class="switch-group">
+       <input type="radio" name="days" data-switch-option="1" checked> ... data-switch-option="2" ...
+       <li data-switch-show="1">...</li>  <li data-switch-show="2 3">...</li>  <li>always shown</li>
+     </div>
+   Options are numbered 1 to 6 within one group; a row lists the options it belongs to. */
+.switch-group:has([data-switch-option='1']:checked) [data-switch-show]:not([data-switch-show~='1']),
+.switch-group:has([data-switch-option='2']:checked) [data-switch-show]:not([data-switch-show~='2']),
+.switch-group:has([data-switch-option='3']:checked) [data-switch-show]:not([data-switch-show~='3']),
+.switch-group:has([data-switch-option='4']:checked) [data-switch-show]:not([data-switch-show~='4']),
+.switch-group:has([data-switch-option='5']:checked) [data-switch-show]:not([data-switch-show~='5']),
+.switch-group:has([data-switch-option='6']:checked) [data-switch-show]:not([data-switch-show~='6']) {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: shared parts (src/components/common: TileGrid and Tile, AnswerList and AnswerRow,
+ * SourcesDisclosure). Plain classes in the components layer, so a utility can still adjust one.
+ * --------------------------------------------------------------------------------------- */
+@layer components {
+  /* TileGrid: 3 equal columns on phones; on wider screens the grid's own width decides (a container
+     query): half the tiles per row from 40rem, every tile in one row from 64rem (`desktop="row"`),
+     or always 3 (`desktop="3"`, the Help and Company overview grids). A partial last row keeps the
+     same cell size, left-aligned. */
+  .tile-grid-box {
+    container-type: inline-size;
+  }
+  .tile-grid {
+    --tile-cols: 3;
+    display: grid;
+    grid-template-columns: repeat(var(--tile-cols), minmax(0, 1fr));
+    /* Every row as tall as the tallest: at 100 % text each tile is exactly `--tile-h`; at a larger
+       text size a third line grows every tile of the grid together and nothing is cut (LG-T3). */
+    grid-auto-rows: 1fr;
+    gap: var(--tile-gap);
+  }
+  /* The cell is a grid too, so the tile link stretches to the row's height. */
+  .tile-grid > li {
+    display: grid;
+  }
+  @container (width >= 40rem) {
+    .tile-grid[data-desktop='row'] {
+      --tile-cols: var(--tile-cols-md, 5);
+    }
+  }
+  @container (width >= 64rem) {
+    .tile-grid[data-desktop='row'] {
+      --tile-cols: var(--tile-count, 9);
+    }
+  }
+
+  /* Tile: the whole tile is one link; icon over the name; every tile of a grid the same height. */
+  .tile {
+    position: relative;
+    display: flex;
+    min-height: var(--tile-h);
+    flex-direction: column;
+    align-items: center;
+    padding: var(--tile-pad-top) var(--tile-pad-x) 0;
+    border-radius: var(--tile-radius);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-tile);
+    color: var(--color-ink);
+    text-align: center;
+    text-decoration: none;
+    transition: box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .tile-grid[data-lines='3'] .tile {
+    min-height: var(--tile-h-3);
+  }
+  .tile:hover {
+    box-shadow: var(--shadow-lg);
+  }
+  .tile-icon {
+    width: var(--tile-icon);
+    height: var(--tile-icon);
+    flex: none;
+    color: var(--color-primary-ink);
+  }
+  /* The name: two reserved lines (three in a three-line grid), soft hyphens honoured (Malay). */
+  .tile-name {
+    display: block;
+    margin-top: var(--tile-name-gap);
+    font-size: var(--tile-text);
+    line-height: var(--tile-line);
+    font-weight: var(--tile-weight);
+    letter-spacing: var(--tile-tracking);
+    hyphens: manual;
+    overflow-wrap: normal;
+  }
+  /* The current page's tile: a 2 px ink underline under its name (round 14's current state). */
+  .tile[aria-current] .tile-name > span {
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--color-ink);
+  }
+  [data-contrast='more'] .tile,
+  [data-contrast='high'] .tile {
+    border: 1px solid var(--color-line-strong);
+    box-shadow: none;
+  }
+  @media (forced-colors: active) {
+    .tile {
+      border: 1px solid CanvasText;
+    }
+    .tile[aria-current] .tile-name > span {
+      box-shadow: none;
+      text-decoration: underline 2px;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  /* AnswerList and AnswerRow (hub "Good to know", meeting rows): one card of rows, each row one
+     fact, its tag under it and a chevron, the whole row a link. `data-layout="columns"`: on 48rem
+     and up each row becomes its own card, three across. */
+  .answer-list {
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-tile);
+  }
+  .answer-list > li + li {
+    border-top: 1px solid var(--color-line);
+  }
+  .answer-row {
+    display: grid;
+    min-height: 3.5rem;
+    grid-template-columns: minmax(0, 1fr) 1.25rem;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.875rem 1rem;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+  .answer-row-lead {
+    grid-column: 1;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-weight: 600;
+    letter-spacing: var(--tracking-body-sm);
+    color: var(--color-ink-2);
+  }
+  .answer-row-fact {
+    grid-column: 1;
+    font-size: var(--text-base);
+    line-height: 1.35;
+    font-weight: 500;
+    letter-spacing: var(--tracking-body);
+  }
+  .answer-row-tag {
+    grid-column: 1;
+    justify-self: start;
+  }
+  /* The component sets `grid-row: 1 / span {rows}` on it, so it spans exactly the row's lines. */
+  .answer-row-chevron {
+    grid-column: 2;
+    grid-row: 1;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--color-ink-3);
+  }
+  a.answer-row:hover .answer-row-fact {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  @media (width >= 48rem) {
+    .answer-row {
+      padding: 1rem 1.5rem;
+    }
+    .answer-list[data-layout='columns'] {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      overflow: visible;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .answer-list[data-layout='columns'] > li {
+      border-radius: var(--radius-xl);
+      background-color: var(--color-surface);
+      box-shadow: var(--shadow-tile);
+    }
+    .answer-list[data-layout='columns'] > li + li {
+      border-top: 0;
+    }
+    .answer-list[data-layout='columns'] .answer-row {
+      height: 100%;
+      align-content: space-between;
+      padding: 1.25rem 1.5rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .answer-list,
+    .answer-list[data-layout='columns'] > li {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  /* SourcesDisclosure: the page's one closed "Sources and dates" row at the end of <main> (HO-4). */
+  .sources-disclosure {
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-tile);
+  }
+  .sources-disclosure > summary {
+    display: flex;
+    min-height: 3.5rem;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-base);
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: var(--tracking-body);
+    color: var(--color-ink);
+    list-style: none;
+  }
+  .sources-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+  .sources-disclosure-icon {
+    margin-left: auto;
+    flex: none;
+    color: var(--color-ink-2);
+  }
+  .sources-disclosure-icon[data-when='open'],
+  .sources-disclosure[open] .sources-disclosure-icon[data-when='closed'] {
+    display: none;
+  }
+  .sources-disclosure[open] .sources-disclosure-icon[data-when='open'] {
+    display: block;
+  }
+  .sources-disclosure-body {
+    padding: 0 1rem 1.25rem;
+  }
+  @media (width >= 48rem) {
+    .sources-disclosure > summary {
+      padding: 0 1.5rem;
+    }
+    .sources-disclosure-body {
+      padding: 0 1.5rem 1.5rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .sources-disclosure {
+      border: 1px solid CanvasText;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: stream layers (spec 7.3). Tailwind 4 inlines each file here, in place, so a stream's
+ * rules come after the shared rules above. Each stream owns its file; none edits this one.
+ * --------------------------------------------------------------------------------------- */
+@import './styles/r15-a.css';
+@import './styles/r15-b.css';
+@import './styles/r15-c.css';

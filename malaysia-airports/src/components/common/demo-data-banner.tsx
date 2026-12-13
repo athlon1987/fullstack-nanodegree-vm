@@ -40,6 +40,7 @@ export function DemoDataBanner({ children, compact = false, hideLink = false, at
       aria-label={t('demo.bannerTitle')}
       data-demo-banner=""
       data-demo-marker=""
+      data-tag=""
       className={cn(
         '@container relative min-w-0 overflow-hidden forced-colors:border',
         attached

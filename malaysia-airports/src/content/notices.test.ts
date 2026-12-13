@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NoticeSchema, STRIP_TEXT_MAX, type Notice } from './types';
+import { NoticeSchema, STRIP_TEXT_MAX, STRIP_TEXT_SHORT_MAX, type Notice } from './types';
 import { lt } from './values';
-import { DEMO_ALERTS, NETWORK_NOTICES, SHOW_DEMO_ALERT, sortNotices, stripAlerts } from './notices';
+import { DEMO_ALERTS, DEMO_ALERT_MODE, NETWORK_NOTICES, SHOW_DEMO_ALERT, demoAlertMode, sortNotices, stripAlerts } from './notices';
 import { getNotices, validateAllContent } from './index';
 
 /**
@@ -105,6 +105,14 @@ describe('NoticeSchema: a critical notice (spec 3.2)', () => {
     expect(issues(notice('long-ms', { stripText: lt(exact, `${exact}y`) }))).toEqual([`stripText.ms: stripText.ms is ${STRIP_TEXT_MAX + 1} characters; at most ${STRIP_TEXT_MAX}`]);
   });
 
+  it(`round 15 (HO-6): only a demonstration may have a phone line (stripTextShort), at most ${STRIP_TEXT_SHORT_MAX} characters`, () => {
+    const short = lt('Critical alerts show here.', 'Amaran kritikal di sini.');
+    expect(issues(notice('demo-short', { provenance: 'demo', updatedAt: undefined, stripTextShort: short }))).toEqual([]);
+    expect(issues(notice('real-short', { stripTextShort: short }))).toEqual([expect.stringMatching(/^stripTextShort: Only a demonstration/)]);
+    const long = 'x'.repeat(STRIP_TEXT_SHORT_MAX + 1);
+    expect(issues(notice('demo-long', { provenance: 'demo', updatedAt: undefined, stripTextShort: lt(long, 'ok') }))).toEqual([`stripTextShort.en: stripTextShort.en is ${STRIP_TEXT_SHORT_MAX + 1} characters; at most ${STRIP_TEXT_SHORT_MAX}`]);
+  });
+
   it('needs updatedAt unless the notice is a demonstration', () => {
     expect(issues(notice('real', { updatedAt: undefined }))).toEqual([expect.stringMatching(/^updatedAt: /)]);
     expect(issues(notice('demo', { updatedAt: undefined, provenance: 'demo' }))).toEqual([]);
@@ -130,8 +138,14 @@ describe('the demonstration alert (spec 3.3, decision D-1)', () => {
     vi.resetModules();
   });
 
-  it('is on by default: one critical demo notice, "Example only" first in both languages, no dates', () => {
+  it('round 15 (D-1): the mode is home by default; on and off as written; anything else is home', () => {
+    expect(DEMO_ALERT_MODE).toBe('home');
+    expect([undefined, '', 'home', 'on', 'off', 'yes', 'ON'].map(demoAlertMode)).toEqual(['home', 'home', 'home', 'on', 'off', 'home', 'home']);
+  });
+
+  it('is on by default: one critical demo notice, "Example only" first in both languages, no dates, and its phone line', () => {
     expect(SHOW_DEMO_ALERT).toBe(true);
+    expect(DEMO_ALERTS[0].stripTextShort).toEqual({ en: 'Critical alerts show here.', ms: 'Amaran kritikal di sini.' });
     expect(DEMO_ALERTS).toHaveLength(1);
     const [alert] = DEMO_ALERTS;
     expect(alert).toMatchObject({ id: 'demo-critical-alert', severity: 'critical', provenance: 'demo', sources: ['prototype-method'] });
@@ -159,6 +173,12 @@ describe('the demonstration alert (spec 3.3, decision D-1)', () => {
     vi.stubEnv('MA_DEMO_ALERT', 'on');
     vi.resetModules();
     expect((await import('./notices')).DEMO_ALERTS).toHaveLength(1);
+    expect((await import('./notices')).DEMO_ALERT_MODE).toBe('on');
+
+    vi.stubEnv('MA_DEMO_ALERT', 'home');
+    vi.resetModules();
+    expect((await import('./notices')).DEMO_ALERTS).toHaveLength(1);
+    expect((await import('./notices')).DEMO_ALERT_MODE).toBe('home');
   });
 
   it('the real content has no critical notice today, so the strip shows only the demonstration', () => {

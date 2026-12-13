@@ -611,6 +611,11 @@ export type Faq = z.infer<typeof FaqSchema>;
 
 /** Round 14 (spec 3.2): the longest alert-strip line, per language. One line on a desktop, two to three on a phone. */
 export const STRIP_TEXT_MAX = 110;
+/**
+ * Round 15 (spec HO-6, LG-T5): the longest phone line of the demonstration alert (`stripTextShort`),
+ * per language. It must stay one 44 px line at 390 px beside the Demo tag and "Details".
+ */
+export const STRIP_TEXT_SHORT_MAX = 32;
 
 export const NoticeSchema = z.strictObject({
   id: IdSchema,
@@ -640,9 +645,22 @@ export const NoticeSchema = z.strictObject({
    * at most 110 characters each. Required when critical (only critical notices reach the strip).
    */
   stripText: LocalizedTextSchema.optional(),
+  /**
+   * Round 15 (spec HO-6): the demonstration alert's phone line (below 48 rem), which says what the
+   * strip is for ("Critical alerts show here."). Only a demonstration notice may have one: a real
+   * critical alert is never shortened.
+   */
+  stripTextShort: LocalizedTextSchema.optional(),
   /** When the notice was last changed ("Updated 14:05" on the notices page). Required when critical and not demo. */
   updatedAt: IsoDateTimeSchema.optional(),
 }).superRefine((notice, context) => {
+  if (notice.stripTextShort) {
+    if (notice.provenance !== 'demo') context.addIssue({ code: 'custom', path: ['stripTextShort'], message: 'Only a demonstration notice has stripTextShort (a real critical alert is never shortened)' });
+    for (const lang of LANGS) {
+      const text = notice.stripTextShort[lang] ?? '';
+      if (text.length > STRIP_TEXT_SHORT_MAX) context.addIssue({ code: 'custom', path: ['stripTextShort', lang], message: `stripTextShort.${lang} is ${text.length} characters; at most ${STRIP_TEXT_SHORT_MAX}` });
+    }
+  }
   if (notice.severity !== 'critical') return;
   // Round 14 (spec 3.1, 3.2): a critical notice changes what a traveller must do now or within 24
   // hours, so it is announced on every page in one line, in both languages, never cut.

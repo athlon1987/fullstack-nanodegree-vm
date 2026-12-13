@@ -589,3 +589,341 @@ Every step of 7.4 touches only its own stream's files, with these points to watc
 ### Unfinished
 
 Nothing in S0.2, S0.4 or S0.6. CM-T1's full form and SU-T6 pass from I1 by spec 7.3.
+
+## S0.3, S0.5: tokens, cross-stream rules, shared parts, the alert, stream branches
+
+13 December 2026. The measurement branch first: `git merge --no-edit r15-m` (merge commit `b159a7f`); the only
+conflict was this log (both steps had added a section), resolved by keeping both, S0.1 first. Builds
+`NEXT_DIST_DIR=.next-r15s02 next build` (three times: with temporary layer markers, after the page-type fix below,
+and the final code), served by `next start -p 3716` (`METRICS_STORE=memory TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`),
+`MA_DEMO_ALERT` unset (its new default, `home`); one more build with `MA_DEMO_ALERT=on` (`.next-r15s03`, port 3717)
+to check the owner's switch.
+
+### Files
+
+New (all S0's under spec 7.2; the `shell/` ones pass to A with `scroll-chrome.tsx`):
+
+| File | What |
+|---|---|
+| `src/app/styles/r15-a.css`, `r15-b.css`, `r15-c.css` | The three stream layers, landed empty (a header comment only). Each stream owns its file |
+| `src/components/common/page-type.tsx`, `page-type-store.ts` | `<PageType type>`: the page type marker and `<html data-page>` (below) |
+| `src/components/common/tile-grid.tsx` | `TileGrid`, `Tile`, `tileColumnsMedium`, `tileColumnsRow` |
+| `src/components/common/answer-row.tsx` | `AnswerList`, `AnswerRow` |
+| `src/components/common/sources-disclosure.tsx` | `SourcesDisclosure`, `countSources`, `listedGroups` |
+| `src/components/common/page-credits.tsx`, `credit-anchor.ts` | `PageCredits`, `pageCreditEntries`, `creditAnchor`, `creditsGroupAnchor`, `needsCredit` |
+| `src/components/common/test-attributes.ts` | `R15_ATTRIBUTES`, `R15_SELECTORS`, `OVERLAY_KINDS`: the attributes of 7.3, with who applies each |
+| `src/lib/nav/gaps-href.server.ts` | `gapsHref(slug)`: `#gaps-{slug}` or `#gaps` for the Sources disclosure |
+| `src/components/shell/scroll-chrome-state.ts` | The scroll states as a pure function (`nextScrollChrome`, `initialTracker`, `idleScrollChrome`) |
+| Tests | `src/app/globals-r15.test.ts` (the stylesheet contract, Tailwind resolving the layers), `src/components/common/shared-parts.test.tsx`, `page-type.test.tsx`, `src/components/shell/scroll-chrome-state.test.ts`, `scroll-chrome.test.tsx`, `e2e/round15-foundation.spec.ts` |
+
+Changed: `src/app/globals.css` (tokens, cross-stream rules, the three `@import` lines; details below);
+`src/components/shell/scroll-chrome.tsx` (the `data-scroll-chrome` states); `src/components/alerts/alert-strip.tsx`,
+`alert-data.server.ts`, `demo-alert-panel.tsx` and `alert-strip.test.tsx`; `src/content/notices.ts`, `types.ts`,
+`notices.test.ts`; `next.config.ts` (`MA_DEMO_ALERT` default `home`); `src/lib/i18n/en.ts`, `ms.ts`
+(`alertStrip.panelNote` replaces `alertStrip.exampleNote`); `src/components/common/provenance-tag-view.tsx`,
+`demo-tag.tsx`, `demo-data-banner.tsx` (`data-tag`); `src/app/[lang]/page.tsx` and `src/app/[lang]/notices/page.tsx`
+(one line each: `<PageType type="home" />`, `<PageType type="notices" />`, the declaration the demonstration strip
+needs; A6 and C3 keep it); `scripts/qa/round15-budgets.mjs` (ignores the chrome page types, below);
+`scripts/qa/README.md` (lists the two round-15 scripts: S0.1's one open item).
+
+### S0.3: tokens (`globals.css`, "Round 15: tokens")
+
+| Token | Phone (< 48rem) | Desktop (≥ 48rem) | Notes |
+|---|---|---|---|
+| `--header-h` | 3.5rem (56 px) | 3.75rem (60 px) | `--spacing-header` now reads it, so today's header, `h-header`, `top-header` follow (68 → 60 px desktop now, not in A1) |
+| `--local-nav-h` | 3rem (48 px) | 3.25rem (52 px) | the local navs' height (B1, C2 set `h-(--local-nav-h)`) |
+| `--sticky-stack` | per page type and state (below) | | `--spacing-sticky` (`top-sticky`) reads it |
+| `--sticky-extra` | 0, or `--az-bar-h` on the directory | | added to scroll padding only |
+| `--az-bar-h` | 2.8125rem (the 44 px A–Z row and its 1 px rule) | | |
+| `--duration-enter`, `--duration-exit` | 240 ms, 160 ms | | overlay and chrome motion (RT-5) |
+| `--menu-panel-bg`, `-shadow`, `-pad-top`, `-pad-bottom`, `-col-gap`, `-row`, `-drop`, `-backdrop`, `-blur` | surface; `0 24px 48px -24px rgb(7 12 34 / 0.35)`; 2.25rem; 3.25rem; 5rem; 2rem; 0.5rem; `rgb(7 12 34 / 0.42)`; 6px | | from the mockup's `.mpanel` and `.dim` |
+| `--tile-h`, `--tile-h-3` | 5.5rem (88), 6.625rem (106, accepted deviation 1) | 7rem (112), 6.5rem (104) | |
+| `--tile-gap`, `--tile-pad-top`, `--tile-pad-x`, `--tile-icon`, `--tile-name-gap`, `--tile-line` | 8, 14, 8, 22, 6, 18 px | 12, 20, 10, 24, 10, 22 px | the mockup's `.tile`, in rem |
+| `--tile-text`, `--tile-weight`, `--tile-tracking`, `--tile-radius` | 14 px, 500, body-sm | 17 px, 600, title-sm | radius 16 px |
+| `--shadow-tile` (theme, `shadow-tile`) | `0 1px 2px rgb(11 18 48 / .05), 0 6px 16px -8px rgb(11 18 48 / .12)` through `--elevation-*` | | tiles, answer rows, disclosures |
+
+### S0.3: cross-stream rules
+
+- **Page types and scroll padding (LN-1c).** `html { scroll-padding-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem) }`.
+  The sticky stack: header (56/60) on plain pages; header + local nav (104/112) on `airport`, `directory` and
+  `corporate` pages in state `top` or `revealed` and without JavaScript; local nav alone (48/52) once the header
+  has scrolled away (`hidden`); the directory adds the A–Z bar; compact mode: the header, or 0 while it is slid
+  away. Measured on port 3716: `/en/help` 76 px at 1440 and 72 px at 390; with the airport type 128, hidden 68,
+  directory hidden 113 px at 1440 (e2e).
+- **`[data-local-nav]`**: `position: sticky; top: var(--header-h); z-index: 30` (static in compact mode). The
+  streams style the bar; the position is shared so the airport and corporate local navs behave alike.
+- **The header's scroll states** (transforms only): `hidden` moves `[data-site-header]` up by its height plus
+  1.5rem (its shadow) and `[data-local-nav]` up by `--header-h`; compact `hidden`/`revealed` slide
+  `[data-mobile-bar]` down. Transitions (240 ms in, 160 ms out) are declared only when neither reduced-motion
+  source is set; under either source `transition-property: none` (not even the global 0.01 ms), RM-T1.
+- **The demonstration strip on home and notices only**: `[data-alert-strip][data-alert-pages='home']` is
+  `display: none` unless the page type is `home` or `notices` (by `<html data-page>`, or the marker before hydration).
+- **Overlays (RT-5)**: `data-overlay="menu" | "panel" | "sheet" | "level" | "backdrop"`, opened and closed with
+  `hidden` (or a `<dialog>`'s `open`). Enter by `@starting-style`, exit by a discrete `display` transition:
+  opacity, with an 8 px drop (menu, panel), a 1rem rise (sheet) or a slide from the right (level). No transition
+  under either reduced-motion source.
+- **`@media (scripting: none)`**: `:where([data-reveal-group][hidden]) { display: block; content-visibility: visible }`
+  (zero specificity, so a group's own `grid` class keeps its layout). Groups must use `hidden="until-found"`:
+  Tailwind's preflight forces a plain `hidden` with `!important`.
+- **`.switch-group`**: radios `data-switch-option="1".."6"`, rows `data-switch-show="1 3"`; a row not listing the
+  checked option is hidden, by CSS alone (works without JavaScript).
+- **Shared parts' classes** in `@layer components`: `.tile-grid-box`, `.tile-grid`, `.tile`, `.tile-icon`,
+  `.tile-name`, `.answer-list`, `.answer-row` (`-lead`, `-fact`, `-tag`, `-chevron`), `.sources-disclosure`
+  (`-icon`, `-body`). Forced colours draw tile, list and disclosure borders in CanvasText; the more-contrast
+  themes give tiles a `line-strong` border.
+- **Round 14's airport hacks** (`main [data-airport-page]:has([data-flight-page])` sticky overrides) now step aside
+  on any page with a round-15 local nav (`html:not(:has([data-local-nav]))`), so B1's layout is not overridden
+  by rules meant for the old tab strip. Today's airport pages are unchanged.
+- **Stream layers**: `@import './styles/r15-a.css'; … r15-b.css; … r15-c.css;` are the last three statements.
+  Proved in the real build: with temporary marker rules in the three files, the built stylesheet carried them at
+  byte 266,130, 266,175 and 266,220, after every shared round-15 rule (the switch rules end at 266,015) and in
+  order A, B, C; no `@import` left. The markers were removed; `globals-r15.test.ts` keeps the check (Tailwind
+  reports each layer as a dependency of `globals.css`).
+
+### S0.3: the page type (`data-page-type`, `<html data-page>`)
+
+A page or layout declares its type with `<PageType type="home" | "notices" | "airport" | "directory" | "corporate" />`.
+It renders `<span hidden data-page-type="…">` (what CSS reads before hydration and without JavaScript) and, once
+hydrated, claims the type: `<html data-page>` holds the winning claim (directory > airport > corporate > notices >
+home), and `page` once the last claim is released. Why not CSS `:has()` alone: Next.js keeps up to three previous
+routes mounted but hidden (`<Activity>`, `display: none`), so a hidden airport page's marker would keep airport rules
+on the help page the reader went to; a hidden page releases its claim. Nothing is written before the first claim:
+the shell hydrates before the page's own Suspense boundary, and writing `page` early hid the home strip for a moment
+(seen in the first build: the strip's box was null right after load; fixed, and the e2e checks the strip before
+hydration). B1 renders `airport` in `src/app/[lang]/[airport]/layout.tsx` (and `directory` on the shops directory),
+C2 `corporate` in the corporate layout. The budget script ignores these five values as budget types (`corporate` would
+have given every corporate page the overview's budget); the path decides there.
+
+### S0.3: the header's scroll states (`scroll-chrome.tsx`, `scroll-chrome-state.ts`)
+
+`data-scroll-chrome` on `<html>` = `top` | `hidden` | `revealed`:
+
+| Mode | When | top | hidden | revealed |
+|---|---|---|---|---|
+| local-nav | page type `airport`, `directory`, `corporate`; not compact | at or above the header's natural bottom (strips + header): all in place | scrolled down past it: header slides up out of view, local nav at the top edge, bottom bar stays | after **48 px** up (counted across frames): header slides back in above the local nav |
+| compact (round 13, A-11) | window under 40rem high, or text ≥ 112 %; any page; wins | all in place (also after scrolling stops) | header and bar slide away | after 8 px up: header back; the bar returns 700 ms after scrolling stops |
+| none | every other page | the attribute is removed; the header simply stays sticky | | |
+
+Movements under 8 px are ignored. A scroll the reader did not make (focus moving into the page, a same-page link, a
+`hashchange`) changes no state, so a target the browser placed under the local nav is never covered by a header
+sliding in (WCAG 2.4.11); it ends 160 ms after the last scroll event (1.5 s at most). Focus moving into the header,
+the local nav or the bar brings the header back. The mode follows `<html data-page>` through a `MutationObserver`,
+so no path list lives in A's file. Checked in the browser with a stand-in local nav (e2e LN-T3 machinery): 600 px
+down, the header's bottom ≤ 0 and the local nav's top 0; 100 px up, the header's top 0 and the local nav's top
+equal to the header's height; the bar's bottom at 844 on the phone; no layout shift (CLS 0); a `transform`
+transition with motion, none under either reduced-motion source; plain pages keep the header at top 0.
+
+### S0.3: shared parts (public API in "S0 summary" below)
+
+Tiles were checked against the mockup in the browser: the home's 9 tiles render 88 px tall in 3 columns at 390 and
+112 px tall in one row of 9 at 1440, equal widths, 16 px radius, the mockup's shadow; screenshots beside
+`mockups/png/home-phone.png` and `home-desktop.png` match (icon over name, "Shops and / food" on two lines, the same
+spacing).
+
+### S0.5: the demonstration alert
+
+- `MA_DEMO_ALERT` = `home` (default; unset or any other value), `on` (every page, round 14), `off` (none, and no
+  panel). `demoAlertMode()`, `DEMO_ALERT_MODE`, `SHOW_DEMO_ALERT` in `src/content/notices.ts`; `next.config.ts`
+  inlines `home` when unset.
+- `stripPlan()` (`alert-data.server.ts`): a real critical notice always wins and shows on every page in every mode
+  (with `on` the demonstration joins it behind "+1 more", as in round 14; with `home` it steps aside); without one,
+  the demonstration is a strip for every page (`on`), for home and notices (`home`), or nothing (`off`). The root
+  layout's strip carries `data-alert-pages="all" | "home"`; CSS hides a `home` strip elsewhere (every page stays
+  static, the strip's height is in the HTML, nothing moves). `global-not-found` shows only an `all` strip.
+- `stripTextShort` (schema: only on a demonstration notice, at most 32 characters a language): "Critical alerts show
+  here." / "Amaran kritikal di sini." (draft for the native editor), shown below 48rem; the full example text from
+  48rem. One 44 px line at 390 in both languages (measured; the fallback "Example only." was not needed).
+- The severity word "Alert" is not shown for the demonstration (the region is still "Critical alerts").
+- The notices page's panel: two lines, the title with its one Demo tag, then `alertStrip.panelNote`: "Nothing is
+  disrupted: this is a demonstration, not a real alert. A real critical alert would show in a red strip at the top of
+  every page." / Malay draft (its first sentence is round 14's, so round 14's A-T4 still finds it). The word "Alert",
+  the scope and the long body went; C3 moves the panel after the list.
+- HO-T7 unit tests (`alert-strip.test.tsx`, `notices.test.ts`, `vi.stubEnv`): unset and `home` → home pages only;
+  `on` → every page; `off` → none; a real critical fixture → every page in all three modes, first, never shortened,
+  with its severity word. In the browser (`round15-foundation.spec.ts`): shown on `/en`, `/ms`, `/en/notices`,
+  `/ms/notices`, hidden on 7 other pages (an unknown URL included), before hydration too, and after a client
+  navigation away from home and back.
+
+### Decisions taken (spec "should" items and gaps)
+
+1. **The header is 60 px now, not in A1.** `--spacing-header` reads `--header-h`, so today's header shrank from 68
+   to 60 px (and to 56 px between 40 and 48rem). Without it B1's local nav, sticky at `--header-h`, would sit 8 px
+   under round 14's header on B's branch until I1. Nothing in today's header needed more than 60 px (logo 44 px);
+   smoke and shell e2e pass.
+2. **Scroll padding keeps round 4's 1rem of air** on top of the sticky stack (spec LN-1c says "equals"), so an anchor
+   target never touches the bar and a rounding pixel at 125 % text cannot put its top under it (LN-T4). The stack
+   itself is exactly 48/52/56/60 px and their sums.
+3. **The demonstration strip is in every page's HTML and hidden by CSS** outside home and notices, instead of
+   rendered by those pages only: the strip must come before the concept banner, which only the root layout can do,
+   and a parallel `@alert` slot would keep its state on client navigation and make a catch-all route dynamic. A
+   hidden strip is out of the accessibility tree and takes no room.
+4. **With a real alert and `MA_DEMO_ALERT=home`, the demonstration steps aside** (only the real alert, on every
+   page); with `on` it joins the real one behind "+1 more" as in round 14.
+5. **`<html data-page>` is not written before the first claim** (see "the page type"): writing `page` while the
+   home page's own boundary had not hydrated hid the strip for a frame.
+6. **Tiles keep equal heights by growing together**: `min-height: var(--tile-h)` with `grid-auto-rows: 1fr`. At
+   100 % text every tile is exactly 88 / 112 px (measured); at a larger text size a third line grows the whole grid
+   instead of being cut (LG-T3).
+7. **Wide grids**: one row from a 64rem container (the home's 9 at 1440: one row, as the mockup), half the tiles per
+   row from 40rem (9 → 5, 8 → 4), and never fewer than 6 cells in the row, so Kuching's two tiles do not stretch
+   across the page. A container query, so a full-width Sections flyout and a hub grid behave alike.
+8. **Compact mode wins over local-nav mode** and makes the local nav static, as round 13 made the A–Z bar static:
+   on a short window or at large text, two sticky bars would take the room the compact mode exists to give back.
+9. **A scroll the reader did not make does not move the header** (focus, same-page links, `hashchange`).
+   Otherwise shift-Tab up a section page slid the header in over the element the browser had just placed under the
+   local nav.
+10. **`data-tag` is added centrally** to `ProvenanceTagView`, `DemoTag` and `DemoDataBanner`, so every existing tag
+    and Demo line already carries it; streams add it only to tags they draw themselves.
+11. **The budget script ignores the five chrome page types** as budget types (they describe the chrome; the path
+    decides the budget row).
+12. **`stripTextShort` is capped at 32 characters** in the schema; both lines are one 44 px line at 390 px, so the
+    spec's fallback ("Example only." / "Contoh sahaja.") is not used.
+13. **`PageCredits` is server-only** (it reads the image and video manifests, about 1 KB a photo); `creditAnchor`
+    lives in a separate client-safe module. A clip that cross-fades into a library photograph (`klia-rimba`) brings
+    that photograph's credit too; an unknown id throws, so a renamed asset cannot lose its credit silently.
+14. **`SourcesDisclosure` and `AnswerRow` take a translator or translated words** (no hooks), so they render in
+    Server and Client Components alike; `SourcesDisclosure` numbers sources through its groups and lists a source
+    once (in the first group that cites it), under a `<p>` heading that labels its list (no `h3`: the disclosure
+    sits after the page's last `h2` section and must not add to BU-6i's count).
+
+### Measurements (port 3716, default build; `round15-budgets.mjs --pages=/,/notices,/help,/kul,/corporate,/terms --langs=en,ms --widths=390,1440 --airports=none`)
+
+| Page | Chrome on the first screen 390 / 1440 (budget) | Was (S0.1) | Sticky after 600 px 390 / 1440 (budget) | Was |
+|---|---|---|---|---|
+| `/en`, `/ms` (home) | 192 / 137 (191 / 136) | 205 / 145 | 115 / 60 (115 / 60) | 115 / 68 |
+| `/en/notices` | 192 / 137 (191 / 136) | 205 / 145 | 115 / 60 | 115 / 68 |
+| `/en/help`, `/en/terms` (other pages) | 148 / 93 (147 / 92) | 205 / 145 | 115 / 60 (115 / 60) | 115 / 68 |
+| `/en/corporate` | 148 / 93 (195 / 144) | 205 / 145 | 115 / 60 (107 / 52: C2's local nav) | 115 / 68 |
+| `/en/kul` (round 14's layout until B1) | 148 / 142 (195 / 144) | 205 / 174 | 172 / 109 (107 / 52: B1) | 172 / 117 |
+
+The demonstration strip leaves every page but home and notices (−57 px on phones, −44 px on desktops), and the
+header is 60 px (−8). The one pixel over budget on every row is the concept banner's 1 px bottom rule (33 px, the
+budget counts 32): A1 rebuilds the banner. Page heights, choices and small print are unchanged by S0 (their budgets
+are the streams'). The demonstration strip is one 44 px line at 390 in both languages; the Details target spans the
+band (0 to 44 px on phones, 29 px with a fine pointer). Main stylesheet: 269,445 bytes, 42,973 gzip.
+
+### Tests run
+
+- `npx tsc --noEmit` 0 errors; `npx eslint` (whole project) 0 problems; `npx vitest run` 83 files, 1,189 passed
+  (S0.2 ended at 78 files, 1,128: +5 files, +61 tests: `globals-r15`, `shared-parts`, `page-type`,
+  `scroll-chrome-state`, `scroll-chrome`, and new cases in `alert-strip.test.tsx` and `notices.test.ts`).
+- e2e, port 3716, 2 workers, both projects: `round15-foundation.spec.ts` 52 passed; `smoke.spec.ts` +
+  `shell.spec.ts` 100 passed, 4 skipped (their own device skips), 0 failed; `round14-proportion.spec.ts` all
+  passed (0 failed); `round14-alert.spec.ts` 29 passed, 3 skipped, 60 failed (all expected, below).
+- `round14-alert.spec.ts` against the `MA_DEMO_ALERT=on` build (port 3717): 81 passed, 3 skipped, 8 failed: the
+  owner's switch restores round 14's every-page strip, and the 8 left are the deliberate demonstration changes and
+  S0.2's not-yet-built routes (below).
+- Screenshots looked at (`deviceScaleFactor` 1, 390 and 1440): `/en`, `/en/kul`, `/en/notices`, `/en/help` render
+  as before apart from the strip (home and notices only, one line on the phone) and the 60 px header; the
+  injected tile grid beside the mockup PNGs (above).
+
+### Expected failures in other streams' specs (caused by S0.3 and S0.5)
+
+All in `e2e/round14-alert.spec.ts` (A's). SU-T2 allows it: round-14 alert tests that assert the demonstration on
+every page run with `MA_DEMO_ALERT=on` or are rewritten to the default. Replacements: `e2e/round15-foundation.spec.ts`
+(HO-T7, LG-T5, the panel) and the HO-T7 unit tests in `src/components/alerts/alert-strip.test.tsx`.
+
+| Old test (file:line) | Default build | With `MA_DEMO_ALERT=on` | Why | Rewrite in |
+|---|---|---|---|---|
+| `:71` every sitemap page has the strip | fails | fails | 10 sitemap URLs 404 (S0.2's `/transit`, `/accessibility/statement`, `/{kul,pen,bki}/meeting`, both languages; passes from I1); in the default mode the strip is in the HTML of every page but shown only on home and notices | A8 (run with `on`, or check `data-alert-pages`) |
+| `:97` the global 404 has the strip | fails | passes | the 404 is neither home nor notices (HO-T7) | A8 (run with `on`) |
+| `:142` "Alert", then "Example only…" (en, ms) | fails | fails | HO-6: no severity word for the demonstration, and the phone line "Critical alerts show here." | A8: `round15-foundation.spec.ts:99` and `:117` |
+| `:154` scrolls away on `/terms`; `:168` A-T4 from `/terms`; `:241` A-T6 on `/terms`; `:272` targets on `/terms`; `:363` forced colours; `:411` print; `:429` axe with the strip on 16 inner pages; `:447` no-alert geometry | fail (strip hidden on inner pages) | pass, except `:272` on the phone | the demonstration is on home and notices only | A8 (run with `on`, or move to `/en`) |
+| `:272` targets, phone | fails | fails (43 for 44) | the phone strip is one 44 px line at the top of the page; the Details target spans the whole band, but the test's walk counts points 1 px apart from the link's middle and so measures at most the band's height minus 1 | A8 (measure the `::before` box, or 43) |
+| `:353` high contrast: "the label underlined" | fails | fails | no severity word for the demonstration (HO-6) | A8 |
+| `:168` A-T4's panel body | | passes | the panel keeps round 14's sentence ("Nothing is disrupted: this is a demonstration, not a real alert.") | |
+
+No other spec of the four the step names fails. Not run here: the rest of the suite (I runs it); by reading,
+`round14-board.spec.ts:718` F-T13 (B's) still passes its "with the demonstration alert" case (the strip is in the
+HTML, hidden, so the three rows fit more easily) and the A-11 compact-mode tests still see `data-scroll-chrome="hidden"`.
+
+### Requests for integration and for the streams
+
+- **A1**: the header must stay `--header-h` tall (`h-header` does it) and keep `[data-site-header]` on the sticky
+  element, `[data-concept-banner]` on the banner (ScrollChrome measures where the header's natural position ends from
+  it) and the 33rd pixel off the banner (BU-5). Use `data-overlay="menu"` and `hidden` on each menu panel, and
+  `--menu-panel-*`. ScrollChrome is yours from now; keep its states and attribute names (B1's and C2's LN-T3 read
+  them).
+- **A6 / C3**: keep `<PageType type="home" />` on the home page and `<PageType type="notices" />` on the notices
+  page (the demonstration strip shows only where they are). C3 places `DemoAlertPanel` after the list.
+- **A8**: rewrite the `round14-alert.spec.ts` tests above (run them with a build where `MA_DEMO_ALERT=on`, or point
+  them at `/en`), using `round15-foundation.spec.ts` as the default-mode check.
+- **B1**: render `<PageType type="airport" />` in `src/app/[lang]/[airport]/layout.tsx` and `directory` on the
+  shops directory; the local nav carries `data-local-nav`, sits in a container as tall as the page (it is sticky),
+  and is `--local-nav-h` tall; the Sections panel uses `data-overlay` (`panel` on desktop, `sheet` on phones).
+  Delete round 14's `[data-airport-chrome]`, `[data-airport-tabs]` markup with the band; the leftover rules in
+  `globals.css` step aside on pages with a local nav, and I deletes them.
+- **B2**: the hidden tile group is `hidden="until-found"` with `data-reveal-group` (not plain `hidden`), so the
+  scripting-off rule shows it; the A–Z bar is `--az-bar-h` tall and sticks at `top-sticky`.
+- **B4**: Parking's day switch and Facilities' side switch use `.switch-group` with `data-switch-option` /
+  `data-switch-show` (options 1 to 6).
+- **B3 / B4 / B5 / C**: the hub's Good to know is `AnswerList layout="columns"` with `AnswerRow`; meeting rows are
+  `AnswerRow lead=…`; every page with facts ends `<main>` with one `SourcesDisclosure` (airport pages pass
+  `airport={{ name, gapsHref: gapsHref(slug) }}`); pages with CC BY / BY-SA media pass their ids to `PageCredits`
+  (A3 provides the slot; C5 gives each asset `id={creditAnchor(id)}` and each page group `id={creditsGroupAnchor(page)}`
+  on `/credits`, listing `pageCreditEntries(ids)`).
+- **C2**: render `<PageType type="corporate" />` in the corporate layout; the corporate local nav carries
+  `data-local-nav` like B's.
+- **I**: delete round 14's airport sticky rules in `globals.css` (`[data-airport-chrome]`, `[data-airport-tabs]`,
+  `[data-airport-page]:has([data-flight-page])`) once no page renders that markup.
+
+### Unfinished
+
+Nothing in S0.3 or S0.5. S0.1's open item (the `scripts/qa` README) is done.
+
+## S0 summary (for streams A, B and C)
+
+Everything below is frozen after S0 (spec 7.3): a change goes through the lead as a small commit on S0 merged into
+all three branches. Hrefs never carry the locale (`LocaleLink` adds it). The site tree's API is in the S0.2 section
+("The site tree's public API"); this summary covers the rest.
+
+### Shared parts (`src/components/common/`)
+
+| Import | Signature | Notes |
+|---|---|---|
+| `TileGrid` from `tile-grid` | `{ children: Tile[]; desktop?: 'row' \| 3; lines?: 2 \| 3; label?: string; labelledBy?: string; block?: string; className?: string }` | `<div class="tile-grid-box"><ul class="tile-grid" data-tile-grid …>`. 3 columns on phones; `row`: half per row from a 40rem container, all in one row from 64rem (≥ 6 cells); `3`: always 3 (Help, Company overview). `lines={3}`: 106 px phone tiles, 104 px desktop (Help) |
+| `Tile` from `tile-grid` | `{ href; icon: IconKey; label; name?; current?: boolean } & LocaleLink props` | `<li><a class="tile">` icon (hidden) over name; `aria-label` = name without soft hyphens when they differ; `current` → `aria-current="page"` and the 2 px ink underline. Feed it `homeGridModel()` tiles or `airportNav().sections` |
+| `AnswerList` from `answer-row` | `{ children; layout?: 'list' \| 'columns'; label?; labelledBy?; block?; className? }` | one card of rows; `columns`: three cards across from 48rem (the hub's Good to know) |
+| `AnswerRow` from `answer-row` | `{ fact: ReactNode; href?; lead?: ReactNode; tag?: { provenance; label }; id?; className? }` | the fact is the link; one tag under it; chevron; `lead` above (meeting rows) |
+| `SourcesDisclosure` from `sources-disclosure` | `{ t: Translator; groups: { heading?; sources: Source[]; supports?: Record<id, string[]> }[]; airport?: { name; gapsHref }; gapsHref?; id?; className? }` | `<details data-sources class="sources-disclosure">`, closed; "Sources and dates (n)"; `#labels` link, then the gaps link (`gapsHref(slug)` from `@/lib/nav/gaps-href.server`); nothing when there is no source |
+| `PageCredits` from `page-credits` (server only) | `{ lang; ids: (ImageId \| VideoId)[]; page?: string; extra?: CreditEntry[]; className? }` | the end-of-page line; nothing when no asset is CC BY / BY-SA; > 2 assets → "Photo credits for this page" to `/credits#for-{page}` |
+| `pageCreditEntries(ids, extra?)` | → `CreditEntry[]` | the same list, for `/credits` page groups (C5) |
+| `creditAnchor(id)`, `creditsGroupAnchor(page)`, `needsCredit(licence)` from `credit-anchor` (client-safe) | `credit-{id}`, `for-{page}` | C5 gives every credited asset `id={creditAnchor(id)}` on `/credits` |
+| `PageType` from `page-type` | `{ type: 'home' \| 'notices' \| 'airport' \| 'directory' \| 'corporate' }` | render once per layout or page; marker + `<html data-page>` claim |
+| `page-type-store` | `PAGE_TYPES`, `LOCAL_NAV_PAGE_TYPES`, `hasLocalNav`, `resolvePageType`, `claimPageType`, `activePageType` | |
+| `test-attributes` | `R15_ATTRIBUTES`, `R15_SELECTORS`, `OVERLAY_KINDS` | the attribute names for tests |
+| Alerts (`src/components/alerts/`) | `stripPlan()`, `StripPages`, `DemoAlertPanel` (two lines) | the panel's text is S0's; C3 places it after the list |
+
+### Tokens and classes (`src/app/globals.css`)
+
+`--header-h` (56/60), `--local-nav-h` (48/52), `--sticky-stack`, `--sticky-extra`, `--az-bar-h`,
+`--duration-enter` / `--duration-exit`, `--menu-panel-*`, `--tile-*`, `--shadow-tile` (`shadow-tile` utility),
+`top-sticky` (= the sticky stack). Classes: `.tile-grid*`, `.tile*`, `.answer-list`, `.answer-row*`,
+`.sources-disclosure*`, `.switch-group`. Values in the S0.3 tables above. Stream rules go in
+`src/app/styles/r15-{a,b,c}.css`, imported last.
+
+### Attributes and states
+
+| Attribute | Values | Who |
+|---|---|---|
+| `data-answer`, `data-legal`, `data-block="{name}"`, `data-local-nav`, `data-sections-panel`, `data-site-menu="{id}"`, `data-footer-directory`, `data-reveal-group` | | streams (see `test-attributes.ts` for each) |
+| `data-tag` | | S0's tag views; any other tag |
+| `data-sources` | | `SourcesDisclosure` |
+| `data-page-type` (marker) / `data-page` (`<html>`) | `home`, `notices`, `airport`, `directory`, `corporate` / those or `page` | `PageType` |
+| `data-scroll-chrome` (`<html>`) | `top`, `hidden`, `revealed` | `ScrollChrome` (A owns it from now) |
+| `data-compact-chrome` (`<html>`) | `true`, `labels` | `ScrollChrome` (round 13) |
+| `data-alert-pages` (the strip) | `all`, `home` | `AlertStrip` |
+| `data-overlay` | `menu`, `panel`, `sheet`, `level`, `backdrop`; open and close with `hidden` | A1, A2, B1 |
+| `data-switch-option` / `data-switch-show` | `1`..`6` / a list | B4 (Parking, Facilities) |
+
+### Expected failures from S0, all steps (rewrite owner and when)
+
+| Old test | Caused by | Owner, rewritten in | Passes again |
+|---|---|---|---|
+| `e2e/corporate.spec.ts:31` (`/en/corporate/contact` row of the test at `:57`) | S0.4: `/corporate/contact` redirects (D-16) | C, C6 | replacement `e2e/round15-redirects.spec.ts:19` |
+| `e2e/round14-type.spec.ts:341` (`/corporate/contact` in the path list) | S0.4 | A, A8 | same |
+| `e2e/round14-alert.spec.ts:71, :97, :142, :154, :168, :241, :272, :353, :363, :411, :429 (16 pages), :447` | S0.5: the demonstration on home and notices only, its phone line, no severity word (table above) | A, A8 | with `MA_DEMO_ALERT=on`: all but `:71` (until I1), `:142`, `:272` (phone) and `:353` |
+| `scripts/qa/crawl-static.py`, SU-T6 (sitemap and tile links to `/transit`, `/accessibility/statement`, the meeting pages) | S0.2 / S0.4: the tree lists routes B5 and C5 build | B, C | from I1 |
+| CM-T1's full form (`site-tree.completeness.test.ts` switches itself) | S0.2 | B, C | from I1 |
+| S0.1's own new specs (`round15-budgets.spec.ts`, `round15-completeness.spec.ts`) on round 14's design | the design not yet built | all streams | from I1 (CM-T8 at every step) |
+

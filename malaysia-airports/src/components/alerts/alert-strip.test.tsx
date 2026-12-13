@@ -14,7 +14,7 @@ import { I18nProvider } from '@/lib/i18n/client';
 import { pickHeadlineNotice } from '@/components/airport/notice-utils';
 import { toNoticeViews } from '@/components/airport/notice-views.server';
 import { NoticeList } from '@/components/airport/notice-list';
-import { alertPeriod, alertWhen, noticesPageInputs, toStripView } from './alert-data.server';
+import { alertPeriod, alertWhen, noticesPageInputs, stripPlan, toStripView } from './alert-data.server';
 import { AlertStrip, AlertStripView, GlobalAlertStrip } from './alert-strip';
 import { AlertTimeState } from './alert-time-state';
 
@@ -52,18 +52,25 @@ afterEach(() => {
 });
 
 describe('AlertStrip (the root layout strip)', () => {
-  it('renders the demonstration alert as a labelled region: "Alert", "Example only" first, the Demo tag, Details', () => {
-    for (const [lang, label, word, example, details] of [
-      ['en', 'Critical alerts', 'Alert', 'Example only: a critical disruption would be announced here.', 'Details: Example of a critical alert'],
-      ['ms', 'Amaran kritikal', 'Amaran', 'Contoh sahaja: gangguan kritikal akan diumumkan di sini.', 'Butiran: Contoh amaran kritikal'],
+  it('renders the demonstration as a labelled region: no severity word, the phone line and the full line, the Demo tag, Details (HO-6)', () => {
+    for (const [lang, label, word, short, example, details] of [
+      ['en', 'Critical alerts', 'Alert', 'Critical alerts show here.', 'Example only: a critical disruption would be announced here.', 'Details: Example of a critical alert'],
+      ['ms', 'Amaran kritikal', 'Amaran', 'Amaran kritikal di sini.', 'Contoh sahaja: gangguan kritikal akan diumumkan di sini.', 'Butiran: Contoh amaran kritikal'],
     ] as const) {
       const host = dom(html(lang, <AlertStrip lang={lang} />));
       const strip = host.querySelector('section[data-alert-strip]');
       expect(strip?.getAttribute('aria-label')).toBe(label);
+      // Round 15 (spec HO-6, D-1): the default mode shows it on the home and notices pages only.
+      expect(strip?.getAttribute('data-alert-pages')).toBe('home');
+      const line = strip?.querySelector('p');
+      // No severity word for the demonstration: the line starts with its words.
+      expect(line?.querySelector('.text-critical-fg.font-semibold:not(a)')).toBeNull();
+      expect(line?.textContent?.trimStart().startsWith(short)).toBe(true);
+      expect(line?.querySelector('span')?.textContent).not.toBe(word);
+      // Below 48 rem the phone line, from 48 rem the full example text: both in the HTML, CSS picks one.
+      expect(line?.querySelector('.md\\:hidden')?.textContent).toBe(short);
+      expect(line?.querySelector('.max-md\\:hidden')?.textContent).toBe(example);
       const text = strip?.textContent ?? '';
-      // The word "Alert", then the line that starts "Example only", then the Demo tag and Details.
-      expect(text.indexOf(word)).toBe(0);
-      expect(text).toContain(example);
       expect(text.indexOf(example)).toBeLessThan(text.indexOf('Demo'));
       expect(strip?.querySelector('[data-provenance="demo"]')?.textContent).toBe('Demo');
       const link = strip?.querySelector('a');
@@ -73,6 +80,22 @@ describe('AlertStrip (the root layout strip)', () => {
       expect(strip?.querySelectorAll('a')).toHaveLength(1);
       expect(strip?.querySelector('[data-alert-time-state]')).toBeNull();
     }
+  });
+
+  it('with MA_DEMO_ALERT=on the demonstration is a strip for every page (round 14)', async () => {
+    vi.stubEnv('MA_DEMO_ALERT', 'on');
+    vi.resetModules();
+    const fresh = await import('./alert-strip');
+    const { I18nProvider: Provider } = await import('@/lib/i18n/client');
+    const strip = dom(
+      renderToStaticMarkup(
+        <Provider lang="en" dictionary={getDictionary('en')}>
+          <fresh.AlertStrip lang="en" />
+        </Provider>,
+      ),
+    ).querySelector('[data-alert-strip]');
+    expect(strip?.getAttribute('data-alert-pages')).toBe('all');
+    expect(strip?.textContent).toContain('Critical alerts show here.');
   });
 
   it('has no live region, alert or status role, on itself or inside (A-T2), and no heading (spec 3.6)', () => {
@@ -103,8 +126,15 @@ describe('AlertStrip (the root layout strip)', () => {
     expect(markup).toBe('');
   });
 
-  it('the global 404 strip speaks both languages, each Details to its own notices page', () => {
-    const strip = dom(renderToStaticMarkup(<GlobalAlertStrip />)).querySelector('section[data-alert-strip]')!;
+  it('the global 404 has no strip in the default mode: it is neither the home nor the notices page (HO-T7)', () => {
+    expect(renderToStaticMarkup(<GlobalAlertStrip />)).toBe('');
+  });
+
+  it('with MA_DEMO_ALERT=on the global 404 strip speaks both languages, each Details to its own notices page', async () => {
+    vi.stubEnv('MA_DEMO_ALERT', 'on');
+    vi.resetModules();
+    const fresh = await import('./alert-strip');
+    const strip = dom(renderToStaticMarkup(<fresh.GlobalAlertStrip />)).querySelector('section[data-alert-strip]')!;
     expect(strip.getAttribute('aria-label')).toBe('Critical alerts · Amaran kritikal');
     expect(strip.textContent).toContain('Example only: a critical disruption would be announced here.');
     const malay = strip.querySelector('[lang="ms"]');
@@ -248,5 +278,49 @@ describe('the notices page (A-T4, A-T11)', () => {
     expect(off.notices).toEqual(on.notices);
     const severities = (list: typeof on.notices) => list.map((item) => item.severity).sort();
     expect(severities(off.notices)).toEqual(severities(on.notices));
+  });
+});
+
+describe('where the strip shows (HO-T7, spec HO-6, D-1)', () => {
+  const real = critical('t1-closed');
+
+  it('MA_DEMO_ALERT unset or home: the demonstration on the home and notices pages only', () => {
+    for (const mode of [undefined, 'home'] as const) {
+      const plan = stripPlan({ mode, real: [] });
+      expect(plan?.pages).toBe('home');
+      expect(plan?.alerts.map((alert) => alert.id)).toEqual(['demo-critical-alert']);
+    }
+  });
+
+  it('on: the demonstration on every page; off: no strip at all', () => {
+    expect(stripPlan({ mode: 'on', real: [] })).toMatchObject({ pages: 'all', alerts: [{ id: 'demo-critical-alert' }] });
+    expect(stripPlan({ mode: 'off', real: [] })).toBeUndefined();
+  });
+
+  it('a real critical alert shows on every page in every mode, first, and is never shortened', () => {
+    for (const mode of ['home', 'on', 'off'] as const) {
+      const plan = stripPlan({ mode, real: [real] })!;
+      expect(plan.pages, mode).toBe('all');
+      expect(plan.alerts[0].id, mode).toBe('t1-closed');
+      const view = toStripView(plan.alerts, 'en')!;
+      expect(view.shortText, mode).toBeUndefined();
+      expect(view.text).toBe('Terminal 1 is closed; use Terminal 2.');
+    }
+    // With `on` the demonstration joins it behind "+1 more" (round 14); with `home` it steps aside.
+    expect(stripPlan({ mode: 'on', real: [real] })!.alerts.map((alert) => alert.id)).toEqual(['t1-closed', 'demo-critical-alert']);
+    expect(stripPlan({ mode: 'home', real: [real] })!.alerts.map((alert) => alert.id)).toEqual(['t1-closed']);
+  });
+
+  it('a real alert renders as a strip for every page with its severity word and full text at every width', () => {
+    const strip = dom(html('en', <AlertStripView lang="en" alert={toStripView([real], 'en')!} />)).querySelector('[data-alert-strip]')!;
+    expect(strip.getAttribute('data-alert-pages')).toBe('all');
+    expect(strip.textContent?.trimStart().startsWith('Alert')).toBe(true);
+    expect(strip.querySelector('.md\\:hidden, .max-md\\:hidden')).toBeNull();
+  });
+
+  it('the short line exists only on the demonstration, at most 32 characters, in both languages', () => {
+    const demo = toStripView(stripPlan({ mode: 'home', real: [] })!.alerts, 'ms')!;
+    expect(demo.shortText).toBe('Amaran kritikal di sini.');
+    expect(toStripView(stripPlan({ mode: 'home', real: [] })!.alerts, 'en')!.shortText).toBe('Critical alerts show here.');
   });
 });

@@ -839,7 +839,8 @@ export const ms: Dictionary = {
     fromUntil: 'Dari {from} hingga {to}',
     inZone: '{period} (waktu Malaysia)',
     ended: 'Tamat {time}. Lihat notis.',
-    exampleNote: 'Contoh ini dipaparkan di bahagian atas setiap halaman untuk menunjukkan jalur amaran. Ia bukan notis sebenar, jadi ia tidak disenaraikan atau dikira di bawah.',
+    // Round 15 (S0.5): draf untuk penyunting asli.
+    panelNote: 'Tiada gangguan berlaku: ini demonstrasi, bukan amaran sebenar. Amaran kritikal sebenar akan dipaparkan dalam jalur merah di bahagian atas setiap halaman.',
   },
   translation: {
     noticeTitle: 'Sebahagian kandungan dalam bahasa Inggeris',

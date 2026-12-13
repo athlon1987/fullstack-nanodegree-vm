@@ -7,6 +7,7 @@ import { NoticesStatus } from '@/components/airport/notices-status';
 import { noticesPageInputs } from '@/components/alerts/alert-data.server';
 import { DemoAlertPanel } from '@/components/alerts/demo-alert-panel';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { PageType } from '@/components/common/page-type';
 import { PageHero } from '@/components/guides/page-hero';
 import { ProvenanceLegend } from '@/components/common/provenance-legend';
 import { Container } from '@/components/ui/container';
@@ -30,6 +31,8 @@ export default async function NoticesPage() {
   const { notices: views, example } = noticesPageInputs(lang);
   return (
     <>
+      {/* Round 15 (S0.5, HO-6): the notices page type, where the demonstration alert shows by default. */}
+      <PageType type="notices" />
       {/* Redesign stage two: the quiet editorial header, a white filter tray, compact expandable notices. */}
       {/* Polish (critique-redesign2 items 2, 3 and 17): the header at page width, its right column a
           status card (what is in effect now, coming up and ended) instead of an emblem; the body

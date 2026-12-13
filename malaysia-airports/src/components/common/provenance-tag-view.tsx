@@ -35,6 +35,8 @@ export function ProvenanceTagView({ provenance, label, className, ...rest }: Pro
     <span
       data-provenance={provenance}
       data-demo-marker={provenance === 'demo' ? '' : undefined}
+      // Round 15 (spec 7.3): every provenance or Demo tag carries `data-tag` (BU-6a, BU-6b count them).
+      data-tag=""
       className={cn(
         // Wraps between words instead of widening the page at 320 px and 125% text (A-16); 20 px
         // tall otherwise. Round 4: no `overflow-hidden`, so a label is never clipped ("Estimatec").

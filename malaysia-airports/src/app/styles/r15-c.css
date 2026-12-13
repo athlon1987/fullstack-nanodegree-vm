@@ -1,0 +1,8 @@
+/*
+ * Round 15 stream layer: Stream C (help, guides, notices, corporate, about, accessibility, credits, privacy, terms, design system).
+ *
+ * Imported at the end of src/app/globals.css (spec 7.3), after the shared tokens and rules, so rules
+ * here win over the shared ones of the same specificity. Owned by this stream alone; use the shared
+ * tokens (--header-h, --local-nav-h, --sticky-stack, --menu-panel-*, --tile-*, --shadow-tile) and do
+ * not redefine them. Landed empty by S0.3.
+ */

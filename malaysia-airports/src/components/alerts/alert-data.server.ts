@@ -1,5 +1,5 @@
 import 'server-only';
-import { DEMO_ALERTS, getNotices, pick, stripAlerts, type Lang, type Notice } from '@/content';
+import { DEMO_ALERTS, DEMO_ALERT_MODE, getNotices, pick, stripAlerts, type DemoAlertMode, type Lang, type Notice } from '@/content';
 import { BUILD_TIME } from '@/lib/build-time.server';
 import { getT } from '@/lib/i18n';
 import { DEFAULT_TIMEZONE, dateKey, formatTime, intlLocale } from '@/lib/time';
@@ -7,13 +7,47 @@ import { scopeOf, toNoticeViews } from '@/components/airport/notice-views.server
 import type { NoticeView } from '@/components/airport/notice-utils';
 
 /**
- * Round 14 (spec 3.2, 3.7): the critical alerts the strip at the top of every page shows, as known
- * when the site was built. Real critical notices come from `getNotices()`; the demonstration alert
- * from `DEMO_ALERTS` (empty with `MA_DEMO_ALERT=off`). Nothing here reads the clock: the build time
- * is a constant, so every page stays prerendered.
+ * Which pages the strip is on (round 15, spec HO-6): `all` = every page (any real critical alert, or
+ * the demonstration with `MA_DEMO_ALERT=on`); `home` = the home pages and the notices pages only (the
+ * demonstration in the default `home` mode). The root layout renders the strip on every page either
+ * way, marked `data-alert-pages`; `globals.css` hides a `home` strip unless the page declares the
+ * `home` or `notices` page type (`PageType`), so every page stays prerendered and nothing moves.
  */
+export type StripPages = 'all' | 'home';
+
+/** What the strip shows and where. */
+export interface StripPlan {
+  /** The alerts, most recent first (the strip shows the first and "+n more"). */
+  alerts: Notice[];
+  pages: StripPages;
+}
+
+/**
+ * Round 14 (spec 3.2, 3.7), round 15 (spec HO-6, D-1): the strip as known when the site was built.
+ * Real critical notices come from `getNotices()` and always win: with one in force the strip is on
+ * every page in every mode (with `on` the demonstration joins it behind "+1 more"; with `home` it
+ * steps aside). Without one, the demonstration (`DEMO_ALERTS`) is on every page with `on`, on the
+ * home and notices pages with `home`, and nowhere with `off`. Nothing here reads the clock: the
+ * build time is a constant, so every page stays prerendered. The inputs are parameters for the tests.
+ */
+export function stripPlan(input: { mode?: DemoAlertMode; real?: readonly Notice[]; demo?: readonly Notice[]; buildTime?: number } = {}): StripPlan | undefined {
+  const mode = input.mode ?? DEMO_ALERT_MODE;
+  const buildTime = input.buildTime ?? BUILD_TIME;
+  const realNotices = input.real ?? getNotices();
+  const demoNotices = mode === 'off' ? [] : (input.demo ?? DEMO_ALERTS);
+  if (mode === 'on') {
+    const alerts = stripAlerts([...realNotices, ...demoNotices], buildTime);
+    return alerts.length > 0 ? { alerts, pages: 'all' } : undefined;
+  }
+  const real = stripAlerts(realNotices, buildTime);
+  if (real.length > 0) return { alerts: real, pages: 'all' };
+  const demo = stripAlerts(demoNotices, buildTime);
+  return demo.length > 0 ? { alerts: demo, pages: 'home' } : undefined;
+}
+
+/** The alerts the strip holds (whatever pages it shows on); empty when the page has no strip at all. */
 export function currentStripAlerts(): Notice[] {
-  return stripAlerts([...getNotices(), ...DEMO_ALERTS], BUILD_TIME);
+  return stripPlan()?.alerts ?? [];
 }
 
 /** The id of the one alert the strip shows (the most recent), so the home hero strip can skip it (spec 3.5). */
@@ -64,6 +98,11 @@ export interface StripAlertView {
   title: string;
   /** `stripText` in the page language. */
   text: string;
+  /**
+   * Round 15 (spec HO-6): the demonstration's phone line (`stripTextShort`), shown below 48 rem in place
+   * of `text`. Only the demonstration has one; a real alert is never shortened.
+   */
+  shortText?: string;
   /** "KLIA Terminal 1" for an airport or terminal alert; none for the whole network (spec 3.4). */
   scope?: string;
   /** The period in words, or none. */
@@ -90,6 +129,7 @@ export function toStripView(alerts: readonly Notice[], lang: Lang): StripAlertVi
     id: alert.id,
     title: pick(alert.title, lang),
     text: pick(alert.stripText ?? alert.title, lang),
+    ...(alert.provenance === 'demo' && alert.stripTextShort ? { shortText: pick(alert.stripTextShort, lang) } : {}),
     ...(scope ? { scope } : {}),
     ...(period ? { period } : {}),
     demo: alert.provenance === 'demo',

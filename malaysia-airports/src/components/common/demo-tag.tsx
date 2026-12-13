@@ -23,6 +23,7 @@ export function DemoTag({ size = 'sm', className, ...rest }: DemoTagProps) {
   return (
     <span
       data-demo-marker=""
+      data-tag=""
       className={cn(
         'type-caption relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-pill border border-demo-border/70 bg-demo-bg pr-2 pl-1.5 leading-none font-bold whitespace-nowrap text-demo-fg forced-colors:border-[CanvasText]',
         // Round 6 (A-14): the caption size, as on `ProvenanceTag`; a 12 px size of its own was a ninth type size on the home.

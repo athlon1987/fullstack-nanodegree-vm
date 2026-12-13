@@ -27,12 +27,29 @@ export const NETWORK_NOTICES: Notice[] = [
 ];
 
 /**
- * Round 14 (spec 3.3, decision D-1): show the demonstration critical alert. A build variable, not a
- * constant in code, so a test build or the owner can turn it off without a code change:
- * `next.config.ts` inlines `MA_DEMO_ALERT` (default `on`); `MA_DEMO_ALERT=off` removes the strip
- * from every page and the example panel from the notices page.
+ * Where the demonstration critical alert shows (round 15, spec HO-6, owner decision D-1). A build
+ * variable, so the owner switches it without a code change: `next.config.ts` inlines `MA_DEMO_ALERT`.
+ *
+ * - `home` (the default, also when the variable is unset or has any other value): the strip shows the
+ *   demonstration on the home pages and the notices pages only (`/en`, `/ms`, `/{lang}/notices`).
+ * - `on`: on every page, as in round 14.
+ * - `off`: nowhere, and the notices page has no example panel.
+ *
+ * A real critical notice shows on every page in every setting and is never shortened.
  */
-export const SHOW_DEMO_ALERT = process.env.MA_DEMO_ALERT !== 'off';
+export type DemoAlertMode = 'home' | 'on' | 'off';
+export const DEMO_ALERT_MODES: readonly DemoAlertMode[] = ['home', 'on', 'off'];
+
+/** `MA_DEMO_ALERT` as a mode: `on` and `off` as written, everything else (unset included) `home`. */
+export function demoAlertMode(value: string | undefined): DemoAlertMode {
+  return value === 'on' || value === 'off' ? value : 'home';
+}
+
+/** This build's mode (`MA_DEMO_ALERT`, inlined by `next.config.ts`). */
+export const DEMO_ALERT_MODE: DemoAlertMode = demoAlertMode(process.env.MA_DEMO_ALERT);
+
+/** The demonstration alert exists (the strip on home and notices or everywhere, and the notices page's example panel). */
+export const SHOW_DEMO_ALERT = DEMO_ALERT_MODE !== 'off';
 
 /**
  * Round 14 (spec 3.3): the demonstration critical alert, so the owner can see the alert strip (the
@@ -40,6 +57,11 @@ export const SHOW_DEMO_ALERT = process.env.MA_DEMO_ALERT !== 'off';
  * strip and the notices page's example panel read `DEMO_ALERTS`, so the concierge, search, the
  * airport pages, the home hero strip and the notices page's list, counts and filters never see it
  * and nothing reasons from it. Empty when `MA_DEMO_ALERT=off`.
+ *
+ * Round 15 (spec HO-6): `stripTextShort` is its phone line, which says what the strip is for
+ * instead of saying again that it is not real (the Demo tag says that). Malay: a draft for the
+ * native editor; the fallback, should a language overflow one line at 390 px, is "Example only." /
+ * "Contoh sahaja." (S0 fix log).
  */
 export const DEMO_ALERTS: readonly Notice[] = SHOW_DEMO_ALERT
   ? [
@@ -52,6 +74,7 @@ export const DEMO_ALERTS: readonly Notice[] = SHOW_DEMO_ALERT
           'Konsep ini menunjukkan cara Malaysia Airports boleh mengumumkan gangguan kritikal di setiap halaman. Tiada gangguan berlaku: ini demonstrasi, bukan amaran sebenar. Amaran sebenar akan datang daripada pasukan operasi Malaysia Airports.',
         ),
         stripText: lt('Example only: a critical disruption would be announced here.', 'Contoh sahaja: gangguan kritikal akan diumumkan di sini.'),
+        stripTextShort: lt('Critical alerts show here.', 'Amaran kritikal di sini.'),
         provenance: 'demo',
         sources: ['prototype-method'],
       },

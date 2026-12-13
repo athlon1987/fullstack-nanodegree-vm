@@ -35,7 +35,8 @@
  *
  * Attributes it reads when present (spec 7.3; S0 defines them, the streams apply them), with the
  * round-14 selectors it falls back to: data-page-type (when its value is one of the page-type keys
- * below; any other value, for example a scroll-padding class, is ignored and the path decides),
+ * below and not one of S0.3's chrome types in SCROLL_PAGE_TYPES; any other value is ignored and the
+ * path decides),
  * data-block, data-local-nav (else the round-14 airport bar, section tabs and corporate sub-nav),
  * data-concept-banner (else the bar holding the About this prototype link above the header),
  * data-tag, data-legal, data-sources, data-answer, data-site-menu, data-alert-strip,
@@ -304,6 +305,14 @@ function isAirportPath(rest) {
   const first = rest.split('/')[1];
   return AIRPORT_SLUGS.includes(first);
 }
+
+/**
+ * The page types `<PageType>` declares for the scroll padding, the header's scroll mode and the
+ * demonstration alert (S0.3: `home`, `notices`, `airport`, `directory`, `corporate`). They describe
+ * the chrome, not the budget row (`corporate` would give every corporate page the overview's
+ * budget), so a declared value from this set is ignored and the path decides.
+ */
+export const SCROLL_PAGE_TYPES = new Set(['home', 'notices', 'airport', 'directory', 'corporate']);
 
 /**
  * The budget page type of a path (without the locale or with it). A page that declares a known type
@@ -816,7 +825,7 @@ export async function measurePage(page, job) {
   await page.evaluate(() => window.scrollTo(0, 0));
   const path = new URL(page.url()).pathname;
   const status = response ? response.status() : null;
-  const declared = metrics.declaredType && Object.prototype.hasOwnProperty.call(BUDGETS, metrics.declaredType) ? metrics.declaredType : null;
+  const declared = metrics.declaredType && !SCROLL_PAGE_TYPES.has(metrics.declaredType) && Object.prototype.hasOwnProperty.call(BUDGETS, metrics.declaredType) ? metrics.declaredType : null;
   const type = status === 404 ? 'not-found' : declared ?? pageTypeOf(job.path);
   return { ...metrics, ...sticky, path: job.path, finalPath: path, status, type, typeSource: declared ? 'data-page-type' : 'path', width: job.width ?? metrics.vw, airport: job.airport ?? null, langCode: langOf(job.path) };
 }
