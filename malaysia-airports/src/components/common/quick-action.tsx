@@ -25,6 +25,8 @@ export interface QuickActionProps {
   /** Extra content under the hint (a count, a chip). */
   children?: ReactNode;
   className?: string;
+  /** Extra classes on the title (a reserved line count, `slot-2`, for tiles of one grid). */
+  titleClassName?: string;
 }
 
 const TONES = {
@@ -50,7 +52,7 @@ const TONES = {
  *
  * @example <QuickAction icon="parking" title={t('nav.parking')} hint="..." href={`/${airport}/parking`} />
  */
-export function QuickAction({ icon, title, hint, href, emphasis = false, emphasisLabel, layout = 'tile', tone = 'default', children, className }: QuickActionProps) {
+export function QuickAction({ icon, title, hint, href, emphasis = false, emphasisLabel, layout = 'tile', tone = 'default', children, className, titleClassName }: QuickActionProps) {
   const style = TONES[tone];
   return (
     <LocaleLink
@@ -75,7 +77,9 @@ export function QuickAction({ icon, title, hint, href, emphasis = false, emphasi
         ) : null}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="type-title-sm block sm:text-lg">{title}</span>
+        {/* Polish X3: a title never breaks inside a word ("Pengangkuta|n"); the grid gives each tile
+            room for its longest word instead (mode-quick-actions.tsx). */}
+        <span className={cn('type-title-sm block [overflow-wrap:normal] sm:text-lg', titleClassName)}>{title}</span>
         {hint ? <span className={cn('type-body-sm mt-0.5 block', emphasis && tone !== 'media' ? 'opacity-85' : 'text-ink-2')}>{hint}</span> : null}
         {emphasis && emphasisLabel && layout === 'tile' ? <span className="sr-only">, {emphasisLabel}</span> : null}
         {children}

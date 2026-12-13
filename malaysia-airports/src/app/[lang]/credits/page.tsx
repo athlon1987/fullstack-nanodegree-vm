@@ -188,11 +188,18 @@ export default async function CreditsPage() {
   );
 }
 
+/**
+ * A credit's facts (author, licence, changes): one column, each term above its value, in a narrow
+ * column; two columns from 24rem (polish X3). The term is in the ink and medium weight, the value in
+ * `ink-2`, so the pairs read as pairs.
+ */
+const CREDIT_FACTS = 'type-body-sm mt-2 grid grid-cols-1 gap-x-3 gap-y-1 text-ink-2 @min-[24rem]:grid-cols-[9rem_minmax(0,1fr)]';
+
 function CreditItem({ image, lang, t }: { image: SiteImage; lang: Lang; t: Translator }) {
   const descriptionId = `credit-${image.id}`;
   const { credit } = image;
   return (
-    <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-t border-line py-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+    <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-t border-line py-5 max-[20rem]:grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
       {/* The description beside it says what the photo shows, so the thumbnail itself is decorative. */}
       <Image
         src={image.src}
@@ -205,11 +212,15 @@ function CreditItem({ image, lang, t }: { image: SiteImage; lang: Lang; t: Trans
         className="aspect-[3/2] h-auto w-full rounded-md bg-page-subtle object-cover"
         style={{ objectPosition: `${image.focal.x * 100}% ${image.focal.y * 100}%` }}
       />
-      <div className="min-w-0">
+      {/* Polish X3 (WCAG 1.4.10): the terms sit beside their values only where the column has room
+          (24rem); below that each term is above its value. Beside a 149 px term the values had
+          14 px at 320 px, one letter a line. The term column is 9rem. Under 320 px (200 %
+          zoom on a phone) the picture goes above the words (`max-[20rem]` on the item). */}
+      <div className="@container min-w-0">
         <p id={descriptionId} className="type-body text-ink">
           {image.alt[lang]}
         </p>
-        <dl className="type-body-sm mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ink-2">
+        <dl className={CREDIT_FACTS}>
           <dt className="font-medium text-ink">{t('creditsPages.author')}</dt>
           <dd className="min-w-0 break-words">{credit.author}</dd>
           <dt className="font-medium text-ink">{t('creditsPages.licence')}</dt>
@@ -243,7 +254,7 @@ function VideoCreditItem({ video, lang, t }: { video: SiteVideo; lang: Lang; t: 
   // Round 13: the photograph a loop fades into ("KLIA and rimba"), credited in full with the photographs.
   const still = video.still ? IMAGES[video.still.image] : undefined;
   return (
-    <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-t border-line py-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
+    <li className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-t border-line py-5 max-[20rem]:grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-5">
       {/* The clip's poster (its first frame); the description beside it says what it shows. */}
       <Image
         src={video.poster.src}
@@ -256,11 +267,11 @@ function VideoCreditItem({ video, lang, t }: { video: SiteVideo; lang: Lang; t: 
         className="aspect-[3/2] h-auto w-full rounded-md bg-page-subtle object-cover"
         style={{ objectPosition: `${video.focal.x * 100}% ${video.focal.y * 100}%` }}
       />
-      <div className="min-w-0">
+      <div className="@container min-w-0">
         <p id={descriptionId} className="type-body text-ink">
           {video.alt[lang]}
         </p>
-        <dl className="type-body-sm mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-ink-2">
+        <dl className={CREDIT_FACTS}>
           <dt className="font-medium text-ink">{t('creditsPages.videos.author')}</dt>
           <dd className="min-w-0 break-words">{credit.author}</dd>
           <dt className="font-medium text-ink">{t('creditsPages.videos.licence')}</dt>
@@ -301,7 +312,7 @@ function LogoCreditItem({ logo, lang }: { logo: LogoRecord; lang: Lang }) {
   // The directory tile's optical size; a wordmark too wide for a tile still shows, at most 78 % wide.
   const width = fitPercent(logo.ratio, BOXES.tile)?.width ?? 78;
   return (
-    <li data-logo-credit={logo.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-4 border-b border-line py-4 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5">
+    <li data-logo-credit={logo.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-4 border-b border-line py-4 max-[20rem]:grid-cols-1 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-5">
       <span
         aria-hidden="true"
         className={cn(

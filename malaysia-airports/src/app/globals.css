@@ -1278,6 +1278,33 @@
   overflow: hidden;
 }
 
+/* Polish X3: a leadership tile (`data-leader-tile`, corporate/leader-card.tsx) in a one-column grid of
+   15 to 22rem (phones under about 384 px) is a row: the portrait 5rem wide beside the words, which
+   take the smaller reservations measured there (`data-row-lines`, both languages at 320 to 383 px).
+   One unlayered rule (it outranks the tile's utilities) instead of seven range variants (M-T9). Below
+   15rem (200 % zoom) the tile is a column again. */
+@container (15rem <= width < 22rem) {
+  [data-leader-tile] {
+    flex-direction: row;
+  }
+  [data-leader-tile] > :first-child {
+    width: 5rem;
+    align-self: flex-start;
+  }
+  [data-leader-tile] > :last-child {
+    padding-inline: 0.75rem;
+  }
+  [data-leader-tile] [data-row-lines='1'] {
+    min-height: 1lh;
+  }
+  [data-leader-tile] [data-row-lines='2'] {
+    min-height: 2lh;
+  }
+  [data-leader-tile] [data-row-lines='3'] {
+    min-height: 3lh;
+  }
+}
+
 /* ------------------------------------------------------------------------------------------
  * Board and directory (round 14, spec 5.9 and 6.2; used by the flights board and the shops
  * directory, defined here so their owners never edit this file)
@@ -2207,8 +2234,14 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
            1 to 1.06 and the words rise 32 px. Transform only (the words stay opaque); `both` holds
            keyframe 0 %, the identity, before that. Here, in the motion guard: duration tokens do not
            stop a scroll-driven animation. */
+        /* Polish X3 (M-T13): the timeline's inset is 0, not `auto`. `auto` takes the page's
+           `scroll-padding-top` (the sticky header and 1rem, 84 px), so on windows taller than the
+           hero's foot (1920 x 1080, 1440 x 1200) the range had begun at scroll 0 and the picture
+           stood at 1.0004. From 0, `exit 0%` is the hero's top reaching the window's top, the moment
+           it starts to pass under the sticky header, at every window size. */
         & [data-hero-under-header] {
           view-timeline: --home-hero block;
+          view-timeline-inset: 0px;
         }
         & :is([data-hero-picture], [data-hero-words]) {
           animation-duration: auto;
@@ -2715,11 +2748,17 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     min-height: 2.75rem;
     min-width: 2.75rem;
   }
+  /* Forced colours: the chevron is a mask over its own background, which the system would paint
+     Canvas, so it opts out of forcing; it is then drawn in LinkText itself, not in the author colour
+     the link carries (`currentColor` there is the unforced value: the alert strip's critical red,
+     2.95:1 on a black canvas, polish X3). */
   @media (forced-colors: active) {
     color: LinkText;
     text-decoration-color: LinkText;
-    &::after {
+    /* The chevron's own selector, so this outranks its `currentColor` above. */
+    &:not(:has(svg))::after {
       forced-color-adjust: none;
+      background-color: LinkText;
     }
   }
 }

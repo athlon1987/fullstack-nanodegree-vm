@@ -100,7 +100,8 @@ function NavList({ slug, name, sections, segment, terminal }: SectionNavProps & 
                 // ", Coming soon". Phones and tablets scroll anyway and keep the word.
                 <li aria-hidden="true" data-soon-caption="" className="flex shrink-0 items-center gap-2.5 pr-1 pl-2 lg:gap-0 lg:px-1.5">
                   {index > 0 ? <span className="h-5 w-px bg-line-strong" /> : null}
-                  <span className="text-xs font-semibold tracking-[0.08em] whitespace-nowrap text-ink-2 uppercase lg:hidden">{t('shellExtras.comingSoon.badge')}</span>
+                  {/* Polish X3: sentence case, no letter-spacing (the retired capitals-and-tracking kicker). */}
+                  <span className="type-caption font-semibold whitespace-nowrap text-ink-2 lg:hidden">{t('shellExtras.comingSoon.badge')}</span>
                 </li>
               ) : null}
               <li className="shrink-0">

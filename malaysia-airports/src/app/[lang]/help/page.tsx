@@ -93,12 +93,15 @@ export default async function HelpPage() {
                 </LocaleLink>
               }
             >
-              <p>{t('guidePages.help.scam.body')}</p>
+              {/* Polish X3 (T-T5): the callout's body size stated on the paragraph itself. */}
+              <p className="type-body-sm sm:text-base">{t('guidePages.help.scam.body')}</p>
             </Callout>
           </div>
 
           <section aria-labelledby="help-topics-title">
-            <SectionHeading id="help-topics-title" title={t('guidePages.help.topicsTitle')} />
+            {/* Polish X3: every section heading of the help centre is an h2 in one step, `type-display-sm`
+                (24 px); they were 14, 19, 21, 24 and 40 px. Sub-sections (topic cards, steps) are h3. */}
+            <SectionHeading id="help-topics-title" title={t('guidePages.help.topicsTitle')} variant="compact" />
             {/* Round 14 (spec 4.4 grid 11): every topic the same size; title, count and summary in
                 reserved lines (measured in both languages at 320, 390 and 1440 px, fix log A6). */}
             <Reveal as="ul" stagger data-proportion="help-topics" className="grid-uniform gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -122,11 +125,11 @@ export default async function HelpPage() {
         <Section tone="subtle" spacing="lg" aria-labelledby="help-who-title">
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
             <div className="min-w-0">
-              <SectionHeading id="help-who-title" title={t('guidePages.help.whoTitle')} lead={t('guidePages.help.whoLead')} variant="title" />
+              <SectionHeading id="help-who-title" title={t('guidePages.help.whoTitle')} lead={t('guidePages.help.whoLead')} variant="compact" />
               <WhoHandles t={t} faqs={byId} />
             </div>
             <div className="min-w-0">
-              <SectionHeading id="help-escalation-title" title={t('guidePages.help.escalation.title')} lead={t('guidePages.help.escalation.lead')} variant="title" />
+              <SectionHeading id="help-escalation-title" title={t('guidePages.help.escalation.title')} lead={t('guidePages.help.escalation.lead')} variant="compact" />
               <EscalationLadder t={t} feedback={faqView('airport-feedback', lang)} complaint={faqView('airline-complaint-escalation', lang)} />
             </div>
           </div>
@@ -134,11 +137,11 @@ export default async function HelpPage() {
 
         <Container className="flex flex-col gap-14 py-section">
           <section id="contacts" aria-labelledby="help-contacts-title" className="scroll-mt-32">
-            <SectionHeading id="help-contacts-title" title={t('guidePages.help.contactsTitle')} lead={t('guidePages.help.contactsLead')} />
+            <SectionHeading id="help-contacts-title" title={t('guidePages.help.contactsTitle')} lead={t('guidePages.help.contactsLead')} variant="compact" />
             <ContactList contacts={contacts} />
           </section>
-          <OfficialLinks links={official} title={t('guidePages.help.officialTitle')} />
-          <ProvenanceLegend headingLevel={2} />
+          <OfficialLinks links={official} title={t('guidePages.help.officialTitle')} headingClassName="type-display-sm" />
+          <ProvenanceLegend headingLevel={2} headingClassName="type-display-sm mb-3 text-ink" />
         </Container>
       </>
   

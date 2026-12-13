@@ -20,6 +20,7 @@ import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { NotPublished } from '@/components/common/not-published';
 import { AddressText } from '@/components/common/address-text';
+import { noBreak } from '@/components/common/no-break';
 import { SectionHeading } from '@/components/common/section-heading';
 import { SourceNote } from '@/components/common/source-note';
 import { AIRPORT_SECTIONS, sectionPath, type AirportSectionId } from '@/components/shell/sections';
@@ -144,7 +145,8 @@ async function Overview({ params }: { params: AirportPageParams }) {
           icon: 'utensils' as const,
           label: t('nav.shopDine'),
           value: t.count('flightPages.look.shopDineValue', shopDineCount),
-          note: t('flightPages.look.shopDineNote', { date: formatAsOf(listedAsOf, lang) }),
+          // Polish X3: the date is one unit ("listing, 5 / Dec 2026" split at 390 px).
+          note: t('flightPages.look.shopDineNote', { date: noBreak(formatAsOf(listedAsOf, lang)) }),
         }
       : null,
   ].filter((item): item is NonNullable<typeof item> => item !== null);
@@ -403,7 +405,18 @@ async function Overview({ params }: { params: AirportPageParams }) {
                     <span className="font-semibold">{contact.value}</span>
                   )}
                 </p>
-                <p className={cn('type-caption mt-1 text-ink-2', CONTACT_SLOTS.note)}>{contact.note ? pick(contact.note, lang) : null}</p>
+                {/* Polish X3 (spec 4.2 item 2: never an empty gap): "Hours and scope not published" in the
+                    site's not-published style where the content has no note. */}
+                <p className={cn('type-caption mt-1 text-ink-2', CONTACT_SLOTS.note)}>
+                  {contact.note ? (
+                    pick(contact.note, lang)
+                  ) : (
+                    <span data-not-published="" className="inline-flex items-start gap-1.5 font-medium">
+                      <Icon name="circle-dashed" size="xs" className="mt-0.5 shrink-0" />
+                      {t('common.labels.contactNoteNotPublished')}
+                    </span>
+                  )}
+                </p>
               </div>
             </li>
           ))}

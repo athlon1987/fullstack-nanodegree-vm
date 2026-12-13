@@ -125,7 +125,9 @@ export default async function AboutPrototypePage() {
                     {/* Round 11: on a phone the table is two columns that fit the screen: the status may
                         take two lines, and "How you can tell" is written under it (the 640 px table
                         scrolled sideways, and "Verified where published" ran past the edge). */}
-                    <Td className="whitespace-nowrap max-sm:whitespace-normal">
+                    {/* Polish X3: every cell 12 px from its hairlines (the shared cell has a row height and
+                        no padding, so a three-line cell, "Terminal maps", sat 3 px from them). */}
+                    <Td className="py-3 whitespace-nowrap max-sm:whitespace-normal">
                       {row.status === 'demo' ? (
                         <ProvenanceTag provenance="demo" />
                       ) : (
@@ -135,7 +137,7 @@ export default async function AboutPrototypePage() {
                       )}
                       <span className="type-body-sm mt-1.5 block text-ink-2 sm:hidden">{t(`corporatePages.prototype.data.rows.${row.id}.label` as TKey)}</span>
                     </Td>
-                    <Td className="text-ink-2 max-sm:hidden">{t(`corporatePages.prototype.data.rows.${row.id}.label` as TKey)}</Td>
+                    <Td className="py-3 text-ink-2 max-sm:hidden">{t(`corporatePages.prototype.data.rows.${row.id}.label` as TKey)}</Td>
                   </Tr>
                 ))}
               </TBody>
@@ -219,14 +221,14 @@ export default async function AboutPrototypePage() {
                     {/* Polish 0 (critique 11-0, issue 9): on a phone, as the data table above, two columns
                         that fit the screen, "Depends on" written under what it provides (the 768 px table
                         was cut at the screen edge with no cue). */}
-                    <Td className="align-top">
+                    <Td className="py-3 align-top">
                       {t(`corporatePages.prototype.integrations.rows.${id}.provides`)}
                       <span className="type-body-sm mt-1.5 block text-ink-2 sm:hidden">
                         <span className="font-semibold text-ink">{t('corporatePages.prototype.integrations.colDepends')}:</span>{' '}
                         {t(`corporatePages.prototype.integrations.rows.${id}.depends`)}
                       </span>
                     </Td>
-                    <Td className="align-top text-ink-2 max-sm:hidden">{t(`corporatePages.prototype.integrations.rows.${id}.depends`)}</Td>
+                    <Td className="py-3 align-top text-ink-2 max-sm:hidden">{t(`corporatePages.prototype.integrations.rows.${id}.depends`)}</Td>
                   </Tr>
                 ))}
               </TBody>
@@ -272,7 +274,9 @@ export default async function AboutPrototypePage() {
         </PageSection>
 
         <PageSection id="limits" number={7} title={t('corporatePages.prototype.limits.title')}>
-          <Reveal as="ul" stagger className="grid gap-3 md:grid-cols-2">
+          {/* Polish X3 (spec 4.1): every limitation the same size, as every other grid of boxes (in Malay
+              a two-line row stood 90 px beside a 115 px one at 1440). */}
+          <Reveal as="ul" stagger className="grid-uniform gap-3 md:grid-cols-2">
             {Object.values(copy.limits.items).map((item) => (
               <li key={item} className="type-body flex gap-3 rounded-2xl bg-page-subtle p-4 text-ink-2 sm:p-5">
                 <Icon name="info" size="md" strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink-3" />

@@ -116,7 +116,10 @@ function Band({ region, label, className, children }: { region: boolean; label: 
   const inner = (
     <div className="mx-auto flex w-full max-w-wide items-center px-4 py-2 sm:px-6">
       <div className="flex w-full min-w-0 items-start gap-3">
-        <Icon name="octagon-alert" size="md" strokeWidth={2} className="text-critical-fg" />
+        {/* Forced colours (spec 3.4): the octagon is drawn in the system's text colour, as the words
+            are. An SVG's own colour is not forced (Chromium gives it `preserve-parent-color`), so it
+            kept the critical red on a black canvas (2.95:1, polish X3). */}
+        <Icon name="octagon-alert" size="md" strokeWidth={2} className="text-critical-fg forced-colors:text-[CanvasText]" />
         {children}
       </div>
     </div>

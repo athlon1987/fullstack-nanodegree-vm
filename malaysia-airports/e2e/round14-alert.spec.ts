@@ -380,6 +380,34 @@ test.describe('themes, high contrast, forced colours and print (spec 3.4)', () =
     await context.close();
   });
 
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`forced colours (${colorScheme}): the octagon in the system text colour and the Details chevron in LinkText, never the author red (polish X3)`, async ({ browser }) => {
+      const context = await browser.newContext({ forcedColors: 'active', colorScheme, viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { 'x-e2e-client-ip': '10.1.6.2' } });
+      const page = await context.newPage();
+      await page.goto('/en/guides');
+      const colours = await page.locator(ALERT_STRIP).evaluate((strip) => {
+        const probe = (value: string) => {
+          const span = document.createElement('span');
+          span.style.color = value;
+          document.body.append(span);
+          const colour = getComputedStyle(span).color;
+          span.remove();
+          return colour;
+        };
+        const link = strip.querySelector('a.link-action')!;
+        return {
+          icon: getComputedStyle(strip.querySelector('svg')!).color,
+          chevron: getComputedStyle(link, '::after').backgroundColor,
+          canvasText: probe('CanvasText'),
+          linkText: probe('LinkText'),
+        };
+      });
+      expect(colours.icon, 'the octagon').toBe(colours.canvasText);
+      expect(colours.chevron, 'the chevron after Details').toBe(colours.linkText);
+      await context.close();
+    });
+  }
+
   test('print: the strip is printed; the concept banner and header are not', async ({ page }) => {
     await page.goto('/en/terms');
     await page.emulateMedia({ media: 'print' });

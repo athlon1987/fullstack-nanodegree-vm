@@ -594,6 +594,32 @@ test.describe('Reveal across the site (round 14, A5)', () => {
     }
   });
 
+  test('M-T13 on tall windows (polish X3): identity at scroll 0 where the hero ends above the window foot', async ({ browser }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'sets its own desktop window sizes');
+    // The hero's view timeline used the page's scroll padding (header + 1rem) as its inset, so on a
+    // window taller than the hero's foot the exit range had begun at scroll 0 (1.0004, -0.23 px).
+    const IDENTITY = ['none', 'matrix(1, 0, 0, 1, 0, 0)'];
+    for (const viewport of [{ width: 1920, height: 1080 }, { width: 1440, height: 1200 }, { width: 1280, height: 1400 }, { width: 2560, height: 1440 }, { width: 1440, height: 900 }]) {
+      const context = await browser.newContext({ viewport, reducedMotion: 'no-preference' });
+      const page = await context.newPage();
+      await page.goto('/en');
+      await page.waitForLoadState('load');
+      await page.waitForTimeout(1200);
+      const where = `${viewport.width} x ${viewport.height}`;
+      const read = () => page.evaluate(() => ['[data-hero-picture]', '[data-hero-words]'].map((selector) => getComputedStyle(document.querySelector(selector)!).transform));
+      expect(await page.evaluate(() => window.scrollY), where).toBe(0);
+      const atTop = await read();
+      expect(atTop.every((value) => IDENTITY.includes(value)), `${where}: at scroll 0 (${atTop.join(' | ')})`).toBe(true);
+      // Once the hero passes under the header it moves: the effect is still there.
+      const hero = await page.locator('[data-hero-under-header]').boundingBox();
+      await page.evaluate((y) => window.scrollTo(0, y), Math.round(hero!.y + hero!.height * 0.6));
+      await page.waitForTimeout(200);
+      const [picture] = await read();
+      expect(Number(/matrix\(([^,]+)/.exec(picture)?.[1]), `${where}: the picture grows once scrolled (${picture})`).toBeGreaterThan(1.005);
+      await context.close();
+    }
+  });
+
   test('M-T14 home, another page, back (client navigation): nothing replays, nothing left faded', async ({ page }) => {
     test.setTimeout(90_000);
     await page.goto('/en');

@@ -32,6 +32,8 @@ export interface ContactView {
   value: string;
   href?: string;
   note?: string;
+  /** Polish X3 (spec 4.2 item 2): the note line's words when the content has no note ("Hours and scope not published"). */
+  noteMissing: string;
   scope: string;
   sources: Source[];
 }
@@ -110,6 +112,7 @@ export function contactViews(lang: Lang, t: Translator): ContactView[] {
       value: contact.value,
       href: contact.href,
       note: contact.note ? pick(contact.note, lang) : undefined,
+      noteMissing: t('common.labels.contactNoteNotPublished'),
       scope,
       sources: resolveSources(contact.sources),
     });

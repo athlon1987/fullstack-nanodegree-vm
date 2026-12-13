@@ -12,7 +12,11 @@ with every number, is in the two stream logs:
 
 Commits on this branch: A0 `dbbb157`, A1 `8d18918`, A4 `319b95c`, A2 `d85f3b1`, A3 `499a285`, A5 `cda83b2`, A6
 `c56f0e2`; Stream B's B0 `32ec9c4` and `651c926`, B1+B2 `1fc9575`, B3+B4 `553dd23`, B5+B6 `4a07dde`, B7+B8+B9
-`06bc2d8`; the merge `c7fb504`, the integration `058cbd2`, its log `678a40e`, and I2 (this summary's last update).
+`06bc2d8`; the merge `c7fb504`, the integration `058cbd2`, its log `678a40e`, I2 `0aa0fb5`; then the polish round:
+F1 `e5a8562`, F2 `746b024`, X1 `301b0e2`, X2 `00e863b` and X3 (this summary's last update).
+
+**Read the polish round's section first**: it gives the state now. The sections "State at the end of I1" and
+"State at the end of I2" below are the record of 8 and 9 December and several of their numbers have since changed.
 
 ## What the owner gets
 
@@ -25,6 +29,81 @@ Commits on this branch: A0 `dbbb157`, A1 `8d18918`, A4 `319b95c`, A2 `d85f3b1`, 
 | 5. Motion | `motion@14.14.0` behind one gateway (`src/lib/motion`): scroll reveals site-wide (`Reveal`), `RouteMotion` on the board (rows, filters, the updates pill) and the directory (layout glide); both reduced-motion settings make everything still |
 | 6. A better flights board | One list row per flight in two layouts, airline plates with real marks where Commons has them, codeshares, a seamless scroll through the day (pages of 30, earlier and tomorrow, a frozen order with a refresh pill), hash return to a row |
 | 7. A better shops directory | Logo tiles (one-ink marks) and typographic plates, A to Z groups with a jump bar, filters on the left, sorting, lounges as uniform cards, a new outlet page and a credits section for every mark |
+
+## The polish round (9 to 13 December 2026): the state now
+
+After I2 the lead reviewed the integrated build (verification passes V1 to V5) and the work went to
+five fix steps, each with its own log: **F1** (directory tiles, airline plates, the missing logos)
+and **F2** (speed and the stylesheet), both in `docs/qa/fixes/round14-polish.md`; then three fix
+groups on disjoint files: **X1** the flights board (`round14-fix-board.md`), **X2** the shops
+directory, lounge cards, logos and motion (`round14-fix-directory.md`), **X3** the shell, type, alert
+strip, proportion and visual polish (`round14-fix-shell.md`). `round14-polish.md` has a short section
+per step. Measured on X3's final build (`.next-r14x3`, 13 December) unless named:
+
+| Check | Now | Was (I2) |
+|---|---|---|
+| `tsc`, `eslint`, `vitest` | 0, 0; **72 files, 1,073 tests** | 69 files, 1,053 |
+| Whole Playwright suite, both projects, three workers | **1,420 passed, 0 failed**, 194 skipped (X3's final build, 39.7 min) | 1,344 passed, 0 failed |
+| First-load CSS, both stylesheets (M-T9 ≤ 41,267 B) | **41,249 B, met** (`gzip -9 -c`; F2 brought it to 41,179, X2 41,133, X3 +116) | 42,352 B (+1,085 over) |
+| First-load JS: board / My journey / shop-dine / home | **217.2 / 229.6 / 208.0 / 205.3 KB**: the board within D-13 since X1 (round 13 + 12.5), My journey within its +6 KB, shop-dine within ≤ 218 since X2; 38 of 50 routes over the 170 KB content budget (D-13, as at I1) | 235.2 / 231.3 / 228.6 / 205.8 |
+| F-T12 (no long task over 50 ms while a page of rows is added, 4x CPU) | **met**: 8 of 8 repeats alone and inside the whole run on X3's final build (X1: 10 of 10 from a cold server) | not met (median 73 ms); V4: 6 of 8 |
+| Logos | **51 of 52** licence-checked marks shipped (all 18 airlines, 33 of 34 brands); 35 of them are Commons' own PNG renders (the originals' host answered HTTP 429), 16 SVG; The Coffee Bean & Tea Leaf (20.4 : 1) fits no box and keeps the typographic plate | 16 of 52 |
+| Route table (A-T12) | every marker as round 13's | same |
+
+What the polish round changed, in one line each (the detail and the before/after numbers are in the logs):
+
+- **F1**: the directory tile carries the name as a wordmark on the plate (no repeated name row), three
+  reserved meta lines never cut; airline plates fitted by a plate rule; 35 missing marks from Commons'
+  renders.
+- **F2**: F-T12's long tasks cut (a page added by scrolling no longer eases in); the stylesheet under
+  M-T9 (the board row's and the tile's variants as two utilities, Tailwind's false positives
+  excluded); filtered directory links.
+- **X1**: thirteen board items: no layout shift from the hold note or "Show 30 more", rows in time
+  order, the airline name once, the board's first-load JS within budget, the night's first divider.
+- **X2**: the directory without JavaScript (the tiles were in a hidden segment), the plate's type on
+  scale steps, legible lounge plates, look-alike tiles told apart, no replay after Back, the glide's
+  code only for small results.
+- **X3**: credits at 320 px, the last left-edge bar (blue) and a guard for any colour, quick actions
+  and leadership names that never break inside a word and boxes of equal size, Malay corporate tabs on
+  one line, the footer address, the home's shop card and gateways, forced colours on the strip, body
+  and heading sizes, "Coming soon" in sentence case, the hero at scroll 0 on tall windows.
+
+Decisions the polish steps took for the owner (each with its alternative in its log):
+
+- F1: CSS growth for the tile (later recovered by F2); Etihad's name on the small plate (as Emirates and
+  Royal Brunei); KFC's 2026 file accepted; one-ink marks no longer cross-fade in the dark theme; lounge
+  plates keep a three-line clamp; the board's "was 09:15" left out where it does not fit, never cut;
+  the tile's spare space in its middle; S-T7 at 4x CPU at the margin.
+- F2: a page added by scrolling does not ease in; "Show 30 more" eases its first 8 rows, the rest 450 ms
+  later; a filtered link shows a note until the list is filtered; Tailwind's transform, transition,
+  filter, backdrop and numeric utilities are off (arbitrary properties instead). F2's item 3 (shop-dine
+  LCP) was taken up by X2 (the glide loads only for small results; LCP still above round 13's code).
+- X1 (eight) and X2 (seven): `round14-polish.md`, X1 and X2. X3 (twelve): `round14-fix-shell.md`.
+
+### Open items for the owner (polish round)
+
+1. **The facilities directory loses an early tap at 4x CPU.** After hydration it reads the URL (its
+   filters) and draws itself again, which replaces the "All details" disclosure a reader may already
+   have opened; at 4x CPU a tap in the first second can be lost. Pre-existing since round 13, and
+   hidden in the suite by the `toPass` retry in `e2e/guides.spec.ts:213-221`. Options: keep the
+   disclosure's open state across the redraw (key it by group), or render the filtered state on the
+   server (the route would become dynamic).
+2. **M-T4 with JavaScript off on the board and the home's live previews**: the board's rows and the
+   home's flight preview are rendered in the browser by spec 5.1 (Revised), as in round 13, so a
+   full-page capture with JavaScript off has blank regions there. Either M-T4 takes an exception for
+   client-rendered live data (recommended: the data is demonstration data read at the reader's clock),
+   or each of those regions gets a bilingual `<noscript>` line ("Flight times need JavaScript" /
+   "Masa penerbangan memerlukan JavaScript") with a link to the official site.
+3. **The footer link under the sticky header at the page's very end** (axe `target-size`, I2's open
+   item 5): still judged not a 2.5.8 failure (one scroll position, the link wholly out of view).
+4. **Paragraphs of the place cards** (facilities and lounges pages) inherit 14 px from the card without
+   a type utility of their own: T-T5 as written flags them (X3 open item 1).
+5. **M-T9's measure**: met by GNU `gzip -9` (18 B to spare); Node's zlib gives about 160 B more for the
+   same files. One tool should be named in the spec; the next stylesheet change needs bytes found
+   elsewhere (X3 decision 10).
+6. Of I2's open items below: 1 (F-T12), 2 (logos), 4 (a link with filters, F2) and 6 (first paint, F2's
+   stylesheet) are superseded by the rows above; 3 (grid 20), 5 (item 3 here), 7 (scroll-loop
+   timeouts) and 8 (A-T3's shift check) stand.
 
 ## State at the end of I1 (build `.next-r14i1`)
 

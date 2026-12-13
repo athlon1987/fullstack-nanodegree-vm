@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/cn';
 
 export interface BioToggleProps {
-  /** "Read biography". */
+  /** "Biography" on a leadership tile, "Read biography" elsewhere. */
   showLabel: string;
   /** "Close biography": the sheet's close button. */
   closeLabel: string;
@@ -38,7 +38,8 @@ export function BioToggle({ showLabel, closeLabel, name, title, children, classN
         onClick={() => sheet.current?.showModal()}
         className="link-action inline-flex min-h-11 items-center gap-1.5 text-left"
       >
-        <span>
+        {/* Polish X3: the label on one line ("Read / biography" wrapped in all 29 tiles at 1440). */}
+        <span className="whitespace-nowrap">
           {showLabel}
           <span className="sr-only">: {name}</span>
         </span>

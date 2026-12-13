@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/cn';
 import type { Translator } from '@/lib/i18n';
 import { CORPORATE_SECTIONS, type CorporateNavId } from './corporate-sections';
+import { TabsScroller } from './tabs-scroller';
 
 const LINK_BASE =
   'inline-flex min-h-11 items-center gap-2 rounded-sm px-2.5 text-on-inverse-dim transition-colors duration-fast hover:text-on-inverse aria-[current=page]:text-on-inverse';
@@ -70,24 +71,31 @@ export function CorporateNav({ current, t }: { current: CorporateNavId; t: Trans
           </details>
         </div>
 
-        {/* Desktop: one row of sections, the way back on the right. */}
+        {/* Desktop: one row of sections, the way back on the right. Polish X3: always one line, in both
+            languages. The tabs are a little tighter (8 px sides, was 10), so the Malay row (1,002 px
+            of tabs at 10 px) fits the 1,144 px band with the way back; where it still does not (a
+            wider system font, larger text) the row scrolls sideways with a fade at the edge that has
+            more, the current tab scrolled into view (it wrapped, leaving "Hubungi" alone on a second
+            row). The focus ring is drawn inside each tab, so the scrolling row cannot clip it. */}
         <div className="hidden items-center justify-between gap-4 xl:flex">
-          <ul className="-ml-2.5 flex flex-wrap items-center">
-            {items.map((item) => (
-              <li key={item.id}>
-                <LocaleLink
-                  href={item.href}
-                  aria-current={item.id === current ? 'page' : undefined}
-                  className={cn(
-                    item.id === 'overview' ? cn(LINK_BASE, 'type-eyebrow mr-3 text-on-inverse') : LINK,
-                    'relative after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-pill after:bg-on-inverse after:opacity-0 after:forced-color-adjust-none aria-[current=page]:after:opacity-100 forced-colors:after:bg-[CanvasText]',
-                  )}
-                >
-                  {item.label}
-                </LocaleLink>
-              </li>
-            ))}
-          </ul>
+          <TabsScroller className="scroll-fade-x -ml-2 min-w-0 flex-1 overflow-x-auto scroll-px-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <ul className="flex items-center">
+              {items.map((item) => (
+                <li key={item.id} className="shrink-0">
+                  <LocaleLink
+                    href={item.href}
+                    aria-current={item.id === current ? 'page' : undefined}
+                    className={cn(
+                      item.id === 'overview' ? cn(LINK_BASE, 'type-eyebrow mr-2 text-on-inverse') : LINK,
+                      'relative px-2 whitespace-nowrap focus-visible:focus-ring-inset after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-pill after:bg-on-inverse after:opacity-0 after:forced-color-adjust-none aria-[current=page]:after:opacity-100 forced-colors:after:bg-[CanvasText]',
+                    )}
+                  >
+                    {item.label}
+                  </LocaleLink>
+                </li>
+              ))}
+            </ul>
+          </TabsScroller>
           {passenger}
         </div>
       </Container>

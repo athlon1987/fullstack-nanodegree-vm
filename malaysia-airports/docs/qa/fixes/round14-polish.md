@@ -539,3 +539,54 @@ near; (7) shop-dine's Lighthouse LCP and FCP still later than round 13's code (+
 **For others**: `place-listing.tsx` (the lounges page's place cards) paragraphs without a `type-*`
 utility (T-T5); the site header's early load shift (0.0026); M-T2 on the phone board (the chip counts
 at opacity 0.75 at load, intermittent, also on the before-build).
+
+## X3: shell, typography, alert strip, proportion and visual polish, fix group G3 (13 December 2026)
+
+Twenty items from the review of the integrated build, in G3's files (`globals.css`, the shell,
+common, home, airport, corporate, coming-soon, help, alerts, guides, art and design-system
+components, the ops status, the facility card, the home, airport, credits, help, corporate and about
+pages, the named dictionaries, the design guard and the round-14 type, proportion, alert and motion
+specs). The detail, with every measurement, is in `docs/qa/fixes/round14-fix-shell.md`. Before-build
+`.next-r14x3-base` (`00e863b`, X2's commit) on port 3701, after-build `.next-r14x3` on port 3700; each
+item reproduced on the first from its evidence and confirmed the same way on the second. Scratch:
+`r14/polish/X3`. `src/lib/time` unchanged.
+
+| Item | Done | Before → after |
+|---|---|---|
+| credits-320-one-letter-per-line (blocker) | Facts one column (term above value) below 24rem of their column, `9rem` terms from there; items stacked under 320 px | Values under 60 px at 320: 5 / 17 (en / ms) → 0; under 120 px: 158 → 0 (also 390, 195); sideways scroll at 195: 52 / 42 → 0 |
+| left-edge-bar-notice-card | Notice tile with a full 1 px outline in its tone; guard rule "left edge bar" (any colour, ≥ 2 px, named allowlist); T-T7 any-colour solid bar | Aerotrain card 3 px left only → 1 px all round (`/en`, `/ms/kul`, `/en/bki`, light and dark) |
+| quick-actions-split-and-unequal | 8rem phone tiles, `grid-uniform`, two-line phone title slot, `overflow-wrap: normal`; grid in P-T1 to P-T7 | "Pengangkuta/n", "Penerbang/an" → none; rows 76 / 93 and 93 / 111 → equal at 320, 360, 390, 768, 1440 and 125 % |
+| leadership-names-split-320 | Two columns from 22rem; row tiles below (one container rule, measured row reservations) | "Kamaruzzam/an", "Communica/tions" → none; P-T1, P-T3 at 320, 390, 1440 |
+| malay-corporate-tabs-wrap | Tabs 8 px a side in one scrolling row with edge fades, current tab in view | Malay nav 88 px, "Hubungi" alone → 44 px, one row (1280, 1440) |
+| footer-email-orphan | `AddressText` in the footer (ending `.com.my` kept whole); contacts full width on phones | "malaysiaairports.com.m / y" → one line at 320 and 390 |
+| home-shop-lone-card | Two columns only for two or more airports | 237 px card beside an empty column → 486 × 352 |
+| gateways-unequal-widths | `grid-uniform md:grid-cols-3` | 390 / 390 / 325 → 368 × 3 (1440); 2 + 1 → 3 × 225 (768) |
+| strip-forced-colours-author-red | Octagon `forced-colors:text-[CanvasText]`; the chevron's forced rule on its own selector, LinkText | Author red → CanvasText / LinkText |
+| body-paragraph-sizes | Leads `sm:type-body-lg`; the help callout's paragraph its own sizes | 19 px `type-body` leads → 0 on 13 pages (T-T5 test) |
+| coming-soon-caps | Sentence case, no tracking | "COMING SOON" → "Coming soon" / "Akan datang" |
+| help-heading-hierarchy | Every h2 `type-display-sm` | 19 to 40 px (and 14) → 24 px × 8; sizes 8 → 7 |
+| leadership-cta-and-date-wrap | "Biography" / "Biodata" on one line; dates with no-break spaces at the call sites | 29 of 29 labels wrapped → 0; dates never split inside |
+| leadership-source-link-line | The inline link variant (underlined, no touch box) | 32 px line → 20 px, underlined |
+| orphan-link-icons | `ExternalLink` sets the arrow in a no-wrap span with the last character of its text | 3 / 4 / 48 arrows alone → 0 |
+| empty-gaps-instead-of-not-published | "Hours and scope not published" in the not-published style | 3 + 3 blank note slots → 0 |
+| about-table-and-limits | `py-3` cells, curly quotes, `grid-uniform` limitations | 3 px → 15 px; 90 / 115 → 115 |
+| malay-gateway-meta-truncation | The place wraps, the code joined to the last word | Cut in Malay → never |
+| hero-not-identity-tall-windows | `view-timeline-inset: 0px` on the hero (the `auto` inset took the page's 84 px scroll padding) | 1.00042 / −0.226 px at scroll 0 on 1920 × 1080 and taller → identity |
+| docs-summary-stale | `round14.md`: "The polish round: the state now" | — |
+
+**Tests**: `tsc` and `eslint` 0; `vitest` 72 files, 1,073 tests. Whole suite on the final build, both
+projects, three workers: **1,420 passed, 0 failed**, 194 skipped (39.7 min). The new X3 tests: 25 fail on
+the before-build. F-T12 alone: 8 of 8. Two axe checks that race a reveal fail now and then on both
+builds (open item 3 of the fix log).
+
+**Decisions for the owner** (detail in the fix log): (1) leadership under 384 px as row tiles;
+(2) quick actions two a row on phones (+118 px on the airport page at 390); (3) "Biography" /
+"Biodata"; (4) "Hours and scope not published" on contacts without a note; (5) every help h2 at 24 px;
+(6) the guard's allowlist (two dotted rails, the flight card's dashed perforation in G1's file);
+(7) corporate tabs at 8 px with a scrolling fallback; (8) credits terms above values in a narrow
+column; (9) gateways three columns at 768; (10) M-T9 met with 18 B to spare and a measuring tool to
+name; (11) section leads 17 px on phones, 19 from 640; (12) the about page's limitations equal on
+phones too.
+
+**For others**: `facilities/place-listing.tsx` paragraphs without a utility of their own (T-T5);
+the flight card's 2 px dashed divider could be 1 px (G1).

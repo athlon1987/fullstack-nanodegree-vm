@@ -35,7 +35,16 @@ export function ContactList({ contacts }: { contacts: readonly ContactView[] }) 
                 contact.value
               )}
             </p>
-            <p className={cn('type-body-sm mt-1 text-ink-2', CONTACT_SLOTS.note)}>{contact.note}</p>
+            {/* Polish X3 (spec 4.2 item 2: never an empty gap): a contact without a note says so in the
+                site's "not published" style, so its reserved lines are not blank beside a neighbour's note. */}
+            <p className={cn('type-body-sm mt-1 text-ink-2', CONTACT_SLOTS.note)}>
+              {contact.note ?? (
+                <span data-not-published="" className="inline-flex items-start gap-1.5 font-medium">
+                  <Icon name="circle-dashed" size="sm" className="mt-0.5 shrink-0" />
+                  {contact.noteMissing}
+                </span>
+              )}
+            </p>
             <SourceNote sources={contact.sources} className="mt-auto pt-1" />
           </div>
         </li>
@@ -59,7 +68,8 @@ export function CallRow({ contacts, title, allLabel, max = 2, layout = 'row' }: 
     // Polish (critique-redesign2 item 3): `card` is the help centre's key answer in the band's right
     // column, the call lines stacked on smoky glass.
     <section aria-labelledby="help-call-title" className={cn('flex flex-col gap-2', card && 'glass-dark gap-3 rounded-3xl p-5 sm:p-6')}>
-      <h2 id="help-call-title" className={cn('text-ink', card ? 'type-title-md' : 'type-title-sm')}>
+      {/* Polish X3: in the help centre's band (`card`), the page's one section-heading step (24 px). */}
+      <h2 id="help-call-title" className={cn('text-ink', card ? 'type-display-sm' : 'type-title-sm')}>
         {title}
       </h2>
       <ul className={cn('flex gap-2', card ? 'flex-col items-start' : 'flex-wrap')}>

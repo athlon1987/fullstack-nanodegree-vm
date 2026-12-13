@@ -60,11 +60,16 @@ export function ModeQuickActions({ airport, terminal, tone = 'default', classNam
   const listProps = {
     'aria-label': t('home.actions.label'),
     'data-journey-mode': effectiveMode,
+    'data-proportion': tone === 'media' ? undefined : 'quick-actions',
     className: cn(
-      // Round 4 (layout package): on phones, three tiles a row only while each is at least 6.25rem
-      // wide (rem follows the text size), so Malay titles and 125% text drop to two a row instead of
-      // breaking mid-word ("Pengangk|utan").
-      'grid grid-cols-3 gap-2 max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,6.25rem),1fr))] sm:gap-3',
+      // Round 4 (layout package): on phones, three tiles a row only while each is wide enough (rem
+      // follows the text size), so Malay titles and 125% text drop to two a row instead of breaking
+      // mid-word. Polish X3: 6.25rem still split "Pengangkuta|n" at 390 px and "Penerbangan" at 360
+      // (a 94 px title line for a 96 px word at 14/600); 8rem holds the longest title word, with
+      // room for San Francisco's wider letters (two a row up to about 430 px, three from 440).
+      // `grid-uniform` (spec 4.2): every row as tall as the tallest, so a two-line title in one row
+      // no longer leaves the other row shorter (76 vs 93 px at 390).
+      'grid-uniform grid-cols-3 gap-2 max-sm:grid-cols-[repeat(auto-fill,minmax(min(100%,8rem),1fr))] sm:gap-3',
       LG_COLUMNS[Math.min(actions.length, 6)],
       // Polish 1b (critique-redesign1b item 2): over the home photograph on a phone, one row that
       // scrolls sideways (from edge to edge, snapping to each tile) instead of two rows of three,
@@ -89,6 +94,10 @@ export function ModeQuickActions({ airport, terminal, tone = 'default', classNam
           emphasis={index === 0 && !missing}
           emphasisLabel={t('home.actions.startHere')}
           tone={tone}
+          /* Polish X3 (spec 4.2): on phones, where a tile is its badge and its title (the hint is
+             hidden), the title keeps two lines, so every tile is the same and the titles line up.
+             Not over the home photograph, where a phone tile is a one-line pill. */
+          titleClassName={tone === 'media' ? undefined : 'max-sm:slot-2'}
           /* Compact tiles for the first screen: on phones the hint is hidden and the type is smaller. */
           className={cn(TILE, tone === 'media' && MEDIA_PHONE_TILE, missing && 'after:pointer-events-none after:absolute after:inset-1 after:rounded-[calc(var(--radius-2xl)-0.25rem)] after:border after:border-dashed after:border-current/45')}
         />

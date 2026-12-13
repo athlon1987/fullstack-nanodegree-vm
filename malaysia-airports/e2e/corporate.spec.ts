@@ -124,7 +124,7 @@ test.describe('corporate', () => {
     // (a modal dialog named by the person), focus moves to its Close button, and Escape closes it
     // and gives focus back to the button (was: an inline panel, focus staying on the button).
     const chairman = board.getByRole('article', { name: 'Tan Sri (Dr) Azmil Khalid' });
-    const toggle = chairman.getByRole('button', { name: /^Read biography\s?: Tan Sri \(Dr\) Azmil Khalid/ });
+    const toggle = chairman.getByRole('button', { name: /^Biography\s?: Tan Sri \(Dr\) Azmil Khalid/ });
     await expect(toggle).toHaveAttribute('aria-haspopup', 'dialog');
     const panel = page.getByRole('dialog', { name: 'Tan Sri (Dr) Azmil Khalid' });
     await expect(panel).toBeHidden();

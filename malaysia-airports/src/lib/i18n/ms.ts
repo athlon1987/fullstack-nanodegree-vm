@@ -79,6 +79,7 @@ export const ms: Dictionary = {
       airside: 'Selepas pemeriksaan keselamatan',
       notPublished: 'Tidak diterbitkan',
       hoursNotPublished: 'Waktu operasi tidak diterbitkan',
+      contactNoteNotPublished: 'Waktu operasi dan skop tidak diterbitkan',
       unverified: 'Belum disahkan',
       loading: 'Memuatkan',
       today: 'Hari ini',

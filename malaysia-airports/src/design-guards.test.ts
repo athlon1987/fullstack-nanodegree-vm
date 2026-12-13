@@ -15,6 +15,9 @@
  * and ring (a state), the guide hero's gold ring art (an illustration), gold-soft badges and
  * chips, the gold button, airport code pills and count badges.
  *
+ * Polish X3: the left-edge rule covers every colour (a 3 px blue rule had survived on the airport's
+ * notice card), with an explicit allowlist (`EDGE_BAR_ALLOWED`) for the timeline rails.
+ *
  * **On for every run since step A7 (integration, both streams merged).** The whole of `src/` is
  * scanned; a path filter still narrows a run on demand, and the rule tests below always run:
  *
@@ -110,6 +113,8 @@ export interface Rule {
   why: string;
   /** The offending tokens, or none. */
   match: (tokens: Token[]) => Token[];
+  /** Explicit exceptions: a file and the class string's tokens that the spec keeps on purpose. */
+  allow?: (file: string, tokens: Token[]) => boolean;
 }
 
 const single = (id: string, why: string, test: (utility: string, token: Token) => boolean): Rule => ({
@@ -142,6 +147,44 @@ export const RULES: readonly Rule[] = [
   pair('border-t/b + border-gold', 'no gold section boundary', (t) => /^border-[tby]$/.test(t.utility), (t) => /^border-gold/.test(t.utility)),
   pair('border-l + gold', 'no gold bar on the left edge', (t) => /^border-[ls](?:$|-)/.test(t.utility) && !/^border-[ls]-gold/.test(t.utility), (t) => /^border-(?:[ls]-)?gold/.test(t.utility)),
   single('border-l-gold', 'no gold bar on the left edge', (u) => /^border-[ls]-gold/.test(u)),
+  // Polish X3: the gold-only rules let a 3 px blue rule on the left of the airport's notice card
+  // through (`flights/ops-status.tsx`), the same pattern in another colour. Any colour now: a left
+  // (or start) border of 2 px or more that the right (or end) edge does not share.
+  {
+    id: 'left edge bar',
+    why: 'no bar on the left edge of a box, in any colour (spec 2.6; polish X3): show a state with an icon and a label, or a full 1 px border',
+    match: (tokens) => {
+      const bars = tokens.filter((token) => isEdgeBar(token.utility));
+      const bothSides = tokens.some((token) => /^border-(?:[re]|x)-(?:[2-8]|\[)/.test(token.utility));
+      return bothSides ? [] : bars;
+    },
+    allow: (file, tokens) => EDGE_BAR_ALLOWED.some((entry) => entry.file === file && entry.tokens.every((name) => tokens.some((token) => token.raw === name))),
+  },
+];
+
+/** `border-l-2`, `border-s-4`, `border-l-[3px]`, `border-l-[0.25rem]`: a left or start border of at least 2 px. */
+function isEdgeBar(utility: string): boolean {
+  const named = /^border-[ls]-([2-8])$/.exec(utility);
+  if (named) return true;
+  const arbitrary = /^border-[ls]-\[(\d+(?:\.\d+)?)(px|rem)\]$/.exec(utility);
+  if (!arbitrary) return false;
+  const px = Number(arbitrary[1]) * (arbitrary[2] === 'rem' ? 16 : 1);
+  return px >= 2;
+}
+
+/**
+ * The only left-edge lines the spec keeps (2.6, last row: the journey timeline's rail, a state),
+ * matched by file and by the exact classes of the line. Nothing else may be added here without an
+ * owner's decision in the fix log.
+ */
+const EDGE_BAR_ALLOWED: readonly { file: string; tokens: readonly string[]; why: string }[] = [
+  { file: 'src/components/flights/journey-timeline.tsx', tokens: ['border-l-2', 'border-dotted'], why: 'the journey timeline\'s dotted rail to the next step (spec 2.6, kept)' },
+  { file: 'src/components/ui/timeline.tsx', tokens: ['border-l-2', 'border-dotted'], why: 'the same dotted rail between the steps of the generic timeline (a w-px thread, not a box edge)' },
+  {
+    file: 'src/components/flights/flight-status-hero.tsx',
+    tokens: ['@3xl:border-l-2', 'border-dashed'],
+    why: 'the dashed perforation between the two halves of the flight card (border-t-2 across the top on phones); a divider, not a box edge. Recorded for the owner in round14-fix-shell.md',
+  },
 ];
 
 export interface Hit {
@@ -157,7 +200,7 @@ export function scanSource(source: string, file: string): Hit[] {
     const tokens = tokensOf(text);
     for (const rule of RULES) {
       const matched = rule.match(tokens);
-      if (matched.length > 0) hits.push({ file, line, rule: rule.id, tokens: matched.map((token) => token.raw).join(' ') });
+      if (matched.length > 0 && !rule.allow?.(file, tokens)) hits.push({ file, line, rule: rule.id, tokens: matched.map((token) => token.raw).join(' ') });
     }
   }
   return hits;
@@ -252,6 +295,12 @@ describe('design guards: the rules (always on)', () => {
       ["const TONES = { ivory: 'bg-ivory border-t border-gold/35' };", 'border-t/b + border-gold'],
       ["'lg:-ml-px lg:border-l-2 lg:border-transparent lg:hover:border-gold lg:hover:text-ink'", 'border-l + gold'],
       ['<div className="border-l-4 border-l-gold-ink" />', 'border-l-gold'],
+      // Polish X3: the airport overview's notice card, as round 14 left it (a blue rule), and the other spellings.
+      ["'flex min-w-0 flex-col gap-2 rounded-xl border-l-[3px] bg-surface py-4 pr-4 pl-4 shadow-sm', warning ? 'border-l-warning-border' : 'border-l-info-border'", 'left edge bar'],
+      ['<div className="border-l-2 border-primary pl-4">quote</div>', 'left edge bar'],
+      ['<div className="sm:border-s-4 border-line-strong" />', 'left edge bar'],
+      ['<div className="border-l-[0.25rem] border-info-border" />', 'left edge bar'],
+      ['<aside className="hover:border-l-8 border-critical-border" />', 'left edge bar'],
     ];
     for (const [code, rule] of cases) expect(rulesHit(code), code).toContain(rule);
   });
@@ -263,9 +312,14 @@ describe('design guards: the rules (always on)', () => {
       "gold: 'border-gold bg-gold-soft text-gold-ink'",
       '<span className="type-data-xs absolute top-1 right-0.5 flex h-4.5 min-w-4.5 rounded-pill bg-gold px-1 font-bold text-on-gold">3</span>',
       '<span className="type-caption flex size-9 rounded-xl bg-gold-soft font-semibold text-gold-ink">KUL</span>',
-      // The journey timeline's current-step rail and the guide hero's ring (kept on purpose).
-      "current ? 'w-0.5 bg-[linear-gradient(to_bottom,var(--color-gold),var(--color-line-control))]' : 'border-l-2 border-dotted border-line-strong'",
+      // The journey timeline's current-step rail (its dotted rail is on the allowlist: see the polish X3
+      // test below) and the guide hero's ring (kept on purpose).
+      "current ? 'w-0.5 bg-[linear-gradient(to_bottom,var(--color-gold),var(--color-line-control))]' : 'w-px bg-line-strong'",
       '<span className="absolute inset-5 rounded-full border border-gold/50" />',
+      // A full outline, a hairline divider, a one-sided border on both edges, and 1 px on the left.
+      "'rounded-xl border bg-surface p-4 border-warning-border'",
+      '<li className="border-l border-line pl-4">x</li>',
+      '<div className="border-x-2 border-l-2 border-line" />',
       // What replaced the ornaments.
       "'aria-[current]:after:h-0.5 aria-[current]:after:bg-ink forced-colors:aria-[current]:after:bg-[CanvasText]'",
       '<p className="type-eyebrow mb-2 text-ink-2">x</p>',
@@ -279,6 +333,15 @@ describe('design guards: the rules (always on)', () => {
       '/* rule-gold, reveal-rule and draw-in are gone */ export const y = 2;',
     ];
     for (const code of kept) expect(rulesHit(code), code).toEqual([]);
+  });
+
+  it('allows only the left-edge lines the spec keeps, in their own files (polish X3)', () => {
+    const rail = "gone ? 'w-0.5 bg-ink-3' : 'border-l-2 border-dotted border-line-control'";
+    expect(scanSource(rail, 'src/components/flights/journey-timeline.tsx')).toEqual([]);
+    // The same classes anywhere else are a bar on a box.
+    expect(scanSource(rail, 'src/components/home/home-sections.tsx').map((hit) => hit.rule)).toEqual(['left edge bar']);
+    // A solid bar in the timeline's file is not the rail.
+    expect(scanSource("'border-l-2 border-primary'", 'src/components/flights/journey-timeline.tsx').map((hit) => hit.rule)).toEqual(['left edge bar']);
   });
 
   it('reads template literals and reports the line of each hit', () => {

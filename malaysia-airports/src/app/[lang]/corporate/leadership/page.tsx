@@ -46,7 +46,10 @@ function SourceNote({ group, lang, t }: { group: LeaderGroup; lang: Lang; t: Tra
         date: formatPartialDate(LEADERSHIP_RETRIEVED, lang),
       })}{' '}
       {t('corporatePages.leadership.changedNote')}{' '}
-      <ExternalLink variant="action" href={page.url} className="text-ink">
+      {/* Polish X3: a link inside the sentence (spec 2.5): underlined at rest in primary-ink, and
+          no 44 px touch box, which opened a 32 px line around it (an inline link in running text
+          is exempt from the target size, WCAG 2.5.8). */}
+      <ExternalLink href={page.url}>
         {t(group === 'board' ? 'corporatePages.leadership.officialBoard' : 'corporatePages.leadership.officialManagement')}
       </ExternalLink>
     </p>
@@ -60,7 +63,9 @@ function SourceNote({ group, lang, t }: { group: LeaderGroup; lang: Lang; t: Tra
 // about 150 % text, so a name or a date is never split mid-word at 200 %.
 const GRID_FRAME = '@container';
 // Round 14 (spec 4.4 grid 14): `grid-uniform`, every tile of a grid as tall as the tallest.
-const GRID = 'grid-uniform grid-cols-1 gap-3 @min-[17.5rem]:grid-cols-2 @min-[30rem]:grid-cols-3 @min-[50rem]:grid-cols-5 @min-[70rem]:grid-cols-6 sm:gap-4';
+// Polish X3: two columns from 22rem (was 17.5rem): at 320 px the 138 px cards split "Kamaruzzam|an";
+// below 22rem one column of row tiles (leader-card.tsx), the portrait beside the words.
+const GRID = 'grid-uniform grid-cols-1 gap-3 @min-[22rem]:grid-cols-2 @min-[30rem]:grid-cols-3 @min-[50rem]:grid-cols-5 @min-[70rem]:grid-cols-6 sm:gap-4';
 
 /**
  * Round 11 (client request 1): the Board of Directors, its committees and the management team,

@@ -47,7 +47,11 @@ const LISTED: Listed[] = [
   { path: '/kul/transport', grids: ['terminal-transfers', 'inside-terminal'], specGrids: '6' },
   { path: '/kul/facilities', grids: ['place-list', 'facility-cards', 'facility-placeholders'], specGrids: '9, 10', prepare: openPlaceGroups },
   { path: '/help', grids: ['help-topics', 'help-contacts'], specGrids: '11, 12' },
-  { path: '/kul', grids: ['glance', 'airport-contacts'], specGrids: '12, 13' },
+  // Polish X3: the airport's quick actions (spec 4.4 "quick actions at 1440" were uniform, phones were not).
+  { path: '/kul', grids: ['glance', 'airport-contacts', 'quick-actions'], specGrids: '12, 13 and the quick actions' },
+  { path: '/pen', grids: ['quick-actions'], specGrids: 'the quick actions, Penang' },
+  // Polish X3: the home's gateways ("already uniform" in spec 4.4, but 390 / 390 / 325 px at 1440).
+  { path: '', grids: ['gateways'], specGrids: 'the home gateways' },
   { path: '/corporate/leadership', grids: ['leadership-board', 'leadership-committees', 'leadership-management'], specGrids: '14' },
   { path: '/guides', grids: ['guides-hub', 'guides-next'], specGrids: '15' },
   { path: '/guides/baggage', grids: ['guide-related', 'guide-airport-notes'], specGrids: '15' },
@@ -284,6 +288,26 @@ test.describe('round 14 proportion (spec 4, 10.3)', () => {
       }
     });
   }
+
+  test('polish X3: the home gateways and the airport quick actions are equal at 768 px too (en, ms)', async ({ page }) => {
+    for (const lang of LANGS) {
+      for (const [path, grid] of [['', 'gateways'], ['/kul', 'quick-actions']] as const) {
+        await open(page, lang, { path, grids: [grid], specGrids: '' }, 768);
+        const report = (await measureGrids(page)).find((item) => item.grid === grid)!;
+        const where = `/${lang}${path} at 768 px, ${grid}`;
+        expect(report.boxes, where).toBeGreaterThan(1);
+        expect(report.heightSpread, `${where}: heights`).toBeLessThanOrEqual(1);
+        expect(report.widthSpread, `${where}: widths`).toBeLessThanOrEqual(1);
+        expect(report.autoRows, `${where}: grid-auto-rows`).toBe('1fr');
+        // No card alone on the last row (the third gateway sat alone at 768 with two columns).
+        const rows = await page.locator(`[data-proportion="${grid}"]`).evaluate((list) => {
+          const tops = [...list.children].map((child) => Math.round(child.getBoundingClientRect().top));
+          return { columns: tops.filter((top) => top === tops[0]).length, count: tops.length };
+        });
+        if (grid === 'gateways') expect(rows.count % rows.columns, `${where}: a card alone on its row`).toBe(0);
+      }
+    }
+  });
 
   test('P-T7 on the flights board: no time, gate or price is clamped or cut (320, 390, 1440 px and 125 % text)', async ({ page }) => {
     for (const lang of LANGS) {

@@ -1,6 +1,7 @@
 import { GROUP_CONTACTS, getSource, pick, type Lang } from '@/content';
 import { getT } from '@/lib/i18n';
 import { MahbLogo } from '@/components/art/mahb-logo';
+import { AddressText } from '@/components/common/address-text';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Container } from '@/components/ui/container';
@@ -104,15 +105,21 @@ export function SiteFooter({ lang }: { lang: Lang }) {
                 { href: '/design-system', label: t('footer.designSystem') },
               ]}
             />
-            <div className="min-w-0">
+            {/* Polish X3: on phones and small tablets (two or three auto-filled columns of 9rem) the
+                contacts take the grid's whole width, so the e-mail address is one line (it wrapped as
+                "info@ / malaysiaairports.com.m / y" in a 163 px column at 390 px). Elsewhere it
+                breaks only at its seams (`AddressText`). */}
+            <div className="min-w-0 max-md:col-span-full">
               <h2 className="type-eyebrow mb-4 text-ink">{t('shell.footer.contactsTitle')}</h2>
               <ul className="type-body-sm flex flex-col gap-2.5">
                 {contacts.map((contact) => (
                   <li key={contact.value} className="min-w-0">
                     <span className="type-caption block text-ink-2">{pick(contact.label, lang)}</span>
-                    {/* Round 4: a long address breaks after a dot or an @, never mid-word (it used break-all). */}
+                    {/* Round 4: a long address breaks after a dot or an @, never mid-word (it used break-all).
+                        Polish X3: `AddressText`, the site's one rule for addresses (after "@" and "/",
+                        before ".com.my", never inside a word); a phone number is left as it is. */}
                     <a href={contact.href} className="link inline-flex min-h-8 flex-wrap items-center text-ink touch:min-h-11">
-                      {breakable(contact.value)}
+                      {contact.href?.startsWith('tel:') ? contact.value : <AddressText value={contact.value} />}
                     </a>
                   </li>
                 ))}
@@ -139,19 +146,4 @@ export function SiteFooter({ lang }: { lang: Lang }) {
       </Container>
     </footer>
   );
-}
-
-/**
- * A web or e-mail address with a line-break opportunity after each dot, @ or slash; a part longer
- * than the column (at 200% text) breaks where it must instead of running off the page (round 6).
- */
-// Polish 1 (critique round 10): break after an @ or a slash only, so a domain is never split
-// ("info@malaysiaairports." / "com.my" at 1440); `overflow-wrap: anywhere` still saves a narrow column.
-function breakable(value: string) {
-  return value.split(/(?<=[@/])/).map((part, index) => (
-    <span key={index} className="[overflow-wrap:anywhere]">
-      {part}
-      <wbr />
-    </span>
-  ));
 }

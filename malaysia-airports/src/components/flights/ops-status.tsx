@@ -165,9 +165,11 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
 
   if (variant === 'tiles') {
     // Redesign round one (critique item 6): never a card stretched around a single pill. A service
-    // with a notice gets a full-width alert (amber or blue icon, a 3 px rule on the left, no
-    // outline); the queue estimates get a small card of their own; the services with no notice
-    // share one compact line ("Status not available" and their names), with where to check.
+    // with a notice gets a full-width alert (amber or blue icon and label, a 1 px outline in the
+    // severity's tone, as the other notice cards); the queue estimates get a small card of their
+    // own; the services with no notice share one compact line ("Status not available" and their
+    // names), with where to check. Polish X3: the 3 px rule on the left edge is gone (the pattern
+    // the owner called "Claude generated", spec 2.6); the icon chip and the label carry the severity.
     const waitsOf = (item: OpsStatusLine) => item.waits.filter((wait) => (checkpoints ?? ['security', 'immigration-departure']).includes(wait.checkpoint));
     const alert = (item: OpsStatusLine) => {
       const noticeSources = (item.notice?.sources ?? []).map((id) => sources[id]).filter((source): source is Source => Boolean(source));
@@ -179,8 +181,8 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
           data-ops-service={item.service}
           data-ops-state={item.state}
           className={cn(
-            'flex min-w-0 flex-col gap-2 rounded-xl border-l-[3px] bg-surface py-4 pr-4 pl-4 shadow-sm sm:flex-row sm:items-start sm:gap-4 sm:pr-5 sm:pl-5 forced-colors:border',
-            warning ? 'border-l-warning-border' : 'border-l-info-border',
+            'flex min-w-0 flex-col gap-2 rounded-xl border bg-surface p-4 shadow-sm sm:flex-row sm:items-start sm:gap-4 sm:p-5 forced-colors:border-[CanvasText]',
+            warning ? 'border-warning-border' : 'border-info-border',
           )}
         >
           <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', warning ? 'bg-warning-bg text-warning-fg' : 'bg-info-bg text-info-fg')}>

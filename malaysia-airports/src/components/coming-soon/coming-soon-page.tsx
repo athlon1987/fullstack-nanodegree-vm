@@ -72,10 +72,14 @@ export function comingSoonMetadata(rawLang: string, slug: string, section: PageS
   });
 }
 
-/** A small gold "Coming soon" mark with a breathing dot (motion only where allowed). */
+/**
+ * A small gold "Coming soon" mark with a breathing dot (motion only where allowed). Polish X3: in
+ * sentence case with no letter-spacing, as every label since round 14 ("COMING SOON" was the
+ * retired capitals-and-tracking kicker); the dictionary's words as written.
+ */
 export function ComingSoonBadge({ label, className }: { label: string; className?: string }) {
   return (
-    <span className={cn('type-caption inline-flex items-center gap-2 rounded-pill bg-gold px-3 py-1 font-semibold tracking-[0.06em] text-on-gold uppercase', className)}>
+    <span className={cn('type-caption inline-flex items-center gap-2 rounded-pill bg-gold px-3 py-1 font-semibold text-on-gold', className)}>
       <span aria-hidden="true" className="relative flex size-2">
         <span className="absolute inset-0 rounded-full bg-on-gold opacity-0 motion-ok:animate-pulse-ring" />
         <span className="relative size-2 rounded-full bg-on-gold" />

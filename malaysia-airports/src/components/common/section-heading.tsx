@@ -16,8 +16,12 @@ export interface SectionHeadingProps {
   action?: ReactNode;
   /** Heading level; 2 by default. */
   level?: 2 | 3;
-  /** `display` (default): big, confident section type. `title`: the interface size, for dense tool pages. */
-  variant?: 'display' | 'title';
+  /**
+   * `display` (default): big, confident section type. `title`: the interface size, for dense tool
+   * pages. `compact`: `type-display-sm` (24 px), for a page whose every section heading takes that one
+   * step (polish X3: the help centre's h2s were six sizes, 14 to 40 px).
+   */
+  variant?: 'display' | 'title' | 'compact';
   id?: string;
   className?: string;
 }
@@ -41,10 +45,13 @@ export function SectionHeading({ eyebrow, title, lead, action, level = 2, varian
         {eyebrow ? (
           <p className="type-eyebrow mb-2 text-ink-2">{eyebrow}</p>
         ) : null}
-        <Heading id={id} className={cn('text-ink', variant === 'display' ? 'type-display-md' : 'type-title-lg')}>
+        <Heading id={id} className={cn('text-ink', variant === 'display' ? 'type-display-md' : variant === 'compact' ? 'type-display-sm' : 'type-title-lg')}>
           {title}
         </Heading>
-        {lead ? <p className="type-body mt-4 max-w-reading text-ink-2 sm:text-lg">{lead}</p> : null}
+        {/* Polish X3 (T-T5): one scale step per width, never a body size nudged up: the body's own size
+            on phones (inherited), `type-body-lg` (19 px, its own tracking) from `sm`. It was
+            `type-body sm:text-lg`, a 19 px "body" paragraph with the 17 px tracking. */}
+        {lead ? <p className="mt-4 max-w-reading text-ink-2 sm:type-body-lg">{lead}</p> : null}
       </div>
       {action ? <div className="flex shrink-0 items-center sm:justify-end">{action}</div> : null}
     </Reveal>

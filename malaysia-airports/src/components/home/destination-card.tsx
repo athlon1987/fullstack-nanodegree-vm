@@ -5,7 +5,6 @@ import { getT } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
 import { revealPhoto } from '@/lib/motion';
 import { AirportVignette } from '@/components/art/airport-vignette';
-import { AirportCode } from '@/components/common/airport-code';
 import { sectionPath } from '@/components/shell/sections';
 import { CardLink } from '@/components/ui/card';
 import { DeferredImage } from '@/components/ui/deferred-image';
@@ -121,10 +120,21 @@ export function DestinationCard({ airport: record, terminal, lang, shape = 'port
       <div className="on-media scrim-behind rounded-b-[inherit] p-5 pt-6 text-ink [--scrim-behind-fade:3rem] sm:p-6 sm:pt-8">
         {/* Redesign round one (critique item 21): the place and the code on one line above, the
             city in display type (the section-title size already on the home, so no new size). */}
-        <p className="type-caption flex items-center gap-2 font-semibold text-ink-2">
-          <span className="min-w-0 truncate">{terminal ? airport.name : place}</span>
-          <span aria-hidden="true">·</span>
-          <AirportCode code={airport.code} name={airport.name} size="sm" className="shrink-0 text-ink" />
+        {/* Polish X3 (spec 4.2: authored copy is never clamped): the place wraps instead of being cut
+            ("Lapangan Terbang Antarabangsa Kuala Lum…" in Malay at 390 px). On the gateways row
+            (`landscape`) it keeps two lines, its text at their foot, so the names below line up
+            across the row whether the place takes one line or two. */}
+        <p className={cn('type-caption font-semibold text-ink-2', shape === 'landscape' && 'slot-2 flex flex-col justify-end')}>
+          <span>
+            {terminal ? airport.name : place}
+            {/* No-break spaces: the code never wraps onto a line of its own ("· KUL" alone in Malay at 768 px). */}
+            <span aria-hidden="true">{'\u00a0·\u00a0'}</span>
+            {/* The code in the line's own size, so a two-line place keeps the caption's line height
+                (an inline 14 px code box made the line taller than its reservation). */}
+            <abbr title={airport.name} className="tracking-data text-ink uppercase no-underline [font-variant-numeric:tabular-nums]">
+              {airport.code}
+            </abbr>
+          </span>
         </p>
         <h3 className="type-title-lg mt-1 min-w-0 leading-tight tracking-tight text-ink">
           <CardLink href={sectionPath(airport.slug, 'overview', terminal?.id)}>{title}</CardLink>

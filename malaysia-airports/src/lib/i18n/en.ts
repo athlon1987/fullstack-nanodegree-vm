@@ -80,6 +80,8 @@ export const en = {
       notPublished: 'Not published',
       // Round 14 (spec 4.2): the hours line of a uniform card when no source gives them.
       hoursNotPublished: 'Hours not published',
+      // Polish X3 (spec 4.2 item 2): a contact card's note line when no source says more.
+      contactNoteNotPublished: 'Hours and scope not published',
       unverified: 'Not yet verified',
       loading: 'Loading',
       today: 'Today',

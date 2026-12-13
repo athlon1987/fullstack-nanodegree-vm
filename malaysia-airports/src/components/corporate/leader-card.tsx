@@ -1,6 +1,7 @@
 import { BOARD_COMMITTEES, LEADERSHIP_RETRIEVED, pick, type Lang, type Leader } from '@/content';
 import type { Translator } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
+import { noBreak } from '@/components/common/no-break';
 import { BioToggle } from './bio-toggle';
 import { formatPartialDate, resolveCorporateSources } from './corporate-data.server';
 import { FactMeta } from './fact-meta';
@@ -35,6 +36,8 @@ export interface LeaderCardProps {
  * midnight card.
  */
 function Portrait({ leader, lang, t, lead, tile = false, eager = false }: { leader: Leader; lang: Lang; t: Translator; lead: boolean; tile?: boolean; eager?: boolean }) {
+  // Polish X3: in a one-column grid of a narrow phone the tile is a row, the portrait 5rem wide beside
+  // the words (`[data-leader-tile]` in globals.css).
   const size = tile ? 'w-full aspect-[4/5]' : lead ? 'w-28 h-[9.333rem] sm:w-[11.25rem] sm:h-60' : 'w-24 h-32 sm:w-[11.25rem] sm:h-60';
   const corners = tile ? '' : 'rounded-xl';
   const alt = t('corporatePages.leadership.portraitAlt', { name: leader.name, title: pick(leader.title, lang) });
@@ -69,12 +72,18 @@ function Portrait({ leader, lang, t, lead, tile = false, eager = false }: { lead
 
 /**
  * Reservations of a leadership tile, in lines (spec 4.2), measured in English and Malay at 320, 390
- * and 1440 px (fix log, A6). Names and titles are never clamped.
+ * and 1440 px (fix log, A6). Names and titles are never clamped. Polish X3: the narrow one-column
+ * grid (a row tile, its words in a 182 px column at 320 px) has its own, smaller reservations (the
+ * second value, `data-row-lines`), measured there in both languages at 320, 340, 360 and 383 px:
+ * names 2 lines, titles 1 (Board) and 3 (management, Malay), the appointment 1 (round14-fix-shell.md).
  */
 const TILE_SLOTS = {
-  board: { name: 'slot-3', title: 'slot-2', appointed: 'slot-2' },
-  management: { name: 'slot-4', title: 'slot-6 min-[24rem]:slot-4', appointed: 'slot-2' },
+  board: { name: ['slot-3', 2], title: ['slot-2', 1], appointed: ['slot-2', 1] },
+  management: { name: ['slot-4', 2], title: ['slot-4', 3], appointed: ['slot-2', 1] },
 } as const;
+
+/** A slot's row-tile reservation (`data-row-lines`, read by `[data-leader-tile]` in globals.css). */
+const rowLines = ([, lines]: readonly [string, number]) => ({ 'data-row-lines': lines });
 
 /**
  * Round 11: one member of the Board or the management team. Name and title as published, the
@@ -93,7 +102,7 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
   const bio = (className: string) => (
       <BioToggle
         className={className}
-        showLabel={t('corporatePages.leadership.readBio')}
+        showLabel={t(layout === 'tile' ? 'corporatePages.leadership.bioShort' : 'corporatePages.leadership.readBio')}
         closeLabel={t('corporatePages.leadership.closeBio')}
         name={leader.name}
         title={title}
@@ -135,16 +144,27 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
       // Round 14 (spec 4.4 grid 14): every tile of a grid the same size: the portrait 4:5, the name and
       // the title in reserved lines, then the appointment and the cross-link in one line each (kept
       // empty where a leader has none), so the biography buttons of a row line up.
-      <article id={leader.id} aria-labelledby={`${leader.id}-name`} className="card-uniform scroll-mt-32 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+      // Polish X3: names and titles never break inside a word (`overflow-wrap: normal`): the grid
+      // gives every card room for its longest word (one column below 22rem, where the card is a row:
+      // the portrait beside the words; "Kamaruzzam|an" and "Communica|tions" in 138 px cards at 320).
+      // The appointment date is one unit ("1 August 2024" never splits).
+      <article
+        id={leader.id}
+        aria-labelledby={`${leader.id}-name`}
+        data-leader-tile=""
+        className="card-uniform scroll-mt-32 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm"
+      >
         <Portrait leader={leader} lang={lang} t={t} lead={lead} tile eager={eager} />
-        <div className="flex flex-1 flex-col px-3.5 pt-3 pb-1.5 sm:px-4 sm:pt-3.5">
-          <Heading id={`${leader.id}-name`} className={cn('type-title-sm text-ink', TILE_SLOTS[grid].name)}>
+        <div className="flex min-w-0 flex-1 flex-col px-3.5 pt-3 pb-1.5 sm:px-4 sm:pt-3.5">
+          <Heading id={`${leader.id}-name`} {...rowLines(TILE_SLOTS[grid].name)} className={cn('type-title-sm text-ink [overflow-wrap:normal]', TILE_SLOTS[grid].name[0])}>
             {leader.name}
           </Heading>
-          <p className={cn('type-body-sm mt-1 text-ink-2', TILE_SLOTS[grid].title)}>{title}</p>
+          <p {...rowLines(TILE_SLOTS[grid].title)} className={cn('type-body-sm mt-1 text-ink-2 [overflow-wrap:normal]', TILE_SLOTS[grid].title[0])}>
+            {title}
+          </p>
           <div className="mt-auto pt-2">
-            <p className={cn('type-caption font-semibold text-ink-3', TILE_SLOTS[grid].appointed)}>
-              {leader.appointed ? t('corporatePages.leadership.appointed', { date: formatPartialDate(leader.appointed, lang) }) : null}
+            <p {...rowLines(TILE_SLOTS[grid].appointed)} className={cn('type-caption font-semibold text-ink-3', TILE_SLOTS[grid].appointed[0])}>
+              {leader.appointed ? t('corporatePages.leadership.appointed', { date: noBreak(formatPartialDate(leader.appointed, lang)) }) : null}
             </p>
             {crossLink ? (
               <a href={crossLink.href} className="link type-body-sm mt-1 inline-block text-ink">
@@ -172,7 +192,7 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
           </Heading>
           <p className={cn('text-ink-2', lead ? 'type-body-lg mt-1.5' : 'type-body-sm mt-1')}>{title}</p>
           {leader.appointed ? (
-            <p className="type-caption mt-1.5 font-semibold text-ink-3">{t('corporatePages.leadership.appointed', { date: formatPartialDate(leader.appointed, lang) })}</p>
+            <p className="type-caption mt-1.5 font-semibold text-ink-3">{t('corporatePages.leadership.appointed', { date: noBreak(formatPartialDate(leader.appointed, lang)) })}</p>
           ) : null}
           {crossLink ? (
             <a href={crossLink.href} className="link type-body-sm mt-1.5 inline-block text-ink">

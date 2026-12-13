@@ -360,13 +360,16 @@ export function HomeNetwork({ lang }: { lang: Lang }) {
       <h3 id="home-gateways-title" className="type-title-lg mt-12 mb-5 text-ink sm:mt-14">
         {t('home.v2.gatewaysTitle')}
       </h3>
-      <Reveal as="ul" stagger photo aria-labelledby="home-gateways-title" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-5">
+      {/* Polish X3 (spec 4.1): three equal columns from 48rem, one below. The columns were 1.2 : 1.2 : 1
+          (Subang 65 px narrower at 1440), and two columns at 768 left the third card alone on a row.
+          `grid-uniform`: every card as tall as the tallest. */}
+      <Reveal as="ul" stagger photo aria-labelledby="home-gateways-title" data-proportion="gateways" className="grid-uniform gap-4 md:grid-cols-3 lg:gap-5">
         {gateways.flatMap((airport) =>
           isMultiTerminal(airport)
             ? airport.terminals.map((terminal) => (
-                <DestinationCard key={`${airport.slug}-${terminal.id}`} airport={airport} terminal={terminal} lang={lang} shape="landscape" sizes="(min-width: 64rem) 36vw, (min-width: 40rem) 50vw, 100vw" />
+                <DestinationCard key={`${airport.slug}-${terminal.id}`} airport={airport} terminal={terminal} lang={lang} shape="landscape" sizes="(min-width: 48rem) 33vw, 100vw" />
               ))
-            : [<DestinationCard key={airport.slug} airport={airport} lang={lang} shape="landscape" sizes="(min-width: 64rem) 28vw, (min-width: 40rem) 50vw, 100vw" />],
+            : [<DestinationCard key={airport.slug} airport={airport} lang={lang} shape="landscape" sizes="(min-width: 48rem) 33vw, 100vw" />],
         )}
       </Reveal>
 
@@ -505,13 +508,15 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
           <SectionHeading id="home-shop-title" eyebrow={t('home.shop.eyebrow')} title={t('home.shop.title')} lead={t('home.shop.lead')} />
           <LazyShopDineStrip outletCounts={outletCounts} usableFilters={usableFilters} />
         </div>
-        <Reveal as="ul" stagger photo className="grid gap-3 sm:grid-cols-2">
+        {/* Polish X3: two columns only for two or more airports; one airport is one wide feature
+            card (it was a 237 px card beside an empty column at 1440). */}
+        <Reveal as="ul" stagger photo className={cn('grid gap-3', showcase.length > 1 && 'sm:grid-cols-2')}>
           {showcase.map((item, index) => {
             const photo = SHOP_CARD_PHOTOS[index];
             return (
               <li
                 key={item.slug}
-                className={cn('on-media group/shop relative isolate flex min-h-44 flex-col justify-end overflow-hidden rounded-3xl p-5 text-ink shadow-md sm:p-6', index === 0 && 'sm:row-span-2 sm:min-h-[22rem]', photo && 'min-h-52 bg-midnight')}
+                className={cn('on-media group/shop relative isolate flex min-h-44 flex-col justify-end overflow-hidden rounded-3xl p-5 text-ink shadow-md sm:p-6', index === 0 && 'sm:min-h-[22rem]', index === 0 && showcase.length > 1 && 'sm:row-span-2', photo && 'min-h-52 bg-midnight')}
                 style={photo ? undefined : { backgroundImage: SHOP_CARD_GROUNDS[index % SHOP_CARD_GROUNDS.length] }}
               >
                 {photo ? (
@@ -522,7 +527,7 @@ export function HomeShopDine({ lang }: { lang: Lang }) {
                       src={photo.src}
                       alt=""
                       fill
-                      sizes="(min-width: 64rem) 22vw, (min-width: 40rem) 50vw, 100vw"
+                      sizes={showcase.length > 1 ? '(min-width: 64rem) 22vw, (min-width: 40rem) 50vw, 100vw' : '(min-width: 64rem) 44vw, 100vw'}
                       quality={60}
                       blurDataURL={photo.blurDataURL}
                       style={{ objectPosition: objectPosition(photo) }}
