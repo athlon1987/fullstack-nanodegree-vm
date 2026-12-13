@@ -1,0 +1,6181 @@
+{
+ "generated": "2026-12-13",
+ "source": "HEAD 93494fd content layer, checked against its production build (English server HTML); scripts/qa/round15-fixtures.ts, step S0.1",
+ "counts": {
+  "facility": 15,
+  "facility-lounge": 9,
+  "facility-hotel": 1,
+  "facility-rest": 2,
+  "outlet": 8,
+  "transport": 17,
+  "car-park": 7,
+  "notice": 5,
+  "place-facility": 103,
+  "place-dine": 94,
+  "place-shop": 114,
+  "place-transport": 39,
+  "place-lounge": 7,
+  "notice-demo": 2,
+  "corporate-figure": 4,
+  "corporate-ownership": 8,
+  "corporate-profile": 2,
+  "corporate-brand": 3,
+  "corporate-group-company": 5,
+  "corporate-agreement": 5,
+  "corporate-recognition": 4,
+  "corporate-sustainability": 3,
+  "corporate-identity": 2,
+  "corporate-traffic": 16,
+  "corporate-project": 2,
+  "corporate-project-fact": 4,
+  "corporate-milestone": 17,
+  "corporate-accreditation": 5,
+  "corporate-media": 12,
+  "corporate-news": 2,
+  "corporate-leader": 29,
+  "corporate-report-year": 10
+ },
+ "notFoundAtHead": 6,
+ "records": [
+  {
+   "kind": "facility",
+   "id": "kul-t1-calm-room",
+   "airport": "kul",
+   "needles": [
+    "Calm Room"
+   ],
+   "context": [
+    "Level 5, Main Terminal Building."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t2-calm-room",
+   "airport": "kul",
+   "needles": [
+    "Calm Room (Terminal 2)"
+   ],
+   "context": [
+    "Mezzanine Floor (Level 3A) of the Departure Hall."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-butterfly-effect",
+   "airport": "kul",
+   "needles": [
+    "The Butterfly Effect (hidden disabilities assistance)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-sensory-walls",
+   "airport": "kul",
+   "needles": [
+    "Sensory walls"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t2-sensory-walls",
+   "airport": "kul",
+   "needles": [
+    "Sensory walls (Terminal 2)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-information-counter",
+   "airport": "kul",
+   "needles": [
+    "Airport information counter"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-lost-and-found",
+   "airport": "kul",
+   "needles": [
+    "Lost & Found"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-prayer-rooms",
+   "airport": "kul",
+   "needles": [
+    "Prayer rooms (surau)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-medical-services",
+   "airport": "kul",
+   "needles": [
+    "Medical services"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-atms",
+   "airport": "kul",
+   "needles": [
+    "ATMs"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-jungle-boardwalk",
+   "airport": "kul",
+   "needles": [
+    "KLIA Jungle Boardwalk"
+   ],
+   "context": [
+    "Satellite Building."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "kul-t1-plaza-premium-lounge",
+   "airport": "kul",
+   "needles": [
+    "Plaza Premium Lounge"
+   ],
+   "context": [
+    "Contact Pier, International Departures, Level 2, near Gate G."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "kul-t1-plaza-premium-first",
+   "airport": "kul",
+   "needles": [
+    "Plaza Premium First"
+   ],
+   "context": [
+    "Contact Pier, International Departures, Level 2, near Gate G (same location as Plaza Premium Lounge)."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "kul-t1-golden-lounge-satellite",
+   "airport": "kul",
+   "needles": [
+    "Malaysia Airlines Golden Lounge (Satellite)"
+   ],
+   "context": [
+    "Satellite Building, mezzanine floor."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "kul-t1-golden-lounge-regional",
+   "airport": "kul",
+   "needles": [
+    "Malaysia Airlines Golden Lounge (Regional)"
+   ],
+   "context": [
+    "Main terminal, at Gate H (listed as Level 4, mezzanine floor)."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "kul-t1-golden-lounge-domestic",
+   "airport": "kul",
+   "needles": [
+    "Malaysia Airlines Golden Lounge (Domestic)"
+   ],
+   "context": [
+    "Gate A, Level 3."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-hotel",
+   "id": "kul-t1-sama-sama-express",
+   "airport": "kul",
+   "needles": [
+    "Sama-Sama Express KLIA Terminal 1 (airside transit hotel)"
+   ],
+   "context": [
+    "Satellite Building, mezzanine level, near Gate C5."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "kul-t2-travel-club-lounge",
+   "airport": "kul",
+   "needles": [
+    "Travel Club Lounge"
+   ],
+   "context": [
+    "International Departures, Gates L and P/Q, as listed by lounge programmes."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-rest",
+   "id": "kul-t1-kepler",
+   "airport": "kul",
+   "needles": [
+    "Kepler"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-rest",
+   "id": "kul-t1-daysleeper",
+   "airport": "kul",
+   "needles": [
+    "DaySleeper"
+   ],
+   "context": [
+    "Promoted on the official KLIA Terminal 1 homepage. The exact location was not captured."
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t1-fast-track",
+   "airport": "kul",
+   "needles": [
+    "Fast Track"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "kul-t2-fast-track",
+   "airport": "kul",
+   "needles": [
+    "Fast Track"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t1-eraman-duty-free-mall",
+   "airport": "kul",
+   "needles": [
+    "Eraman Duty-Free Mall"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t1-eraman-chocolate-liquor",
+   "airport": "kul",
+   "needles": [
+    "Eraman Chocolate and Liquor Duty Free"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t1-charlotte-tilbury",
+   "airport": "kul",
+   "needles": [
+    "Charlotte Tilbury"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t1-kapten-batik",
+   "airport": "kul",
+   "needles": [
+    "Kapten Batik"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t1-paul-le-cafe",
+   "airport": "kul",
+   "needles": [
+    "PAUL Le Cafe"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t1-7-eleven-cafe",
+   "airport": "kul",
+   "needles": [
+    "7-Eleven CAFe"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t2-eraman-duty-free-mall",
+   "airport": "kul",
+   "needles": [
+    "Eraman Duty-Free Mall"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "outlet",
+   "id": "kul-t2-gateway-klia2",
+   "airport": "kul",
+   "needles": [
+    "gateway@klia2"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-t1-aerotrain",
+   "airport": "kul",
+   "needles": [
+    "Aerotrain (Main Terminal Building to Satellite Building)"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-ltcp-shuttle",
+   "airport": "kul",
+   "needles": [
+    "Long Term Car Park shuttle"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-t1-buses",
+   "airport": "kul",
+   "needles": [
+    "Buses and coaches"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-klia-ekspres",
+   "airport": "kul",
+   "needles": [
+    "KLIA Ekspres (non-stop train to KL Sentral)"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-klia-transit",
+   "airport": "kul",
+   "needles": [
+    "KLIA Transit (stopping train)"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-coupon-taxi",
+   "airport": "kul",
+   "needles": [
+    "Airport taxi (prepaid coupon)"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-e-hailing",
+   "airport": "kul",
+   "needles": [
+    "E-hailing (Grab and other apps)"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-inter-terminal-train",
+   "airport": "kul",
+   "needles": [
+    "Train between Terminal 1 and Terminal 2"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "kul-inter-terminal-shuttle",
+   "airport": "kul",
+   "needles": [
+    "Free shuttle bus between the terminals"
+   ],
+   "foundAtHead": "/en/kul/transport",
+   "via": "text"
+  },
+  {
+   "kind": "car-park",
+   "id": "kul-t1-car-park",
+   "airport": "kul",
+   "needles": [
+    "Terminal 1 Car Park"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park",
+   "id": "kul-t1-preferred-parking",
+   "airport": "kul",
+   "needles": [
+    "Preferred Parking"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park",
+   "id": "kul-long-term-car-park",
+   "airport": "kul",
+   "needles": [
+    "Long Term Car Park (LTCP)"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park",
+   "id": "kul-t2-gateway-car-park",
+   "airport": "kul",
+   "needles": [
+    "Terminal 2 car park (gateway@klia2)"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "notice",
+   "id": "kul-aerotrain-software-update-nov-2026",
+   "airport": "kul",
+   "needles": [
+    "No Aerotrain from midnight to 5am, 28 November to 1 December"
+   ],
+   "foundAtHead": "/en/notices",
+   "via": "text"
+  },
+  {
+   "kind": "notice",
+   "id": "kul-klia-ekspres-fare-rise-2027",
+   "airport": "kul",
+   "needles": [
+    "KLIA Ekspres adult fare: RM65 from 1 January 2027"
+   ],
+   "foundAtHead": "/en/notices",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "l5-calm-room",
+   "airport": "kul",
+   "needles": [
+    "Calm Room"
+   ],
+   "context": [
+    "Level 5, Main Terminal Building (behind Din by Din Tai Fung)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "singgah-cpd-3-a01",
+   "airport": "kul",
+   "needles": [
+    "Singgah"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "the-flying-emporium-cpd-3-a02",
+   "airport": "kul",
+   "needles": [
+    "The Flying Emporium"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-cpd-3-a03",
+   "airport": "kul",
+   "needles": [
+    "Travelex"
+   ],
+   "context": [
+    "CONTACT PIER DOMESTIC, CPD-3-A03"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "burger-king-cpd-3-a04",
+   "airport": "kul",
+   "needles": [
+    "Burger King"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "dunkin-donuts-cpd-3-a05",
+   "airport": "kul",
+   "needles": [
+    "Dunkin Donuts"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "zus-coffee-cpd-3-a06",
+   "airport": "kul",
+   "needles": [
+    "ZUS COFFEE"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "express-cpd-3-a07",
+   "airport": "kul",
+   "needles": [
+    "eXPRESS"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "gloria-jeans-cpd-3-a08",
+   "airport": "kul",
+   "needles": [
+    "Gloria Jeans"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "express-mart-cpd-3-a09",
+   "airport": "kul",
+   "needles": [
+    "Express Mart"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-sensory-wall-contact-pier",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (Contact Pier, domestic area)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "cp-mall-cpi-4-a01",
+   "airport": "kul",
+   "needles": [
+    "CP MALL"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "bimb-cpi-4-a02",
+   "airport": "kul",
+   "needles": [
+    "BIMB"
+   ],
+   "context": [
+    "CONTACT PIER INTERNATIONAL, CPI-4-A02"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "starbucks-cpi-4-a03",
+   "airport": "kul",
+   "needles": [
+    "Starbucks"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "flight-club-cpi-4-a04",
+   "airport": "kul",
+   "needles": [
+    "Flight Club"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "dunkin-donuts-cpi-4-a05",
+   "airport": "kul",
+   "needles": [
+    "Dunkin Donuts"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "express-cpi-4-a06",
+   "airport": "kul",
+   "needles": [
+    "eXPRESS"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "gloria-jeans-cpi-4-a07",
+   "airport": "kul",
+   "needles": [
+    "Gloria Jeans"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "little-malaysia-cpi-4-a08",
+   "airport": "kul",
+   "needles": [
+    "Little Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "queen-coffee-and-meals-cpi-4-a10",
+   "airport": "kul",
+   "needles": [
+    "QUEEN COFFEE & MEALS"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "cimb-bank",
+   "airport": "kul",
+   "needles": [
+    "CIMB Bank"
+   ],
+   "context": [
+    "Contact Pier International (CPI)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-sensory-wall-satellite",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (Satellite Building)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "borneo-pearls-sat-p-a01",
+   "airport": "kul",
+   "needles": [
+    "Borneo Pearls"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "royal-selangor-sat-p-a02",
+   "airport": "kul",
+   "needles": [
+    "Royal Selangor"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "hugo-boss-sat-p-a03",
+   "airport": "kul",
+   "needles": [
+    "Hugo Boss"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "guardian-sat-p-a04",
+   "airport": "kul",
+   "needles": [
+    "Guardian"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sony-sat-p-a05a",
+   "airport": "kul",
+   "needles": [
+    "SONY"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "wh-smith-sat-p-a06",
+   "airport": "kul",
+   "needles": [
+    "WH Smith"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "menara-clinic-sat-p-a07",
+   "airport": "kul",
+   "needles": [
+    "Menara Clinic"
+   ],
+   "context": [
+    "SATELLITE BUILDING PASSENGER, SAT-P-A07"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "kapten-batik-sat-p-a10",
+   "airport": "kul",
+   "needles": [
+    "Kapten Batik"
+   ],
+   "context": [
+    "SATELLITE BUILDING PASSENGER, SAT-P-A10"
+   ],
+   "foundAtHead": "/en/kul/shop-dine/kapten-batik",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sense-of-malaysia-sat-p-a11",
+   "airport": "kul",
+   "needles": [
+    "Sense of Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sense-of-malaysia-karyaneka-sat-p-a11",
+   "airport": "kul",
+   "needles": [
+    "Sense of Malaysia - Karyaneka"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "sense-of-malaysia-kueh-kita-sat-p-a11",
+   "airport": "kul",
+   "needles": [
+    "Sense of Malaysia - Kueh Kita"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "little-malaysia-sat-p-a11a",
+   "airport": "kul",
+   "needles": [
+    "Little Malaysia (SAT-P-A11a)",
+    "Little Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "choc-stop-sat-p-a12",
+   "airport": "kul",
+   "needles": [
+    "Choc Stop"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-sat-p-a13",
+   "airport": "kul",
+   "needles": [
+    "Travelex"
+   ],
+   "context": [
+    "SATELLITE BUILDING PASSENGER, SAT-P-A13"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "bacha-coffee-sat-p-a14",
+   "airport": "kul",
+   "needles": [
+    "Bacha Coffee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-shower-sama-sama-express",
+   "airport": "kul",
+   "needles": [
+    "Shower facility (at Sama-Sama Express)"
+   ],
+   "context": [
+    "Sama Sama Express Hotel"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "bvlgari-sat-p-a15",
+   "airport": "kul",
+   "needles": [
+    "Bvlgari (SAT-P-A15)",
+    "Bvlgari"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "swg-sat-p-a16",
+   "airport": "kul",
+   "needles": [
+    "SWG"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "coach-sat-p-a17",
+   "airport": "kul",
+   "needles": [
+    "Coach"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "michael-kors-sat-p-a18",
+   "airport": "kul",
+   "needles": [
+    "Michael Kors"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "tory-burch-sat-p-a19",
+   "airport": "kul",
+   "needles": [
+    "Tory Burch"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "tumi-sat-p-a20",
+   "airport": "kul",
+   "needles": [
+    "TUMI"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "polo-ralph-lauren-sat-p-a21",
+   "airport": "kul",
+   "needles": [
+    "Polo Ralph Lauren"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "little-malaysia-sat-p-a22",
+   "airport": "kul",
+   "needles": [
+    "Little Malaysia (SAT-P-A22)",
+    "Little Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "borneo-pearls-luxe-sat-p-a23",
+   "airport": "kul",
+   "needles": [
+    "Borneo Pearls Luxe"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "metapod-sat-p-a23a",
+   "airport": "kul",
+   "needles": [
+    "METAPOD"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "perfumes-and-cosmetics-sat-p-a24",
+   "airport": "kul",
+   "needles": [
+    "Perfumes & Cosmetics"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sunglass-hut-sat-p-a24a",
+   "airport": "kul",
+   "needles": [
+    "Sunglass Hut"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "bvlgari-sat-p-a26",
+   "airport": "kul",
+   "needles": [
+    "Bvlgari (SAT-P-A26)",
+    "Bvlgari"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "cimb-sat-p-a28",
+   "airport": "kul",
+   "needles": [
+    "CIMB"
+   ],
+   "context": [
+    "SATELLITE BUILDING PASSENGER, SAT-P-A28"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "cigar-sat-p-a28a",
+   "airport": "kul",
+   "needles": [
+    "Cigar"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "man-sat-p-a30",
+   "airport": "kul",
+   "needles": [
+    "MAN"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "bimb-sat-p-a41",
+   "airport": "kul",
+   "needles": [
+    "BIMB"
+   ],
+   "context": [
+    "SATELLITE BUILDING PASSENGER, SAT-P-A41"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "gold-city-sat-p-a41a",
+   "airport": "kul",
+   "needles": [
+    "Gold City"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "bath-and-bodyworks-sat-p-a42",
+   "airport": "kul",
+   "needles": [
+    "Bath & Bodyworks"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "time-sat-p-a43",
+   "airport": "kul",
+   "needles": [
+    "Time"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "victorias-secret-sat-p-a44a",
+   "airport": "kul",
+   "needles": [
+    "Victoria's Secret"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "jetset-toys-sat-p-a46",
+   "airport": "kul",
+   "needles": [
+    "Jetset Toys"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "dimensi-beauty-perfumes-and-cosmetics-sat-p-a47",
+   "airport": "kul",
+   "needles": [
+    "Dimensi Beauty Perfumes & Cosmetics"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "cbtl-sat-p-a50",
+   "airport": "kul",
+   "needles": [
+    "CBTL"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "obriens-sat-p-a51",
+   "airport": "kul",
+   "needles": [
+    "O'briens"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "illy-cafe-sat-p-a52",
+   "airport": "kul",
+   "needles": [
+    "Illy Cafe"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-prayer-room-satellite",
+   "airport": "kul",
+   "needles": [
+    "Prayer room (Satellite Building)"
+   ],
+   "context": [
+    "Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-smoking-lounge-satellite",
+   "airport": "kul",
+   "needles": [
+    "Smoking lounge (Satellite Building)"
+   ],
+   "context": [
+    "Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "abc-kitchen-mtb-1-l01",
+   "airport": "kul",
+   "needles": [
+    "ABC Kitchen"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "oscar-express-mart-mtb-1-l02",
+   "airport": "kul",
+   "needles": [
+    "Oscar Express Mart"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "7-eleven-cpbb-2-l01",
+   "airport": "kul",
+   "needles": [
+    "7-ELEVEN"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kepler-lb-2-l01",
+   "airport": "kul",
+   "needles": [
+    "Kepler"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, LB-2-L01"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "food-garden-mtb-2-l03",
+   "airport": "kul",
+   "needles": [
+    "Food Garden"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-lost-and-found-centre",
+   "airport": "kul",
+   "needles": [
+    "Lost and Found Centre"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "candy-party-mtb-3-a16",
+   "airport": "kul",
+   "needles": [
+    "Candy Party"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "beauty-love-mtb-3-a17",
+   "airport": "kul",
+   "needles": [
+    "Beauty Love"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-sensory-wall-domestic-reclaim",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (domestic arrivals)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-sensory-wall-international-reclaim",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (international arrivals)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "pbh-duty-free-mtb-3-a18",
+   "airport": "kul",
+   "needles": [
+    "PBH Duty Free"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "bimb-mtb-3-a21",
+   "airport": "kul",
+   "needles": [
+    "BIMB"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-A21"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "rhb-mtb-3-a22",
+   "airport": "kul",
+   "needles": [
+    "RHB"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-A22"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "cimb-bank-mtb-3-a23",
+   "airport": "kul",
+   "needles": [
+    "CIMB Bank"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-A23"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "aviserv-mtb-3-a24",
+   "airport": "kul",
+   "needles": [
+    "Aviserv"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-A24"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-taxi-baggage-reclaim",
+   "airport": "kul",
+   "needles": [
+    "Airport Taxi counter (international baggage reclaim)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "express-mart-mtb-3-l01",
+   "airport": "kul",
+   "needles": [
+    "Express Mart"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "cafe-loka-loka-mtb-3-l02a",
+   "airport": "kul",
+   "needles": [
+    "CAFE LOKA LOKA"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "chocolate-and-confectionery-mtb-3-l04",
+   "airport": "kul",
+   "needles": [
+    "Chocolate & Confectionery"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "snek-and-co-mtb-3-l05",
+   "airport": "kul",
+   "needles": [
+    "Snek & Co"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "unifi-mtb-3-l06",
+   "airport": "kul",
+   "needles": [
+    "Unifi"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-L06"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "celcom-mtb-3-l07",
+   "airport": "kul",
+   "needles": [
+    "Celcom"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-L07"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "tune-talk-mtb-3-l08",
+   "airport": "kul",
+   "needles": [
+    "Tune Talk"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-L08"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "maxis-mtb-3-l09",
+   "airport": "kul",
+   "needles": [
+    "Maxis"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-L09"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-worldwide-money-mtb-3-l10",
+   "airport": "kul",
+   "needles": [
+    "Travelex Worldwide Money"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-L10"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "bimb-mtb-3-l11",
+   "airport": "kul",
+   "needles": [
+    "BIMB"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-L11"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "the-coffee-beans-mtb-3-l12",
+   "airport": "kul",
+   "needles": [
+    "The Coffee Beans"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "4fingers-mtb-3-l13",
+   "airport": "kul",
+   "needles": [
+    "4Fingers"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "menara-clinic-mtb-3-l14",
+   "airport": "kul",
+   "needles": [
+    "Menara Clinic"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "smart-storage-mtb-3-l15",
+   "airport": "kul",
+   "needles": [
+    "Smart Storage"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-3-L15"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "gloria-jeans-mtb-3-l21",
+   "airport": "kul",
+   "needles": [
+    "Gloria Jeans"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-taxi-domestic-arrival-hall",
+   "airport": "kul",
+   "needles": [
+    "Airport Taxi counter (domestic arrival hall)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-car-rental-avis-car-rental",
+   "airport": "kul",
+   "needles": [
+    "Avis Car Rental"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-car-rental-hertz-car-rental",
+   "airport": "kul",
+   "needles": [
+    "Hertz Car Rental"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-car-rental-insas-pacific-rent-a-car",
+   "airport": "kul",
+   "needles": [
+    "Insas Pacific Rent A Car"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-car-rental-kasina-baru",
+   "airport": "kul",
+   "needles": [
+    "Kasina Baru"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-car-rental-mayflower-car-rental",
+   "airport": "kul",
+   "needles": [
+    "Mayflower Car Rental"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-taxi-kerbside",
+   "airport": "kul",
+   "needles": [
+    "Airport Taxi counter (kerbside)",
+    "Airport Taxi counter"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "burger-king-mtb-4-l01",
+   "airport": "kul",
+   "needles": [
+    "Burger King"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "costa-coffee-mtb-5-l01",
+   "airport": "kul",
+   "needles": [
+    "Costa Coffee"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L01 and MTB-5-L02"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "metapod-mtb-5-l03",
+   "airport": "kul",
+   "needles": [
+    "Metapod"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L03"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "kashkha-mtb-5-l04",
+   "airport": "kul",
+   "needles": [
+    "Kashkha"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L04"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "chef-wan-petite-mtb-5-l05",
+   "airport": "kul",
+   "needles": [
+    "Chef Wan Petite"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L05"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "eraman-perfumes-and-cosmetics-mtb-5-l06",
+   "airport": "kul",
+   "needles": [
+    "Eraman Perfumes & Cosmetics"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L06"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "perfume-and-cosmetics-mtb-5-l06",
+   "airport": "kul",
+   "needles": [
+    "Perfume & Cosmetics"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L06 and MTB-5-L07"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "dior-mtb-5-l08",
+   "airport": "kul",
+   "needles": [
+    "Dior"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L08"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "lancome-mtb-5-l09",
+   "airport": "kul",
+   "needles": [
+    "Lancome"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L09"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "choc-shop-mtb-5-l10a",
+   "airport": "kul",
+   "needles": [
+    "Choc Shop"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L10a and MTB-5-L10b"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "obriens-mtb-5-l11",
+   "airport": "kul",
+   "needles": [
+    "O’briens"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L11"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "din-tai-fung-mtb-5-l12",
+   "airport": "kul",
+   "needles": [
+    "Din Tai Fung"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L12"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "guardian-mtb-5-l13",
+   "airport": "kul",
+   "needles": [
+    "Guardian"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L13"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "roaming-man-mtb-5-l14",
+   "airport": "kul",
+   "needles": [
+    "Roaming Man"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-5-L14"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-mtb-5-l15",
+   "airport": "kul",
+   "needles": [
+    "Travelex"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-5-L15 & L16"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "bank-islam-mtb-5-l17",
+   "airport": "kul",
+   "needles": [
+    "Bank Islam (MTB-5-L17)",
+    "Bank Islam"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-5-L17"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "yakun-kaya-toast-mtb-5-l18",
+   "airport": "kul",
+   "needles": [
+    "Yakun Kaya Toast"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L18"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "excess-baggage-mtb-5-l19",
+   "airport": "kul",
+   "needles": [
+    "Excess Baggage"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-5-L19"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "7-eleven-mtb-5-l20",
+   "airport": "kul",
+   "needles": [
+    "7-Eleven"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L20"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "krispy-kreme-mtb-5-l21",
+   "airport": "kul",
+   "needles": [
+    "Krispy Kreme"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L21"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "s-and-co-mtb-5-l22",
+   "airport": "kul",
+   "needles": [
+    "S & CO"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L22"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "capsule-mtb-5-l23",
+   "airport": "kul",
+   "needles": [
+    "Capsule"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-5-L23"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "kyochon-mtb-5-l24",
+   "airport": "kul",
+   "needles": [
+    "Kyochon"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L24 and MTB-5-L25"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "oriental-kopi-mtb-5-l24",
+   "airport": "kul",
+   "needles": [
+    "ORIENTAL KOPI"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L24"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "avian-grab-and-fly-mtb-5-l26",
+   "airport": "kul",
+   "needles": [
+    "Avian Grab & Fly"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L26"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "noooodle-mtb-5-l27",
+   "airport": "kul",
+   "needles": [
+    "Noooodle"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L27"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "mccaf-mtb-5-l29",
+   "airport": "kul",
+   "needles": [
+    "McCafé"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L29"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "kitchen-open-house-mtb-5-l32",
+   "airport": "kul",
+   "needles": [
+    "Kitchen Open House"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L32"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "jamie-oliver-pizzeria-mtb-5-l33",
+   "airport": "kul",
+   "needles": [
+    "Jamie Oliver Pizzeria"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L33"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "taco-bell-mtb-5-l33",
+   "airport": "kul",
+   "needles": [
+    "Taco Bell"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L33"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "seal-and-go-mtb-5-l34",
+   "airport": "kul",
+   "needles": [
+    "Seal & Go"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-5-L34 (Door 1) & L35 (Door 8)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "valet-parking-mtb-5-l37",
+   "airport": "kul",
+   "needles": [
+    "Valet Parking"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L37"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "little-malaysia-mtb-5-l38",
+   "airport": "kul",
+   "needles": [
+    "Little Malaysia"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L38"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "delicacies-of-malaysia-mtb-5-l39",
+   "airport": "kul",
+   "needles": [
+    "Delicacies of Malaysia"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L39"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "aviserv-mtb-5-l40",
+   "airport": "kul",
+   "needles": [
+    "Aviserv"
+   ],
+   "context": [
+    "MAIN TERMINAL BUILDING, MTB-5-L40"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "soxworld-mtb-5-l42",
+   "airport": "kul",
+   "needles": [
+    "SoxWorld"
+   ],
+   "context": [
+    "Main Terminal Building, Level 5, departure hall (before security), lot MTB-5-L42"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "mcdonalds-vd-5-l01",
+   "airport": "kul",
+   "needles": [
+    "McDonald's"
+   ],
+   "context": [
+    "VD-5-L01"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "kfc-vd-5-l02",
+   "airport": "kul",
+   "needles": [
+    "KFC"
+   ],
+   "context": [
+    "VD-5-L02"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "bank-islam",
+   "airport": "kul",
+   "needles": [
+    "Bank Islam (Banking and ATMs)"
+   ],
+   "context": [
+    "Departure Level (Main Terminal Building), L5"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "nooodles-sat-m-a01",
+   "airport": "kul",
+   "needles": [
+    "Nooodles"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "grandmamas-sat-m-a02",
+   "airport": "kul",
+   "needles": [
+    "Grandmamas"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "hard-rock-cafe-sat-m-a03",
+   "airport": "kul",
+   "needles": [
+    "Hard Rock Cafe (SAT-M-A03)",
+    "Hard Rock Cafe"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "serai-sat-m-a04",
+   "airport": "kul",
+   "needles": [
+    "Serai"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "jibby-chow-sat-m-a05",
+   "airport": "kul",
+   "needles": [
+    "Jibby Chow"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "tenang-spa-sat-m-a06",
+   "airport": "kul",
+   "needles": [
+    "Tenang SPA"
+   ],
+   "context": [
+    "SATELLITE BUILDING MEZZANINE, SAT-M-A06"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-lounge",
+   "id": "klia-global-lounge-sat-m-a07",
+   "airport": "kul",
+   "needles": [
+    "KLIA Global Lounge"
+   ],
+   "context": [
+    "SATELLITE BUILDING MEZZANINE, SAT-M-A07, A09 & A18"
+   ],
+   "foundAtHead": "/en/kul/lounges",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "burger-king-sat-m-a08",
+   "airport": "kul",
+   "needles": [
+    "Burger King"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-lounge",
+   "id": "travel-club-lounge-and-bar-sat-m-a10",
+   "airport": "kul",
+   "needles": [
+    "Travel Club Lounge & Bar"
+   ],
+   "context": [
+    "SATELLITE BUILDING MEZZANINE, SAT-M-A10"
+   ],
+   "foundAtHead": "/en/kul/lounges",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "the-loaf-sat-m-a11",
+   "airport": "kul",
+   "needles": [
+    "The Loaf"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "boost-juice-bar-sat-m-a13",
+   "airport": "kul",
+   "needles": [
+    "Boost Juice Bar"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "arabica-sat-m-a15",
+   "airport": "kul",
+   "needles": [
+    "ARABICA"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "hard-rock-cafe-sat-m-a16",
+   "airport": "kul",
+   "needles": [
+    "Hard Rock Cafe (SAT-M-A16)",
+    "Hard Rock Cafe"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "paul-le-cafe-sat-m-a17",
+   "airport": "kul",
+   "needles": [
+    "Paul Le Cafe"
+   ],
+   "context": [
+    "SATELLITE BUILDING MEZZANINE, SAT-M-A17"
+   ],
+   "foundAtHead": "/en/kul/shop-dine/paul-le-cafe",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "starbucks-sat-m-a20",
+   "airport": "kul",
+   "needles": [
+    "Starbucks"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "flight-club-signature-sat-m-a23",
+   "airport": "kul",
+   "needles": [
+    "Flight Club Signature"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kepler-sat-m-a24",
+   "airport": "kul",
+   "needles": [
+    "Kepler"
+   ],
+   "context": [
+    "SATELLITE BUILDING MEZZANINE, SAT-M-A24"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "affin-bank-islamic-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Affin Bank/ Islamic"
+   ],
+   "context": [
+    "Departure Level (Main Terminal Building), L5"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "am-bank-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Am Bank"
+   ],
+   "context": [
+    "Arrival Level (Main Terminal Building)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "hsbc-unplaced",
+   "airport": "kul",
+   "needles": [
+    "HSBC"
+   ],
+   "context": [
+    "Departure Level (Main Terminal Building), L5"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "maybank-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Maybank"
+   ],
+   "context": [
+    "Arrival Level (Main Terminal Building)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-lounge",
+   "id": "plaza-premium-lounge-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Plaza Premium Lounge"
+   ],
+   "context": [
+    "CIP 21"
+   ],
+   "foundAtHead": "/en/kul/lounges",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "public-bank-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Public Bank"
+   ],
+   "context": [
+    "Departure Level (Main Terminal Building), L5"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "rest-and-go-by-gintell-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Rest & Go By Gintell"
+   ],
+   "context": [
+    "SATELLITE BUILDING PASSENGER, MC-2-L01,MC-3-A03,MC-4-A02,MC-P-A04"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-car-rental-pantas-rent-a-car",
+   "airport": "kul",
+   "needles": [
+    "Pantas Rent A Car"
+   ],
+   "context": [
+    "Lot CR17, Block D, Short-Term Car Park"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t1-car-rental-orix-car-rental",
+   "airport": "kul",
+   "needles": [
+    "Orix Car Rental"
+   ],
+   "context": [
+    "Level G, Block D, Short-Term Car Park"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-prayer-rooms-main-terminal",
+   "airport": "kul",
+   "needles": [
+    "Prayer rooms (Main Terminal Building)"
+   ],
+   "context": [
+    "All levels, Main Terminal Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-baby-care-main-terminal",
+   "airport": "kul",
+   "needles": [
+    "Baby care rooms (Main Terminal Building)"
+   ],
+   "context": [
+    "Selected toilets at Main Terminal Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-baby-care-satellite",
+   "airport": "kul",
+   "needles": [
+    "Baby care rooms (Satellite Building)"
+   ],
+   "context": [
+    "Selected toilets at Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t1-smoking-lounge-domestic",
+   "airport": "kul",
+   "needles": [
+    "Smoking lounge (domestic)",
+    "Smoking lounge"
+   ],
+   "context": [
+    "Domestic Departure/Arrival"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-bus-services",
+   "airport": "kul",
+   "needles": [
+    "Buses"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-taxi-coupon-counters",
+   "airport": "kul",
+   "needles": [
+    "Taxi coupon counters"
+   ],
+   "foundAtHead": null
+  },
+  {
+   "kind": "place-dine",
+   "id": "old-town-white-coffee-s1-1a-a01",
+   "airport": "kul",
+   "needles": [
+    "Old Town White Coffee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "coffee-bean-and-tea-leaf-s1-1a-a02",
+   "airport": "kul",
+   "needles": [
+    "Coffee Bean & Tea Leaf"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "giordano-s1-1a-a04",
+   "airport": "kul",
+   "needles": [
+    "Giordano"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sox-world-s1-1a-a05",
+   "airport": "kul",
+   "needles": [
+    "Sox World"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "little-malaysia-s1-1a-a06",
+   "airport": "kul",
+   "needles": [
+    "Little Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "7eleven-s1-1a-a07a",
+   "airport": "kul",
+   "needles": [
+    "7Eleven"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "nunha-s1-1a-a08",
+   "airport": "kul",
+   "needles": [
+    "NUNHA"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "burger-king-s1-1a-a10",
+   "airport": "kul",
+   "needles": [
+    "Burger King"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "kreate-s1-1a-a13",
+   "airport": "kul",
+   "needles": [
+    "Kreate"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "airside-shop-s1-1a-a17",
+   "airport": "kul",
+   "needles": [
+    "Airside Shop"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "subway-s1-1a-a19",
+   "airport": "kul",
+   "needles": [
+    "Subway"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "nunha-s3-1a-a06",
+   "airport": "kul",
+   "needles": [
+    "NUNHA"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "the-coffee-bean-and-tea-leaf-s3-1a-a07",
+   "airport": "kul",
+   "needles": [
+    "The Coffee Bean & Tea Leaf"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "7eleven-s3-1a-a11",
+   "airport": "kul",
+   "needles": [
+    "7Eleven"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "soxworld-s3-1a-a16",
+   "airport": "kul",
+   "needles": [
+    "SoxWorld"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "old-town-white-coffee-s3-1a-a17",
+   "airport": "kul",
+   "needles": [
+    "Old Town White Coffee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "seni-and-rasa-s3-1a-a18",
+   "airport": "kul",
+   "needles": [
+    "SENI & RASA"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "heinemann-duty-free-s5-1a-01a",
+   "airport": "kul",
+   "needles": [
+    "Heinemann Duty Free (S5-1a-01a)",
+    "Heinemann Duty Free"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "heinemann-duty-free-s5-1a-a02",
+   "airport": "kul",
+   "needles": [
+    "Heinemann Duty Free (S5-1a-A02)",
+    "Heinemann Duty Free"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "ahh-yum-s5-1a-a03",
+   "airport": "kul",
+   "needles": [
+    "Ahh Yum"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "travel-gadget-express-s5-1a-a05",
+   "airport": "kul",
+   "needles": [
+    "Travel Gadget Express"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "cafe-espresso-s5-1a-a06",
+   "airport": "kul",
+   "needles": [
+    "Cafe Espresso"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "asia-street-cooking-s5-1a-a09",
+   "airport": "kul",
+   "needles": [
+    "Asia Street Cooking"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "my-news-s5-1a-a10",
+   "airport": "kul",
+   "needles": [
+    "My News"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "heinemann-duty-free-s7-1a-a04",
+   "airport": "kul",
+   "needles": [
+    "Heinemann Duty Free"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "taste-of-india-s7-1a-a05",
+   "airport": "kul",
+   "needles": [
+    "Taste Of India"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "ahh-yum-s7-1a-a07",
+   "airport": "kul",
+   "needles": [
+    "Ahh Yum"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "tealive-s7-1a-a08",
+   "airport": "kul",
+   "needles": [
+    "Tealive"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "cafe-espresso-s7-1a-a10",
+   "airport": "kul",
+   "needles": [
+    "Cafe Espresso"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "my-news-s7-1a-a13",
+   "airport": "kul",
+   "needles": [
+    "My News"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "the-flying-emporium-s2-2-a20",
+   "airport": "kul",
+   "needles": [
+    "The Flying Emporium"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "heinemann-duty-free-s3-2-a04",
+   "airport": "kul",
+   "needles": [
+    "Heinemann Duty Free"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-lounge",
+   "id": "travel-club-lounge-s3-2-a06",
+   "airport": "kul",
+   "needles": [
+    "Travel Club Lounge"
+   ],
+   "context": [
+    "LEVEL 2 - GATE L, S3-2-A06"
+   ],
+   "foundAtHead": "/en/kul/lounges",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "burger-king-s3-2-a08",
+   "airport": "kul",
+   "needles": [
+    "Burger King"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "the-coffee-bean-and-tea-leaf-s3-2-a09",
+   "airport": "kul",
+   "needles": [
+    "The Coffee Bean & Tea Leaf"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "old-town-white-coffee-s3-2-a10",
+   "airport": "kul",
+   "needles": [
+    "Old Town White Coffee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "mynews-s3-2-a11",
+   "airport": "kul",
+   "needles": [
+    "myNews"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "emporium-by-eraman-s2-2-a31a",
+   "airport": "kul",
+   "needles": [
+    "Emporium by Eraman"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "convenience-store-by-eraman-s2-2-a32",
+   "airport": "kul",
+   "needles": [
+    "Convenience Store by Eraman"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-s2-2-a34a",
+   "airport": "kul",
+   "needles": [
+    "Travelex"
+   ],
+   "context": [
+    "LEVEL 2 – INTERNATIONAL ARRIVAL LEVEL, S2-2-A34a"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-sensory-wall-international-arrival",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (international arrivals)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "maybank-s2-2-a35",
+   "airport": "kul",
+   "needles": [
+    "Maybank"
+   ],
+   "context": [
+    "International Arrival (Level 2), S2-2-A35"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "global-exchange-s2-2-a35a",
+   "airport": "kul",
+   "needles": [
+    "GLOBAL EXCHANGE"
+   ],
+   "context": [
+    "LEVEL 2 – INTERNATIONAL ARRIVAL LEVEL - S2-2-A35a"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "aviserv-s2-2-porter1",
+   "airport": "kul",
+   "needles": [
+    "AVISERV"
+   ],
+   "context": [
+    "LEVEL 2 – INTERNATIONAL ARRIVAL LEVEL, S2-2-Porter1"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "ion-gizmos-s6-2-a01",
+   "airport": "kul",
+   "needles": [
+    "Ion Gizmos"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "charles-and-keith-s6-2-a02",
+   "airport": "kul",
+   "needles": [
+    "Charles & Keith"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "bath-and-body-work-s6-2-a03",
+   "airport": "kul",
+   "needles": [
+    "Bath & Body Work"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "be-relax-s6-2-a05",
+   "airport": "kul",
+   "needles": [
+    "Be Relax"
+   ],
+   "context": [
+    "LEVEL 2 - INTERNATIONAL DEPARTURE LEVEL, S6-2-A05"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "eraman-liquor-and-tobacco-s6-2-a07",
+   "airport": "kul",
+   "needles": [
+    "Eraman - Liquor & Tobacco"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "whsmith-s6-2-a08",
+   "airport": "kul",
+   "needles": [
+    "WHSmith (S6-2-A08)",
+    "WHSmith"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "eye-spy-and-lacoste-s6-2-a10",
+   "airport": "kul",
+   "needles": [
+    "Eye Spy & Lacoste"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "furla-s6-2-a11",
+   "airport": "kul",
+   "needles": [
+    "Furla"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "tumi-s6-2-a12",
+   "airport": "kul",
+   "needles": [
+    "Tumi"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "coach-s6-2-a13",
+   "airport": "kul",
+   "needles": [
+    "Coach"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "michael-kors-s6-2-a14",
+   "airport": "kul",
+   "needles": [
+    "Michael Kors"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-sensory-wall-satellite",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (Satellite Building)"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "costa-coffee-s6-2-a16",
+   "airport": "kul",
+   "needles": [
+    "Costa Coffee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-s6-2-a17",
+   "airport": "kul",
+   "needles": [
+    "Travelex"
+   ],
+   "context": [
+    "LEVEL 2 - INTERNATIONAL DEPARTURE LEVEL, S6-2-A17"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "delicacies-of-malaysia-s6-2-a18",
+   "airport": "kul",
+   "needles": [
+    "Delicacies of Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "little-malaysia-s6-2-a19",
+   "airport": "kul",
+   "needles": [
+    "Little Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "nooodles-s6-2-a21",
+   "airport": "kul",
+   "needles": [
+    "Nooodles"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "royal-selangor-s6-2-a23",
+   "airport": "kul",
+   "needles": [
+    "Royal Selangor"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "global-exchange-s6-2-a24",
+   "airport": "kul",
+   "needles": [
+    "GLOBAL EXCHANGE"
+   ],
+   "context": [
+    "LEVEL 2 - INTERNATIONAL DEPARTURE LEVEL - S6-2-A24"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "metapod-s6-2-a25",
+   "airport": "kul",
+   "needles": [
+    "Metapod"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "milano-eyes-fashion-s6-2-a26",
+   "airport": "kul",
+   "needles": [
+    "Milano Eyes Fashion"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sox-world-s6-2-a27",
+   "airport": "kul",
+   "needles": [
+    "Sox World"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "whsmith-s6-2-a29",
+   "airport": "kul",
+   "needles": [
+    "WHSmith (S6-2-A29)",
+    "WHSmith"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "capsule-transit-air-s6-2-a32",
+   "airport": "kul",
+   "needles": [
+    "Capsule Transit Air"
+   ],
+   "context": [
+    "LEVEL 2 - INTERNATIONAL DEPARTURE LEVEL, S6-2-A32"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "bacha-coffee-twg-s6-2-a34",
+   "airport": "kul",
+   "needles": [
+    "Bacha Coffee/TWG"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "candy-party-s6-2-a35",
+   "airport": "kul",
+   "needles": [
+    "Candy Party"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "the-refinery-s6-2-a38",
+   "airport": "kul",
+   "needles": [
+    "The Refinery"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-shower-satellite",
+   "airport": "kul",
+   "needles": [
+    "Shower facility (Satellite Building)"
+   ],
+   "context": [
+    "Level 2, Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-smoking-lounge-satellite",
+   "airport": "kul",
+   "needles": [
+    "Smoking lounge (Satellite Building)"
+   ],
+   "context": [
+    "Level 2, Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-tv-lounge-satellite",
+   "airport": "kul",
+   "needles": [
+    "TV lounge (movies and sports)"
+   ],
+   "context": [
+    "Level 2, Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "queen-canton-cuisine-s2-2-ic01",
+   "airport": "kul",
+   "needles": [
+    "QUEEN CANTON CUISINE"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "celcom-s2-2-ic03a",
+   "airport": "kul",
+   "needles": [
+    "Celcom"
+   ],
+   "context": [
+    "LEVEL 2 – ARRIVAL LEVEL (PUBLIC CONCOURSE), S2-2-IC03a"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "maxis-s2-2-ic03b",
+   "airport": "kul",
+   "needles": [
+    "Maxis"
+   ],
+   "context": [
+    "LEVEL 2 – ARRIVAL LEVEL (PUBLIC CONCOURSE), S2-2-IC03b"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "starbucks-s2-2-ic04",
+   "airport": "kul",
+   "needles": [
+    "Starbucks"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "old-town-white-coffee-x-bdc-cimb-s2-2-ic05",
+   "airport": "kul",
+   "needles": [
+    "Old Town White Coffee X BDC CIMB"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "clinic-menara-s2-2-l01",
+   "airport": "kul",
+   "needles": [
+    "Clinic Menara"
+   ],
+   "context": [
+    "LEVEL 2 – ARRIVAL LEVEL (PUBLIC CONCOURSE), S2-2-L01"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "smart-storage-s2-2-l11",
+   "airport": "kul",
+   "needles": [
+    "Smart Storage"
+   ],
+   "context": [
+    "LEVEL 2 – ARRIVAL LEVEL (PUBLIC CONCOURSE), S2-2-L11"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "caring-pharmacy-s2-3-a42",
+   "airport": "kul",
+   "needles": [
+    "Caring Pharmacy"
+   ],
+   "context": [
+    "LEVEL 3 - DEPARTURE LEVEL (AIRSIDE), S2-3-A42"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "malaysian-gift-shop-s2-3-a43",
+   "airport": "kul",
+   "needles": [
+    "Malaysian Gift Shop"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "little-malaysia-s2-3-a44",
+   "airport": "kul",
+   "needles": [
+    "Little Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "wh-smith-s2-3-a45",
+   "airport": "kul",
+   "needles": [
+    "WH Smith"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sony-s2-3-a46",
+   "airport": "kul",
+   "needles": [
+    "Sony"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "inki-signature-s2-3-a47",
+   "airport": "kul",
+   "needles": [
+    "Inki Signature"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "eraman-duty-free-s2-3-a49",
+   "airport": "kul",
+   "needles": [
+    "Eraman Duty Free"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "starbucks-s2-3-l01",
+   "airport": "kul",
+   "needles": [
+    "Starbucks"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "secure-safe-s2-3-l02",
+   "airport": "kul",
+   "needles": [
+    "Secure Safe"
+   ],
+   "context": [
+    "LEVEL 3 - DEPARTURE HALL, S2-3-L02"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "tealive-s2-3-l02a",
+   "airport": "kul",
+   "needles": [
+    "TEALIVE"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "snek-and-co-s2-3-l02b",
+   "airport": "kul",
+   "needles": [
+    "Snek & Co"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "the-dough-s2-3-l03",
+   "airport": "kul",
+   "needles": [
+    "The Dough"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "serai-chicken-rice-s2-3-l03a",
+   "airport": "kul",
+   "needles": [
+    "Serai Chicken Rice"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "burger-king-s2-3-l04",
+   "airport": "kul",
+   "needles": [
+    "BURGER KING"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "old-town-white-coffee-s2-3-l05",
+   "airport": "kul",
+   "needles": [
+    "Old Town White Coffee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "obriens-s2-3-l07",
+   "airport": "kul",
+   "needles": [
+    "O'Briens"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "jollibee-s2-3-l08",
+   "airport": "kul",
+   "needles": [
+    "Jollibee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "family-mart-s2-3-l11",
+   "airport": "kul",
+   "needles": [
+    "Family Mart"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "global-exchange-s2-3-l12",
+   "airport": "kul",
+   "needles": [
+    "GLOBAL EXCHANGE"
+   ],
+   "context": [
+    "LEVEL 3 - DEPARTURE HALL - S2-3-L12"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "sony-s2-3-l13",
+   "airport": "kul",
+   "needles": [
+    "Sony"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "flavours-of-malaysia-s2-3-l14",
+   "airport": "kul",
+   "needles": [
+    "Flavours of Malaysia (S2-3-L14)",
+    "Flavours of Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "whsmith-s2-3-l16",
+   "airport": "kul",
+   "needles": [
+    "WHSmith"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "choc-safari-s2-3-l17",
+   "airport": "kul",
+   "needles": [
+    "Choc Safari"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "kopi-kenangan-s2-3-l18",
+   "airport": "kul",
+   "needles": [
+    "Kopi Kenangan"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "flavours-of-malaysia-s2-3-l19",
+   "airport": "kul",
+   "needles": [
+    "Flavours of Malaysia (S2-3-L19)",
+    "Flavours of Malaysia"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "the-coffee-s2-3-l20a",
+   "airport": "kul",
+   "needles": [
+    "The Coffee"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-s2-3-l20b",
+   "airport": "kul",
+   "needles": [
+    "Travelex"
+   ],
+   "context": [
+    "LEVEL 3 - DEPARTURE HALL, S2-3-L20b"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "travel-comforts-s2-3-l21",
+   "airport": "kul",
+   "needles": [
+    "Travel Comforts"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "airasia-ticketing-centre-s2-3-l31",
+   "airport": "kul",
+   "needles": [
+    "AirAsia Ticketing Centre"
+   ],
+   "context": [
+    "Departure Hall/Main Terminal Building, Departure Level 3 S2-3-L31"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "cimb-bank-s2-3-l33",
+   "airport": "kul",
+   "needles": [
+    "CIMB Bank"
+   ],
+   "context": [
+    "Departure Hall (Level 3), S2-3-L33"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "mamak-express-s2-3-l34",
+   "airport": "kul",
+   "needles": [
+    "Mamak Express"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "wrapping-services-s2-3-l39",
+   "airport": "kul",
+   "needles": [
+    "Wrapping Services"
+   ],
+   "context": [
+    "LEVEL 3 - DEPARTURE HALL, S2-3-L39"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "kopi-kita-s2-3-l39a",
+   "airport": "kul",
+   "needles": [
+    "Kopi Kita"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "din-by-din-tai-fung-s2-3-l40",
+   "airport": "kul",
+   "needles": [
+    "Din by Din Tai Fung"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "ahh-yum-s2-3-l41",
+   "airport": "kul",
+   "needles": [
+    "AHH YUM"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "i-love-yoo-s2-3-l42",
+   "airport": "kul",
+   "needles": [
+    "I Love Yoo!"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-lost-and-found-office",
+   "airport": "kul",
+   "needles": [
+    "Lost and Found Office"
+   ],
+   "context": [
+    "Level 3, Departure Hall (Near check-in Counter Z)"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "a-and-w-s6-3-a04",
+   "airport": "kul",
+   "needles": [
+    "A&W"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "mcdonalds-s6-3-a07",
+   "airport": "kul",
+   "needles": [
+    "Mcdonalds"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "menara-clinic-s6-3-a16",
+   "airport": "kul",
+   "needles": [
+    "Menara Clinic"
+   ],
+   "context": [
+    "LEVEL 3 – INTERNATIONAL DEPARTURE LEVEL, S6-3-A16"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "travelex-s6-3-a17",
+   "airport": "kul",
+   "needles": [
+    "Travelex"
+   ],
+   "context": [
+    "LEVEL 3 – INTERNATIONAL DEPARTURE LEVEL , S6-3-A17"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-shop",
+   "id": "eraman-duty-free-emporium-s6-3-a19",
+   "airport": "kul",
+   "needles": [
+    "Eraman Duty Free Emporium"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "urban-food-court-s6-3-a21",
+   "airport": "kul",
+   "needles": [
+    "Urban Food Court"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-lounge",
+   "id": "travel-club-lounge-s6-3-ath01a",
+   "airport": "kul",
+   "needles": [
+    "Travel Club Lounge"
+   ],
+   "context": [
+    "LEVEL 3 – INTERNATIONAL DEPARTURE LEVEL, S6-3-ATH01a"
+   ],
+   "foundAtHead": "/en/kul/lounges",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-sensory-wall-international-departure",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (international departures)"
+   ],
+   "foundAtHead": null
+  },
+  {
+   "kind": "place-shop",
+   "id": "heinemann-duty-free-emporium-s4-3-a01",
+   "airport": "kul",
+   "needles": [
+    "Heinemann Duty Free Emporium"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-dine",
+   "id": "oriental-kopi-s4-3-a05",
+   "airport": "kul",
+   "needles": [
+    "ORIENTAL KOPI"
+   ],
+   "foundAtHead": "/en/kul/shop-dine",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "napzone-s2-3a-l02",
+   "airport": "kul",
+   "needles": [
+    "Napzone"
+   ],
+   "context": [
+    "LEVEL 3 - DEPARTURE HALL, S2-3a-L02"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-calm-room-mezzanine",
+   "airport": "kul",
+   "needles": [
+    "Calm Room"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-sensory-wall-mezzanine",
+   "airport": "kul",
+   "needles": [
+    "Sensory wall (mezzanine)",
+    "Sensory wall"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-lounge",
+   "id": "malaysia-healthcare-concierge-and-lounge-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Malaysia Healthcare Concierge & Lounge"
+   ],
+   "context": [
+    "Departure Hall, Level 3"
+   ],
+   "foundAtHead": "/en/kul/lounges",
+   "via": "text"
+  },
+  {
+   "kind": "place-lounge",
+   "id": "sama-sama-express-unplaced",
+   "airport": "kul",
+   "needles": [
+    "Sama-Sama Express"
+   ],
+   "context": [
+    "Satellite Building International Departure – Level 3"
+   ],
+   "foundAtHead": "/en/kul/lounges",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-prayer-rooms-main-terminal",
+   "airport": "kul",
+   "needles": [
+    "Prayer rooms (Main Terminal Building)"
+   ],
+   "context": [
+    "All levels, Main Terminal Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-prayer-rooms-satellite",
+   "airport": "kul",
+   "needles": [
+    "Prayer rooms (Satellite Building)"
+   ],
+   "context": [
+    "Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-baby-care-main-terminal",
+   "airport": "kul",
+   "needles": [
+    "Baby care rooms (Main Terminal Building)"
+   ],
+   "context": [
+    "Selected toilets at Main Terminal Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-baby-care-satellite",
+   "airport": "kul",
+   "needles": [
+    "Baby care rooms (Satellite Building)"
+   ],
+   "context": [
+    "Selected toilets at Satellite Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-showers-main-terminal-level-3",
+   "airport": "kul",
+   "needles": [
+    "Shower facility (Main Terminal Building, Level 3)"
+   ],
+   "context": [
+    "Level 3, Main Terminal Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-showers-main-terminal-level-2",
+   "airport": "kul",
+   "needles": [
+    "Shower facility (Main Terminal Building, Level 2)"
+   ],
+   "context": [
+    "Level 2, Main Terminal Building"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-shower-sama-sama-express",
+   "airport": "kul",
+   "needles": [
+    "Shower facility (Sama-Sama Express Terminal 2)"
+   ],
+   "context": [
+    "Sama-Sama Express Terminal 2"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-charging-domestic",
+   "airport": "kul",
+   "needles": [
+    "Charging stations (domestic departures)"
+   ],
+   "context": [
+    "Domestic Departure"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-charging-international",
+   "airport": "kul",
+   "needles": [
+    "Charging stations (international departures)"
+   ],
+   "context": [
+    "International Departure"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "kul-t2-buggy-service",
+   "airport": "kul",
+   "needles": [
+    "Free buggy service"
+   ],
+   "context": [
+    "Domestic Departure & Arrival; International Departure & Arrival"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-asia-car",
+   "airport": "kul",
+   "needles": [
+    "Asia Car"
+   ],
+   "foundAtHead": null
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-xplore-drive",
+   "airport": "kul",
+   "needles": [
+    "Xplore Drive"
+   ],
+   "foundAtHead": null
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-hawk",
+   "airport": "kul",
+   "needles": [
+    "Hawk"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-prac-pacific-rent-a-car",
+   "airport": "kul",
+   "needles": [
+    "PRAC - Pacific Rent A Car"
+   ],
+   "foundAtHead": null
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-mayflower-car-rental",
+   "airport": "kul",
+   "needles": [
+    "Mayflower Car Rental"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-hertz",
+   "airport": "kul",
+   "needles": [
+    "Hertz"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-europcar",
+   "airport": "kul",
+   "needles": [
+    "Europcar"
+   ],
+   "foundAtHead": null
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-avis",
+   "airport": "kul",
+   "needles": [
+    "Avis"
+   ],
+   "foundAtHead": "/en/kul/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "kul-t2-car-rental-kasina",
+   "airport": "kul",
+   "needles": [
+    "Kasina"
+   ],
+   "foundAtHead": "/en/kul/map",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "pen-plaza-premium-lounge-international",
+   "airport": "pen",
+   "needles": [
+    "Plaza Premium Lounge (International Departures)"
+   ],
+   "context": [
+    "International departures, mezzanine floor, near Gate A3."
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "pen-plaza-premium-lounge-domestic",
+   "airport": "pen",
+   "needles": [
+    "Plaza Premium Lounge (Domestic Departures)"
+   ],
+   "context": [
+    "Domestic departures, 2nd floor, shop lots S14 and S14A, opposite security clearance. A second listing places it near Gate A1A."
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "pen-airport-contact",
+   "airport": "pen",
+   "needles": [
+    "Contacting the airport"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "pen-bus-401e",
+   "airport": "pen",
+   "needles": [
+    "Bus 401E to George Town and Balik Pulau"
+   ],
+   "foundAtHead": "/en/pen/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "pen-bus-102",
+   "airport": "pen",
+   "needles": [
+    "Bus 102 to Batu Ferringhi and Teluk Bahang"
+   ],
+   "foundAtHead": "/en/pen/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "pen-bus-306",
+   "airport": "pen",
+   "needles": [
+    "Bus 306 to the General Hospital"
+   ],
+   "foundAtHead": "/en/pen/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "pen-coupon-taxi",
+   "airport": "pen",
+   "needles": [
+    "Airport taxi (prepaid coupon)"
+   ],
+   "foundAtHead": "/en/pen/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "pen-e-hailing",
+   "airport": "pen",
+   "needles": [
+    "E-hailing (Grab and other apps)"
+   ],
+   "foundAtHead": "/en/pen/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "pen-car-rental",
+   "airport": "pen",
+   "needles": [
+    "Car rental"
+   ],
+   "foundAtHead": "/en/pen/transport",
+   "via": "text"
+  },
+  {
+   "kind": "car-park",
+   "id": "pen-standard-parking",
+   "airport": "pen",
+   "needles": [
+    "Standard parking"
+   ],
+   "foundAtHead": "/en/pen/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park",
+   "id": "pen-premium-parking",
+   "airport": "pen",
+   "needles": [
+    "Premium Parking"
+   ],
+   "foundAtHead": "/en/pen/parking",
+   "via": "text"
+  },
+  {
+   "kind": "notice",
+   "id": "pen-terminal-expansion-works",
+   "airport": "pen",
+   "needles": [
+    "Penang airport is being expanded, with completion targeted for June 2028"
+   ],
+   "foundAtHead": "/en/notices",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-baby-care",
+   "airport": "pen",
+   "needles": [
+    "Baby care room"
+   ],
+   "context": [
+    "Level 2, Public Concourse (behind McDonald's)"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-children-playground",
+   "airport": "pen",
+   "needles": [
+    "Children's playground"
+   ],
+   "context": [
+    "Gate B7, Domestic Departure"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-charging-domestic",
+   "airport": "pen",
+   "needles": [
+    "Charging station (domestic departure)"
+   ],
+   "context": [
+    "Domestic Departure"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-prayer-room-domestic",
+   "airport": "pen",
+   "needles": [
+    "Prayer room (domestic departure)"
+   ],
+   "context": [
+    "Domestic Departure"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-smoking-domestic",
+   "airport": "pen",
+   "needles": [
+    "Smoking lounge (domestic departure)"
+   ],
+   "context": [
+    "Domestic Departure"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-charging-international",
+   "airport": "pen",
+   "needles": [
+    "Charging station (international departure)"
+   ],
+   "context": [
+    "International Departure"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-prayer-room-international",
+   "airport": "pen",
+   "needles": [
+    "Prayer room (international departure)"
+   ],
+   "context": [
+    "International Departure"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-smoking-international",
+   "airport": "pen",
+   "needles": [
+    "Smoking lounge (international departure)"
+   ],
+   "context": [
+    "International Departure"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-clinic",
+   "airport": "pen",
+   "needles": [
+    "Clinic"
+   ],
+   "context": [
+    "Level 1, Arrival Concourse"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-prayer-room-arrival",
+   "airport": "pen",
+   "needles": [
+    "Prayer room (arrival concourse)"
+   ],
+   "context": [
+    "Arrival Concourse"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-shower",
+   "airport": "pen",
+   "needles": [
+    "Shower facility"
+   ],
+   "context": [
+    "Level 2, CIC toilet (the area is not published)"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-prayer-room-vip",
+   "airport": "pen",
+   "needles": [
+    "Prayer room (VIP room)"
+   ],
+   "context": [
+    "VIP Room (location not published)"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-facility",
+   "id": "pen-lost-and-found",
+   "airport": "pen",
+   "needles": [
+    "Lost and found (Security Operations Centre)"
+   ],
+   "context": [
+    "Security Operations Centre (location not published)"
+   ],
+   "foundAtHead": "/en/pen/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-shangri-la",
+   "airport": "pen",
+   "needles": [
+    "Shangri La"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-euro-rent-a-car",
+   "airport": "pen",
+   "needles": [
+    "Euro Rent A Car"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-s-darby",
+   "airport": "pen",
+   "needles": [
+    "S/Darby"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-thrifty",
+   "airport": "pen",
+   "needles": [
+    "Thrifty"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-vagabond",
+   "airport": "pen",
+   "needles": [
+    "Vagabond"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-new-bob-rent-a-car",
+   "airport": "pen",
+   "needles": [
+    "New Bob Rent A Car"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-mayflower",
+   "airport": "pen",
+   "needles": [
+    "MayFlower"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-sime-darby",
+   "airport": "pen",
+   "needles": [
+    "Sime Darby"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-drb-ez-drive",
+   "airport": "pen",
+   "needles": [
+    "DRB EZ Drive"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-avis",
+   "airport": "pen",
+   "needles": [
+    "AVIS"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-insas-pacific",
+   "airport": "pen",
+   "needles": [
+    "Insas Pacific"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-europecar",
+   "airport": "pen",
+   "needles": [
+    "EuropeCar"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-seraya-mutiara",
+   "airport": "pen",
+   "needles": [
+    "Seraya Mutiara"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-hawk-rent-a-car",
+   "airport": "pen",
+   "needles": [
+    "Hawk Rent A Car"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-kasina-baru",
+   "airport": "pen",
+   "needles": [
+    "Kasina Baru"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-paradise-travel",
+   "airport": "pen",
+   "needles": [
+    "Paradise Travel"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "place-transport",
+   "id": "pen-car-rental-pinang-city",
+   "airport": "pen",
+   "needles": [
+    "Pinang City"
+   ],
+   "context": [
+    "Location not published (Malaysia Airports lists the company name only)"
+   ],
+   "foundAtHead": "/en/pen/map",
+   "via": "text"
+  },
+  {
+   "kind": "facility-lounge",
+   "id": "bki-malaysia-airlines-partner-lounge",
+   "airport": "bki",
+   "needles": [
+    "Lounge for Malaysia Airlines passengers (domestic departures)"
+   ],
+   "context": [
+    "Level 2, Domestic Departure, Main Terminal Building."
+   ],
+   "foundAtHead": "/en/bki/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "facility",
+   "id": "bki-airport-contact",
+   "airport": "bki",
+   "needles": [
+    "Contacting the airport"
+   ],
+   "foundAtHead": "/en/bki/facilities",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "bki-bus-s07",
+   "airport": "bki",
+   "needles": [
+    "BAS.MY bus S07 (KK Sentral)"
+   ],
+   "foundAtHead": "/en/bki/transport",
+   "via": "text"
+  },
+  {
+   "kind": "transport",
+   "id": "bki-bus-s08",
+   "airport": "bki",
+   "needles": [
+    "BAS.MY bus S08 (KK Sentral)"
+   ],
+   "foundAtHead": "/en/bki/transport",
+   "via": "text"
+  },
+  {
+   "kind": "car-park",
+   "id": "bki-airport-car-park",
+   "airport": "bki",
+   "needles": [
+    "Airport car park"
+   ],
+   "foundAtHead": "/en/bki/parking",
+   "via": "text"
+  },
+  {
+   "kind": "notice",
+   "id": "bki-sabah-immigration-from-peninsular",
+   "airport": "bki",
+   "needles": [
+    "Flying from Peninsular Malaysia? Sabah has its own immigration check"
+   ],
+   "foundAtHead": "/en/notices",
+   "via": "text"
+  },
+  {
+   "kind": "notice",
+   "id": "kch-sarawak-travel-documents",
+   "airport": "kch",
+   "needles": [
+    "Flying between Peninsular Malaysia and Sarawak? Carry your original identity document"
+   ],
+   "foundAtHead": "/en/notices",
+   "via": "text"
+  },
+  {
+   "kind": "notice-demo",
+   "id": "prototype-demo-data",
+   "needles": [
+    "Flight information on this site is simulated"
+   ],
+   "foundAtHead": "/en/notices",
+   "via": "text"
+  },
+  {
+   "kind": "notice-demo",
+   "id": "demo-critical-alert",
+   "needles": [
+    "Example of a critical alert"
+   ],
+   "foundAtHead": "/en/notices",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-figure",
+   "id": "airports-in-malaysia",
+   "needles": [
+    "Airports operated in Malaysia"
+   ],
+   "context": [
+    "39"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-figure",
+   "id": "passengers-malaysia-2025",
+   "needles": [
+    "Passengers at airports in Malaysia in 2025"
+   ],
+   "context": [
+    "104.4 million"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-figure",
+   "id": "passengers-klia-2025",
+   "needles": [
+    "Passengers at KLIA in 2025"
+   ],
+   "context": [
+    "63.3 million"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-figure",
+   "id": "passengers-group-2025",
+   "needles": [
+    "Passenger movements across the group in 2025"
+   ],
+   "context": [
+    "153.3 million"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "owner",
+   "needles": [
+    "Owner"
+   ],
+   "context": [
+    "Gateway Development Alliance (GDA)"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "consortium",
+   "needles": [
+    "Members of the GDA consortium"
+   ],
+   "context": [
+    "Khazanah Nasional Berhad, the Employees Provident Fund (EPF), the Abu Dhabi Investment Authority (ADIA) and Global Infrastructure Partners (GIP)"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "planned-stakes",
+   "needles": [
+    "Planned stakes, as reported in 2024"
+   ],
+   "context": [
+    "Khazanah 40%, EPF 30%, GIP and ADIA together 30%"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "pre-offer-holdings",
+   "needles": [
+    "Holdings before the offer"
+   ],
+   "context": [
+    "Khazanah about 33.2%, EPF about 7.9%"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "offer-price",
+   "needles": [
+    "Offer price"
+   ],
+   "context": [
+    "RM11.00 cash per share"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "acceptances",
+   "needles": [
+    "Shares held by GDA on 12 February 2025"
+   ],
+   "context": [
+    "98.68% (1.64 billion shares)"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "last-trade",
+   "needles": [
+    "Last day of trading"
+   ],
+   "context": [
+    "19 February 2025, closing at RM10.90"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-ownership",
+   "id": "delisted",
+   "needles": [
+    "Removed from the Official List of Bursa Malaysia"
+   ],
+   "context": [
+    "25 February 2025"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-profile",
+   "id": "profile-network",
+   "needles": [
+    "What Malaysia Airports runs"
+   ],
+   "context": [
+    "39 airports in Malaysia: five international airports, 17 domestic airports and 17 STOLports (short take-off and landing airports), plus Istanbul Sabiha Gökçen International Airport in Türkiye"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-profile",
+   "id": "profile-business",
+   "needles": [
+    "Core business"
+   ],
+   "context": [
+    "Managing, operating, maintaining and developing airports"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-brand",
+   "id": "vision",
+   "needles": [
+    "Vision"
+   ],
+   "context": [
+    "A Global Airport Group That Champions Connectivity and Sustainability"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-brand",
+   "id": "brand-promise",
+   "needles": [
+    "Brand promise"
+   ],
+   "context": [
+    "Hosting Joyful Connections"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-brand",
+   "id": "core-values",
+   "needles": [
+    "Core values"
+   ],
+   "context": [
+    "Integrity, Customer-Centricity, Accountability and New Ideas"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-group-company",
+   "id": "ma-sepang",
+   "needles": [
+    "Malaysia Airports (Sepang) Sdn Bhd"
+   ],
+   "context": [
+    "Operates KL International Airport (KLIA)."
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-group-company",
+   "id": "ma-niaga",
+   "needles": [
+    "Malaysia Airports (Niaga) Sdn Bhd"
+   ],
+   "context": [
+    "Runs the Eraman duty-free and retail business. Wholly owned; incorporated in 1993."
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-group-company",
+   "id": "kl-airport-hotel",
+   "needles": [
+    "K.L. Airport Hotel Sdn Bhd"
+   ],
+   "context": [
+    "Owns and operates Sama-Sama Hotel KL International Airport, a five-star hotel at KLIA."
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-group-company",
+   "id": "macs",
+   "needles": [
+    "Malaysia Airports Consultancy Services Sdn Bhd (MACS)"
+   ],
+   "context": [
+    "Management, maintenance and technical services for airport operations and development. Established in 1994."
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-group-company",
+   "id": "istanbul-sabiha-gokcen",
+   "needles": [
+    "Istanbul Sabiha Gökçen International Airport, Türkiye"
+   ],
+   "context": [
+    "Acquired by Malaysia Airports and counted in its global network traffic."
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-agreement",
+   "id": "oa-signed",
+   "needles": [
+    "Signed"
+   ],
+   "context": [
+    "18 March 2024"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-agreement",
+   "id": "oa-term",
+   "needles": [
+    "Term"
+   ],
+   "context": [
+    "45 years, to 11 February 2069"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-agreement",
+   "id": "oa-scope",
+   "needles": [
+    "Scope"
+   ],
+   "context": [
+    "Operate, manage, maintain and develop 39 airports and STOLports in Malaysia"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-agreement",
+   "id": "oa-development-fund",
+   "needles": [
+    "Airport Development Fund"
+   ],
+   "context": [
+    "Half of the Passenger Service Charge component of the User Fee goes into a trust account for airport development"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-agreement",
+   "id": "oa-funding",
+   "needles": [
+    "Paying for development"
+   ],
+   "context": [
+    "Government development expenditure, or Malaysia Airports through an investment recovery model"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-recognition",
+   "id": "skytrax-2025-klia",
+   "needles": [
+    "Skytrax World’s Top 100 Airports 2025"
+   ],
+   "context": [
+    "KLIA ranked 65th"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-recognition",
+   "id": "asq-2024-klia",
+   "needles": [
+    "ACI Airport Service Quality 2024, over 40 million passengers"
+   ],
+   "context": [
+    "KLIA in the world's top 10, scoring 4.99 out of 5"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-recognition",
+   "id": "asq-2025-langkawi",
+   "needles": [
+    "ACI ASQ Awards 2025, Asia-Pacific, 2 to 5 million passengers"
+   ],
+   "context": [
+    "Langkawi named Best Airport for the fifth year in a row"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-recognition",
+   "id": "klia-hourly-record",
+   "needles": [
+    "KLIA hourly record"
+   ],
+   "context": [
+    "12,437 passengers between 19:00 and 20:00 on 13 September 2025"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-sustainability",
+   "id": "net-zero-2050",
+   "needles": [
+    "Net-zero carbon emissions"
+   ],
+   "context": [
+    "By 2050"
+   ],
+   "foundAtHead": "/en/corporate/sustainability",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-sustainability",
+   "id": "renewables-2030",
+   "needles": [
+    "Renewable energy in the mix"
+   ],
+   "context": [
+    "20% by 2030"
+   ],
+   "foundAtHead": "/en/corporate/sustainability",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-sustainability",
+   "id": "klia-solar-impact",
+   "needles": [
+    "KLIA Aeropolis solar farm and battery storage"
+   ],
+   "context": [
+    "About 30% renewable energy at KLIA"
+   ],
+   "foundAtHead": "/en/corporate/sustainability",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-identity",
+   "id": "corporate-office",
+   "needles": [
+    "Corporate office"
+   ],
+   "context": [
+    "Malaysia Airports Corporate Office, Persiaran Korporat KLIA, 64000 KLIA, Sepang, Selangor Darul Ehsan, Malaysia"
+   ],
+   "foundAtHead": "/en/corporate/contact",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-identity",
+   "id": "registration-number",
+   "needles": [
+    "Company registration number (old format)"
+   ],
+   "context": [
+    "487092-W"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "traffic-release-pattern",
+   "needles": [
+    "Traffic statements"
+   ],
+   "context": [
+    "Monthly, usually in the last week of the following month"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-project",
+   "id": "aerotrain",
+   "needles": [
+    "KLIA Aerotrain replacement"
+   ],
+   "foundAtHead": "/en/corporate/network",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-project-fact",
+   "id": "aerotrain-cost",
+   "needles": [
+    "Project cost"
+   ],
+   "context": [
+    "RM456.1 million"
+   ],
+   "foundAtHead": "/en/corporate/network",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-project-fact",
+   "id": "aerotrain-service",
+   "needles": [
+    "Back in service"
+   ],
+   "context": [
+    "1 July 2025, after about 28 months"
+   ],
+   "foundAtHead": "/en/corporate/network",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-project",
+   "id": "baggage",
+   "needles": [
+    "KLIA Terminal 1 baggage handling system"
+   ],
+   "foundAtHead": "/en/corporate/network",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-project-fact",
+   "id": "baggage-contract",
+   "needles": [
+    "Contract"
+   ],
+   "context": [
+    "Awarded in 2022 to T7 Kemuncak and Siemens Logistics"
+   ],
+   "foundAtHead": "/en/corporate/network",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-project-fact",
+   "id": "baggage-completion",
+   "needles": [
+    "Target completion"
+   ],
+   "context": [
+    "Fourth quarter of 2028"
+   ],
+   "foundAtHead": "/en/corporate/network",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "corporatised",
+   "needles": [
+    "Corporatised as Malaysia Airports Berhad"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "niaga-incorporated",
+   "needles": [
+    "Retail subsidiary incorporated"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "macs-established",
+   "needles": [
+    "Consultancy arm established"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "klia-opened",
+   "needles": [
+    "KL International Airport opens"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "listed",
+   "needles": [
+    "Listed on Bursa Malaysia"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "operating-agreements-agreed",
+   "needles": [
+    "New Operating Agreements agreed in principle"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "operating-agreements-signed",
+   "needles": [
+    "Operating Agreements signed for 45 years"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "privatisation-proposed",
+   "needles": [
+    "Privatisation proposal announced"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "managing-director-appointed",
+   "needles": [
+    "Dato' Mohd Izani Ghani becomes Managing Director"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "offer-made",
+   "needles": [
+    "Formal offer of RM11.00 a share"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "aca-bki-lgk",
+   "needles": [
+    "Kota Kinabalu and Langkawi gain carbon accreditation"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "delisted",
+   "needles": [
+    "Removed from Bursa Malaysia"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "aerotrain-returns",
+   "needles": [
+    "KLIA Aerotrain returns"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "solar-unveiled",
+   "needles": [
+    "KLIA Aeropolis solar farm unveiled"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "kota-bharu-terminal",
+   "needles": [
+    "Expanded Kota Bharu terminal in full operation"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "aca-pen-kch",
+   "needles": [
+    "Penang and Kuching gain carbon accreditation"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-milestone",
+   "id": "chairman-appointed",
+   "needles": [
+    "Tan Sri (Dr) Azmil Khalid becomes Chairman"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-2026-jan-sep",
+   "needles": [
+    "75.2 million"
+   ],
+   "context": [
+    "January to September 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-international-2026-jan-sep",
+   "needles": [
+    "41.3 million"
+   ],
+   "context": [
+    "January to September 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-2026-09",
+   "needles": [
+    "7.8 million"
+   ],
+   "context": [
+    "September 2026"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-international-2026-09",
+   "needles": [
+    "4.3 million"
+   ],
+   "context": [
+    "September 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-domestic-2026-09",
+   "needles": [
+    "3.4 million"
+   ],
+   "context": [
+    "September 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "klia-2026-09",
+   "needles": [
+    "about 4.9 million"
+   ],
+   "context": [
+    "September 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "group-2026-jan-aug",
+   "needles": [
+    "101.3 million"
+   ],
+   "context": [
+    "January to August 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "group-2026-08",
+   "needles": [
+    "13.6 million"
+   ],
+   "context": [
+    "August 2026"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "istanbul-2026-08",
+   "needles": [
+    "5.2 million"
+   ],
+   "context": [
+    "August 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-2026-01",
+   "needles": [
+    "9.4 million"
+   ],
+   "context": [
+    "January 2026"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-2025-12",
+   "needles": [
+    "10 million"
+   ],
+   "context": [
+    "December 2025"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "group-2025",
+   "needles": [
+    "153.3 million"
+   ],
+   "context": [
+    "2025"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "malaysia-2025",
+   "needles": [
+    "104.4 million"
+   ],
+   "context": [
+    "2025"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "klia-2025",
+   "needles": [
+    "63.3 million"
+   ],
+   "context": [
+    "2025"
+   ],
+   "foundAtHead": "/en/corporate",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-traffic",
+   "id": "istanbul-2025",
+   "needles": [
+    "over 48 million"
+   ],
+   "context": [
+    "2025"
+   ],
+   "foundAtHead": "/en/corporate/network",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-accreditation",
+   "id": "aca-kul-level-3",
+   "needles": [
+    "KLIA"
+   ],
+   "context": [
+    "Optimisation"
+   ],
+   "foundAtHead": "/en/corporate/sustainability",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-accreditation",
+   "id": "aca-pen-level-1",
+   "needles": [
+    "Penang"
+   ],
+   "context": [
+    "Level 1"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-accreditation",
+   "id": "aca-kch-level-1",
+   "needles": [
+    "Kuching"
+   ],
+   "context": [
+    "Level 1"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-accreditation",
+   "id": "aca-bki-level-1",
+   "needles": [
+    "Kota Kinabalu"
+   ],
+   "context": [
+    "Mapping"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-accreditation",
+   "id": "aca-lgk-level-1",
+   "needles": [
+    "Langkawi"
+   ],
+   "context": [
+    "Mapping"
+   ],
+   "foundAtHead": "/en/corporate/about",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "september-2026-passenger-traffic",
+   "needles": [
+    "September 2026 traffic: 7.8 million passengers in Malaysia"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "august-2026-group-traffic",
+   "needles": [
+    "August 2026 traffic: 13.6 million passengers across the group"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "chairman-appointed-md-tenure-extended",
+   "needles": [
+    "Tan Sri (Dr) Azmil Khalid appointed Chairman; Managing Director’s tenure extended"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "penang-kuching-carbon-accreditation",
+   "needles": [
+    "Penang and Kuching achieve Airport Carbon Accreditation"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "visit-malaysia-2026-january-traffic",
+   "needles": [
+    "Visit Malaysia 2026 opens with 9.4 million passengers"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "klia-aeropolis-solar-farm-unveiled",
+   "needles": [
+    "KLIA Aeropolis solar farm and battery storage unveiled"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "strong-2025-passenger-growth",
+   "needles": [
+    "2025 traffic: 153.3 million passenger movements across the group"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "klia-aerotrain-returns",
+   "needles": [
+    "KLIA Aerotrain returns after replacement"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "klia-skytrax-2025",
+   "needles": [
+    "KLIA climbs to 65th in the Skytrax World’s Top 100 Airports"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "klia-asq-2024-top-10",
+   "needles": [
+    "KLIA among the world’s top 10 in Airport Service Quality"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "malaysia-airports-delisted",
+   "needles": [
+    "Malaysia Airports leaves Bursa Malaysia"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-media",
+   "id": "kota-kinabalu-langkawi-carbon-accreditation",
+   "needles": [
+    "Kota Kinabalu and Langkawi achieve Airport Carbon Accreditation"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-news",
+   "id": "klia-aerotrain-24-hour-service-resumes",
+   "needles": [
+    "KLIA Aerotrain returns to 24-hour service"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-news",
+   "id": "kota-bharu-expanded-terminal-full-operation",
+   "needles": [
+    "Expanded terminal at Sultan Ismail Petra Airport in full operation"
+   ],
+   "foundAtHead": "/en/corporate/news",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-azmil-khalid",
+   "needles": [
+    "Tan Sri (Dr) Azmil Khalid"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-mohd-izani-ghani",
+   "needles": [
+    "Dato’ Mohd Izani Ghani"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-zamzuri-abdul-aziz",
+   "needles": [
+    "Dato’ Zamzuri Abdul Aziz"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-normah-osman",
+   "needles": [
+    "Dato’ Normah Osman"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-hisham-hamdan",
+   "needles": [
+    "Datuk Hisham Hamdan"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-amran-hafiz-affifudin",
+   "needles": [
+    "Dato’ Amran Hafiz Affifudin"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-shahrizal-mohd-suffian",
+   "needles": [
+    "Shahrizal Mohd Suffian"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-ahmad-zulqarnain-onn",
+   "needles": [
+    "Ahmad Zulqarnain Onn"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-effizal-faiz-zulkifly",
+   "needles": [
+    "Effizal Faiz Zulkifly"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-michael-mcghee",
+   "needles": [
+    "Michael McGhee"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "board-philip-iley",
+   "needles": [
+    "Philip Iley"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-mohd-izani-ghani",
+   "needles": [
+    "Dato’ Mohd Izani Ghani"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-zeid-abdul-razak",
+   "needles": [
+    "Zeid Abdul Razak"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-bryan-john-thompson",
+   "needles": [
+    "Bryan John Thompson"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-nadiah-tan-abdullah",
+   "needles": [
+    "Nadiah Tan Abdullah"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-steven-andersen",
+   "needles": [
+    "Steven Andersen"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-kamaruzzaman-razali",
+   "needles": [
+    "Kamaruzzaman Razali"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-adam-nicholas-wilson",
+   "needles": [
+    "Adam Nicholas Wilson"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-vijaykumar-dayinde",
+   "needles": [
+    "Vijaykumar Dayinde"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-azita-mohamed-tahir",
+   "needles": [
+    "Sr Azita Mohamed Tahir"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-nathalie-catharina-jongma",
+   "needles": [
+    "Nathalie Catharina Jongma"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-ahmad-zaky-ismail",
+   "needles": [
+    "Ahmad Zaky Ismail"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-maureen-mary-bannerman",
+   "needles": [
+    "Maureen Mary Bannerman"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-tuan-farezuddeen-ahmad-tuan-ibrahim",
+   "needles": [
+    "Ts. Tuan Farezuddeen Ahmad Tuan Ibrahim"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-hani-ezra-hussin",
+   "needles": [
+    "Hani Ezra Hussin"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-mohammad-faiz-mariman",
+   "needles": [
+    "Mohammad Faiz Mariman"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-lim-wai-yin",
+   "needles": [
+    "Lim Wai Yin"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-shukreen-ma",
+   "needles": [
+    "Shukreen Ma"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-leader",
+   "id": "management-mohammad-hanizal-abdul-hamid",
+   "needles": [
+    "Mohammad Hanizal Abdul Hamid"
+   ],
+   "foundAtHead": "/en/corporate/leadership",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2023",
+   "needles": [
+    "2023"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2022",
+   "needles": [
+    "2022"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2021",
+   "needles": [
+    "2021"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2020",
+   "needles": [
+    "2020"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2019",
+   "needles": [
+    "2019"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2018",
+   "needles": [
+    "2018"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2017",
+   "needles": [
+    "2017"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2016",
+   "needles": [
+    "2016"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2015",
+   "needles": [
+    "2015"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  },
+  {
+   "kind": "corporate-report-year",
+   "id": "reports-2014",
+   "needles": [
+    "2014"
+   ],
+   "context": [
+    "Annual report"
+   ],
+   "foundAtHead": "/en/corporate/governance",
+   "via": "text"
+  }
+ ]
+}
