@@ -22,9 +22,10 @@ const CommandPalette = lazy(() => retryingImport(() => import('@/components/sear
 const loadSwitcher = () => retryingImport(() => import('./airport-switcher-dialog'));
 const loadPanels = () => retryingImport(() => import('./panels'));
 const loadConcierge = () => retryingImport(() => import('@/components/concierge/concierge-panel'));
+const loadMenuSheet = () => retryingImport(() => import('./menu-sheet'));
 const AirportSwitcherDialog = lazy(() => loadSwitcher().then((module) => ({ default: module.AirportSwitcherDialog })));
 const PreferencesPanel = lazy(() => loadPanels().then((module) => ({ default: module.PreferencesPanel })));
-const MenuPanel = lazy(() => loadPanels().then((module) => ({ default: module.MenuPanel })));
+const MenuSheet = lazy(() => loadMenuSheet().then((module) => ({ default: module.MenuSheet })));
 const ConciergePanel = lazy(() => loadConcierge().then((module) => ({ default: module.ConciergePanel })));
 
 /**
@@ -51,6 +52,41 @@ function Deferred({ name, ready, children }: { name: OverlayName; ready: boolean
       <Suspense fallback={null}>{children}</Suspense>
     </SilentBoundary>
   ) : null;
+}
+
+/** True once the page has been idle after load (the overlay modules then load in the background). */
+function useIdleReady(load: () => Promise<unknown>): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    const run = () => {
+      void load().then(() => {
+        if (!cancelled) setReady(true);
+      });
+    };
+    const idle = typeof window.requestIdleCallback === 'function';
+    const handle = idle ? window.requestIdleCallback(run, { timeout: 4000 }) : window.setTimeout(run, 2000);
+    return () => {
+      cancelled = true;
+      if (idle) window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+    };
+  }, [load]);
+  return ready;
+}
+
+/**
+ * Round 15 (spec 2.6): the Menu sheet, a native modal dialog. It is mounted by the root layout in its
+ * own slot before the phone bottom bar (so its controls come first in the document), closed, once the
+ * page has been idle, or at once when the Menu is first opened; its script is not in the first load.
+ */
+export function MenuSheetSlot() {
+  const ready = useIdleReady(loadMenuSheet);
+  return (
+    <Deferred name="menu" ready={ready}>
+      <MenuSheet />
+    </Deferred>
+  );
 }
 
 /**
@@ -90,7 +126,8 @@ function CloseOnNavigation() {
 
 /**
  * Everything global and transient, mounted once by the root layout: the airport switcher, the
- * search palette, the concierge panel, the display settings and the menu, plus the keyboard
+ * search palette, the concierge panel and the display settings (the Menu sheet has its own slot,
+ * `MenuSheetSlot`), plus the keyboard
  * shortcut (Ctrl or Cmd + K opens search) and the cross-tab preference sync.
  */
 export function GlobalOverlays() {
@@ -148,9 +185,6 @@ export function GlobalOverlays() {
       </Deferred>
       <Deferred name="preferences" ready={idleReady}>
         <PreferencesPanel />
-      </Deferred>
-      <Deferred name="menu" ready={idleReady}>
-        <MenuPanel />
       </Deferred>
       <Deferred name="concierge" ready={idleReady}>
         <ConciergePanel />

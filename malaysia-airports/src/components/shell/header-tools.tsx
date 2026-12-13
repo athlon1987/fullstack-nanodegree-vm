@@ -69,25 +69,10 @@ export function JourneyLink({ className }: { className?: string }) {
   );
 }
 
-/** Opens the concierge panel. */
-export function ConciergeLauncher({ className }: { className?: string }) {
-  const t = useT();
-  const open = useOverlayOpen('concierge');
-  return (
-    <Tooltip side="bottom" content={t('concierge.open')}>
-      <IconButton
-        icon="sparkles"
-        label={t('concierge.open')}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => overlays.openConcierge()}
-        className={className}
-      />
-    </Tooltip>
-  );
-}
-
-/** Opens the menu (navigation, language and display settings). */
+/**
+ * Opens the Menu sheet (round 15, spec 2.1): on desktop windows narrower than the four menus need
+ * (60rem English, 70rem Malay); phones open it from the bottom bar.
+ */
 export function MenuButton({ className }: { className?: string }) {
   const t = useT();
   const open = useOverlayOpen('menu');
@@ -101,26 +86,5 @@ export function MenuButton({ className }: { className?: string }) {
       onClick={() => overlays.openMenu()}
       className={className}
     />
-  );
-}
-
-/** "Display settings" in the utility strip (midnight): opens theme, text size, contrast and motion. */
-export function DisplaySettingsButton({ className }: { className?: string }) {
-  const t = useT();
-  const open = useOverlayOpen('preferences');
-  return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      onClick={() => overlays.openPreferences()}
-      className={cn(
-        'type-caption inline-flex h-7 items-center gap-1.5 rounded-pill px-2 font-semibold text-on-midnight-dim transition-colors duration-fast hover:bg-[rgb(255_255_255/0.08)] hover:text-on-midnight',
-        className,
-      )}
-    >
-      <Icon name="accessibility" size="sm" />
-      {t('preferences.open')}
-    </button>
   );
 }

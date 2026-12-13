@@ -170,7 +170,9 @@ test.describe('round 14: the current navigation item keeps an ink mark (spec 2.6
         return { content: after.content, height: after.height, opacity: after.opacity, background: after.backgroundColor, ink: getComputedStyle(element).color };
       });
     await page.goto('/en/guides');
-    const header = await mark('[data-site-header] nav a[aria-current]');
+    // Round 15 (spec 2.2): the header's items are the four menu buttons; the current page's category
+    // (Travel guides here) carries the mark.
+    const header = await mark('[data-site-header] nav [aria-current]');
     expect(header).toMatchObject({ height: '2px', opacity: '1' });
     expect(header.background, 'the rule is drawn in the link’s own ink').toBe(header.ink);
 
@@ -181,7 +183,7 @@ test.describe('round 14: the current navigation item keeps an ink mark (spec 2.6
 
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/en/guides');
-    const forced = await mark('[data-site-header] nav a[aria-current]');
+    const forced = await mark('[data-site-header] nav [aria-current]');
     // In forced colours the link itself is LinkText; body text is CanvasText.
     const canvasText = await page.evaluate(() => getComputedStyle(document.body).color);
     expect(forced.opacity).toBe('1');
@@ -338,7 +340,9 @@ test.describe('polish X3: one heading step, sentence case, one row of tabs', () 
     test.skip(testInfo.project.name !== 'desktop', 'the desktop row (phones use the menu)');
     for (const lang of ['en', 'ms']) {
       for (const width of [1280, 1440]) {
-        for (const path of ['/corporate', '/corporate/leadership', '/corporate/contact']) {
+        // Round 15 (D-16): /corporate/contact is a 308 to /help/contact#corporate-office (checked in
+        // round15-redirects.spec.ts), so a third corporate page with a tab stands in for it.
+        for (const path of ['/corporate', '/corporate/leadership', '/corporate/careers']) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(`/${lang}${path}`);
           const row = await page.locator('nav[aria-label="Corporate sections"], nav[aria-label="Bahagian korporat"]').first().evaluate((nav) => {

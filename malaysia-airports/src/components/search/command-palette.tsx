@@ -29,6 +29,8 @@ import { clearRecentSearches, loadSearchIndex, rememberSearch, useRecentSearches
 
 type Item =
   | { kind: 'recent'; id: string; query: string }
+  /** Round 15 (spec 2.1, 2.8): the concierge left the header; the palette's first row opens its panel. */
+  | { kind: 'concierge'; id: string; label: string }
   | { kind: 'link'; id: string; href: string; label: string; meta?: string; icon: IconKey }
   | { kind: 'flight'; id: string; href: string; flight: Flight }
   | { kind: 'all'; id: string; href: string; label: string };
@@ -97,14 +99,13 @@ export function CommandPalette() {
       id: 'quick',
       title: t('search.quickLinks'),
       items: [
+        { kind: 'concierge', id: 'quick-concierge', label: t('concierge.open') },
         { kind: 'link', id: 'quick-flights', href: sectionHref('flights', selection, availability), label: t('nav.flights'), icon: 'plane-takeoff' },
         { kind: 'link', id: 'quick-map', href: sectionHref('map', selection, availability), label: t('nav.map'), icon: 'map' },
         { kind: 'link', id: 'quick-transport', href: sectionHref('transport', selection, availability), label: t('nav.groundTransport'), icon: 'train-front' },
         { kind: 'link', id: 'quick-parking', href: sectionHref('parking', selection, availability), label: t('nav.parking'), icon: 'square-parking' },
         { kind: 'link', id: 'quick-notices', href: '/notices', label: t('nav.notices'), icon: 'megaphone' },
         { kind: 'link', id: 'quick-airports', href: '/airports', label: t('nav.airports'), icon: 'tower-control' },
-        // The concierge is offered from the phone Search sheet too (package B hand-off, B-15).
-        { kind: 'link', id: 'quick-concierge', href: '/concierge', label: t('concierge.open'), icon: 'sparkles' },
         { kind: 'link', id: 'quick-assistance', href: '/accessibility', label: t('shellExtras.nav.assistance'), icon: 'accessibility' },
       ],
     });
@@ -166,6 +167,11 @@ export function CommandPalette() {
     if (item.kind === 'recent') {
       setQuery(item.query);
       setActive(0);
+      return;
+    }
+    if (item.kind === 'concierge') {
+      // One overlay at a time: the palette gives way to the concierge panel, which takes focus.
+      overlays.openConcierge();
       return;
     }
     go(item.href);
@@ -232,6 +238,17 @@ export function CommandPalette() {
             <Icon name="history" size="sm" />
           </span>
           <span className="min-w-0 flex-1">{item.query}</span>
+        </div>
+      );
+    }
+    if (item.kind === 'concierge') {
+      return (
+        <div key={item.id} {...common} onClick={() => activate(item)}>
+          <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-fill text-ink-2">
+            <Icon name="sparkles" size="sm" />
+          </span>
+          <span className="min-w-0 flex-1 font-medium">{item.label}</span>
+          <Icon name="arrow-right" size="sm" strokeWidth={1.75} className={cn('shrink-0 text-ink-3', !selected && 'opacity-0')} />
         </div>
       );
     }

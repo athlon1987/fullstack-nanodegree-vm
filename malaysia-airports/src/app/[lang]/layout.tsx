@@ -6,7 +6,7 @@ import { getSource } from '@/content';
 import { currentStripAlerts } from '@/components/alerts/alert-data.server';
 import { AlertStrip } from '@/components/alerts/alert-strip';
 import { SkipLink } from '@/components/common/skip-link';
-import { GlobalOverlays } from '@/components/shell/global-overlays';
+import { GlobalOverlays, MenuSheetSlot } from '@/components/shell/global-overlays';
 import { MobileBar } from '@/components/shell/mobile-bar';
 import { PlatformRuntimeLazy } from '@/components/platform/platform-runtime-lazy';
 import { sectionAvailability } from '@/components/shell/sections.server';
@@ -17,6 +17,8 @@ import { fontVariables } from '@/fonts';
 import { UrlSync } from '@/lib/hooks/use-url';
 import { clientDictionary, getT, isLang, langParams } from '@/lib/i18n';
 import { I18nProvider } from '@/lib/i18n/client';
+import { NavDataProvider } from '@/lib/nav/nav-data-context';
+import { navData } from '@/lib/nav/site-tree.server';
 import { PREFERENCES_INIT_SCRIPT } from '@/lib/preferences';
 import { INHERITED_ALTERNATES, SITE_INDEXABLE } from '@/lib/seo';
 import '../globals.css';
@@ -59,8 +61,9 @@ export const viewport: Viewport = {
  * `<html>` before first paint (hence `suppressHydrationWarning`). Without JavaScript no attribute
  * is set and `globals.css` follows `prefers-color-scheme`.
  *
- * The shell: skip link, the critical alert strip (round 14), utility bar and sticky header,
- * `<main>`, footer, the phone bottom bar and the global overlays (airport switcher, search palette, concierge, display settings, menu).
+ * The shell: skip link, the critical alert strip (round 14), the concept banner and the header with
+ * its four menus (round 15), `<main>`, footer, the Menu sheet, the phone bottom bar and the global
+ * overlays (airport switcher, search palette, concierge, display settings).
  * On phones the page keeps clear of the fixed bottom bar: the footer pads itself and scroll
  * padding stops focus from landing underneath it.
  */
@@ -79,25 +82,31 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
       <body className="flex min-h-dvh flex-col">
         <I18nProvider lang={lang} dictionary={clientDictionary(lang)}>
           <ShellProvider sections={sectionAvailability()} officialSiteUrl={getSource('mahb-airports-site')?.url}>
-            <SkipLink label={t('common.actions.skipToContent')} />
-            {/* Round 14 (spec 3.4): the critical alert strip, the first thing seen, before the concept
-                banner and the sticky header; server-rendered from build-time data, so every page stays
-                prerendered and the strip's height is in the first paint. */}
-            <AlertStrip lang={lang} />
-            <SiteHeader lang={lang} />
-            <main id="main" tabIndex={-1} className="flex min-h-[60dvh] flex-1 flex-col">
-              {children}
-            </main>
-            <SiteFooter lang={lang} />
-            {/* Round 5 (E-03): the offline and update notices' script loads on its own, not in the
-                first load (`PlatformRuntimeLazy`). */}
-            <MobileBar />
-            <GlobalOverlays />
-            <PlatformRuntimeLazy />
-            {/* Tells the URL hooks in `use-url.ts` about client-side navigations (round 2). */}
-            <Suspense fallback={null}>
-              <UrlSync />
-            </Suspense>
+            {/* Round 15 (spec 2.9, 7.3): what each airport offers, for the menus, the phone Menu and the
+                footer to swap their section links to the remembered airport after hydration. */}
+            <NavDataProvider value={navData()}>
+              <SkipLink label={t('common.actions.skipToContent')} />
+              {/* Round 14 (spec 3.4): the critical alert strip, the first thing seen, before the concept
+                  banner and the sticky header; server-rendered from build-time data, so every page stays
+                  prerendered and the strip's height is in the first paint. */}
+              <AlertStrip lang={lang} />
+              <SiteHeader lang={lang} />
+              <main id="main" tabIndex={-1} className="flex min-h-[60dvh] flex-1 flex-col">
+                {children}
+              </main>
+              <SiteFooter lang={lang} />
+              {/* Round 5 (E-03): the offline and update notices' script loads on its own, not in the
+                  first load (`PlatformRuntimeLazy`). */}
+              {/* Round 15 (spec 2.6): the Menu sheet, before the bottom bar that opens it. */}
+              <MenuSheetSlot />
+              <MobileBar />
+              <GlobalOverlays />
+              <PlatformRuntimeLazy />
+              {/* Tells the URL hooks in `use-url.ts` about client-side navigations (round 2). */}
+              <Suspense fallback={null}>
+                <UrlSync />
+              </Suspense>
+            </NavDataProvider>
           </ShellProvider>
         </I18nProvider>
       </body>

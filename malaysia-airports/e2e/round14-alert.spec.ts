@@ -208,6 +208,7 @@ test.describe('focus order (A-T5)', () => {
           if (element.matches('a[href="#main"]')) return 'skip';
           if (element.closest('[data-alert-strip]')) return `strip:${element.getAttribute('aria-label')}`;
           if (element.matches('a[href$="/about-this-prototype"]') && !element.closest('main, footer')) return 'banner';
+          if (element.closest('[data-concept-banner] [role="group"]')) return 'lang';
           if (element.matches('[data-logo-tab]')) return 'logo';
           return element.closest('main') ? 'main' : 'other';
         }),
@@ -216,9 +217,10 @@ test.describe('focus order (A-T5)', () => {
     }
     expect(sequence.slice(0, 3)).toEqual(['skip', 'strip:Details: Example of a critical alert', 'banner']);
     expect(sequence).toContain('logo');
-    // On a phone the utility links are hidden: the logo comes straight after the banner.
-    if (testInfo.project.name === 'phone') expect(sequence.slice(0, 4)).toEqual(['skip', 'strip:Details: Example of a critical alert', 'banner', 'logo']);
-    else expect(sequence.slice(3, sequence.indexOf('logo'))).not.toContain('main');
+    // Round 15 (spec 2.1, AX-T3): the banner row holds only the language switch after the notice, so
+    // the logo follows the language: one link on a phone (the other language), EN and BM on desktop.
+    if (testInfo.project.name === 'phone') expect(sequence.slice(0, 5)).toEqual(['skip', 'strip:Details: Example of a critical alert', 'banner', 'lang', 'logo']);
+    else expect(sequence.slice(3, sequence.indexOf('logo'))).toEqual(['lang', 'lang']);
   });
 
   test('Details shows the focus ring when reached by keyboard', async ({ page }) => {

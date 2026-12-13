@@ -367,7 +367,8 @@ test.describe('notice semantics (9.1 item 6)', () => {
 
   test('queue lines at a one-terminal airport do not print "MAIN"', async ({ page }) => {
     await page.goto('/en/kch');
-    await expect(page.getByText(/Immigration|Security/).first()).toBeVisible({ timeout: 30_000 });
+    // Round 15: within main (the header's menus name a "Security" guide, hidden until opened).
+    await expect(page.getByRole('main').getByText(/Immigration|Security/).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('main').getByText(/\bMAIN\b/)).toHaveCount(0);
   });
 

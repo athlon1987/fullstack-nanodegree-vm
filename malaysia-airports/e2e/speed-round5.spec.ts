@@ -110,11 +110,13 @@ test.describe('shared JavaScript and HTML (E-03, E-11)', () => {
   });
 
   test('the concierge panel loads its copy when opened', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'the header launcher is on desktop');
+    test.skip(testInfo.project.name !== 'desktop', 'opened from the header Search on desktop');
     await page.goto('/en/guides');
-    const launcher = page.getByRole('banner').getByRole('button', { name: 'Ask the concierge' });
+    // Round 15 (spec 2.1, 2.8): the concierge left the header; the search palette's first row opens it.
+    const search = page.getByRole('banner').getByRole('button', { name: 'Open search' });
     await expect(async () => {
-      await launcher.click({ timeout: 3000 });
+      if (!(await page.getByRole('dialog', { name: 'Search' }).isVisible())) await search.click({ timeout: 3000 });
+      await page.getByRole('dialog').getByRole('option', { name: /Ask the concierge/ }).click({ timeout: 3000 });
       await expect(page.getByRole('dialog', { name: 'Concierge' })).toBeVisible({ timeout: 3000 });
     }).toPass({ timeout: 20_000 });
     const dialog = page.getByRole('dialog', { name: 'Concierge' });

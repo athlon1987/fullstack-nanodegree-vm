@@ -59,6 +59,11 @@ export function closeOverlay(name?: OverlayName): void {
   emit(CLOSED);
 }
 
+/** The overlay open right now (read in event handlers; components subscribe with the hooks below). */
+export function currentOverlay(): OverlayName | null {
+  return state.open;
+}
+
 /** Put focus back where it was before the overlay opened. Used by the dialogs' close handlers. */
 export function restoreOverlayFocus(): void {
   const target = returnFocusTo;

@@ -8,11 +8,17 @@ import type { Lang } from '@/content/types';
 import { cn } from '@/lib/cn';
 import { useLang, useT } from '@/lib/i18n/client';
 import { switchLocalePath } from '@/lib/locale';
+import { Icon } from '@/components/ui/icon';
 import { closeOverlay } from './overlay-store';
 
 export interface LanguageSwitchProps {
-  /** `inline`: EN | BM in the utility strip (on midnight). `block`: two large buttons for the phone menu. `plain`: text links for the footer. */
-  variant?: 'inline' | 'block' | 'plain';
+  /**
+   * `banner`: EN | BM at the right end of the concept banner (on midnight); phones show only the
+   * other language (round 15, spec 2.1). `other`: one row naming the other language, for the phone
+   * Menu (spec 2.6). `inline`: EN | BM on midnight. `block`: two large buttons. `plain`: text links
+   * for the footer.
+   */
+  variant?: 'banner' | 'other' | 'inline' | 'block' | 'plain';
   className?: string;
 }
 
@@ -38,11 +44,29 @@ function Links({ variant, pathname, className }: LanguageSwitchProps & { pathnam
     router.push(`${switchLocalePath(window.location.pathname, lang)}${window.location.search}${window.location.hash}`);
   };
 
+  if (variant === 'other') {
+    // The phone Menu's language row (spec 2.6): the language that is not current, in its own words.
+    const other = LANGS.find((lang) => lang !== current) ?? current;
+    return (
+      <Link
+        href={pathname ? switchLocalePath(pathname, other) : `/${other}`}
+        hrefLang={other}
+        lang={other}
+        onClick={onClick(other)}
+        className={cn('flex h-12 w-full items-center gap-2.5 text-[1.0625rem] font-medium text-ink transition-colors duration-fast hover:text-primary-ink', className)}
+      >
+        <Icon name="languages" size="md" strokeWidth={1.75} className="text-ink-2" />
+        {names[other]}
+      </Link>
+    );
+  }
+
+  const inline = variant === 'inline' || variant === 'banner';
   return (
     <div
       role="group"
       aria-label={t('nav.languageLabel')}
-      className={cn(variant === 'block' ? 'grid grid-cols-2 gap-2' : variant === 'plain' ? 'inline-flex items-center gap-4' : 'inline-flex items-center gap-0.5', className)}
+      className={cn(variant === 'block' ? 'grid grid-cols-2 gap-2' : variant === 'plain' ? 'inline-flex items-center gap-4' : 'inline-flex items-center gap-1', className)}
     >
       {LANGS.map((lang) => {
         const active = lang === current;
@@ -53,7 +77,7 @@ function Links({ variant, pathname, className }: LanguageSwitchProps & { pathnam
             hrefLang={lang}
             lang={lang}
             aria-current={active ? 'true' : undefined}
-            aria-label={variant === 'inline' ? `${t(`shell.langShort.${lang}`)}: ${names[lang]}` : active ? names[lang] : t('shell.languageSwitch', { language: names[lang] })}
+            aria-label={inline ? `${t(`shell.langShort.${lang}`)}: ${names[lang]}` : active ? names[lang] : t('shell.languageSwitch', { language: names[lang] })}
             onClick={onClick(lang)}
             className={
               variant === 'block'
@@ -67,12 +91,15 @@ function Links({ variant, pathname, className }: LanguageSwitchProps & { pathnam
                       active ? 'font-semibold text-ink decoration-current' : 'text-ink-2 decoration-transparent hover:text-ink hover:decoration-current',
                     )
                   : cn(
-                      'type-data-xs inline-flex h-7 min-w-8 items-center justify-center rounded-pill px-2 font-bold transition-colors duration-fast',
-                      active ? 'bg-on-midnight text-midnight' : 'text-on-midnight-dim hover:bg-[rgb(255_255_255/0.08)] hover:text-on-midnight',
+                      // The mockups' banner switch: the current language a white pill, the other plain.
+                      'inline-flex h-6 min-w-8 items-center justify-center rounded-pill px-2 text-[0.8125rem] leading-none font-semibold transition-colors duration-fast',
+                      active ? 'bg-on-midnight text-midnight' : 'text-on-midnight hover:bg-[rgb(255_255_255/0.12)]',
+                      // Phones: only the language to switch to (spec 2.1, "BM").
+                      variant === 'banner' && active && 'max-md:hidden',
                     )
             }
           >
-            {variant === 'inline' ? t(`shell.langShort.${lang}`) : names[lang]}
+            {inline ? t(`shell.langShort.${lang}`) : names[lang]}
           </Link>
         );
       })}

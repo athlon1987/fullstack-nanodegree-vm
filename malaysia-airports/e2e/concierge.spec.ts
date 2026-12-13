@@ -41,17 +41,17 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(scrollWidth, 'page scrolls sideways').toBeLessThanOrEqual(clientWidth);
 }
 
-/** Opens the panel from the header launcher, or from the menu on phones. */
+/**
+ * Opens the panel. Round 15 (spec 2.1, 2.8): the concierge left the header; the search palette's
+ * first row, "Ask the concierge", opens the panel (from the header's Search on desktop, the bottom
+ * bar's Search on phones).
+ */
 async function openPanel(page: Page) {
-  const launcher = page.getByRole('banner').getByRole('button', { name: 'Ask the concierge' });
+  const search = page.locator('[data-site-header] button[aria-keyshortcuts], [data-mobile-bar] button[aria-haspopup="dialog"]').filter({ visible: true }).first();
   // Clicks before hydration do nothing, so retry the whole step with short timeouts.
   await expect(async () => {
-    if (await launcher.isVisible()) await launcher.click({ timeout: 3000 });
-    else {
-      const menu = page.getByRole('dialog', { name: /menu/i });
-      if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Menu', exact: true }).click({ timeout: 3000 });
-      await page.getByRole('dialog').getByRole('button', { name: 'Ask the concierge' }).click({ timeout: 3000 });
-    }
+    if (!(await page.getByRole('dialog', { name: 'Search' }).isVisible())) await search.click({ timeout: 3000 });
+    await page.getByRole('dialog').getByRole('option', { name: /Ask the concierge/ }).click({ timeout: 3000 });
     await expect(page.getByRole('dialog', { name: 'Concierge' })).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 45_000 });
   return page.getByRole('dialog', { name: 'Concierge' });

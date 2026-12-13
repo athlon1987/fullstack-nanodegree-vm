@@ -373,24 +373,32 @@ test.describe('A-13 section tabs and the bottom bar', () => {
   });
 });
 
-test.describe('A-15 assistance in the header', () => {
-  test('desktop header and phone menu offer Assistance', async ({ page, isMobile }) => {
+test.describe('A-15 assistance one interaction from any page', () => {
+  // Round 15 (spec 2.1, 2.2, 2.6; section 4.1 SH-S3): Assistance left the utility strip above the
+  // header. It is now the Help menu's "Assistance and accessibility" (desktop) and a row of the Menu
+  // sheet's Help level (phones), still one step from every page once its menu is open.
+  test('desktop Help menu and phone Menu offer Assistance and accessibility', async ({ page, isMobile }) => {
     if (isMobile) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/en');
       // The Menu button needs the page hydrated; a click before the JavaScript runs does nothing.
       await page.waitForLoadState('networkidle');
       await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('button', { name: 'Menu' }).click();
-      await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Assistance' })).toHaveAttribute('href', '/en/accessibility');
+      const dialog = page.getByRole('dialog', { name: 'Menu' });
+      await dialog.getByRole('button', { name: /^Help/ }).click();
+      await expect(dialog.getByRole('link', { name: 'Assistance and accessibility' })).toHaveAttribute('href', '/en/accessibility');
     } else {
       await page.setViewportSize({ width: 1280, height: 800 });
       for (const lang of ['en', 'ms']) {
         await page.goto(`/${lang}`);
-        const name = lang === 'en' ? 'Assistance' : 'Bantuan khas';
-        // In the utility bar above the header, beside the language switch and display settings.
-        const link = page.getByRole('link', { name, exact: true }).first();
+        await page.waitForLoadState('networkidle');
+        const help = page.getByRole('banner').getByRole('button', { name: lang === 'en' ? 'Help' : 'Bantuan', exact: true });
+        await help.click();
+        const link = page.getByRole('navigation', { name: lang === 'en' ? 'Help' : 'Bantuan', exact: true }).getByRole('link', { name: lang === 'en' ? 'Assistance and accessibility' : 'Bantuan dan kebolehcapaian' });
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', `/${lang}/accessibility`);
+        // No utility strip any more: the concept banner holds only its notice and the language switch.
+        await expect(page.locator('[data-concept-banner]').getByRole('link', { name: lang === 'en' ? 'Assistance' : 'Bantuan khas', exact: true })).toHaveCount(0);
       }
     }
   });

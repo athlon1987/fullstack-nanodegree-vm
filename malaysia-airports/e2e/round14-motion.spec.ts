@@ -251,7 +251,12 @@ function installFadedProbe(): void {
       if (getComputedStyle(element).visibility === 'hidden') continue;
       const label = `${element.tagName} "${element.textContent!.trim().slice(0, 40)}"`;
       for (let node: HTMLElement | null = element; node; node = node.parentElement) {
-        if (Number(getComputedStyle(node).opacity) < 1) {
+        const opacity = Number(getComputedStyle(node).opacity);
+        // Round 15 (A1): a design tint is not a hidden start. A static class below 1 (a filter chip's
+        // count at 75 %) is left alone unless it is faint (under 0.5); anything a reveal or an inline
+        // style fades still counts at any value.
+        const motion = node.hasAttribute('data-reveal') || Boolean(node.style.opacity);
+        if (opacity < 1 && (motion || opacity < 0.5)) {
           out.push(`${label} at opacity ${getComputedStyle(node).opacity} via ${node.tagName}[data-reveal=${node.getAttribute('data-reveal')}].${node.className.toString().slice(0, 50)}`);
           break;
         }

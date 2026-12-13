@@ -85,12 +85,13 @@ export function AirportSwitcherButton({ variant = 'header', then, labelClassName
       className={cn(
         // With no airport chosen the control is a solid pill (v1 requirement 4, a solid unset
         // state); once chosen, a quiet outlined pill.
-        'inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-pill border px-3 text-left text-sm font-semibold transition-colors duration-fast sm:px-3.5',
+        // Round 15 (the mockups' `.apt`): a 40 px pill, 14 px semibold, pin and chevron at 16 px.
+        'inline-flex min-h-10 max-w-full min-w-0 items-center gap-2 rounded-pill border pr-3.5 pl-3 text-left text-sm font-semibold transition-colors duration-fast',
         // Redesign round one (critique item 13, less gold): unset has a gold edge and a gold pin,
         // not a gold slab. Round 11: the header is white in the light theme and midnight in the
         // dark theme, so the pill takes theme tokens (a soft gold fill) instead of white tints.
         unset
-          ? 'border-gold bg-gold-soft text-ink shadow-xs hover:border-gold-ink hover:bg-fill-hover'
+          ? 'border-[1.5px] border-gold bg-gold-soft text-ink hover:border-gold-ink hover:bg-fill-hover'
           : 'border-line-strong bg-surface text-ink hover:border-line-control hover:bg-fill',
         className,
       )}
@@ -108,23 +109,13 @@ export function AirportSwitcherButton({ variant = 'header', then, labelClassName
         <>
           <Icon name="map-pin" size="sm" strokeWidth={2} className={cn('shrink-0', unset && 'text-gold-ink')} />
           {/* At 320 px and 125% text the header shows the logo's symbol alone to make room, and the
-              label wraps between words if it must, never letter by letter (A-16). Redesign round
-              one (critique item 12): one line from 36rem; beside the Malay navigation (84 to 96rem)
-              the last word is left to screen readers ("Pilih lapangan"), so the name still starts
-              with what is shown (WCAG 2.5.3). */}
-          <span className="min-w-0 leading-tight @[36rem]:whitespace-nowrap">
-            {lang === 'ms' && label.includes(' ') ? (
-              <>
-                {label.slice(0, label.lastIndexOf(' '))}
-                <span className="@[84rem]:@max-[96rem]:sr-only"> {label.slice(label.lastIndexOf(' ') + 1)}</span>
-              </>
-            ) : (
-              label
-            )}
-          </span>
+              label wraps between words if it must, never letter by letter (A-16); one line from 36rem.
+              Round 15: the four menus are short enough that the Malay label is always whole (round
+              11 left its last word to screen readers beside the old navigation row). */}
+          <span className="min-w-0 leading-tight @[36rem]:whitespace-nowrap">{label}</span>
         </>
       )}
-      <Icon name="chevron-down" size="sm" strokeWidth={2} className="shrink-0 opacity-70 max-xs:hidden" />
+      <Icon name="chevron-down" size="sm" strokeWidth={2} className="shrink-0 opacity-70 @max-[22.5rem]:hidden" />
     </button>
   );
 }

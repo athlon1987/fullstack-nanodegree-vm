@@ -190,7 +190,7 @@ test.describe('shell', () => {
       await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('button', { name: 'Menu' }).click();
       await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: /Bahasa Malaysia/ }).click();
     } else {
-      // The utility bar's switch comes first; the footer carries a second one.
+      // The concept banner's switch comes first (round 15); the footer carries a second one.
       await page.getByRole('group', { name: 'Language' }).first().getByRole('link', { name: /Bahasa Malaysia/ }).click();
     }
     await expect(page).toHaveURL(/\/ms\/kul$/);

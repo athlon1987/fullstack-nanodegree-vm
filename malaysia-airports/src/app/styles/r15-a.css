@@ -6,3 +6,74 @@
  * tokens (--header-h, --local-nav-h, --sticky-stack, --menu-panel-*, --tile-*, --shadow-tile) and do
  * not redefine them. Landed empty by S0.3.
  */
+
+/* ------------------------------------------------------------------------------------------
+ * A1: the header's four menus (spec 2.2, src/components/shell/header-menus.tsx)
+ * --------------------------------------------------------------------------------------- */
+
+/* The panel's columns start under the first menu button, as in the mockup: the logo's width (32 px
+   tall at 5496:2059) plus the 36 px between the logo and the menus. */
+.site-menu-columns {
+  padding-inline-start: calc(2rem * 5496 / 2059 + 2.25rem);
+}
+
+/* The page behind an open menu is dimmed and softly blurred; nothing on it moves (CLS-T2). Solid in
+   high contrast and with "reduce transparency". */
+.site-menu-backdrop {
+  background: var(--menu-panel-backdrop);
+  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
+  backdrop-filter: blur(var(--menu-panel-blur));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .site-menu-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Moving from one open menu to another swaps the panels at once: no exit and enter transition, so no
+   flash of the page between them (spec 2.2). The flag lasts one frame. */
+[data-site-menus][data-swapping] [data-overlay] {
+  transition: none;
+}
+
+/* Forced colours and the more-contrast themes: the panel keeps a visible edge (AX-T9). */
+.site-menu-panel {
+  border-bottom: 1px solid transparent;
+}
+:where([data-contrast='more'], [data-contrast='high']) .site-menu-panel {
+  border-bottom-color: var(--color-line-strong);
+}
+@media (forced-colors: active) {
+  .site-menu-panel {
+    border-bottom-color: CanvasText;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * A2: the Menu sheet (spec 2.6, src/components/shell/menu-sheet.tsx)
+ * --------------------------------------------------------------------------------------- */
+
+dialog[data-menu-sheet]::backdrop {
+  background: var(--menu-panel-backdrop);
+  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
+  backdrop-filter: blur(var(--menu-panel-blur));
+}
+@media (prefers-reduced-transparency: reduce) {
+  dialog[data-menu-sheet]::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Phones: the sheet covers the window; the page behind does not scroll under a finger. (Desktop keeps
+   its scrollbar, so the page does not move sideways as the sheet opens.) */
+@media (width < 48rem) {
+  html:has(dialog[data-menu-sheet][open]) {
+    overflow: hidden;
+  }
+}
+@media (forced-colors: active) {
+  dialog[data-menu-sheet] {
+    border: 1px solid CanvasText;
+  }
+}
