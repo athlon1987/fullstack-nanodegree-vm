@@ -49,6 +49,25 @@ export interface OutletView {
    * the tiles' client code carries no logo files or brand table. Absent: the plate's wordmark.
    */
   mark?: PlateMark;
+  /**
+   * Polish X2: the name the plate shows and the directory sorts and groups by, when it differs from
+   * `name`: one casing for the spellings of one brand ("AHH YUM" is shown as "Ahh Yum", as its two
+   * other listings spell it), or the brand's own name where its mark is a bare symbol ("ARABICA"
+   * shows the % mark over "% Arabica", filed under "#"). `name`, as Malaysia Airports lists it, stays
+   * in the link's accessible name. Never carries a lot code.
+   */
+  display?: string;
+  /**
+   * Polish X2: the plate's small line (12 px, under the wordmark or the mark), computed on the
+   * server: what tells this tile apart from another that would look the same. The lot code the
+   * listing adds to the name; else, when the directory lists the name more than once, where this one
+   * is ("Level 1A, gate J", the plan's own words, or the lot code when two share a place); and, for
+   * an outlet whose mark belongs to a brand it is not named after, the words that differ ("McCafé",
+   * "Duty Free Emporium"). Absent: nothing under the name.
+   */
+  note?: string;
+  /** Polish X2: the mark is a bare symbol (the % of % Arabica): the plate sets `display` under it. */
+  markNamed?: true;
   kind: OutletKind;
   /** Stable key of the category (`duty-free`), for filters and the URL. */
   categoryKey: string;
@@ -385,9 +404,14 @@ function collator(lang: string | undefined, numeric: boolean): Intl.Collator {
   return found;
 }
 
-/** Two names in the page language's alphabetical order (accents and case ignored), then by terminal. */
-export function compareNames(a: Pick<OutletView, 'name' | 'terminal'>, b: Pick<OutletView, 'name' | 'terminal'>, lang?: string): number {
-  return collator(lang, true).compare(a.name, b.name) || a.terminal.localeCompare(b.terminal);
+/** The name a place is shown, sorted and filed under: its `display` name, else its listed name (spec 6.3, polish X2). */
+export function shownName(item: Pick<OutletView, 'name' | 'display'>): string {
+  return item.display ?? item.name;
+}
+
+/** Two names as shown, in the page language's alphabetical order (accents and case ignored), then by terminal. */
+export function compareNames(a: Pick<OutletView, 'name' | 'terminal' | 'display'>, b: Pick<OutletView, 'name' | 'terminal' | 'display'>, lang?: string): number {
+  return collator(lang, true).compare(shownName(a), shownName(b)) || a.terminal.localeCompare(b.terminal);
 }
 
 /** Two labels in the page language's order (the cached collator, as `localeCompare(b, lang)` would). */
@@ -426,11 +450,15 @@ export function azId(key: AzKey): string {
   return key === '#' ? 'az-hash' : `az-${key.toLowerCase()}`;
 }
 
-/** Places in A to Z groups, in the bar's order (A to Z, then "#"); each group sorted by name in the page language. */
+/**
+ * Places in A to Z groups, in the bar's order (A to Z, then "#"); each group sorted by name in the
+ * page language. Filed and sorted by the name the plate shows (spec 6.3; polish X2: "ARABICA", shown
+ * as "% Arabica", is under "#").
+ */
 export function groupAz(items: readonly OutletView[], lang?: string): { key: AzKey; items: OutletView[] }[] {
   const groups = new Map<AzKey, OutletView[]>();
   for (const item of [...items].sort((a, b) => compareNames(a, b, lang))) {
-    const key = azKey(item.name);
+    const key = azKey(shownName(item));
     const group = groups.get(key);
     if (group) group.push(item);
     else groups.set(key, [item]);

@@ -1,5 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations } from './support/axe';
+
+/**
+ * Polish X2: the marks shipped as Wikimedia Commons' own PNG renders (polish F1, `fetch.mjs --thumbs`;
+ * `scripts/logos/fetched.json` records each render). Spec 8.2 and L-T4 ask for SVG; Commons' download
+ * host refused the originals (HTTP 429), so these stay PNG: a decision for the owner, written in
+ * docs/qa/fixes/round14-fix-directory.md. Every other mark must be an SVG.
+ */
+const RENDERED: ReadonlySet<string> = new Set(
+  Object.entries((JSON.parse(readFileSync(join(__dirname, '..', 'scripts/logos/fetched.json'), 'utf8')) as { files: Record<string, { render?: unknown }> }).files)
+    .filter(([, file]) => file.render)
+    .map(([id]) => id),
+);
 
 /**
  * Redesign stage two (docs/qa/fixes/redesign2-services.md): the service-page frame. Each page leads
@@ -49,13 +63,16 @@ test.describe('service pages, Direction v2 frame', () => {
       const main = page.getByRole('main');
       await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
       // Round 14 (spec 6.2, 6.5, 6.6): outlets and lounges show a logo plate, never a photograph. A
-      // plate holds the brand's mark (a static SVG under /_next/static/media/, `alt=""`) or the name
-      // in type; the outlet page's Eraman plate is type (no usable mark, D-5).
+      // plate holds the brand's mark (a static SVG under /_next/static/media/, `alt=""`; polish X2: a
+      // PNG only for a mark the pipeline records as Commons' render) or the name in type; the outlet
+      // page's Eraman plate is type (no usable mark, D-5).
       const plates = main.locator('[data-logo-plate]');
       await expect(plates.first()).toBeVisible();
       const images = await plates.locator('img').evaluateAll((list) => list.map((img) => ({ src: img.getAttribute('src') ?? '', alt: img.getAttribute('alt') })));
       for (const image of images) {
-        expect(image.src, path).toMatch(/^\/_next\/static\/media\/[^/]+\.svg$/);
+        const file = /^\/_next\/static\/media\/([a-z0-9-]+)\.[A-Za-z0-9_~-]+\.(svg|png)$/.exec(image.src);
+        expect(file, `${path}: ${image.src}`).not.toBeNull();
+        expect(file![2], `${path}: ${file![1]}`).toBe(RENDERED.has(file![1]) ? 'png' : 'svg');
         expect(image.alt, path).toBe('');
       }
       if (path.endsWith('terminal-1')) await expect(main.locator('[data-logo-plate="type"]').first()).toBeVisible();

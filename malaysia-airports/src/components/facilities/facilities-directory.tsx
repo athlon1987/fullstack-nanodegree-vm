@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/icon';
 import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
+import { RailCue } from '@/components/commerce/rail-cue';
 import { Reveal } from '@/lib/motion';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Switch } from '@/components/ui/switch';
@@ -133,7 +134,7 @@ function Directory({
           filter that takes focus is scrolled into view (at 1280 x 720 six were below the window). */}
       <section
         aria-labelledby="facility-filters-title"
-        className="min-w-0 lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--spacing-sticky)-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-1"
+        className="min-w-0 lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--spacing-sticky)-2rem)] lg:scroll-pb-14 lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-1"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="facility-filters-title" className="type-title-md sr-only text-ink lg:not-sr-only">
@@ -232,6 +233,8 @@ function Directory({
             onCheckedChange={(checked) => update({ accessible: checked })}
           />
         </div>
+        {/* Polish X2: when the filters are taller than the window, the card's end fades and a chevron says more follow. */}
+        <RailCue tone="surface" />
       </section>
 
       <div id="facility-results" className="min-w-0 scroll-mt-32">

@@ -356,6 +356,52 @@ describe('round 14: the A to Z store directory (spec 6.3, S-T8)', () => {
     expect(groups[3].items.map((item) => item.name)).toEqual(['% Arabica', '7-Eleven']);
   });
 
+  it('files and sorts by the name the plate shows (polish X2): "ARABICA", shown as "% Arabica", is under "#"', () => {
+    const arabica = outlet({ id: 'arabica', name: 'ARABICA', display: '% Arabica' });
+    const items = [outlet({ id: 'a', name: 'Airside Shop' }), arabica, outlet({ id: 'b', name: 'Asia Street Cooking' }), outlet({ id: 'c', name: '7-Eleven' })];
+    const groups = groupAz(items, 'en');
+    expect(groups.map((group) => group.key)).toEqual(['A', '#']);
+    expect(groups[0].items.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(groups[1].items.map((item) => item.id)).toEqual(['arabica', 'c']);
+    expect(compareNames(arabica, outlet({ id: 'd', name: 'Airside Shop' }), 'en')).toBeLessThan(0);
+    // In the KLIA directory, both languages.
+    for (const lang of ['en', 'ms'] as const) {
+      const views = directoryViews(kul, lang, getT(lang));
+      const hash = groupAz(views, lang).find((group) => group.key === '#')!;
+      const view = hash.items.find((item) => item.name === 'ARABICA')!;
+      expect(view, lang).toBeDefined();
+      expect(view.display).toBe('% Arabica');
+      expect(view.markNamed).toBe(true);
+      expect(groupAz(views, lang).find((group) => group.key === 'A')!.items.some((item) => item.name === 'ARABICA'), lang).toBe(false);
+    }
+  });
+
+  it('no two KLIA tiles look the same (polish X2): one casing per brand, and a small line for every repeated name', () => {
+    for (const lang of ['en', 'ms'] as const) {
+      const views = directoryViews(kul, lang, getT(lang));
+      // What a tile shows: the mark (or the name as the plate sets it), the small line, the category and where.
+      const looks = views.map((view) => [view.mark?.src ?? (view.display ?? view.name.replace(/\s*\([^)]*\)$/, '')).toLowerCase(), view.note ?? '', tileCategory(view), view.terminal, view.zone].join('|'));
+      const repeated = looks.filter((look, index) => looks.indexOf(look) !== index);
+      expect(repeated, lang).toEqual([]);
+      const byId = new Map(views.map((view) => [view.id, view]));
+      // Old Town White Coffee: four outlets in Terminal 2, each says where it is.
+      expect(['old-town-white-coffee-s1-1a-a01', 'old-town-white-coffee-s3-1a-a17', 'old-town-white-coffee-s3-2-a10', 'old-town-white-coffee-s2-3-l05'].map((id) => byId.get(id)!.note)).toEqual(
+        lang === 'en' ? ['Level 1A, gate J', 'Level 1A, gate K', 'Level 2, gate L', 'Level 3'] : ['Aras 1A, pintu J', 'Aras 1A, pintu K', 'Aras 2, pintu L', 'Aras 3'],
+      );
+      // Two outlets in one place: the lot code (the listing's own name carries it).
+      expect(byId.get('heinemann-duty-free-s5-1a-01a')!.note).toBe('S5-1a-01a');
+      // A mark that stands for an outlet named otherwise says the outlet's own words.
+      expect(views.find((view) => view.name === 'McCafé')!.note).toBe('McCafé');
+      expect(views.find((view) => view.name === 'Heinemann Duty Free Emporium')!.note).toBe('Duty Free Emporium');
+      // One casing for one brand's spellings; the listed name is kept.
+      const ahh = views.filter((view) => view.name.toLowerCase() === 'ahh yum');
+      expect(ahh.map((view) => view.display ?? view.name)).toEqual(['Ahh Yum', 'Ahh Yum', 'Ahh Yum']);
+      expect(ahh.map((view) => view.name)).toContain('AHH YUM');
+      // A name listed once, with no lot code, has no small line.
+      expect(views.find((view) => view.name === 'Kapten Batik')?.note).toBeUndefined();
+    }
+  });
+
   it('sorts names in the page language and keeps both terminals of a name together', () => {
     const t1 = outlet({ id: 'a', name: 'Eraman Duty-Free Mall', terminal: 'T1' });
     const t2 = outlet({ id: 'b', name: 'Eraman Duty-Free Mall', terminal: 'T2' });

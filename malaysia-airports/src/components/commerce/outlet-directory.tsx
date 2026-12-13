@@ -1,19 +1,19 @@
 'use client';
 
-import { Suspense, memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
-import type { Provenance, Source, TerminalId } from '@/content/types';
+import { Suspense, lazy, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import type { Source, TerminalId } from '@/content/types';
 import { cn } from '@/lib/cn';
 import { formatList } from '@/lib/format';
 import { useAirportContext } from '@/lib/hooks';
-import { notifyUrlChange, useUrlSearchParams } from '@/lib/hooks/use-url';
+import { notifyUrlChange, useUrlPathname, useUrlSearchParams } from '@/lib/hooks/use-url';
 import { DIRECTORY_FILTERED_ATTRIBUTE, DIRECTORY_FILTER_FLAG_SCRIPT } from '@/lib/inline-scripts-directory';
 import { useLang, useT } from '@/lib/i18n/client';
-import { Reveal } from '@/lib/motion';
-import { AnimatePresence, DUR, EASE_OUT, LayoutGroup, RouteMotion, SPRING_LAYOUT, m, prefersReducedMotion, useMotionReady, useSiteReducedMotion } from '@/lib/motion/client';
+import { prefersReducedMotion, useSiteReducedMotion } from '@/lib/motion';
+import { DUR, EASE_OUT } from '@/lib/motion/tokens';
 import { getServerNow, getTicker } from '@/lib/time-store';
 import { EmptyState } from '@/components/common/empty-state';
 import { LocaleLink } from '@/components/common/locale-link';
-import { ProvenanceDefault, ProvenanceTag } from '@/components/common/provenance-tag';
+import { ProvenanceDefault } from '@/components/common/provenance-tag';
 import { sharedProvenance } from '@/components/common/shared-provenance';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
@@ -53,9 +53,18 @@ import {
   type PriceBand,
   type UnavailableFilter,
 } from './commerce-view';
+import { PlainGroups, type Group, type GroupsProps } from './directory-groups';
 import { FilterSheet } from './filter-sheet';
 import { GatePanel } from './gate-panel';
-import { OutletTile } from './outlet-tile';
+import { RailCue } from './rail-cue';
+
+/**
+ * The glide (polish X2): its own chunk, fetched only when a result is small enough to glide. If the
+ * chunk cannot be fetched, the plain groups stay (spec 7.5 rule 7: everything degrades to static).
+ */
+const DirectoryGlide = lazy(() =>
+  import('./directory-glide').catch(() => ({ default: (props: GroupsProps) => <PlainGroups {...props} /> })),
+);
 
 export interface OutletDirectoryProps {
   airport: string;
@@ -91,19 +100,17 @@ const TITLE_ID = 'directory-title';
  * lives in the URL and the static HTML lists every place; the URL is read through
  * `useUrlSearchParams`, so the static HTML hydrates in place (no Suspense fallback thrown away).
  *
- * Motion (B6, `RouteMotion features="layout"`): when a filter, the kind, the terminal or the search
- * changes and the result has at most `GLIDE_LIMIT` tiles before and after, tiles that stay glide to
- * their new places (spring 380/38), new tiles fade and scale in from 0.96 (200 ms) and leaving tiles
- * fade out (150 ms); otherwise the grid crossfades (160 ms). Letter groups below the fold rise into
- * view with `Reveal`. Nothing moves under either reduced-motion setting, before the features chunk
- * has arrived or if it never does.
+ * Motion (B6): when a filter, the kind, the terminal or the search changes and the result has at
+ * most `GLIDE_LIMIT` tiles before and after, tiles that stay glide to their new places (spring
+ * 380/38), new tiles fade and scale in from 0.96 (200 ms) and leaving tiles fade out (150 ms);
+ * otherwise the grid crossfades (160 ms). Letter groups below the fold rise into view with `Reveal`.
+ * Nothing moves under either reduced-motion setting, before the glide's chunk has arrived or if it
+ * never does. Polish X2: the glide (`directory-glide.tsx`, with `RouteMotion features="layout"`) is
+ * fetched only once a result is small enough to glide; the static HTML holds every tile as plain
+ * elements (`PlainGroups`), outside any Suspense boundary, so the list is complete without JavaScript.
  */
 export function OutletDirectory(props: OutletDirectoryProps) {
-  return (
-    <RouteMotion features="layout">
-      <Directory {...props} />
-    </RouteMotion>
-  );
+  return <Directory {...props} />;
 }
 
 /** Write filters to the URL (replacing the entry: filtering is not navigation). */
@@ -114,6 +121,37 @@ function write(filters: OutletFilters) {
 }
 
 const NO_SUBSCRIBE = () => () => {};
+
+/*
+ * Whether DOMContentLoaded has fired (polish X2, M-T9). The directory's HTML is large, and React
+ * hydrates while the browser still parses it, so a result read from the URL can be known before
+ * the document is loaded: the glide (and Motion's layout features after it) waits for the event, so
+ * it never competes with the document itself. `readyState` is not enough: it turns "interactive"
+ * when parsing ends, but on a busy main thread the event fired seconds later. Set by the event (or
+ * by the navigation entry, for a module first run after it; failing that, by the load event). False
+ * on the server and during hydration.
+ */
+let contentLoaded = false;
+const parsedListeners = new Set<() => void>();
+function markContentLoaded() {
+  if (contentLoaded) return;
+  contentLoaded = true;
+  for (const listener of [...parsedListeners]) listener();
+}
+if (typeof document !== 'undefined') {
+  const entry = typeof performance.getEntriesByType === 'function' ? (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined) : undefined;
+  if (document.readyState === 'complete' || (entry && entry.domContentLoadedEventStart > 0)) contentLoaded = true;
+  else {
+    document.addEventListener('DOMContentLoaded', markContentLoaded, { once: true });
+    document.addEventListener('readystatechange', () => document.readyState === 'complete' && markContentLoaded());
+  }
+}
+const subscribeParsed = (onChange: () => void) => {
+  parsedListeners.add(onChange);
+  return () => parsedListeners.delete(onChange);
+};
+const getParsed = () => contentLoaded;
+const getServerParsed = () => false;
 
 /**
  * The clock, by the minute, only while "Open now" is on: the rest of the time the directory never
@@ -150,27 +188,29 @@ function useAfterPaint<T>(value: T): T {
   return shown;
 }
 
-/** A tile entering (after a change that glides): fade and scale in. Leaving: fade out, or go at once when the change does not glide. */
-const TILE_VARIANTS = {
-  hidden: { opacity: 0, scale: 0.96 },
-  shown: { opacity: 1, scale: 1, transition: { duration: 0.2, ease: EASE_OUT } },
-  exit: (glide: boolean) => ({ opacity: 0, transition: { duration: glide ? 0.15 : 0, ease: EASE_OUT } }),
-};
-const LAYOUT_TRANSITION = { layout: SPRING_LAYOUT };
-
-interface Group {
-  id: string;
-  headingId: string;
-  title: string;
-  items: OutletView[];
-  /** Gate proximity groups: a titled section with the "Estimated" tag (round 13). */
-  estimated?: boolean;
+/**
+ * The page's query, held while the route is hidden (polish X2, spec 7.5 rule 6). Next.js keeps a
+ * route mounted and hidden in `<Activity>` after the reader leaves it, and a hidden route still
+ * re-renders (the URL store notifies it as the next page's URL is written): the directory re-read
+ * the next page's empty query, dropped the reader's filters while out of sight, and when Back showed
+ * it again it filtered once more, so tiles entered, glided and the terminal choice flashed "Both".
+ * While the URL's path is not the directory's own, the query it last read on its own page is kept.
+ */
+function useOwnSearchParams(): URLSearchParams {
+  const live = useUrlSearchParams();
+  const path = useUrlPathname();
+  const [ownPath, setOwnPath] = useState<string | null>(null);
+  if (ownPath === null && path !== null) setOwnPath(path);
+  const away = ownPath !== null && path !== null && path !== ownPath;
+  const [held, setHeld] = useState(live);
+  if (!away && held !== live) setHeld(live);
+  return away ? held : live;
 }
 
 function Directory({ airport, items, terminals, loungesHref, notice, categoryLabels = {}, levels = [] }: OutletDirectoryProps) {
   const t = useT();
   const lang = useLang();
-  const params = useUrlSearchParams();
+  const params = useOwnSearchParams();
   const multiTerminal = terminals.length > 1;
 
   const options = useMemo(
@@ -277,7 +317,6 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
   useEffect(() => () => document.documentElement.removeAttribute(DIRECTORY_FILTERED_ATTRIBUTE), []);
 
   /* ---- Motion: does this change glide (spec 7.4)? ---- */
-  const ready = useMotionReady();
   const resultKey = `${sort}|${JSON.stringify(current)}|${now === null ? '' : Math.floor(now / 60_000)}`;
   const [change, setChange] = useState({ key: resultKey, before: shown.length, after: shown.length, count: 0 });
   if (change.key !== resultKey) setChange({ key: resultKey, before: change.after, after: shown.length, count: change.count + 1 });
@@ -296,21 +335,27 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
   }, [change.count, glide, interacted]);
 
   /*
-   * The tiles in a Suspense boundary of their own (nothing suspends): React hydrates the 214 tiles
-   * after the rest of the page, at its lowest priority and in slices between frames, instead of in
-   * the page's one hydration task (S-T11). The element is memoised: a boundary that is re-rendered
-   * with new props before it has hydrated is hydrated at once, in one task, at that render's priority
-   * (the URL and motion stores re-render the directory right after hydration).
+   * The tiles (polish X2). Plain elements, outside any Suspense boundary: round 14 had put them in a
+   * boundary of their own so that React would hydrate them in slices, but React's server renderer
+   * outlines a large completed boundary into a hidden segment at the end of the document (moved into
+   * place by its inline `$RC` script), so without JavaScript the directory showed no tile at all and
+   * a `#az-m` link found no heading. The page's hydration is a transition already (Next.js hydrates
+   * in `startTransition`), so React still yields between slices of it. A result small enough to glide
+   * (and motion allowed) loads the glide; until its chunk arrives, and if it never does, the plain
+   * groups stand in. Memoised: a change re-renders the tiles only in the deferred render.
    */
-  const enter = ready && glide;
-  const tiles = useMemo(
-    () => (
-      <Suspense>
-        <DirectoryGroups groups={groups} glide={glide} enter={enter} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
+  const parsed = useSyncExternalStore(subscribeParsed, getParsed, getServerParsed);
+  const glideable = parsed && motionOk && shown.length <= GLIDE_LIMIT;
+  const tiles = useMemo(() => {
+    const plain = <PlainGroups groups={groups} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />;
+    return glideable ? (
+      <Suspense fallback={plain}>
+        <DirectoryGlide groups={groups} glide={glide} changeCount={change.count} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
       </Suspense>
-    ),
-    [groups, glide, enter, showTerminal, defaultProvenance],
-  );
+    ) : (
+      plain
+    );
+  }, [glideable, groups, glide, change.count, showTerminal, defaultProvenance]);
 
   /* ---- The count line, and what is announced, once, 500 ms after a change (spec 6.4) ---- */
   const kinds = kindCounts(shown);
@@ -607,7 +652,7 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
         {/* The rail (desktops): sticky, scrolling on its own when taller than the window (WCAG 2.4.7, 2.4.11). */}
         <aside
           aria-labelledby="outlet-filters-title"
-          className="min-w-0 max-lg:hidden lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--spacing-sticky)-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-1"
+          className="min-w-0 max-lg:hidden lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--spacing-sticky)-2rem)] lg:scroll-pb-14 lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-1"
         >
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 id="outlet-filters-title" className="type-title-sm text-ink">
@@ -619,6 +664,8 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
             </Button>
           </div>
           {renderFilters('rail-')}
+          {/* Polish X2: when the rail is taller than the window, its end fades and a chevron says more filters follow. */}
+          <RailCue />
         </aside>
 
         <div className="min-w-0">
@@ -643,6 +690,10 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
             </div>
             <p ref={statusRegion} role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
 
+            {/* Polish X2 (W-T2): the jump bar's sticky container ends with the last group, so at the
+                page's end the bar scrolls away with the list and never rests over the listing note's
+                source links below it. */}
+            <div data-directory-list="">
             {azMode ? <AzJumpBar present={present} /> : null}
 
             {shown.length === 0 ? (
@@ -695,6 +746,7 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
                 {tiles}
               </div>
             )}
+            </div>
 
             {notice ? <div className="mt-12">{notice}</div> : null}
           </div>
@@ -703,68 +755,6 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
     </section>
   );
 }
-
-interface DirectoryGroupsProps {
-  groups: readonly Group[];
-  glide: boolean;
-  enter: boolean;
-  showTerminal: boolean;
-  defaultProvenance?: Provenance;
-}
-
-/**
- * The groups and their tiles. Memoised, so a change re-renders it only in the deferred render.
- *
- * At most `GLIDE_LIMIT` tiles: every tile and group is an `m.li` / `m.div` with
- * `layout="position"` in `AnimatePresence` under one `LayoutGroup` (Motion needs the place before a
- * change to glide from it), so after a change between two small results the tiles that stay glide,
- * new ones fade and scale in and leaving ones fade out. Above it the tiles are plain list items: no Motion
- * component is mounted, measured or kept for an exit, which is what keeps a change among 114 or 214
- * tiles inside the INP budget (B6, measured). Crossing the limit remounts the tiles; that change
- * crossfades and does not glide anyway.
- */
-const DirectoryGroups = memo(function DirectoryGroups({ groups, glide, enter, showTerminal, defaultProvenance }: DirectoryGroupsProps) {
-  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
-  const animated = total <= GLIDE_LIMIT;
-  return (
-    <LayoutGroup>
-      <div className="flex flex-col gap-10">
-        <AnimatePresence initial={false} mode={glide ? 'popLayout' : 'sync'} custom={glide}>
-          {groups.map((group) => (
-            <GroupBox key={group.id} id={group.id} animated={animated}>
-              <GroupFrame group={group}>
-                <GroupHeading group={group} />
-                <Reveal
-                  as="ul"
-                  stagger
-                  // Integration (round14-a.md, A6 request 2): the proportion spec reads every letter group.
-                  data-proportion="directory"
-                  className="relative grid grid-uniform grid-cols-[repeat(auto-fill,minmax(min(var(--size-tile-min),calc(50%-0.375rem)),1fr))] gap-3 sm:gap-4"
-                >
-                  {animated ? (
-                    <AnimatePresence initial={false} mode={glide ? 'popLayout' : 'sync'} custom={glide}>
-                      {group.items.map((item) => (
-                        <TileItem key={item.id} enter={enter}>
-                          <OutletTile outlet={item} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
-                        </TileItem>
-                      ))}
-                    </AnimatePresence>
-                  ) : (
-                    group.items.map((item) => (
-                      <li key={item.id} className={TILE_ITEM_CLASS}>
-                        <OutletTile outlet={item} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
-                      </li>
-                    ))
-                  )}
-                </Reveal>
-              </GroupFrame>
-            </GroupBox>
-          ))}
-        </AnimatePresence>
-      </div>
-    </LayoutGroup>
-  );
-});
 
 /**
  * Runs `DIRECTORY_FILTER_FLAG_SCRIPT` while the HTML parses, before the list. Plain text on the
@@ -779,8 +769,6 @@ function DirectoryFilterFlag() {
     />
   );
 }
-
-const TILE_ITEM_CLASS = 'min-w-0 scroll-mt-[calc(var(--spacing-sticky)+3.5rem)]';
 
 /**
  * A segment's label with a second line under it: a count in tabular figures ("Shops" over "120") or
@@ -801,73 +789,6 @@ function Counted({ label, labelText, count }: { label: string; labelText?: strin
       )}
       {count !== undefined ? <span className="type-caption tabular font-medium">{count}</span> : null}
     </span>
-  );
-}
-
-/**
- * A tile's list item. It enters (fades and scales in) only when it mounts after a change that glides,
- * with motion allowed; that is decided once, at mount, and dropped when the entry has played, so the
- * entry never replays when `<Activity>` shows the route again (Motion resets its animation state when
- * the route is hidden; B4 measured the replay on the board).
- */
-function TileItem({ enter, children }: { enter: boolean; children: ReactNode }) {
-  const [initial, setInitial] = useState<'hidden' | false>(() => (enter ? 'hidden' : false));
-  return (
-    <m.li
-      // Always measured while the list is small: Motion needs the place before a change to glide from it.
-      layout="position"
-      transition={LAYOUT_TRANSITION}
-      variants={TILE_VARIANTS}
-      initial={initial}
-      // Always the shown state: when `<Activity>` shows the route again Motion resets and returns here.
-      animate="shown"
-      exit="exit"
-      onAnimationComplete={(definition) => {
-        if (definition === 'shown') setInitial(false);
-      }}
-      className={TILE_ITEM_CLASS}
-    >
-      {children}
-    </m.li>
-  );
-}
-
-/**
- * A group's box: a Motion `div` while the list is small enough to glide, a plain one above that (no
- * Motion context to follow, so nothing re-renders the not yet hydrated tiles when the features load).
- */
-function GroupBox({ id, animated, children }: { id: string; animated: boolean; children: ReactNode }) {
-  return animated ? (
-    <m.div data-directory-group={id} layout="position" transition={LAYOUT_TRANSITION} exit="exit" variants={TILE_VARIANTS} className="relative">
-      {children}
-    </m.div>
-  ) : (
-    <div data-directory-group={id} className="relative">
-      {children}
-    </div>
-  );
-}
-
-/** Proximity groups are titled sections (round 13); letter and terminal groups are plain blocks (no 27 region landmarks). */
-function GroupFrame({ group, children }: { group: Group; children: ReactNode }) {
-  return group.estimated ? <section aria-labelledby={group.headingId}>{children}</section> : <>{children}</>;
-}
-
-function GroupHeading({ group }: { group: Group }) {
-  const t = useT();
-  return (
-    <h3
-      id={group.headingId}
-      tabIndex={-1}
-      className={cn(
-        'mb-4 flex scroll-mt-[calc(var(--spacing-sticky)+3.5rem)] flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md text-ink outline-none focus-visible:focus-ring',
-        group.estimated ? 'type-title-md' : 'type-display-sm',
-      )}
-    >
-      {group.title}
-      <span className="type-body-sm font-normal text-ink-2">{t.count('commercePages.directory.groupCount', group.items.length)}</span>
-      {group.estimated ? <ProvenanceTag provenance="estimated" length="short" className="ml-auto" /> : null}
-    </h3>
   );
 }
 

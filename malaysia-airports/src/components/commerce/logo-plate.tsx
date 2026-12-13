@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import type { BrandBox, PlateMark } from '@/lib/logos/marks';
 import { wordmarkParts, type WordmarkStep } from '@/lib/logos/wordmark-parts';
+import { LazyInk } from './lazy-ink';
 
 export interface LogoPlateProps {
   /** The brand's mark (`brandMark`, or the directory view's `mark`), when it has one. A mark that does not fit `box` gives the typographic plate. */
@@ -21,10 +22,19 @@ export interface LogoPlateProps {
   wordmark?: WordmarkStep;
   /**
    * `tile`: the directory's plate (the wordmark). `card`: the outlet page's 20rem plate (the wordmark
-   * as a smaller share of a larger plate). `badge`: a lounge card's small plate (5 to 8rem) beside the
-   * card's heading, which carries the full name: 17/600 type over at most three lines, as in round 14 B5.
+   * a step larger). `badge`: a lounge card's small plate (5 to 8rem) beside the card's heading, which
+   * carries the full name: 14/600 type over at most three lines (polish X2: a fixed step of the
+   * scale, never a share of the plate, so it is never under 12 px and grows with the text setting).
    */
   size?: 'tile' | 'card' | 'badge';
+  /**
+   * Polish X2: the plate's small line, when the directory says what tells this place apart
+   * (`OutletView.note`: a lot code, a level and gate, an outlet's own words). Absent: the lot code
+   * at the end of `name`, if any.
+   */
+  note?: string;
+  /** Polish X2: a mark that is a bare symbol (`OutletView.markNamed`): `name` is also set, as the wordmark, under it. */
+  named?: boolean;
   /** Small content in the plate's top-left corner (the halal chip). Absolute, so it never changes the plate's size. */
   corner?: ReactNode;
   /** The same in the top-right corner (a provenance tag that differs from the list's default). */
@@ -46,20 +56,54 @@ export interface LogoPlateProps {
  *   navy marks (BOSS, Dior, Coach, WHSmith) vanished into it on hover.
  * - or the name set as a wordmark (round 14 polish F1): one size and weight for every name (600,
  *   tracking −0.02 em (`tracking-tight`), `text-wrap: balance`, at most three lines at default settings, never clipped
- *   or cut), sized in container units of the plate so it wraps the same way at every tile width;
- *   `wordmark="small"` steps a very long name down one size. No monogram, no category icon.
+ *   or cut); `wordmark="small"` steps a very long name down one size. No monogram, no category icon.
+ *   Polish X2 (T-T4, at most 8 type sizes a page): the size is a step of the type scale chosen by the
+ *   plate's width (`@container/plate`, in rem, so the text setting still enlarges it), never a share
+ *   of it: 17, 21 or 24 px in a tile (14, 17 or 19 for the long names) and 21, 24 or 28 px on the
+ *   outlet page (19, 21 or 24). Each step starts where F1's share (12.3 % of the plate, 10.13 % for
+ *   the long names) reaches it, so no name takes more lines than F1's rule allows. The small line
+ *   (lot code, place, own words) is 12 px in a tile and 14 px on the outlet page.
  *
  * The plate is a size container (`@container/plate`) and never clips its content: at larger text
- * settings a long name may make it taller than 3:2 rather than be cut.
+ * settings a long name may make it taller than 3:2 rather than be cut. In a directory tile a one-ink
+ * mark's file is fetched only when the tile comes near the window (`LazyInk`, polish X2; a
+ * `<noscript>` copy draws it without JavaScript); a colour mark is a lazy `<img>`.
  *
  * No hooks and no browser APIs: Server Components (lounge cards, the outlet page) and Client
  * Components (the directory's tiles) both render it. In a directory tile (`dir-tile`) the tile's
  * hover and focus show the colour mark (`data-mark-colour`) and deepen the plate's shadow.
  */
-export function LogoPlate({ mark, box, name, wordmark = 'base', size = 'tile', corner, cornerEnd, className }: LogoPlateProps) {
+export function LogoPlate({ mark, box, name, wordmark = 'base', size = 'tile', note, named = false, corner, cornerEnd, className }: LogoPlateProps) {
   const fit = mark?.fit[box] ?? null;
   const { mark: text, code } = wordmarkParts(name);
   const card = size === 'card';
+  const line = size === 'badge' ? undefined : (note ?? code);
+  const word = (
+    <span
+      aria-hidden="true"
+      data-wordmark={wordmark}
+      className={cn(
+        'block w-full text-center font-semibold tracking-tight text-balance',
+        !card && 'px-[5.8cqi]',
+        // Steps of the scale by the plate's width (see above): tile 17 / 21 / 24 px from 10.625 and
+        // 12.1875rem (14 / 17 / 19 for the long names); outlet page 21 / 24 / 28 px from 16 and 19rem.
+        card
+          ? wordmark === 'small'
+            ? 'text-lg @min-[16rem]/plate:text-[1.3125rem] @min-[19rem]/plate:text-[1.5rem]'
+            : 'text-[1.3125rem] @min-[16rem]/plate:text-[1.5rem] @min-[19rem]/plate:text-[1.75rem]'
+          : wordmark === 'small'
+            ? 'text-sm @min-[10.625rem]/plate:text-base @min-[12.1875rem]/plate:text-lg'
+            : 'text-base @min-[10.625rem]/plate:text-[1.3125rem] @min-[12.1875rem]/plate:text-[1.5rem]',
+        // After the sizes: `cn` (tailwind-merge) drops a line height written before a font size, which
+        // had left every wordmark at the body's 1.47 since polish F1 (polish X2).
+        'leading-[1.12]',
+        named && 'mt-[2.5cqi]',
+      )}
+      style={card ? { paddingInline: '6cqi' } : undefined}
+    >
+      {text}
+    </span>
+  );
   return (
     <div
       data-logo-plate={mark && fit ? 'mark' : 'type'}
@@ -72,7 +116,11 @@ export function LogoPlate({ mark, box, name, wordmark = 'base', size = 'tile', c
       {mark && fit ? (
         mark.mono ? (
           <span aria-hidden="true" className="relative block" style={{ width: `${fit.width}%`, aspectRatio: `${mark.width} / ${mark.height}` }}>
-            <span className="logo-ink absolute inset-0" style={{ '--logo-mask': `url(${mark.src})` } as CSSProperties} />
+            {size === 'tile' ? (
+              <LazyInk src={mark.src} />
+            ) : (
+              <span data-logo-ink="" className="logo-ink absolute inset-0" style={{ '--logo-mask': `url(${mark.src})` } as CSSProperties} />
+            )}
             {mark.hoverColour ? (
               // eslint-disable-next-line @next/next/no-img-element -- a static mark (spec 8.2: never next/image for these)
               <img
@@ -92,36 +140,23 @@ export function LogoPlate({ mark, box, name, wordmark = 'base', size = 'tile', c
           <img src={mark.src} alt="" width={mark.width} height={mark.height} loading="lazy" decoding="async" className="block h-auto shrink-0" style={{ width: `${fit.width}%` }} />
         )
       ) : size === 'badge' ? (
-        <span aria-hidden="true" data-clamp="listing" className="type-title-sm line-clamp-3 px-3 text-center text-balance">
+        <span aria-hidden="true" data-clamp="listing" className="type-body-sm line-clamp-3 px-2 text-center font-semibold text-balance break-words">
           {name}
         </span>
       ) : (
-        <span
-          aria-hidden="true"
-          data-wordmark={wordmark}
-          className={cn(
-            'block w-full text-center leading-[1.12] font-semibold tracking-tight text-balance',
-            // Base: 17 px on the narrowest tile plate (138 px), 12.3 % of the plate's width; small: 14 px.
-            // Never below the scale's size (so the text setting still enlarges it), never above a cap.
-            // The outlet page's one plate sets its sizes inline (no stylesheet rule for eight pages).
-            !card && 'px-[5.8cqi]',
-            !card && (wordmark === 'small' ? 'text-[length:clamp(0.875rem,10.13cqi,1.4375rem)]' : 'text-[length:clamp(1.0625rem,12.3cqi,1.75rem)]'),
-          )}
-          style={card ? { paddingInline: '6cqi', fontSize: wordmark === 'small' ? 'clamp(1.25rem, 7.25cqi, 1.875rem)' : 'clamp(1.5rem, 8.75cqi, 2.25rem)' } : undefined}
-        >
-          {text}
-        </span>
+        word
       )}
-      {/* A space between the name and the code, so the plate's text reads "Little Malaysia SAT-P-A11a". */}
-      {code && size !== 'badge' ? ' ' : null}
-      {code && size !== 'badge' ? (
+      {mark && fit && named ? word : null}
+      {/* A space between the name and the line, so the plate's text reads "Little Malaysia SAT-P-A11a". */}
+      {line ? ' ' : null}
+      {line ? (
         <span
           aria-hidden="true"
           data-plate-code=""
-          className={cn('block font-medium text-ink-2', !card && 'mt-[2.5cqi] text-[length:clamp(0.75rem,7.25cqi,0.875rem)]')}
-          style={card ? { marginTop: '1.5cqi', fontSize: 'clamp(0.875rem, 4.5cqi, 1rem)' } : undefined}
+          className={cn('block px-[5.8cqi] text-center font-medium text-ink-2', card ? 'type-body-sm' : 'type-caption mt-[2.5cqi]')}
+          style={card ? { marginTop: '1.5cqi' } : undefined}
         >
-          {code}
+          {line}
         </span>
       ) : null}
       {corner ? <span className="absolute top-2 left-2 flex">{corner}</span> : null}

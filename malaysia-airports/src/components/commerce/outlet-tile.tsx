@@ -34,7 +34,9 @@ export interface OutletTileProps {
  * 3. the status ("Open until 23:00": one line, never cut; it carries a time).
  *
  * The name is not repeated under the plate: the plate shows it (or the mark), and the link's name is
- * "{name}, {category}, {terminal}" (+ ", show on floor plan"), a lot code after a comma. The link is the plate itself,
+ * "{name}, {category}, {terminal}" (+ ", show on floor plan"), with the plate's small line after the
+ * name (polish X2: a lot code, "Level 1A, gate J" where the directory lists the name more than once,
+ * an outlet's own words under a brand's mark). The link is the plate itself,
  * stretched over the whole tile; hover and focus lift the tile 2 px and shadow the plate; a press
  * scales it to 0.98 (motion allowed only).
  *
@@ -56,13 +58,19 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
   // The icon stays with the last word, so it never wraps onto a line of its own.
   const lastSpace = location.lastIndexOf(' ');
   const halal = outlet.halal;
+  // The name as listed, then what the plate's small line says (a lot code, where it is, its own
+  // words), after a comma rather than in brackets: the plate's text, in order, is in the link's name
+  // (WCAG 2.5.3; label-in-name checks drop bracketed text). A line the name already says is not repeated.
   const parts = wordmarkParts(outlet.name);
-  const spokenName = parts.code ? `${parts.mark}, ${parts.code}` : outlet.name;
+  const line = outlet.note ?? parts.code;
+  const spokenName = line && !parts.mark.toLowerCase().includes(line.toLowerCase()) ? `${parts.mark}, ${line}` : parts.mark;
   const plate = (
     <LogoPlate
       mark={outlet.mark}
       box="tile"
-      name={outlet.name}
+      name={outlet.display ?? outlet.name}
+      note={line}
+      named={outlet.markNamed}
       wordmark={outlet.wordmark}
       className="shadow-xs transition-shadow duration-base"
     />

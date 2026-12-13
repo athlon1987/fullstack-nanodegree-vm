@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoAxeViolations } from './support/axe';
 import { layoutShift, ownClientAddress, preferences, runningAnimations, watchLayoutShift } from './support/round14-b';
 
 /**
@@ -277,7 +278,8 @@ test.describe('S-T3: marks, typographic plates and the tiles’ link names', () 
     const plates = await page.locator('main [data-logo-plate="mark"]').evaluateAll((elements) =>
       elements.map((plate) => ({
         imgs: [...plate.querySelectorAll('img')].map((img) => ({ alt: img.getAttribute('alt'), src: new URL(img.src).pathname })),
-        ink: plate.querySelector('.logo-ink') !== null,
+        // Polish X2: a one-ink mark's element (its mask is set once the tile comes near the window).
+        ink: plate.querySelector('[data-logo-ink]') !== null,
       })),
     );
     for (const plate of plates) {
@@ -296,13 +298,14 @@ test.describe('S-T3: marks, typographic plates and the tiles’ link names', () 
       .evaluateAll((links) => links.map((link) => ({ text: link.getAttribute('aria-label') ?? '', visible: link.closest('[data-outlet-tile]')?.getAttribute('data-tile-name') ?? '', href: link.getAttribute('href') ?? '' })));
     for (const link of names) {
       // The name the plate shows starts the link's name (WCAG 2.5.3); a listing lot code is said after a
-      // comma, as the plate shows it under the name ("Hard Rock Cafe, SAT-M-A16"), not in brackets.
+      // comma, as the plate shows it under the name ("Hard Rock Cafe, SAT-M-A16"), not in brackets;
+      // polish X2: so is the plate's other small line ("Starbucks, gates G and H, Cafes, ...").
       const spoken = link.visible.replace(/\s*\(([A-Z0-9]+(?:-[A-Za-z0-9]+)+)\)$/, ', $1');
       expect(link.text.startsWith(`${spoken}, `), link.text).toBe(true);
       expect(link.text, link.href).toMatch(/^.+, .+, (Terminal 1|Terminal 2)(, show on floor plan)?$/);
       expect(link.text.endsWith(', show on floor plan'), link.text).toBe(link.href.includes('/map?'));
     }
-    await expect(page.getByRole('main').getByRole('link', { name: /^Starbucks, Cafes, Terminal 1, show on floor plan$/ }).first()).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: /^Starbucks, gates G and H, Cafes, Terminal 1, show on floor plan$/ })).toBeVisible();
   });
 });
 
@@ -379,7 +382,8 @@ test.describe('S-T5: where a tile leads', () => {
     await expect(page).toHaveURL(/\/en\/kul\/shop-dine\/charlotte-tilbury/, { timeout: 30_000 });
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Charlotte Tilbury' })).toBeVisible();
     await page.goBack();
-    const starbucks = page.getByRole('main').getByRole('link', { name: /^Starbucks, Cafes, Terminal 1, show on floor plan$/ }).first();
+    // Polish X2: a name listed more than once says where it is, after the name.
+    const starbucks = page.getByRole('main').getByRole('link', { name: /^Starbucks, gates G and H, Cafes, Terminal 1, show on floor plan$/ });
     const href = await starbucks.getAttribute('href');
     expect(href).toMatch(/^\/en\/kul\/map\?t=T1&level=[A-Z0-9]+&poi=starbucks-/);
     await starbucks.click();
@@ -431,16 +435,16 @@ test.describe('S-T7, S-T11: performance at 4x CPU', () => {
         for (const entry of list.getEntries() as (PerformanceEntry & { interactionId?: number })[]) if (entry.interactionId) w.__events.push({ duration: Math.round(entry.duration), id: entry.interactionId });
       }).observe({ type: 'event', durationThreshold: 16, buffered: true } as PerformanceObserverInit);
     });
-    // The features chunk (Motion's layout code) arrives once the browser is idle: wait for it, so the
-    // idle window below is the directory at rest.
+    // Polish X2: with 114 tiles no change can glide, so Motion's layout code is not fetched (it was,
+    // on every visit, once the browser was idle); the idle window below is the directory at rest.
     let features = false;
     page.on('response', async (response) => {
       if (/\/_next\/static\/chunks\/.+\.js$/.test(new URL(response.url()).pathname) && (await response.text().catch(() => '')).includes('layoutScroll')) features = true;
     });
     await openDirectory(page, '/en/kul/shop-dine?t=T1');
     await expect(tiles(page)).toHaveCount(114);
-    await expect.poll(() => features, { timeout: 20_000 }).toBe(true);
-    await page.waitForTimeout(1_500);
+    await page.waitForTimeout(3_000);
+    expect(features, 'no layout features for a result too large to glide').toBe(false);
     const session = await page.context().newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const now = () => page.evaluate(() => performance.now());
@@ -483,12 +487,14 @@ test.describe('S-T9: forced colours', () => {
   test('every one-ink mark stays visible: its pixels differ from the plate', async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await openDirectory(page, '/en/kul/shop-dine');
-    const inks = page.locator('main [data-logo-plate="mark"] .logo-ink');
+    // Polish X2: a one-ink mark's mask is set once its tile comes near the window (`LazyInk`).
+    const inks = page.locator('main [data-logo-plate="mark"] [data-logo-ink]');
     const count = await inks.count();
     expect(count).toBeGreaterThan(0);
     for (let index = 0; index < count; index += 1) {
       const ink = inks.nth(index);
       await ink.scrollIntoViewIfNeeded();
+      await expect(ink).toHaveClass(/logo-ink/);
       await page.waitForTimeout(400);
       const colours = await ink.evaluate((element) => {
         const plate = element.closest('[data-logo-plate]')!;
@@ -578,7 +584,7 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
     expect(await hiddenInView(page)).toEqual([]);
   });
 
-  test('M-T9: the layout features chunk is requested after DOMContentLoaded, on the directory', async ({ page }) => {
+  test('M-T9: the layout features chunk is requested after DOMContentLoaded, on the directory, and only for a result small enough to glide', async ({ page }) => {
     await preferences(page, { reducedMotion: false });
     const html = await (await page.request.get('/en/kul/shop-dine')).text();
     const initial = [...new Set(html.match(/\/_next\/static\/chunks\/[^"']+\.js/g) ?? [])];
@@ -586,21 +592,35 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
     await page.addInitScript(() => {
       const w = window as unknown as { __dcl: number; __chunks: { name: string; start: number }[] };
       w.__chunks = [];
-      document.addEventListener('DOMContentLoaded', () => (w.__dcl = performance.now()));
+      // Polish X2: DOMContentLoaded from the navigation entry, in the resource entries' own timeline
+      // (`page.clock` fakes `performance.now()` and empties `performance.getEntriesByType` in this
+      // suite; an observer still receives the real entries).
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) w.__dcl = (entry as PerformanceNavigationTiming).domContentLoadedEventStart;
+      }).observe({ type: 'navigation', buffered: true });
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) if (/\/_next\/static\/chunks\/.+\.js$/.test(new URL(entry.name).pathname)) w.__chunks.push({ name: new URL(entry.name).pathname, start: entry.startTime });
       }).observe({ type: 'resource', buffered: true });
     });
+    // Polish X2: the whole directory (214 tiles) cannot glide: nothing of Motion's layout code is fetched.
     await openDirectory(page, '/en/kul/shop-dine');
+    await page.waitForTimeout(3_000);
+    const large = await page.evaluate(() => (window as unknown as { __chunks: { name: string }[] }).__chunks.map((chunk) => chunk.name));
+    for (const name of large.filter((chunk) => !initial.includes(chunk))) expect((await (await page.request.get(name)).text()).includes('layoutScroll'), `${name} on the whole directory`).toBe(false);
+    // A small result (20 places for "coffee") can glide: the glide and the features follow, after DOMContentLoaded.
+    await openDirectory(page, '/en/kul/shop-dine?q=coffee');
     await page.waitForTimeout(3_000);
     const timing = await page.evaluate(() => {
       const w = window as unknown as { __dcl: number; __chunks: { name: string; start: number }[] };
       return { dcl: w.__dcl, chunks: w.__chunks };
     });
-    // The layout features (`domMax`): the late chunks with Motion's projection code in them.
+    expect(timing.dcl, 'DOMContentLoaded read from the navigation entry').toBeGreaterThan(0);
+    // The layout features (`domMax`): the late chunks with Motion's projection code in them (polish
+    // X2: `resolveTargetDelta`; `layoutScroll` is also in the glide's own chunk, Motion's components,
+    // which is fetched once the result is read, possibly while the long document still parses).
     const late = timing.chunks.filter((chunk) => !initial.includes(chunk.name));
     const features: typeof late = [];
-    for (const chunk of late) if ((await (await page.request.get(chunk.name)).text()).includes('layoutScroll')) features.push(chunk);
+    for (const chunk of late) if ((await (await page.request.get(chunk.name)).text()).includes('resolveTargetDelta')) features.push(chunk);
     expect(features.length, 'the features chunk was requested').toBeGreaterThan(0);
     for (const chunk of features) expect(chunk.start, chunk.name).toBeGreaterThan(timing.dcl);
     console.log('M-T9 features chunks (ms after DOMContentLoaded):', JSON.stringify(features.map((chunk) => [chunk.name, Math.round(chunk.start - timing.dcl)])));
@@ -731,6 +751,351 @@ test.describe('Polish F2: a link with filters in it (round14.md open item 4)', (
       await page.goto(path);
       await expect(page.locator('main [data-outlet-tile]').first()).toBeVisible({ timeout: 30_000 });
       expect(await page.evaluate(() => (window as unknown as { __parsed: unknown }).__parsed), path).toEqual({ marked: false, note: false, shownWhileHeld: false, held: false });
+    }
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Polish X2 (docs/qa/fixes/round14-fix-directory.md): the directory without JavaScript, a `#az-m`
+ * link, type sizes, the lounge plates, tiles that looked alike, the replay after Back, the filter
+ * rails and the jump bar at the page's end.
+ * ---------------------------------------------------------------------------------------------- */
+
+/**
+ * The longest run of screenshot rows, inside `[top, bottom)` (CSS px of the page), in which every
+ * sampled pixel is one colour: a blank band of the page (M-T4).
+ */
+async function longestBlankBand(page: Page, png: Buffer, top: number, bottom: number): Promise<number> {
+  return page.evaluate(
+    async ({ data, from, to }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const scale = image.width / document.documentElement.clientWidth;
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      let run = 0;
+      let longest = 0;
+      for (let y = Math.max(0, Math.round(from * scale)); y < Math.min(image.height, Math.round(to * scale)); y += 1) {
+        const row = context.getImageData(0, y, image.width, 1).data;
+        let uniform = true;
+        for (let x = 4; x < row.length; x += 16) {
+          if (Math.abs(row[x] - row[0]) + Math.abs(row[x + 1] - row[1]) + Math.abs(row[x + 2] - row[2]) > 12) {
+            uniform = false;
+            break;
+          }
+        }
+        run = uniform ? run + 1 : 0;
+        longest = Math.max(longest, run);
+      }
+      return longest / scale;
+    },
+    { data: png.toString('base64'), from: top, to: bottom },
+  );
+}
+
+test.describe('Polish X2: the directory without JavaScript (M-T4, spec 7.5 rule 2)', () => {
+  test.use({ javaScriptEnabled: false });
+  test.skip(({ isMobile }) => isMobile, 'measured once on the desktop project');
+
+  test('every tile is in the page: more than 200 visible tiles, no blank band, en and ms', async ({ page }) => {
+    for (const path of ['/en/kul/shop-dine', '/ms/kul/shop-dine']) {
+      await page.goto(path);
+      const visible = await page.locator('main [data-outlet-tile]').evaluateAll((elements) => elements.filter((element) => element.checkVisibility() && element.getBoundingClientRect().height > 0).length);
+      expect(visible, path).toBeGreaterThan(200);
+      // Nothing of the list is held in a hidden segment for a script to move into place.
+      expect(await page.locator('div[hidden] [data-outlet-tile]').count(), path).toBe(0);
+      const list = await page.locator('main [data-directory-groups]').evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return { top: box.top + window.scrollY, bottom: box.bottom + window.scrollY };
+      });
+      expect(list.bottom - list.top, `${path}: the list's height`).toBeGreaterThan(10_000);
+      const shot = await page.screenshot({ fullPage: true });
+      expect(await longestBlankBand(page, shot, list.top, list.bottom), `${path}: the longest blank band in the list (px)`).toBeLessThan(160);
+    }
+  });
+
+  test('a link to a letter lands on its heading, under the sticky bars (1440 and 390 px)', async ({ page }) => {
+    for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/en/kul/shop-dine#az-m');
+      await page.waitForTimeout(1_000);
+      const geometry = await page.evaluate(() => {
+        const heading = document.getElementById('az-m')!.getBoundingClientRect();
+        const bar = document.querySelector('[data-az-bar]')!.getBoundingClientRect();
+        return { top: heading.top, bottom: heading.bottom, barBottom: bar.bottom, viewport: window.innerHeight, scrollY: window.scrollY };
+      });
+      expect(geometry.scrollY, `${width}: scrolled to the letter`).toBeGreaterThan(1_000);
+      expect(geometry.top, `${width}: under the jump bar`).toBeGreaterThanOrEqual(geometry.barBottom - 0.5);
+      expect(geometry.bottom, `${width}: in view`).toBeLessThanOrEqual(geometry.viewport);
+    }
+  });
+
+  test('an outlet page and the lounges page are complete too', async ({ page }) => {
+    await page.goto('/en/kul/shop-dine/kapten-batik');
+    await expect(page.locator('main [data-outlet-tile]')).toHaveCount(4);
+    for (const tile of await page.locator('main [data-outlet-tile]').all()) await expect(tile).toBeVisible();
+    await expect(page.locator('main [data-logo-plate]').first()).toBeVisible();
+    await page.goto('/en/kul/lounges');
+    const cards = page.locator('main [data-lounge-card]');
+    expect(await cards.count()).toBeGreaterThan(0);
+    for (const card of await cards.all()) await expect(card).toBeVisible();
+    const main = await page.locator('main').evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { top: box.top + window.scrollY, bottom: box.bottom + window.scrollY };
+    });
+    expect(await longestBlankBand(page, await page.screenshot({ fullPage: true }), main.top, main.bottom)).toBeLessThan(320);
+  });
+});
+
+test.describe('Polish X2: a link to a letter', () => {
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    test(`/en/kul/shop-dine#az-m lands with the M heading in view under the sticky bars (${width} px, reduced motion)`, async ({ page }) => {
+      await preferences(page);
+      await page.setViewportSize({ width, height });
+      await page.goto('/en/kul/shop-dine#az-m');
+      await expect(page.locator('main [data-outlet-tile]').first()).toBeVisible();
+      await page.waitForTimeout(1_500);
+      const geometry = await page.evaluate(() => {
+        const heading = document.getElementById('az-m')!.getBoundingClientRect();
+        const bar = document.querySelector('[data-az-bar]')!.getBoundingClientRect();
+        const header = document.querySelector('[data-site-header]')?.getBoundingClientRect();
+        return { top: heading.top, bottom: heading.bottom, barBottom: bar.bottom, headerBottom: header ? Math.max(0, header.bottom) : 0, viewport: window.innerHeight, scrollY: window.scrollY };
+      });
+      expect(geometry.scrollY, 'scrolled to the letter').toBeGreaterThan(1_000);
+      expect(geometry.top, 'under the jump bar').toBeGreaterThanOrEqual(geometry.barBottom - 0.5);
+      expect(geometry.top, 'under the header').toBeGreaterThanOrEqual(geometry.headerBottom - 0.5);
+      expect(geometry.bottom, 'in view').toBeLessThanOrEqual(geometry.viewport);
+    });
+  }
+});
+
+/** The distinct computed font sizes of visible elements in `main` with their own text (scripts/qa/type-sizes.mjs's method). */
+function typeSizes(page: Page) {
+  return page.evaluate(() => {
+    const main = document.querySelector('main')!;
+    const shown = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+    };
+    return [
+      ...new Set(
+        [...main.querySelectorAll('*')]
+          .filter((element) => shown(element) && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()))
+          .map((element) => Number.parseFloat(getComputedStyle(element).fontSize)),
+      ),
+    ].sort((a, b) => a - b);
+  });
+}
+
+test.describe('Polish X2: type sizes (T-T4, A-14) and the lounge plates (T-T5)', () => {
+  test.skip(({ isMobile }) => isMobile, 'sizes are set per test; the desktop project covers them');
+
+  test('shop-dine and an outlet page use at most 8 type sizes at 390 and 1440 px, every one a step of the scale', async ({ page }) => {
+    await preferences(page);
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/en/kul/shop-dine', '/ms/kul/shop-dine', '/en/kul/shop-dine/kapten-batik']) {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        const sizes = await typeSizes(page);
+        expect(sizes.length, `${path} at ${width}: ${sizes.join(' ')}`).toBeLessThanOrEqual(8);
+        // The plates' wordmarks and small lines are steps of the scale, never a share of the plate.
+        const plates = await page.locator('main [data-wordmark], main [data-plate-code]').evaluateAll((elements) => [...new Set(elements.map((element) => Number.parseFloat(getComputedStyle(element).fontSize)))]);
+        expect(plates.filter((size) => !Number.isInteger(size)), `${path} at ${width}: fractional plate sizes`).toEqual([]);
+      }
+    }
+  });
+
+  test('lounge plates set the name at 12 px or more at 320, 390 and 1440 px, and it grows at 125 % text', async ({ page }) => {
+    const plateSizes = () => page.locator('main [data-lounge-card] [data-logo-plate] span').evaluateAll((spans) => spans.filter((span) => (span.textContent ?? '').trim()).map((span) => Number.parseFloat(getComputedStyle(span).fontSize)));
+    await preferences(page);
+    const base = new Map<string, number>();
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/en/kul/lounges', '/ms/kul/lounges', '/en/pen/lounges']) {
+        await page.goto(path);
+        const sizes = await plateSizes();
+        expect(sizes.length, path).toBeGreaterThan(0);
+        expect(Math.min(...sizes), `${path} at ${width}`).toBeGreaterThanOrEqual(12);
+        base.set(`${path}|${width}`, Math.min(...sizes));
+        expect((await typeSizes(page)).length, `${path} at ${width}: type sizes`).toBeLessThanOrEqual(8);
+      }
+    }
+    await preferences(page, { textSize: 125 });
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('/en/kul/lounges');
+    expect(Math.min(...(await plateSizes())), 'at 125 % text').toBeGreaterThan(base.get('/en/kul/lounges|390')!);
+  });
+});
+
+test.describe('Polish X2: no two tiles look the same', () => {
+  test('every tile differs from every other in what it shows and in its link name (en, ms)', async ({ page }) => {
+    for (const lang of ['en', 'ms'] as const) {
+      await openDirectory(page, `/${lang}/kul/shop-dine`);
+      const facts = await tiles(page).evaluateAll((elements) =>
+        elements.map((tile) => {
+          const plate = tile.querySelector('[data-logo-plate]')!;
+          // A one-ink mark's file: on its mask once the tile has come near the window, in the
+          // `<noscript>` copy before that (polish X2, `LazyInk`); a colour mark's on its image.
+          const ink = plate.querySelector<HTMLElement>('.logo-ink')?.style.getPropertyValue('--logo-mask');
+          const fallback = /url\(([^)]+)\)/.exec(plate.querySelector('noscript')?.textContent ?? '')?.[1];
+          const image = plate.querySelector('img:not([data-mark-colour])');
+          const mark = ink || fallback || (image?.getAttribute('src') ?? '');
+          const text = [...plate.querySelectorAll('[data-wordmark], [data-plate-code]')].map((element) => (element.textContent ?? '').trim()).join(' | ');
+          const lines = [...tile.querySelectorAll('[data-tile-category], [data-tile-location]')].map((element) => (element.textContent ?? '').trim()).join(' / ');
+          return { name: tile.getAttribute('data-tile-name') ?? '', look: `${mark}#${text}#${lines}`, link: tile.querySelector('[data-tile-link]')?.getAttribute('aria-label') ?? '' };
+        }),
+      );
+      const twice = (key: 'look' | 'link') => facts.filter((fact, index) => facts.findIndex((other) => other[key] === fact[key]) !== index).map((fact) => `${fact.name}: ${fact[key]}`);
+      expect(twice('look'), `${lang}: tiles that look like another`).toEqual([]);
+      expect(twice('link'), `${lang}: repeated link names`).toEqual([]);
+    }
+    // The small line, in the link's name after the name (label in name, WCAG 2.5.3).
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'Old Town White Coffee, Aras 1A, pintu J, Kafe, Terminal 2, tunjuk pada pelan lantai' })).toHaveCount(1);
+    await openDirectory(page, '/en/kul/shop-dine');
+    await expect(main.getByRole('link', { name: 'Old Town White Coffee, Level 1A, gate K, Cafes, Terminal 2, show on floor plan' })).toHaveCount(1);
+    // % Arabica is named and filed under "#"; McCafé says its own name under the Golden Arches.
+    await expect(main.locator('[data-directory-group="#"] [data-tile-name="ARABICA"] [data-wordmark]')).toHaveText('% Arabica');
+    await expect(main.locator('[data-directory-group="A"] [data-tile-name="ARABICA"]')).toHaveCount(0);
+    await expect(main.locator('[data-tile-name="McCafé"] [data-plate-code]')).toHaveText('McCafé');
+  });
+});
+
+test.describe('Polish X2: plays once after Back (spec 7.5 rule 6, M-T14)', () => {
+  test.skip(({ isMobile }) => isMobile, 'measured once on the desktop project');
+
+  test('glide, go to another page, Back: no tile animates and every tile is at opacity 1 in every frame; the terminal choice holds', async ({ page }) => {
+    await preferences(page, { reducedMotion: false });
+    await openDirectory(page, '/en/kul/shop-dine');
+    await page.waitForTimeout(1_500);
+    const main = page.getByRole('main');
+    await main.getByRole('checkbox', { name: /^Cafes/ }).check();
+    await page.waitForTimeout(1_500);
+    await choose(page, /Terminal 1/);
+    await page.waitForTimeout(900);
+    await choose(page, /Terminal 2/);
+    await page.waitForTimeout(900);
+    const ids = await tiles(page).evaluateAll((elements) => elements.map((element) => element.getAttribute('data-outlet-tile')));
+    expect(ids.length).toBeLessThanOrEqual(48);
+    // Tiles in the window, then away by a client navigation (the route stays mounted, hidden).
+    await page.locator('main [data-directory-groups]').evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 200));
+    // The pointer off the tiles: a hovered tile's own lift is a CSS transition, not a replay.
+    await page.mouse.move(1, 1);
+    await page.waitForTimeout(600);
+    await page.evaluate(() => document.querySelector<HTMLAnchorElement>('main a[href$="/lounges"]')!.click());
+    await expect(page).toHaveURL(/\/lounges$/);
+    await page.waitForTimeout(1_200);
+    await page.evaluate(() => {
+      const w = window as unknown as { __frames: { checked: string; hidden: number; moved: number; animations: number }[] };
+      w.__frames = [];
+      const started = performance.now();
+      const frame = () => {
+        const directory = document.querySelector('main [data-outlet-directory]');
+        if (directory?.checkVisibility()) {
+          let hidden = 0;
+          let moved = 0;
+          for (const item of document.querySelectorAll<HTMLElement>('main [data-directory-groups] li')) {
+            const style = getComputedStyle(item);
+            if (Number(style.opacity) < 1) hidden += 1;
+            if ((style.transform !== 'none' && !new DOMMatrix(style.transform).isIdentity) || (style.scale !== 'none' && style.scale !== '1')) moved += 1;
+          }
+          const animations = document.getAnimations().filter((animation) => {
+            const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+            return target instanceof Element && target.closest('main [data-directory-groups]') && !target.closest('[data-logo-plate]');
+          }).length;
+          const checked = [...directory.querySelectorAll<HTMLInputElement>('input[type="radio"]:checked')].map((radio) => radio.value).join('|');
+          w.__frames.push({ checked, hidden, moved, animations });
+        }
+        if (performance.now() - started < 1_800) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    await page.goBack();
+    await expect(page).toHaveURL(/shop-dine\?/);
+    await page.waitForTimeout(2_000);
+    const frames = await page.evaluate(() => (window as unknown as { __frames: { checked: string; hidden: number; moved: number; animations: number }[] }).__frames);
+    expect(frames.length, 'frames sampled with the directory shown').toBeGreaterThan(20);
+    expect(frames.filter((frame) => frame.hidden || frame.moved || frame.animations), 'frames with a tile hidden, moved or animating').toEqual([]);
+    expect([...new Set(frames.map((frame) => frame.checked))], 'the kind and terminal choices in every frame').toEqual(['all|T2']);
+    expect(await tiles(page).evaluateAll((elements) => elements.map((element) => element.getAttribute('data-outlet-tile')))).toEqual(ids);
+  });
+});
+
+test.describe('Polish X2: the filter rails and the jump bar at the end', () => {
+  test.skip(({ isMobile }) => isMobile, 'the rails are desktop only');
+
+  for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
+    test(`a rail taller than the window says more filters follow, and ends whole at its end (${width} x ${height})`, async ({ page }) => {
+      await preferences(page);
+      await page.setViewportSize({ width, height });
+      for (const [path, rail] of [
+        ['/en/kul/shop-dine', 'aside[aria-labelledby="outlet-filters-title"]'],
+        ['/ms/kul/shop-dine', 'aside[aria-labelledby="outlet-filters-title"]'],
+        ['/en/kul/facilities', 'section[aria-labelledby="facility-filters-title"]'],
+      ] as const) {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        await page.evaluate(() => window.scrollTo(0, 1_400));
+        await page.waitForTimeout(400);
+        const state = () =>
+          page.locator(rail).evaluate((element) => {
+            const cue = element.querySelector<HTMLElement>('[data-rail-cue]')!;
+            const box = element.getBoundingClientRect();
+            return {
+              scrolls: element.scrollHeight > element.clientHeight + 4,
+              more: element.hasAttribute('data-rail-more'),
+              cueOpacity: Number(getComputedStyle(cue).opacity),
+              cueBottom: cue.getBoundingClientRect().bottom,
+              railBottom: box.bottom,
+              inView: box.bottom <= window.innerHeight + 0.5,
+            };
+          });
+        const before = await state();
+        expect(before.inView, `${path}: the rail ends inside the window`).toBe(true);
+        if (!before.scrolls) continue;
+        expect(before.more, `${path}: marked as having more`).toBe(true);
+        await expect.poll(async () => (await state()).cueOpacity, { message: `${path}: the cue shows` }).toBe(1);
+        expect(Math.abs(before.cueBottom - before.railBottom), `${path}: the cue sits at the rail's visible end`).toBeLessThanOrEqual(6);
+        // Keyboard: the last control of the rail, reached by focus, is scrolled clear of the cue.
+        const last = page.locator(rail).locator('input, button, select, [tabindex="0"]').last();
+        await last.focus();
+        await page.waitForTimeout(300);
+        const clear = await last.evaluate((element, selector) => {
+          const railBox = document.querySelector(selector)!.getBoundingClientRect();
+          return { bottom: element.getBoundingClientRect().bottom, railBottom: railBox.bottom };
+        }, rail);
+        expect(clear.bottom, `${path}: the focused control is inside the rail's visible part`).toBeLessThanOrEqual(clear.railBottom + 0.5);
+        // At the end: no cue, the rail's last row whole.
+        await page.locator(rail).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+        await expect.poll(async () => (await state()).more).toBe(false);
+        await expect.poll(async () => (await state()).cueOpacity).toBe(0);
+      }
+    });
+  }
+
+  test('at the page end with motion allowed the jump bar rests over no source link: axe finds nothing (1440, light and dark, en and ms)', async ({ page }) => {
+    for (const theme of ['light', 'dark'] as const) {
+      await page.context().clearCookies();
+      await preferences(page, { reducedMotion: false, theme });
+      for (const path of ['/en/kul/shop-dine', '/ms/kul/shop-dine']) {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await openDirectory(page, path);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForTimeout(1_500);
+        // The bar's sticky container ends with the list: the bar is above the listing note.
+        const overlap = await page.evaluate(() => {
+          const bar = document.querySelector('[data-az-bar]')!.getBoundingClientRect();
+          return [...document.querySelectorAll('main [data-directory-results] > div:last-child a')].filter((link) => {
+            const box = link.getBoundingClientRect();
+            return box.bottom > bar.top && box.top < bar.bottom;
+          }).length;
+        });
+        expect(overlap, `${path} ${theme}: links under the jump bar`).toBe(0);
+        await expectNoAxeViolations(page);
+      }
     }
   });
 });

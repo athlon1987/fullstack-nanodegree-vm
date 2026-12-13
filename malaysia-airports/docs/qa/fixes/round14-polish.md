@@ -500,3 +500,42 @@ rows.
 
 **For the next round**: a `br-*` hook for the badge slot in the `board-row` utility (`globals.css`,
 G3), and the site header's intermittent early load shift (shell).
+
+## X2: the shops directory, lounge cards, logos and motion, fix group G2 (12 and 13 December 2026)
+
+Ten items from the review of the integrated build, in G2's files (`src/components/commerce/**`, the
+facilities directory's filter rail, the shop-dine and lounges routes, their tests). The detail, with
+every measurement, is in `docs/qa/fixes/round14-fix-directory.md`. Before-build `.next-r14x2-base`
+(`301b0e2`, X1's commit) on port 3699, after-build `.next-r14x2` on port 3698; round 13's code
+(`d5ccf48`) built in scratch only for the same-session Lighthouse reference. Each item reproduced on
+the first from its evidence and confirmed the same way on the second. Scratch: `r14/polish/X2`.
+`src/app/globals.css` and `src/lib/motion/**` unchanged.
+
+| Item | Done | Before → after |
+|---|---|---|
+| nojs-directory-empty (blocker) | The tiles out of their Suspense boundary (React outlined it into a hidden `$RC` segment); the glide a lazy chunk only for small results | JavaScript off: 0 → 214 visible tiles, 2,974 → 19,598 px; `#az-m` lands under the bars (1440, 390) |
+| type-sizes-shop-dine-over-8 (blocker) | Wordmark, long-name step, small line and outlet plate on scale steps by plate width (`@container/plate`); the wordmark's 1.12 line height restored (tailwind-merge had dropped it since F1) | shop-dine 11 / 11 → 8 / 8 sizes (390 / 1440), outlet page 9 → 8 |
+| lounge-plate-text-under-12px (blocker) | The badge plate's name at 14/600, a fixed step; `place-listing.tsx`'s paragraphs (outside G2) handed on | 7.0 / 8.6 / 11.3 px → 14 px (17.5 at 125 %) |
+| wt1-services-plate-png (blocker) | Originals tried once (HTTP 429, Retry-After 600 s, twice); the test expects PNG only for marks with a recorded Commons render | services-redesign2 fails → passes; **decision for the owner** |
+| directory-identical-tiles | The plate's 12 px line says where a repeated name is ("Level 1A, gate J", lot codes when two share a place) and an outlet's own words under another brand's mark ("McCafé"); one casing per brand; the line follows the name in the link's name | lookalike tiles 39 → 0, repeated link names 20 → 0 (en, ms) |
+| directory-replay-after-back | The directory holds its own query while its route is hidden; Motion measures only on the reader's changes (`layoutDependency`); tile entry as a once-only Web Animation | 25 or 26 frames with hidden or moved tiles (up to 600 px) → 0; the terminal choice steady |
+| shop-dine-weight | The glide (Motion's components, `RouteMotion`, `domMax`) only for results of at most 48 tiles, after DOMContentLoaded; one-ink marks set near the window (`<noscript>` copy) | First-load JS 225.3 → 207.7 KB (≤ 218); Lighthouse requests 80 → 49, bytes 952 → 684 KB, TBT 151 → 45 ms, LCP 3,404 → 3,283 ms (before-build, same session); LCP still above round 13's code: **decision for the owner** |
+| filter-rails-cut-mid-row | `RailCue` on both rails: a fade and a chevron at the visible end while more follows, the last row whole at the end, focus scrolled clear, a forced-colours line | by eye at 1440 × 900 and 1280 × 720, en and ms |
+| arabica-percent-tile | "% Arabica" set under its mark; grouping and sorting by the name shown | under "A", a bare "%" → under "#", named |
+| wt2-axe-target-size-at-end | The jump bar's sticky container ends with the last group | axe at the page end, 1440, light and dark, en and ms: 0 |
+
+**Tests**: `tsc` and `eslint` 0; `vitest` 70 files, 1,066 tests. Final build, both projects, three
+workers: `round14-directory`, `commerce`, `services-redesign2`, `round14-logos`, `round14-proportion`,
+`round14-type`, `round14-motion`: 338 passed, 0 failed, 82 skipped. Twelve new tests in
+`round14-directory` ("Polish X2: …"), 9 of them fail on the before-build; two new unit tests.
+
+**Decisions for the owner** (detail in the fix log): (1) 35 marks stay Commons' PNG renders; (2) the
+small line in the link's name right after the name, for WCAG 2.5.3; (3) one casing per brand on the
+plate, "% Arabica" under "#"; (4) wordmarks at line height 1.12 as F1 specified (they had shown at
+1.47); (5) the glide's code only when a result can glide; (6) one-ink marks load as their tiles come
+near; (7) shop-dine's Lighthouse LCP and FCP still later than round 13's code (+280 ms LCP on six runs,
++148 ms FCP: the larger document, D-14, and round 14's scripts).
+
+**For others**: `place-listing.tsx` (the lounges page's place cards) paragraphs without a `type-*`
+utility (T-T5); the site header's early load shift (0.0026); M-T2 on the phone board (the chip counts
+at opacity 0.75 at load, intermittent, also on the before-build).

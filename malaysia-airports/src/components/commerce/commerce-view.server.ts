@@ -23,8 +23,9 @@ import {
 import { FLOOR_PLAN_CATEGORIES, type FloorPlanCategory } from '@/content/floorplans/shared';
 import { getPlaces, type Place } from '@/content/places';
 import type { TKey, Translator } from '@/lib/i18n/translate';
-import { wordmarkStep } from '@/lib/logos/wordmark';
-import { tileMark } from './outlet-mark';
+import { brandIdForName, normaliseBrandName } from '@/content/brand-marks';
+import { wordmarkParts, wordmarkStep } from '@/lib/logos/wordmark';
+import { SYMBOL_MARKS, brandDisplayName, tileMark } from './outlet-mark';
 import { categoryKey, normalise, placeFromNote, type HoursView, type OutletPlace, type OutletView } from './commerce-view';
 
 const PASSENGER_SITE = 'https://airports.malaysiaairports.com.my/';
@@ -274,7 +275,141 @@ export function directoryViews(content: AirportContent, lang: Lang, t: Translato
     view.place = outletPlaceOf(place);
     return view;
   });
-  return [...curated, ...retail.filter((place) => !place.outlet).map((place) => placeOutletView(place, content, lang))];
+  const views = [...curated, ...retail.filter((place) => !place.outlet).map((place) => placeOutletView(place, content, lang))];
+  const placeOf = new Map<string, Place>([...retail.map((place) => [place.id, place] as const), ...[...byOutlet].map(([id, place]) => [id, place] as const)]);
+  return distinguishTiles(views, placeOf, lang);
+}
+
+/* -------------------------------------------------------------------------------------------
+ * Polish X2: no two tiles look the same. The listing names many brands more than once (Burger
+ * King six times, Old Town White Coffee four), in different casings ("Ahh Yum", "AHH YUM"), and a
+ * mark can stand for an outlet named otherwise (McCafé shows the Golden Arches). On the plate's small
+ * line (`OutletView.note`) each such tile says what tells it apart, and the plate shows one casing
+ * per brand (`OutletView.display`). The listing's names are not changed: the link says each as listed.
+ * ---------------------------------------------------------------------------------------- */
+
+/** A name reduced to letters and digits ("7-ELEVEN", "7-Eleven" and "7Eleven" are one; "O'Briens" and "O’briens" too). */
+function nameKey(name: string): string {
+  return normaliseBrandName(name).replace(/[^a-z0-9]/g, '');
+}
+
+/** A name's casing key: the same letters, accents and punctuation (quotes straightened), any case. */
+function caseKey(name: string): string {
+  return name.normalize('NFC').replace(/[‘’ʼ]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * The one casing a brand's spellings show (polish X2): never all capitals when another spelling is
+ * not, then the most frequent, then the one with more capitals ("O'Briens" over "O'briens"), then the
+ * first listed. Only the case changes: "7-Eleven" and "7Eleven" stay two spellings.
+ */
+function chooseCasing(spellings: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const spelling of spellings) counts.set(spelling, (counts.get(spelling) ?? 0) + 1);
+  const shouting = (text: string) => /[A-Za-z]/.test(text) && text === text.toUpperCase();
+  const capitals = (text: string) => (text.match(/[A-Z]/g) ?? []).length;
+  return [...counts.keys()].sort(
+    (a, b) => Number(shouting(a)) - Number(shouting(b)) || counts.get(b)! - counts.get(a)! || capitals(b) - capitals(a) || spellings.indexOf(a) - spellings.indexOf(b),
+  )[0];
+}
+
+/**
+ * Where a place is, in the plan's own words and short enough for the plate's small line: the level
+ * ("Level 1A", "Satellite mezzanine") and the gate or gates its area names ("gate J", "gates A and B",
+ * "C gates"); on the pseudo-level of Terminal 1's gates, the gates alone or the building.
+ */
+function placeLabel(place: Place | undefined, lang: Lang): string | undefined {
+  if (!place) return undefined;
+  const level = place.level && place.level.id !== 'GATES' ? pick(place.level.name, lang).split(':')[0].trim() : undefined;
+  const area = place.area ? pick(place.area.name, lang) : undefined;
+  let gate: string | undefined;
+  if (area) {
+    const tail = area.includes(':') ? area.slice(area.indexOf(':') + 1).trim() : area;
+    if (/\b(gates?|pintu)\b/i.test(tail)) gate = tail.replace(/^(Gates?|Pintu)\b/, (word) => word.toLowerCase());
+  }
+  if (gate) return level ? `${level}, ${gate}` : gate;
+  return level ?? (area ? area.split(/[,:]/)[0].trim() : undefined);
+}
+
+/**
+ * The words of an outlet's name that its mark's brand name does not say ("Duty Free Emporium" under
+ * Heinemann's mark), or the whole name when they share no word ("McCafé" under the Golden Arches);
+ * nothing when the name is only a spelling of the brand's ("Bath & Body Work": a word that shortens
+ * one of the brand's counts as the brand's).
+ */
+function wordsBeyondBrand(name: string, brand: string): string {
+  const brandWords = brand.split(/\s+/).map(nameKey).filter(Boolean);
+  const words = name.split(/\s+/).filter((word) => nameKey(word) !== '');
+  const rest = words.filter((word) => {
+    const key = nameKey(word);
+    return !brandWords.some((other) => other.startsWith(key) || key.startsWith(other));
+  });
+  if (rest.length === 0) return '';
+  return rest.length === words.length ? name : rest.join(' ');
+}
+
+/** Polish X2: the plate's casing, small line and symbol flag for every tile of a directory (see above). */
+export function distinguishTiles(views: OutletView[], placeOf: ReadonlyMap<string, Place>, lang: Lang): OutletView[] {
+  // One casing per brand's spellings, on the typographic plates (a mark shows no name).
+  const casings = new Map<string, string[]>();
+  for (const view of views) {
+    const mark = wordmarkParts(view.name).mark;
+    casings.set(caseKey(mark), [...(casings.get(caseKey(mark)) ?? []), mark]);
+  }
+  // A mark that stands for outlets of different names: the less usual names say their own words.
+  const byBrand = new Map<string, OutletView[]>();
+  for (const view of views) {
+    const brand = view.mark ? brandIdForName(view.name) : undefined;
+    if (brand) byBrand.set(brand, [...(byBrand.get(brand) ?? []), view]);
+  }
+  const words = new Map<OutletView, string>();
+  for (const [brand, members] of byBrand) {
+    const keys = members.map((view) => nameKey(wordmarkParts(view.name).mark));
+    if (new Set(keys).size < 2) continue;
+    const usual = [...new Set(keys)].sort((a, b) => keys.filter((key) => key === b).length - keys.filter((key) => key === a).length)[0];
+    const brandName = brandDisplayName(brand);
+    members.forEach((view, index) => {
+      const beyond = keys[index] === usual ? '' : wordsBeyondBrand(wordmarkParts(view.name).mark, brandName ?? '');
+      if (beyond) words.set(view, beyond);
+    });
+  }
+  // A name listed more than once: where each one is (the lot code when two share a place).
+  const byName = new Map<string, OutletView[]>();
+  for (const view of views) byName.set(nameKey(wordmarkParts(view.name).mark), [...(byName.get(nameKey(wordmarkParts(view.name).mark)) ?? []), view]);
+  const where = new Map<OutletView, string>();
+  for (const members of byName.values()) {
+    if (members.length < 2) continue;
+    for (const view of members) {
+      const code = wordmarkParts(view.name).code;
+      const label = code ?? placeLabel(placeOf.get(view.id), lang);
+      if (label) where.set(view, label);
+    }
+    // Two in one terminal with the same label take their lot codes: the side of security tells them
+    // apart on the tile, but not in the link's name ("Sony, Level 3, ..., Terminal 2" twice).
+    const slot = (view: OutletView) => `${view.terminal}|${where.get(view) ?? ''}`;
+    for (const view of members) {
+      if (wordmarkParts(view.name).code || members.filter((other) => slot(other) === slot(view)).length < 2) continue;
+      const lot = placeOf.get(view.id)?.lots[0];
+      if (lot) where.set(view, lot);
+    }
+  }
+  return views.map((view) => {
+    const parts = wordmarkParts(view.name);
+    const result: OutletView = { ...view };
+    const casing = chooseCasing(casings.get(caseKey(parts.mark)) ?? [parts.mark]);
+    const brand = view.mark ? brandIdForName(view.name) : undefined;
+    if (brand && SYMBOL_MARKS.has(brand)) {
+      result.display = brandDisplayName(brand) ?? casing;
+      result.markNamed = true;
+    } else if (casing !== parts.mark) result.display = casing;
+    const note = [words.get(view), where.get(view) ?? parts.code].filter(Boolean).join(', ');
+    if (note) result.note = note;
+    if (result.display) {
+      if (wordmarkStep(result.display) === 'small') result.wordmark = 'small';
+      else delete result.wordmark;
+    }
+    return result;
+  });
 }
 
 /** Labels of the listing's categories in the page language, for the directory's category filter. */

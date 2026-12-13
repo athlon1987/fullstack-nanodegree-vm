@@ -6,6 +6,7 @@
  * `commerce-view.ts` (client-safe) and is re-exported here for the server pages.
  */
 import { brandIdForName } from '@/content/brand-marks';
+import { AUTHORED } from '@/content/logos';
 import type { BrandBox, MarkImage, PlateMark } from '@/lib/logos/marks';
 import { brandMark } from '@/lib/logos/shop-marks';
 
@@ -24,4 +25,15 @@ export function tileMark(name: string): PlateMark | undefined {
   const mark = markForName(name);
   const tile = mark?.fit.tile;
   return mark && tile ? { src: mark.src, width: mark.width, height: mark.height, mono: mark.mono, hoverColour: mark.hoverColour, fit: { tile } } : undefined;
+}
+
+/**
+ * Polish X2 (spec 6.3: "% Arabica" is named and filed under "#"): marks that are a bare symbol and
+ * do not name the brand, so the plate also sets the brand's name under the mark.
+ */
+export const SYMBOL_MARKS: ReadonlySet<string> = new Set(['arabica']);
+
+/** A brand's own name as the manifest writes it ("% Arabica", "McDonald’s"), for a brand id. */
+export function brandDisplayName(brand: string): string | undefined {
+  return (AUTHORED as Readonly<Record<string, { brand: string } | undefined>>)[brand]?.brand;
 }
