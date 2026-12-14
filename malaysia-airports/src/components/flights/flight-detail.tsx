@@ -19,7 +19,7 @@ import { FlightActions, NEEDS_CONTROL_ID } from './flight-actions';
 import { useFlightAlerts } from './flight-alerts';
 import type { FlightIdentity } from './flight-identity';
 import { FlightStatusHero, type PublishedCheckIn } from './flight-status-hero';
-import { FlightSummary, fastTrackFor } from './flight-summary';
+import { FlightSummary } from './flight-summary';
 import { FlightWatcher } from './flight-watcher';
 import { modesForFlight, useJourneyPreferences } from './journey-preferences';
 
@@ -78,8 +78,10 @@ export interface FlightDetailProps {
   publishedCheckIn?: PublishedCheckIn;
   /** "If your flight is delayed or cancelled", rendered on the server. Moves to the top when it applies. */
   disruption: ReactNode;
-  /** Published facts about the airline at this airport, rendered on the server. */
+  /** Published facts about the airline at this airport, rendered on the server (round 15: no longer shown, spec 3.7: step 1 says the same). */
   airlineFacts?: ReactNode;
+  /** Round 15 (spec 3.7 block 9): the page's one Sources and dates disclosure, rendered on the server. */
+  footer?: ReactNode;
   /**
    * Redesign round one: the page's midnight header band, rendered on the server. `header` holds
    * the eyebrow and the `h1` (in the first flush: nothing above them waits), `backdrop` the
@@ -116,7 +118,7 @@ function LowerPlaceholder() {
  * LCP was the summary, painted after the feed at 4.2 to 5.3 s on a slow phone), and nothing
  * below them moves when the status arrives.
  */
-export function FlightDetail({ flightId, airport, title, identity, journeyContent, sources, notices, publishedCheckIn, disruption, airlineFacts, band }: FlightDetailProps) {
+export function FlightDetail({ flightId, airport, title, identity, journeyContent, sources, notices, publishedCheckIn, disruption, footer, band }: FlightDetailProps) {
   const t = useT();
   const zone = journeyContent.airport.timezone;
   const parts = decodeFlightId(flightId);
@@ -178,7 +180,8 @@ export function FlightDetail({ flightId, airport, title, identity, journeyConten
     // The answer is declared once there is one (E-17), as before round 5.
     <div className="flex flex-col" data-answer-task={live ? 'flight-status' : undefined} data-answer-state={live ? 'demo' : undefined}>
       <Band band={band} overlap={!failed}>
-        {failed ? null : <FlightSummary flight={live} steps={live ? summarySteps : null} now={now?.getTime() ?? 0} fastTrack={fastTrackFor(identity, journeyContent)} />}
+        {/* Round 15 (spec 3.7 block 3): Fast Track leaves the next-step card (it stays a step). */}
+        {failed ? null : <FlightSummary flight={live} steps={live ? summarySteps : null} now={now?.getTime() ?? 0} />}
         <FeedNotice feed={feed} timeZone={zone} />
       </Band>
       <Container className="relative flex flex-col gap-10 pb-section lg:gap-14">
@@ -203,7 +206,11 @@ export function FlightDetail({ flightId, airport, title, identity, journeyConten
         >
         <Suspense fallback={<LowerPlaceholder />}>
           <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:gap-y-5">
-            <NeedsControl id={NEEDS_CONTROL_ID} tripOptions={live.direction === 'd'} className="lg:col-start-2 lg:row-start-1" />
+            {/* Round 15 (spec 3.7 block 6): "Personalise these steps", closed (it is "My needs", also on My journey). */}
+            <details id={NEEDS_CONTROL_ID} className="flight-personalise lg:col-start-2 lg:row-start-1" data-personalise="">
+              <summary>{t('flightPages.r15.personalise')}</summary>
+              <NeedsControl tripOptions={live.direction === 'd'} />
+            </details>
             <JourneyTimeline
               flight={live}
               content={journeyContent}
@@ -213,18 +220,17 @@ export function FlightDetail({ flightId, airport, title, identity, journeyConten
               title={t('journey.timeline.title')}
               headingId="flight-journey-title"
               headingSize="md"
+              compact
               className="lg:col-start-1 lg:row-span-2 lg:row-start-1"
             />
-            <div className="flex flex-col gap-5 lg:col-start-2 lg:row-start-2">
-              {disrupted ? null : disruption}
-              {airlineFacts}
-            </div>
+            <div className="flex flex-col gap-5 lg:col-start-2 lg:row-start-2">{disrupted ? null : disruption}</div>
           </div>
         </Suspense>
         </PartBoundary>
       ) : failed ? null : (
         <LowerPlaceholder />
       )}
+      {footer}
       </Container>
       {live ? <FlightWatcher flights={watched} announce={saved} alertIds={alerts.ids} timeZone={zone} /> : null}
     </div>

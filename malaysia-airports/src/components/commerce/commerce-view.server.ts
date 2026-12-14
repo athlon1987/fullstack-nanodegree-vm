@@ -25,6 +25,7 @@ import { getPlaces, type Place } from '@/content/places';
 import type { TKey, Translator } from '@/lib/i18n/translate';
 import { brandIdForName, normaliseBrandName } from '@/content/brand-marks';
 import { wordmarkParts, wordmarkStep } from '@/lib/logos/wordmark';
+import { formatList } from '@/lib/format';
 import { SYMBOL_MARKS, brandDisplayName, tileMark } from './outlet-mark';
 import { categoryKey, normalise, placeFromNote, type HoursView, type OutletPlace, type OutletView } from './commerce-view';
 
@@ -277,7 +278,116 @@ export function directoryViews(content: AirportContent, lang: Lang, t: Translato
   });
   const views = [...curated, ...retail.filter((place) => !place.outlet).map((place) => placeOutletView(place, content, lang))];
   const placeOf = new Map<string, Place>([...retail.map((place) => [place.id, place] as const), ...[...byOutlet].map(([id, place]) => [id, place] as const)]);
+  const zones = zoneIndex(content);
+  for (const view of views) {
+    const area = areaKindOf(placeOf.get(view.id), view, zones);
+    if (area) view.area = `${view.terminal}-${area}`;
+  }
   return distinguishTiles(views, placeOf, lang);
+}
+
+/* -------------------------------------------------------------------------------------------
+ * Round 15 (spec 3.8, PG-T8): the building area of each place, for the directory's Area filter:
+ * the floor-plan zone the place is drawn in (`g-satellite` is the Satellite Building, a `pier` zone
+ * a pier, the halls and levels of the main building its main terminal building), else the building
+ * its location note names. Areas are offered per terminal only where at least 80 % of the
+ * terminal's places have one; the others are listed under "Area not published".
+ * ---------------------------------------------------------------------------------------- */
+
+/** The building areas, in the order the filter lists them. */
+export const AREA_KINDS = ['main', 'pier', 'satellite', 'hub'] as const;
+export type AreaKind = (typeof AREA_KINDS)[number];
+
+/** Share of a terminal's places that must have an area for the filter to offer that terminal's areas. */
+export const AREA_COVERAGE = 0.8;
+
+type ZoneIndex = ReadonlyMap<string, { kind: string; name: LocalizedText }>;
+
+function zoneIndex(content: AirportContent): ZoneIndex {
+  return new Map(content.maps.flatMap((map) => map.zones.map((zone) => [`${map.terminal}:${zone.id}`, { kind: zone.kind, name: zone.name }] as const)));
+}
+
+function areaOfZoneKind(kind: string | undefined): AreaKind | undefined {
+  switch (kind) {
+    case 'satellite':
+      return 'satellite';
+    case 'pier':
+      return 'pier';
+    case 'transport':
+      return 'hub';
+    case 'landside':
+    case 'airside':
+    case 'kerb':
+    case 'link':
+      return 'main';
+    default:
+      return undefined;
+  }
+}
+
+function areaKindOf(place: Place | undefined, view: OutletView, zones: ZoneIndex): AreaKind | undefined {
+  const zone = place?.area ? zones.get(`${place.terminal}:${place.area.id}`) : undefined;
+  return areaOfZoneKind(zone?.kind) ?? view.place.building;
+}
+
+export interface DirectoryArea {
+  /** The filter's value: `T1-satellite`, or `T1-none` for the terminal's places without an area. */
+  value: string;
+  terminal: TerminalId;
+  /** "Satellite Building, C gates" (the gate letters are those of the area's places). */
+  label: string;
+  count: number;
+}
+
+/**
+ * The Area filter's options, terminal by terminal (only terminals where at least 80 % of the places
+ * have an area), each with how many places are in it, then "Area not published" for the rest.
+ */
+export function directoryAreas(views: readonly OutletView[], content: AirportContent, lang: Lang, t: Translator): DirectoryArea[] {
+  const zones = zoneIndex(content);
+  const placeOf = new Map(getPlaces(content.airport.slug).flatMap((place) => [[place.id, place] as const, ...(place.outlet ? [[place.outlet.id, place] as const] : [])]));
+  const out: DirectoryArea[] = [];
+  for (const terminal of content.airport.terminals) {
+    const here = views.filter((view) => view.terminal === terminal.id);
+    const placed = here.filter((view) => view.area);
+    if (here.length === 0 || placed.length / here.length < AREA_COVERAGE) continue;
+    for (const kind of AREA_KINDS) {
+      const value = `${terminal.id}-${kind}`;
+      const members = placed.filter((view) => view.area === value);
+      if (members.length === 0) continue;
+      out.push({ value, terminal: terminal.id, label: areaLabel(kind, members, placeOf, zones, lang, t), count: members.length });
+    }
+    if (placed.length < here.length) {
+      out.push({ value: `${terminal.id}-none`, terminal: terminal.id, label: t('commercePages.r15.areaNone'), count: here.length - placed.length });
+    }
+  }
+  return out;
+}
+
+/** Coverage of the areas per terminal (for the fix log and tests): places with an area, of all. */
+export function areaCoverage(views: readonly OutletView[]): Record<string, { placed: number; total: number }> {
+  const out: Record<string, { placed: number; total: number }> = {};
+  for (const view of views) {
+    const entry = (out[view.terminal] ??= { placed: 0, total: 0 });
+    entry.total += 1;
+    if (view.area) entry.placed += 1;
+  }
+  return out;
+}
+
+function areaLabel(kind: AreaKind, members: readonly OutletView[], placeOf: ReadonlyMap<string, Place>, zones: ZoneIndex, lang: Lang, t: Translator): string {
+  if (kind === 'main' || kind === 'hub') return t(`commercePages.r15.areaNames.${kind}`);
+  // A pier whose zones all share one name ("Contact Pier, domestic area: …") is called by it.
+  const names = new Set<string>();
+  for (const member of members) {
+    const place = placeOf.get(member.id);
+    const zone = place?.area ? zones.get(`${place.terminal}:${place.area.id}`) : undefined;
+    if (zone) names.add(pick(zone.name, lang).split(/[,:]/)[0].trim());
+  }
+  const [only] = names;
+  const name = kind === 'pier' && names.size === 1 && only && !/^(gate|pintu)\b/i.test(only) ? only : t(`commercePages.r15.areaNames.${kind}`);
+  const gates = [...new Set(members.flatMap((member) => member.place.gates))].sort();
+  return gates.length > 0 ? t('commercePages.r15.areaGates', { area: name, gates: formatList(gates, lang) }) : name;
 }
 
 /* -------------------------------------------------------------------------------------------

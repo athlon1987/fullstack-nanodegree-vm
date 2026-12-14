@@ -263,7 +263,7 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
                   {!live ? waiting('h-7 w-16 align-top') : live.belt ? <span className="type-data-xl text-board-accent">{live.belt}</span> : notAssigned(t('flights.board.beltNotAssigned'))}
                 </Fact>
               )}
-              {flight.aircraft ? (
+              {flight.aircraft && !departure ? (
                 <Fact label={t('flights.detail.aircraft')}>
                   {/* Verification round 6: only the model number stays whole ("A330-300"), so a long
                       name can still wrap at its space instead of being cut by the card at 320 px. */}
@@ -280,7 +280,8 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
             {departure ? (
               <details className="disclose group rounded-xl border border-line bg-board/60 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="type-body-sm flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3.5 font-semibold text-ink">
-                  {t('flightPages.detail.countersTitle')}
+                  {/* Round 15 (spec 3.7 block 4): the aircraft moves inside, with the counters. */}
+                  {flight.aircraft ? t('flightPages.r15.countersAndAircraft') : t('flightPages.detail.countersTitle')}
                   <Icon name="chevron-down" size="sm" className="shrink-0 text-ink-2 transition-transform duration-fast motion-reduce:transition-none group-open:rotate-180" />
                 </summary>
                 <div className="border-t border-line px-3.5 py-3">
@@ -310,6 +311,12 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
                   ) : (
                     notAssigned(t('flightPages.detail.checkInNotShown'))
                   )}
+                  {flight.aircraft ? (
+                    <p className="type-body-sm mt-2 border-t border-line pt-2 text-ink" data-aircraft="">
+                      <span className="text-ink-2">{t('flights.detail.aircraft')}: </span>
+                      {keepRanges(flight.aircraft)}
+                    </p>
+                  ) : null}
                 </div>
               </details>
             ) : null}

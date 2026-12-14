@@ -92,6 +92,12 @@ export interface FlightSearchBoxProps {
   id?: string;
   /** Show the example searches only while the search has focus, at every size (the home hero). */
   examplesOnFocus?: boolean;
+  /**
+   * Round 15 (spec 3.12, HO-2): the field alone, as on the Flights picker: no scope sentence and no
+   * example searches, and the results carry one Demo label (the tag above them), not a second note
+   * under them.
+   */
+  compact?: boolean;
   className?: string;
 }
 
@@ -103,7 +109,7 @@ export interface FlightSearchBoxProps {
  * Queries are read by the real parser in `@/lib/flights` and answered by the demo provider, so
  * the results are always labelled as demonstration data.
  */
-export function FlightSearchBox({ airport, terminal, showAirportSelector = false, id, examplesOnFocus = false, className }: FlightSearchBoxProps) {
+export function FlightSearchBox({ airport, terminal, showAirportSelector = false, id, examplesOnFocus = false, compact = false, className }: FlightSearchBoxProps) {
   const t = useT();
   const lang = useLang();
   const router = useRouter();
@@ -242,9 +248,11 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
             {showAirportSelector ? <AirportSwitcherButton variant="desk" className="w-full sm:w-auto sm:min-w-72 sm:flex-none" /> : null}
             {/* The journey mode sets the direction (A-17); one small link switches it. */}
-            <p className="type-body-sm min-w-0 flex-1 basis-44 text-ink-2 max-sm:text-xs max-sm:leading-snug" data-flight-scope="">
-              {scopeSentence}
-            </p>
+            {compact ? null : (
+              <p className="type-body-sm min-w-0 flex-1 basis-44 text-ink-2 max-sm:text-xs max-sm:leading-snug" data-flight-scope="">
+                {scopeSentence}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => setDirection(direction === 'd' ? 'a' : 'd')}
@@ -289,7 +297,7 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
             />
           </form>
 
-          {examples.length > 0 && !searching ? (
+          {examples.length > 0 && !searching && !compact ? (
             /* On phones the examples appear once the search has focus, so the first screen stays short. */
             <div
               className={cn(
@@ -377,8 +385,12 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
                 </ul>
                 <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 border-t border-line px-4 py-2.5 sm:px-5">
                   <p className="type-body-sm text-ink-2">
-                    {t('flights.search.demoNote')} <strong className="font-semibold text-ink">{t('shellExtras.homeSearch.doNotPlan')}</strong>
-                    {more > 0 ? <> {t.count('flights.search.moreOnBoard', more)}.</> : null}
+                    {compact ? null : (
+                      <>
+                        {t('flights.search.demoNote')} <strong className="font-semibold text-ink">{t('shellExtras.homeSearch.doNotPlan')}</strong>{' '}
+                      </>
+                    )}
+                    {more > 0 ? <>{t.count('flights.search.moreOnBoard', more)}.</> : null}
                   </p>
                   {boardHref && scope ? (
                     <LocaleLink href={boardHref} className="link-action type-body-sm">

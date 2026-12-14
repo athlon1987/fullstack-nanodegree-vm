@@ -25,6 +25,7 @@ import type { Flight } from '@/lib/flights/types';
 import type { TKey } from '@/lib/i18n/translate';
 import type { TravellerNeed } from '@/lib/needs';
 import type { OpsServiceId } from '@/lib/providers/demo-operations';
+import type { WaitCheckpoint } from '@/lib/providers/types';
 import { addMinutes, formatTime, minutesBetween, toDate, toIsoWithOffset, type Instant } from '@/lib/time';
 import { formatDuration } from '@/lib/format';
 import type { JourneyMode } from './modes';
@@ -65,6 +66,8 @@ export interface JourneyPreferences {
 /** A link offered by a step. `labelKey` is a dictionary key; `href` has no locale prefix. */
 export interface JourneyAction {
   labelKey: TKey;
+  /** Values for the label's placeholders ("New to flying from {airport}?"). */
+  labelVars?: Readonly<Record<string, string>>;
   href: string;
   /**
    * A commercial hand-off to another site (round 4, re-review 6.1.9): `href` is absolute, and the
@@ -161,6 +164,11 @@ export interface JourneyStep {
   notes: JourneyNote[];
   /** Operational status lines to show with the step (Aerotrain for C gates, immigration queues). */
   ops?: OpsServiceId[];
+  /**
+   * Round 15 (spec 3.7 block 7): the checkpoints whose simulated queue estimates the step shows,
+   * with their Demo label (moved from the hub's "Services now"). Only the security step has them.
+   */
+  queues?: WaitCheckpoint[];
   /** Places near the gate on the passenger's side of security. */
   places?: JourneyPlace[];
   /** An optional extra the passenger may choose (never preselected), such as Fast Track. */
@@ -490,7 +498,11 @@ function terminalStep(context: Context, direction: 'departing' | 'arriving'): Dr
           )
         : lt(`Flight ${number} from ${place} is shown at ${en}.`, `Penerbangan ${number} dari ${place} dipaparkan di ${ms}.`),
     provenance: flightProvenance(flight),
-    actions: [{ labelKey: 'journey.actions.viewFlight', href: `/${context.slug}/flights/${flight.id}` }],
+    actions: [
+      { labelKey: 'journey.actions.viewFlight', href: `/${context.slug}/flights/${flight.id}` },
+      // Round 15 (spec 3.7 block 7, PG-T10): step 1 of a departure points newcomers to the Departing guide.
+      ...(direction === 'departing' ? [{ labelKey: 'flightPages.r15.departingGuide' as TKey, labelVars: { airport: airport.shortName }, href: '/guides/departing' }] : []),
+    ],
     notes,
   };
 }
@@ -844,8 +856,9 @@ function departingSteps(context: Context): Draft[] {
             'Sediakan pasport dan pas masuk. Tempoh beratur berbeza-beza: peruntukkan sekurang-kurangnya 45 minit untuk imigresen dan pemeriksaan keselamatan.',
           ),
     provenance: 'estimated',
-    // Domestic departures have no immigration check: no immigration status line for them.
-    ...(international === false ? {} : { ops: ['immigration' as OpsServiceId] }),
+    // Round 15 (spec 3.7 block 7): the queue estimates (Demo) sit here; domestic departures have no
+    // immigration check, so only security's. The immigration status box ("Status not available") goes.
+    queues: international === false ? ['security'] : ['security', 'immigration-departure'],
     notes: [...notesFor(context, 'security', 'departing'), ...notesFor(context, 'immigration', 'departing')],
   });
 

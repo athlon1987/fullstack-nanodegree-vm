@@ -6,3 +6,2277 @@
  * tokens (--header-h, --local-nav-h, --sticky-stack, --menu-panel-*, --tile-*, --shadow-tile) and do
  * not redefine them. Landed empty by S0.3.
  */
+
+/* ------------------------------------------------------------------------------------------
+ * B1: the airport local nav (spec 2.4 LN-1; mockups kul-*, transport-sections-*)
+ *
+ * 48 px on phones, 52 px from 48rem (`--local-nav-h`), border included. A frosted white bar: the
+ * fill and blur sit on a pseudo-element, so the bar itself has no `backdrop-filter` and stays a
+ * normal containing block for the panel that hangs from it. Sticky position and z-index are the
+ * shared rule (`[data-local-nav]`, globals.css); while its panel is open the bar is lifted above
+ * the site header and the phone bar, which the panel's dim covers.
+ * --------------------------------------------------------------------------------------- */
+.local-nav {
+  isolation: isolate;
+  height: var(--local-nav-h);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+.local-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+[data-local-nav][data-open] {
+  z-index: 45;
+}
+.local-nav-bar {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 1.25rem;
+}
+.local-nav-place {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+/* The airport's name: the place (P11), a link to its hub that reads as one on hover and focus. */
+.local-nav-name {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 1.1875rem;
+  line-height: 1.26;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-md);
+  color: var(--color-ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.local-nav-name:hover,
+.local-nav-name:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.local-nav-terminal {
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.local-nav-actions {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 1.25rem;
+}
+.local-nav-sections {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.local-nav-sections:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* The desktop Flights pill: an outlined pill, filled on the board itself. Phones have Flights in
+   the bottom bar, so the pill is not shown there (BU-4: two items on a phone). */
+.local-nav-pill {
+  display: none;
+  height: 2rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  line-height: 1;
+  font-weight: 600;
+  color: var(--color-ink);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.local-nav-pill:hover {
+  background-color: var(--color-fill);
+}
+.local-nav-pill[aria-current] {
+  background-color: var(--color-ink);
+  color: var(--color-page);
+}
+@media (width >= 48rem) {
+  /* The name keeps its 19 px size on desktop: a 21 px step was the hub's seventh type size (BU-8, at most 6 on hubs). */
+  .local-nav-name {
+    min-height: 2.25rem;
+  }
+  .local-nav-sections {
+    min-height: 2.25rem;
+  }
+  .local-nav-pill {
+    display: inline-flex;
+  }
+}
+@media (forced-colors: active) {
+  .local-nav-pill[aria-current] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B1: the Sections panel (spec 2.4 LN-2). It hangs from the bar's bottom edge across the full
+ * width. Phones: a sheet with rounded bottom corners over the dimmed page (modal: the rest of the
+ * page is inert). From 48rem: a flat flyout; the overview, Meeting and Change airport links share
+ * the top row and the tiles form one row below them.
+ * --------------------------------------------------------------------------------------- */
+.sections-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+}
+.sections-panel-surface {
+  position: relative;
+  z-index: 1;
+  max-height: var(--sections-max-h, 80dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.875rem 0 1.125rem;
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+  background-color: var(--color-page);
+  box-shadow: 0 24px 48px -16px rgb(7 12 34 / 0.45);
+}
+.sections-panel-grid {
+  display: flex;
+  flex-direction: column;
+}
+.sections-panel-overview {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.sections-panel-overview[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.sections-panel-meeting {
+  margin-top: 0.5rem;
+}
+.sections-panel-change {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-primary-ink);
+  text-decoration: none;
+}
+.sections-panel-overview:hover,
+.sections-panel-change:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* The page below, dimmed and blurred (the menus' backdrop), down to the bottom of the window. */
+.sections-panel-dim {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(100dvh - var(--sticky-stack));
+  background-color: var(--menu-panel-backdrop);
+  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
+  backdrop-filter: blur(var(--menu-panel-blur));
+}
+@media (width >= 48rem) {
+  .sections-panel-surface {
+    padding: 1.5rem 0 2rem;
+    border-radius: 0;
+    box-shadow: 0 24px 48px -24px rgb(7 12 34 / 0.4);
+  }
+  .sections-panel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'ovw meet chg' 'tiles tiles tiles';
+    align-items: center;
+    column-gap: 1.75rem;
+  }
+  .sections-panel-overview {
+    grid-area: ovw;
+    min-height: 2rem;
+    justify-self: start;
+    margin-bottom: 1rem;
+  }
+  .sections-panel-tiles {
+    grid-area: tiles;
+  }
+  /* The Meeting row as a plain link in the top row of the flyout. */
+  .sections-panel-meeting.hub-row-link {
+    grid-area: meet;
+    min-height: 2rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    gap: 0.375rem;
+    background: none;
+    box-shadow: none;
+    font-weight: 600;
+    color: var(--color-primary-ink);
+  }
+  .sections-panel-meeting .hub-row-link-chevron {
+    width: 1rem;
+    height: 1rem;
+    margin-left: 0;
+    color: var(--color-primary-ink);
+  }
+  .sections-panel-change {
+    grid-area: chg;
+    min-height: 2rem;
+    margin: 0 0 1rem;
+  }
+}
+@media (forced-colors: active) {
+  .sections-panel-surface {
+    border-bottom: 1px solid CanvasText;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B1/B3: the one-line row under an airport's tiles ("Meeting someone at KLIA ›"), hub and panel.
+ * --------------------------------------------------------------------------------------- */
+.hub-row-link {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.hub-row-link-icon {
+  flex: none;
+  color: var(--color-primary-ink);
+}
+.hub-row-link-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-ink-3);
+}
+.hub-row-link:hover .hub-row-link-label,
+.hub-row-link[aria-current] .hub-row-link-label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .hub-row-link {
+    min-height: 3.25rem;
+    padding: 0.5rem 1.25rem;
+  }
+}
+[data-contrast='more'] .hub-row-link,
+[data-contrast='high'] .hub-row-link {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .hub-row-link {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B3: the hub's still photograph on desktop (spec 3.3 block 2): the title sits on a scrim that
+ * darkens the bottom and the left of the photograph (4.5:1 or better for the white words).
+ * --------------------------------------------------------------------------------------- */
+.hub-still-scrim {
+  background:
+    linear-gradient(to top, rgb(5 9 24 / 0.82) 0%, rgb(5 9 24 / 0.45) 38%, rgb(5 9 24 / 0) 70%),
+    linear-gradient(to right, rgb(5 9 24 / 0.45), transparent 55%);
+}
+
+/* Under either reduced-motion source nothing in the local nav or its panel transitions (RM-T1): the
+   global reduced rule shortens every transition to 0.01 ms but leaves the initial `transition-property:
+   all`, so the Sections chevron's turn and a tile's shadow still started a (very short) transition. */
+@media (prefers-reduced-motion: reduce) {
+  [data-local-nav] * {
+    transition-property: none;
+  }
+}
+html:where([data-motion='reduce'], [data-motion='reduced']) [data-local-nav] * {
+  transition-property: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B4: the section page template (spec 3.6 PG-5; mockups transport-*): the h1, the answer card,
+ * the one-line rule, blocks with a 24 px heading, cards of rows that open, one-line row links and
+ * the Sources and dates disclosure. Phone sizes first; the desktop rows put every part on one line.
+ * --------------------------------------------------------------------------------------- */
+.sec-head {
+  padding-top: 1.5rem;
+  padding-bottom: 1rem;
+}
+/* The map's head on phones: the plan fills most of the first screen (round 12), so the head is tight. */
+@media (width < 48rem) {
+  .sec-head-tight {
+    padding-top: 1rem;
+    padding-bottom: 0.5rem;
+  }
+}
+.sec-back {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.sec-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.sec-head-line {
+  margin-top: 0.5rem;
+  max-width: 46rem;
+}
+.sec-main {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4rem;
+}
+/* The board's phone layout: the h1 is read but not shown, so the head takes no room. */
+@media (width < 48rem) {
+  .sec-head-quiet {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+@media (width >= 48rem) {
+  .sec-head {
+    padding-top: 3rem;
+    padding-bottom: 1.5rem;
+  }
+}
+
+/* A block with a visible h2 (at most 6 per page, BU-6i). Spacing from the block before it. */
+.sec-block {
+  margin-top: 2.25rem;
+  scroll-margin-top: calc(var(--sticky-stack) + 1rem);
+}
+.sec-block-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin-bottom: 1rem;
+}
+@media (width >= 48rem) {
+  .sec-block {
+    margin-top: 2.75rem;
+  }
+  .sec-block-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+}
+.sec-block + .sec-block {
+  margin-top: 3rem;
+}
+@media (width >= 48rem) {
+  .sec-block + .sec-block {
+    margin-top: 4rem;
+  }
+}
+
+/* The answer card (Transport's "To KL Sentral"). */
+.sec-answer {
+  padding: 1.125rem 1.125rem 1.25rem;
+  border-radius: 1.25rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.sec-answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.sec-answer-by {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+}
+.sec-answer-by > svg {
+  flex: none;
+}
+.sec-answer-figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-line);
+}
+.sec-answer-figs > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.125rem;
+}
+.sec-answer-figs dd {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.17;
+  letter-spacing: var(--tracking-display-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.sec-answer-figs dt {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-body-sm);
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+/* Phones: the later fare is one line under the two figures (accepted mockup deviation 3). */
+@media (width < 48rem) {
+  .sec-answer-figs > [data-later] {
+    grid-column: 1 / -1;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line);
+  }
+  .sec-answer-figs > [data-later] dd {
+    font-size: var(--text-base);
+    line-height: 1.3;
+    letter-spacing: var(--tracking-title-sm);
+  }
+  .sec-answer-figs > [data-later] dt {
+    font-weight: 500;
+  }
+}
+@media (width >= 48rem) {
+  .sec-answer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: center;
+    column-gap: 3rem;
+    padding: 1.75rem 2rem;
+  }
+  .sec-answer-head {
+    justify-content: flex-start;
+  }
+  .sec-answer-by {
+    grid-column: 1;
+  }
+  .sec-answer-figs {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0 0 0 2.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+  }
+  .sec-answer-figs dd {
+    font-size: min(clamp(1.75rem, 1.4714rem + 1.1429vw, 2.5rem), 10.5cqi);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display-md);
+  }
+}
+
+/* One line with an icon (the scam rule): said once, linked to its full home. */
+.sec-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-top: 1rem;
+  padding: 0 0.125rem;
+}
+.sec-rule-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-warning-fg);
+}
+@media (width >= 48rem) {
+  .sec-rule {
+    margin-top: 1.25rem;
+  }
+}
+
+/* Controls on a block's heading row: a destination select and a sort menu. */
+.sec-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+.sec-select {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.sec-select-grow {
+  flex: 1;
+}
+.sec-select-prefix {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.sec-select select {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding-right: 1.5rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+/* The whole box answers a click: the select covers it, the words and icons sit under it. */
+.sec-select select::after {
+  content: none;
+}
+.sec-select:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.sec-select select:focus-visible {
+  outline: none;
+}
+.sec-select-chev {
+  position: absolute;
+  right: 0.75rem;
+  pointer-events: none;
+  color: var(--color-ink-2);
+}
+@media (width >= 48rem) {
+  .sec-select {
+    padding: 0 0.875rem;
+  }
+  .sec-select-grow {
+    flex: none;
+  }
+  /* The control is as wide as the chosen place, not the longest place in the list. */
+  .sec-select select {
+    field-sizing: content;
+    max-width: 22rem;
+  }
+}
+
+/* A card of rows (one column, natural height: RT-2). */
+.sec-list {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.sec-list > li + li {
+  border-top: 1px solid var(--color-line);
+}
+/* A row that opens: icon, name and second line, time, fare, tag, chevron. */
+.sec-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto 1.125rem;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  min-height: 3.5rem;
+  padding: 0.875rem 1rem;
+  list-style: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--color-ink);
+}
+.sec-row::-webkit-details-marker {
+  display: none;
+}
+.sec-row-icon {
+  display: flex;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.0625rem;
+  border-radius: 0.625rem;
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-ink);
+}
+.sec-row-icon > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.sec-row-name {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.sec-row-title {
+  font-size: var(--text-base);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-title-sm);
+  font-weight: 600;
+}
+.sec-row-sub {
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink-2);
+}
+.sec-row-time {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: start;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sec-row-fare {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+}
+.sec-row-fare[data-soft] {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.sec-row-tag {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+}
+.sec-row-chev {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  color: var(--color-ink-3);
+  transition: rotate var(--duration-fast) var(--ease-out);
+}
+details[open] > .sec-row .sec-row-chev {
+  rotate: 180deg;
+}
+.sec-row-time:empty,
+.sec-row-fare:empty,
+.sec-row-tag:empty {
+  display: none;
+}
+.sec-row:hover .sec-row-title {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.sec-row:focus-visible {
+  outline-offset: -2px;
+}
+.sec-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 0 1rem 1.25rem 3.625rem;
+}
+.sec-facts {
+  display: grid;
+  gap: 0.75rem 1.5rem;
+}
+@media (width >= 48rem) {
+  .sec-row {
+    grid-template-columns: 2.25rem minmax(0, 1.5fr) 6.25rem minmax(0, 1fr) 7.5rem 1.125rem;
+    gap: 0 1.25rem;
+    padding: 0.875rem 1.5rem;
+  }
+  .sec-row-icon {
+    grid-row: 1;
+    align-self: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-top: 0;
+  }
+  .sec-row-time {
+    grid-column: 3;
+    justify-self: start;
+    align-self: center;
+  }
+  .sec-row-fare {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .sec-row-tag {
+    grid-column: 5;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .sec-row-chev {
+    grid-column: 6;
+    grid-row: 1;
+  }
+  .sec-row-time:empty,
+  .sec-row-fare:empty,
+  .sec-row-tag:empty {
+    display: block;
+  }
+  .sec-row-body {
+    padding: 0 1.5rem 1.5rem 5rem;
+  }
+  .sec-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sec-fact-wide {
+    grid-column: span 3;
+  }
+}
+
+/* A one-line row that is a link ("Driving? Parking at KLIA ›"). */
+.sec-rowlink {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.sec-rowlink-icon {
+  flex: none;
+  color: var(--color-primary-ink);
+}
+.sec-rowlink-chev {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-ink-3);
+}
+.sec-rowlink:hover .sec-rowlink-label {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+@media (width >= 48rem) {
+  .sec-rowlink {
+    min-height: 3.5rem;
+    padding: 0.75rem 1.5rem;
+  }
+}
+
+/* A warning said once in one line; what it means opens under it. */
+.sec-warning {
+  margin-bottom: 0.75rem;
+}
+.sec-warning > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 0.625rem;
+  padding: 0.25rem 0.125rem;
+  list-style: none;
+  cursor: pointer;
+}
+.sec-warning > summary::-webkit-details-marker {
+  display: none;
+}
+.sec-warning-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-warning-fg);
+}
+.sec-warning-text {
+  min-width: 0;
+  flex: 1;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.sec-warning-more {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.sec-warning[open] .sec-warning-more {
+  display: none;
+}
+.sec-warning-body {
+  padding: 0.25rem 0 0.25rem 2rem;
+  max-width: 46rem;
+}
+
+/* The Sources and dates disclosure, last in <main>. */
+.sec-sources {
+  margin-top: 3rem;
+}
+@media (width >= 48rem) {
+  .sec-sources {
+    margin-top: 4rem;
+  }
+}
+[data-contrast='more'] :is(.sec-answer, .sec-list, .sec-rowlink),
+[data-contrast='high'] :is(.sec-answer, .sec-list, .sec-rowlink) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  :is(.sec-answer, .sec-list, .sec-rowlink) {
+    border: 1px solid CanvasText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sec-row-chev {
+    transition: none;
+  }
+}
+html:where([data-motion='reduce'], [data-motion='reduced']) .sec-row-chev {
+  transition: none;
+}
+
+/* A quiet chip beside the h1 (Parking's "Where I parked"). */
+.sec-chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sec-chip:hover {
+  background-color: var(--color-fill);
+}
+@media (width >= 48rem) {
+  .sec-chip {
+    min-height: 2.5rem;
+  }
+}
+/* Sheets opened from a section page: no motion under either reduced-motion source. */
+@media (prefers-reduced-motion: reduce) {
+  .sec-sheet,
+  .sec-sheet ~ *,
+  [data-radix-dialog-overlay] {
+    animation: none !important;
+  }
+}
+html:where([data-motion='reduce'], [data-motion='reduced']) .sec-sheet {
+  animation: none !important;
+}
+
+/* A closed disclosure row that is not the Sources one ("What our sources say", "Not on the plan"). */
+.sec-more {
+  margin-top: 3rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.sec-more > summary {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.sec-more > summary::-webkit-details-marker {
+  display: none;
+}
+.sec-more > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 1.375rem;
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.sec-more[open] > summary::after {
+  content: '\2212';
+}
+.sec-more-count {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.sec-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0 1rem 1.25rem;
+}
+@media (width >= 48rem) {
+  .sec-more {
+    margin-top: 4rem;
+  }
+  .sec-more > summary {
+    padding: 0 1.5rem;
+  }
+  .sec-more-body {
+    padding: 0 1.5rem 1.5rem;
+  }
+}
+
+/* Parking: the day switch (a segmented control of radio inputs). */
+.park-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0.625rem 0 0;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+}
+.park-switch-option {
+  position: relative;
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--color-ink-2);
+  text-align: center;
+  cursor: pointer;
+}
+.park-switch-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.park-switch-option:has(input:checked) {
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  color: var(--color-ink);
+}
+.park-switch-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* "Other dates" needs JavaScript: hidden when scripting is off (PG-T7). */
+@media (scripting: none) {
+  .park-switch {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .park-switch-js {
+    display: none !important;
+  }
+}
+.park-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 1.125rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.875rem 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+.park-row::-webkit-details-marker {
+  display: none;
+}
+.park-row-name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.park-row-price {
+  font-size: var(--text-base);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+.park-row-price [data-rate-verified='false'] {
+  color: var(--color-ink);
+}
+.park-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 1rem 1.25rem;
+}
+.park-row:hover .sec-row-title {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.park-other:empty {
+  display: none;
+}
+/* Parking on desktop: one table in a card. */
+.park-table-card {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.park-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  /* Fixed columns: "Space now" arrives after hydration and must not move the other columns (CLS). */
+  table-layout: fixed;
+}
+.park-table th:nth-child(1) {
+  width: 26%;
+}
+.park-table th:nth-child(2),
+.park-table th:nth-child(3),
+.park-table th:nth-child(4) {
+  width: 9.5%;
+}
+.park-table th:nth-child(5) {
+  width: 22%;
+}
+.park-table th:nth-child(6) {
+  width: 23.5%;
+}
+.park-table th,
+.park-table td {
+  padding: 1rem 1rem;
+  vertical-align: top;
+  border-top: 1px solid var(--color-line);
+}
+.park-table thead th {
+  padding-block: 0.75rem;
+  border-top: 0;
+  background-color: var(--color-page-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+.park-table tbody th {
+  font-weight: 400;
+  font-size: var(--text-base);
+}
+.park-table th:first-child,
+.park-table td:first-child {
+  padding-left: 1.5rem;
+}
+.park-table th:last-child,
+.park-table td:last-child {
+  padding-right: 1.5rem;
+}
+.park-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.park-table td.park-num {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.park-table-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.75rem 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+.park-other-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.park-other-button[aria-expanded='true'] {
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-page);
+}
+@media (forced-colors: active) {
+  .park-table-card,
+  .sec-more {
+    border: 1px solid CanvasText;
+  }
+  .park-switch-option:has(input:checked) {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* A one-line row of a list: icon, label, count or chevron (Facilities' kinds, Lounges' groups). */
+.sec-line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto 1.125rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  list-style: none;
+  cursor: pointer;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.sec-line::-webkit-details-marker {
+  display: none;
+}
+.sec-line .sec-row-icon {
+  grid-row: 1;
+  align-self: center;
+  margin-top: 0;
+}
+.sec-line-label {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-sm);
+}
+.sec-line-count {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.sec-line .sec-row-chev {
+  grid-column: 4;
+  grid-row: 1;
+}
+a.sec-line .sec-row-chev,
+.sec-line > .sec-row-chev:only-of-type {
+  grid-column: -2;
+}
+.sec-line-static {
+  grid-template-columns: 2rem minmax(0, 1fr);
+  cursor: default;
+}
+.sec-line:hover .sec-line-label {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.sec-line-static:hover .sec-line-label {
+  text-decoration: none;
+}
+@media (width >= 48rem) {
+  .sec-line {
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto 1.125rem;
+    padding: 0.75rem 1.5rem;
+  }
+  .sec-line .sec-row-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .sec-line-static {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+}
+
+/* Facilities: the tools row, the kinds' places. */
+.fac-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.fac-switch {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.fac-switch .park-switch-option {
+  padding: 0.25rem 0.375rem;
+}
+@media (width >= 48rem) {
+  .fac-tools {
+    flex-direction: row;
+    align-items: center;
+  }
+  .fac-tools .sec-search {
+    flex: 1;
+  }
+  .fac-switch {
+    width: 30rem;
+    flex: none;
+  }
+}
+.sec-search {
+  display: flex;
+  height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+}
+.sec-search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.sec-search input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--color-ink);
+}
+.sec-search input:focus-visible {
+  outline: none;
+}
+.sec-search input::placeholder {
+  color: var(--color-ink-3);
+}
+@media (scripting: none) {
+  .js-only {
+    display: none !important;
+  }
+}
+.fac-entries {
+  display: flex;
+  flex-direction: column;
+  padding: 0 1rem 0.75rem 3.75rem;
+}
+.fac-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-line);
+}
+.fac-entries-flat .fac-entry {
+  padding: 0.875rem 1rem;
+  border-top: 0;
+}
+.fac-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+@media (width >= 48rem) {
+  .fac-entries {
+    padding: 0 1.5rem 1rem 5.25rem;
+  }
+  .fac-entries-flat .fac-entry {
+    padding: 0.875rem 1.5rem;
+  }
+}
+
+/* Lounges: equal tiles (two columns from 48rem, RT-2), rows where the side is not confirmed. */
+.lounge-grid {
+  display: grid;
+  gap: 0.625rem;
+}
+/* Equal tiles where they sit side by side (round-14 S-T1); on a phone each tile is its own height. */
+@media (width >= 48rem) {
+  .lounge-grid {
+    grid-auto-rows: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+@media (width >= 80rem) {
+  .lounge-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.lounge-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem;
+  border-radius: 1.25rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.lounge-tile:target {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.lounge-tile-head {
+  display: grid;
+  grid-template-columns: clamp(4.5rem, 28%, 6.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: 0.25rem;
+}
+/* The plate keeps a margin inside its tile at every width (the DaySleeper badge sat 1 px from the edge at 320). */
+.lounge-plate {
+  min-width: 0;
+}
+.lounge-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* B6: 0.75rem on phones, so "Show on map", "Operator's page" and "Details" share one row at 390. */
+  gap: 0 0.75rem;
+  margin-top: auto;
+}
+/* B6 (BU-1 Lounges): the lounge groups follow each other a little closer on phones (one list in four groups). */
+@media (width < 48rem) {
+  .sec-block[data-block='lounge-group'] + .sec-block[data-block='lounge-group'] {
+    margin-top: 2.25rem;
+  }
+}
+/* "Details", opened, takes the row's full width. */
+.lounge-links > .lounge-more[open] {
+  flex-basis: 100%;
+}
+.lounge-links:empty {
+  display: none;
+}
+.lounge-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1rem;
+}
+@media (width >= 48rem) {
+  .lounge-links {
+    column-gap: 1.25rem;
+  }
+  .lounge-tile {
+    gap: 0.5rem;
+    padding: 1.25rem;
+  }
+  .lounge-row {
+    padding: 1rem 1.5rem;
+  }
+}
+.lounge-more > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  cursor: pointer;
+  list-style: none;
+}
+.lounge-more > summary::-webkit-details-marker {
+  display: none;
+}
+.lounge-more > summary::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -0.125rem;
+}
+.lounge-more[open] > summary::after {
+  rotate: 225deg;
+  translate: 0 0.125rem;
+}
+.lounge-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 0.25rem;
+}
+@media (forced-colors: active) {
+  .lounge-tile {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Transit: the explainer card ("Rest airside or landside?"). */
+.rest-explainer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+@media (width >= 48rem) {
+  .rest-explainer {
+    display: flex;
+    align-items: stretch;
+    padding: 1.5rem 2rem;
+  }
+}
+.rest-explainer-cols {
+  display: grid;
+  gap: 1rem;
+}
+@media (width >= 48rem) {
+  .rest-explainer-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
+
+/* Flight page: "Personalise these steps" (closed) and a step's "Good to know" disclosure. */
+.flight-personalise {
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.flight-personalise > summary {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  padding: 0 1rem;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.flight-personalise > summary::-webkit-details-marker {
+  display: none;
+}
+.flight-personalise > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 1.375rem;
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.flight-personalise[open] > summary::after {
+  content: '\2212';
+}
+.flight-personalise[open] > :not(summary) {
+  padding: 0 1rem 1rem;
+}
+.journey-notes > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+.journey-notes > summary::-webkit-details-marker {
+  display: none;
+}
+@media (forced-colors: active) {
+  .flight-personalise {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* The board: one Filter button (with its count), the Pause icon button, the Arrivals "Meeting someone?" row. */
+.board-filter-button {
+  display: inline-flex;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.board-filter-button[aria-expanded='true'] {
+  border-color: var(--color-ink);
+}
+.board-filter-count {
+  display: inline-flex;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.3125rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-page);
+}
+.board-filter-option {
+  position: relative;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 1rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.board-filter-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.board-filter-option:has(input:checked) {
+  border-color: var(--color-ink);
+  background-color: var(--color-ink);
+  color: var(--color-page);
+}
+.board-filter-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.board-pause {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.board-pause[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  background-color: var(--color-ink);
+  color: var(--color-page);
+}
+@media (width >= 48rem) {
+  .board-pause {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+.board-meeting-row {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.board-meeting-row:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+@media (forced-colors: active) {
+  .board-filter-option:has(input:checked) {
+    outline: 2px solid Highlight;
+  }
+  .board-meeting-row {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Terminal map: the key behind a tap, under the plan. */
+.map-key {
+  margin-top: 0.75rem;
+}
+.map-key > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.map-key > summary::-webkit-details-marker {
+  display: none;
+}
+.map-unplaced,
+.map-about {
+  margin-top: 0;
+}
+
+/* Outlet: the plate (about 120 px) beside two lines of description and the actions. */
+.outlet-card {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  grid-template-areas:
+    'plate tag'
+    'text text'
+    'actions actions';
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.outlet-card-plate {
+  grid-area: plate;
+  width: 7.5rem;
+}
+.outlet-card-tag {
+  grid-area: tag;
+}
+.outlet-card-text {
+  grid-area: text;
+}
+.outlet-card-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  grid-area: actions;
+}
+@media (width >= 48rem) {
+  .outlet-card {
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'plate text'
+      'plate tag'
+      'plate actions';
+    gap: 0.5rem 1.5rem;
+    padding: 1.5rem;
+  }
+  /* Two lines beside the plate (the description is one or two sentences). */
+  .outlet-card-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .outlet-card-actions {
+    margin-top: 0.5rem;
+  }
+}
+.outlet-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 1rem;
+}
+.outlet-facts > div + div {
+  border-top: 1px solid var(--color-line);
+}
+.outlet-facts dt {
+  font-size: var(--text-base);
+  color: var(--color-ink-2);
+}
+.outlet-facts dd {
+  min-width: 0;
+  font-size: var(--text-base);
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+@media (width >= 48rem) {
+  .outlet-facts > div {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    padding: 1rem 1.5rem;
+  }
+}
+@media (forced-colors: active) {
+  .outlet-card {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Round 15 (spec 3.8 Terminal map block 6): directions open from a place, "Route here", a route in
+   the address or this button; closed, they are one row. */
+.map-directions-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1.25rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  text-align: left;
+  cursor: pointer;
+}
+.map-directions-toggle:hover .type-body {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.map-directions-toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.map-directions-icon {
+  display: flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background-color: var(--color-page-subtle);
+  color: var(--color-primary-ink);
+}
+.map-directions-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+}
+.map-directions[data-open='false'] > .map-directions-body,
+.map-directions[data-open='true'] > .map-directions-toggle {
+  display: none;
+}
+/* Directions need the page's script; without it the button would do nothing. */
+@media (scripting: none) {
+  .map-directions {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .map-directions-toggle {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Round 15 (B4, round-14 leftover): a plate's second line that starts with the gates starts with a
+   capital ("Gates A and B" on the Burger King tile). The text stays "gates A and B", so the tile's link
+   name reads on mid-sentence ("Burger King, gates A and B"); label-in-name ignores case. */
+[data-plate-code]::first-letter {
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B2: the shops directory (spec 3.8 Shops and food; D-2, J4). The h1 alone above it; search, then
+ * Kind with Category beside it (chips from 64rem, one select below), Filters at the end of the row;
+ * the round-14 logo wall, its first 24 tiles A to Z, "Show all" and the rest in the static HTML.
+ * --------------------------------------------------------------------------------------- */
+.dir-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.dir-search {
+  max-width: 40rem;
+}
+.dir-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+/* Phones: Kind and Filters share a row, the Category select takes the next one, full width. */
+.dir-category-select {
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.dir-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* From 64rem: search and Filters on the first row, Kind and the category chips (one line) on the next. */
+@media (width >= 64rem) {
+  .dir-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'search search filters' 'kind chips chips';
+    align-items: center;
+    gap: 1rem;
+  }
+  .dir-search {
+    grid-area: search;
+    width: 100%;
+  }
+  .dir-row {
+    display: contents;
+  }
+  .dir-kind {
+    grid-area: kind;
+  }
+  .dir-chips {
+    grid-area: chips;
+  }
+  .dir-filters {
+    grid-area: filters;
+  }
+}
+/* A category chip: a radio styled as the shared filter chip (one choice of many, one name). */
+.dir-chip {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs, 0 1px 2px rgb(11 18 48 / 0.05));
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.dir-chip:hover {
+  border-color: var(--color-line-control);
+  background-color: var(--color-page-subtle);
+}
+.dir-chip-count {
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.dir-chip:has(:checked) {
+  border-color: transparent;
+  background-color: var(--color-ink);
+  color: var(--color-page);
+}
+.dir-chip:has(:checked) .dir-chip-count {
+  color: inherit;
+}
+.dir-chip:has(:focus-visible) {
+  outline: 2px solid var(--color-focus, var(--color-ink));
+  outline-offset: 2px;
+}
+.dir-more {
+  min-height: 2.5rem;
+  border-radius: 999px;
+}
+.dir-more-on {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+@media (forced-colors: active) {
+  .dir-chip {
+    border-color: CanvasText;
+  }
+  .dir-chip:has(:checked) {
+    border-width: 3px;
+  }
+}
+
+/* "Show all": centred under the first view; gone once the rest is shown. With scripting off the
+   rest is simply shown (globals.css), so the button, which needs JavaScript, is not. */
+.dir-showall {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+/* The directory is long by nature: its one Sources disclosure follows the wall a little closer. */
+.dir-main > .sec-sources {
+  margin-top: 2rem;
+}
+@media (scripting: none) {
+  [data-reveal-button] {
+    display: none;
+  }
+}
+/* The rest: a cut letter group continues the grid above it at the grid's gap; the groups after it
+   keep the directory's 2.5rem between groups. */
+.dir-rest > div {
+  margin-top: 0.75rem;
+}
+.dir-rest:has(> div > [data-directory-group]:first-child:not([data-continued])) > div {
+  margin-top: 2.5rem;
+}
+@media (width >= 40rem) {
+  .dir-rest > div {
+    margin-top: 1rem;
+  }
+}
+[data-first-view]:has(.dir-rest:not([hidden])) .dir-showall {
+  display: none;
+}
+/* B6: past the end of the list the jump bar is hidden instead of sliding, half covered, under the
+   sticky local nav (set by the bar's own script; see `AzJumpBar`). */
+[data-az-bar][data-az-ended] {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B5: the national pickers (spec 3.12): equal airport tiles with a name and one value line, then
+ * one plain sentence. `/flights` adds the flight field first and rows for its other boards.
+ * --------------------------------------------------------------------------------------- */
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  /* Equal tiles across rows too (round-14 P-1): a short name's tile is as tall as a two-line one. */
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+  max-width: 60rem;
+}
+.picker-cell {
+  display: flex;
+  min-width: 0;
+}
+.picker-tile {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 6.5rem;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 1rem 2.25rem 1rem 1rem;
+  border-radius: 1rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  color: var(--color-ink);
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+.picker-tile:hover {
+  box-shadow: var(--shadow-md);
+}
+.picker-tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.picker-name {
+  font-size: var(--text-lg, 1.25rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title, -0.01em);
+}
+.picker-value {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--color-ink-2);
+}
+.picker-chevron {
+  position: absolute;
+  top: 1rem;
+  right: 0.875rem;
+  color: var(--color-ink-3);
+}
+.picker-tile:hover .picker-name {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.picker-field {
+  max-width: 48rem;
+}
+.picker-choose {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+.picker-more {
+  margin-top: 2.5rem;
+  max-width: 60rem;
+}
+.picker-more > h2 {
+  margin-bottom: 0.75rem;
+}
+/* The other boards: two columns of one-line rows on phones too, so the page stays one screen and a bit. */
+.picker-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem 0.5rem;
+}
+.picker-row {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.picker-row-name {
+  min-width: 0;
+}
+.picker-row-code {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.picker-row .picker-chevron {
+  position: static;
+}
+.picker-row:hover .picker-row-name {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.picker-note {
+  margin-top: 1.5rem;
+}
+@media (width >= 48rem) {
+  .picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .picker-tile {
+    min-height: 8rem;
+    padding: 1.25rem 2.75rem 1.25rem 1.25rem;
+  }
+  .picker-name {
+    font-size: 1.5rem;
+  }
+  .picker-value {
+    font-size: 1.0625rem;
+  }
+  .picker-chevron {
+    top: 1.25rem;
+    right: 1.125rem;
+  }
+  .picker-rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+  }
+  .picker-note {
+    margin-top: 2rem;
+  }
+}
+@media (width >= 64rem) {
+  .picker-rows {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+[data-contrast='more'] :is(.picker-tile, .picker-row),
+[data-contrast='high'] :is(.picker-tile, .picker-row) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  :is(.picker-tile, .picker-row) {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B5: the one coming-soon template (spec 3.11): the h1, one sentence, "Ready at: …" and where to
+ * check today.
+ * --------------------------------------------------------------------------------------- */
+.soon-ready {
+  margin-top: 0.5rem;
+}
+.soon-ready .link-action {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+.soon-row {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.soon-row:hover .soon-row-label {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.soon-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+@media (width >= 48rem) {
+  .soon-row {
+    padding: 0.75rem 1.5rem;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B5: All 39 airports (spec 3.13): the lists, and on desktop the map beside them; on phones the map
+ * is closed under "Show on a map".
+ * --------------------------------------------------------------------------------------- */
+.airports-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.airports-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.airports-photo {
+  min-height: 9.5rem;
+}
+.airports-photo-lead {
+  grid-column: span 2;
+  min-height: 12rem;
+}
+.airports-rows {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.airports-rows-inset {
+  margin: 0 0.5rem 0.75rem;
+  box-shadow: none;
+}
+.airports-stol {
+  margin-top: 0;
+}
+.airports-map {
+  min-width: 0;
+}
+.airports-map-summary {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-lg, 1rem);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  font-weight: 600;
+  color: var(--color-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.airports-map-summary::-webkit-details-marker {
+  display: none;
+}
+.airports-map-chevron {
+  margin-left: auto;
+  color: var(--color-ink-2);
+}
+.airports-map[open] .airports-map-chevron {
+  rotate: 180deg;
+}
+.airports-map[open] > figure {
+  margin-top: 0.75rem;
+}
+@media (width >= 40rem) {
+  .airports-photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .airports-photo-lead {
+    grid-column: span 3;
+  }
+  .airports-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.5rem;
+  }
+}
+@media (width >= 64rem) {
+  .airports-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    align-items: start;
+    gap: 2.5rem;
+  }
+  .airports-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .airports-photo-lead {
+    grid-column: span 2;
+  }
+  .airports-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Beside the lists, open (the inline script opens it while the page parses), its summary gone. */
+  .airports-map {
+    position: sticky;
+    top: calc(var(--sticky-stack) + 1rem);
+  }
+  .airports-map > summary {
+    display: none;
+  }
+  .airports-map[open] > figure {
+    margin-top: 0;
+  }
+}
+/* Without scripts the map cannot open itself on desktop: its summary stays, one tap opens it. */
+@media (scripting: none) and (width >= 64rem) {
+  .airports-map > summary {
+    display: flex;
+  }
+}
+@media (width >= 80rem) {
+  .airports-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (forced-colors: active) {
+  :is(.airports-rows, .airports-map-summary) {
+    border: 1px solid CanvasText;
+  }
+}

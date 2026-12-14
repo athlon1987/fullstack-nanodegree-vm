@@ -43,6 +43,12 @@ export function AirlineMark({ code, size = 'sm', loading = 'lazy', className }: 
   const image = mark.image;
   const small = image?.fit.boardStacked ?? null;
   const large = image?.fit.boardWide ?? null;
+  // Round 15 (B4, round-14 leftover): a round or square mark (a disc such as AirAsia's) can be no
+  // taller than the phone plate's 22 px, so alone it read as a dot in a 112 px plate. On the stacked
+  // plate it now sits beside the airline's short name, which fills the plate's width (the wide
+  // plate is tall enough for the mark alone).
+  const ratio = image ? image.width / image.height : 0;
+  const round = ratio >= 0.8 && ratio <= 1.25;
   // Which plate shows the picture: by box (a mark too thin for a box shows the name there).
   const pictureIn = size === 'row' ? { sm: small !== null, lg: large !== null } : size === 'sm' ? { sm: small !== null, lg: small !== null } : { sm: large !== null, lg: large !== null };
   const style = {
@@ -56,6 +62,8 @@ export function AirlineMark({ code, size = 'sm', loading = 'lazy', className }: 
       data-plate-kind={image && (pictureIn.sm || pictureIn.lg) ? 'logo' : 'name'}
       className={cn(
         'logo-plate inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-line select-none',
+        // No padding: the mark's width is a share of the plate's box, so it keeps round 14's 80 to 85 % height (F-T4).
+        round && size !== 'lg' && 'gap-1.5',
         // The hairline only where the surface around the plate is light (spec 5.3).
         'dark:border-transparent on-board:border-transparent on-media:border-transparent',
         // A row's plate grows to the wide size with the row (`board-row` in globals.css).
@@ -77,8 +85,13 @@ export function AirlineMark({ code, size = 'sm', loading = 'lazy', className }: 
           // In a row the wide layout may differ (`data-plate-show`: the picture only in the wide or
           // only in the stacked plate; `board-row` in globals.css).
           data-plate-show={size === 'row' ? rowShow(pictureIn.sm, pictureIn.lg) : undefined}
-          className={cn('block h-auto max-w-none w-(--mark-sm)', !pictureIn.sm && 'hidden')}
+          className={cn('block h-auto max-w-none shrink-0 w-(--mark-sm)', !pictureIn.sm && 'hidden')}
         />
+      ) : null}
+      {image && round && pictureIn.sm && size !== 'lg' ? (
+        <span data-plate-name="" data-plate-round="" data-plate-show={size === 'row' ? 'stacked' : undefined} className="type-data-xs block min-w-0 truncate font-semibold tracking-normal text-board">
+          {mark.plateName}
+        </span>
       ) : null}
       {!(pictureIn.sm && pictureIn.lg) ? (
         // The wordmark tile: the airline's short name (at most 100 px in Inter 12/600, so it fits

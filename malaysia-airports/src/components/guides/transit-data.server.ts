@@ -42,7 +42,11 @@ export interface TransitData {
   airportSlug: string;
   hasLounges: boolean;
   /** The official note on changing terminals (KLIA). */
-  interTerminal?: FactView;
+  /**
+   * The official inter-terminal note's provenance and sources only (round 15: its words live on
+   * Transport, `#between-the-terminals`, the only copy on the site; the planner links there).
+   */
+  interTerminal?: Pick<FactView, 'id' | 'provenance' | 'sources'>;
   /** Published ways between terminals, with fare, frequency and boarding details. */
   options: FactView[];
   mdac?: FactView;
@@ -147,7 +151,9 @@ export function transitData(content: AirportContent, lang: Lang, t: Translator, 
     airportName: localizeAirport(content.airport, lang).shortName,
     airportSlug: content.airport.slug,
     hasLounges,
-    interTerminal: interTerminalNote ? noteFact(interTerminalNote, lang) : undefined,
+    interTerminal: interTerminalNote
+      ? (({ id, provenance, sources }) => ({ id, provenance, sources }))(noteFact(interTerminalNote, lang))
+      : undefined,
     // Only services that link two terminals: people movers inside one terminal (the Aerotrain) are not a transfer option.
     options: content.transport
       .filter((option) => option.mode === 'inter-terminal' && new Set(option.boarding.map((boarding) => boarding.terminal)).size > 1)
@@ -158,7 +164,9 @@ export function transitData(content: AirportContent, lang: Lang, t: Translator, 
     checkIn,
     gates,
     rest,
-    late: ['missed-connection', 'flight-delay-care', 'flight-delay-refund'].map((id) => faqFact(getFaq(id), lang)).filter((fact): fact is FactView => Boolean(fact)),
+    // Round 15 (spec 3.8 Transit block 7): one card, the missed connection; delay care and refunds are
+    // behind "Your rights during delays ›" (/help/flights), so their answers are not repeated here.
+    late: ['missed-connection'].map((id) => faqFact(getFaq(id), lang)).filter((fact): fact is FactView => Boolean(fact)),
     methodSources: resolveSources(['prototype-method']),
     aerotrain: aerotrainNotices(content.airport.slug),
   };

@@ -14,6 +14,8 @@ import { dateKey, formatDate, formatTime, shiftDateKey, timezoneLabel, zonedDate
 import { AirportCode } from '@/components/common/airport-code';
 import { EmptyState } from '@/components/common/empty-state';
 import { LocaleLink } from '@/components/common/locale-link';
+import { meetingPath } from '@/lib/nav/site-tree';
+import { useNavData } from '@/lib/nav/nav-data-context';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -186,6 +188,8 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const chosenDirection = params.direction ?? modeDirection;
   const direction = useDeferredValue(chosenDirection);
   const zone = airport.timezone;
+  const nav = useNavData();
+  const meetingHref = nav.meeting.includes(airport.slug) ? meetingPath(airport.slug) : undefined;
   const [query, setQuery] = useState(params.q);
   const [searchKey, setSearchKey] = useState(0);
   const urlTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -754,11 +758,21 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
     </Button>
   );
   // Short visible label on phones ("Pause"); the name is the full phrase, which contains it (WCAG 2.5.3).
+  // Round 15 (spec 3.8 Flights board block 4): Pause is an icon button (its name says what it does).
   const pauseButton = (
-    <Button variant="quiet" size="sm" aria-pressed={userPaused} aria-label={userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')} onClick={togglePause} className="shrink-0">
-      <span className="sm:hidden">{userPaused ? t('flightPages.feed.resumeShort') : t('flightPages.feed.pauseShort')}</span>
-      <span className="max-sm:hidden">{userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')}</span>
-    </Button>
+    <button
+      type="button"
+      aria-pressed={userPaused}
+      aria-label={userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')}
+      title={userPaused ? t('flightPages.feed.resume') : t('flightPages.feed.pause')}
+      onClick={togglePause}
+      className="board-pause"
+      data-board-pause=""
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+        {userPaused ? <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /> : <path d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z" fill="currentColor" />}
+      </svg>
+    </button>
   );
   const hasRows = (visible?.length ?? 0) > 0;
   const canEarlier = Boolean(list) && !searching && (list?.earlier || earlierCount > 0);
@@ -1061,6 +1075,16 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
         phoneFilterAction={provider ? <span className="flex-none pl-1 sm:hidden">{pauseButton}</span> : <Skeleton className="h-11 w-20 flex-none rounded-md sm:hidden" />}
       />
 
+      {/* Round 15 (spec 3.8 board block 3, PG-T6): on the Arrivals view of an airport with a meeting
+          page (KLIA, Penang, Kota Kinabalu), one row: "Meeting someone? ›". */}
+      {direction === 'a' && meetingHref ? (
+        <LocaleLink href={meetingHref} className="board-meeting-row" data-board-meeting="">
+          <Icon name="users" size="sm" className="text-primary-ink" />
+          <span>{t('flightPages.r15.meeting')}</span>
+          <Icon name="chevron-right" size="sm" strokeWidth={2} className="ml-auto text-ink-3" />
+        </LocaleLink>
+      ) : null}
+
       {/* The live region stays in the page; while empty it takes no gap of its own. */}
       <FeedNotice feed={feed} timeZone={zone} className="empty:-mt-2 sm:empty:-mt-5 lg:empty:-mt-3" />
 
@@ -1085,8 +1109,10 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
         </p>
       ) : null}
 
+      {/* Round 15 (BU-T9): the board is the page's answer. */}
       <div
         ref={boardTop}
+        data-answer=""
         className="scroll-mt-[calc(var(--spacing-sticky)+0.5rem)]"
         onFocusCapture={(event) => {
           if ((event.target as HTMLElement).closest('li, tr')) setHeld((value) => ({ ...value, focus: true }));
@@ -1107,7 +1133,8 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
             subtitle={subtitle}
             headingLevel={2}
             updatedAt={generatedAt}
-            refreshSeconds={feed.paused ? undefined : feed.refreshSeconds}
+            // Round 15 (spec 3.8 board block 6): "Refreshes every 30 seconds" goes; Pause says it updates itself.
+            refreshSeconds={undefined}
             headerActions={
               provider ? (
                 <>

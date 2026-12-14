@@ -3,8 +3,7 @@ import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/compon
 import { allAirportParams } from '@/components/shell/sections.server';
 import { getT } from '@/lib/i18n';
 import { airportSectionMetadata, localAirport, loadAirportPage, sectionStaticParams, type AirportPageParams } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { PageHeader } from '@/components/common/page-header';
+import { SectionHead, sectionLabel } from '@/components/airport/section-frame';
 import { FlightBoardExplorer } from '@/components/flights/flight-board-explorer';
 import { Container } from '@/components/ui/container';
 
@@ -50,29 +49,14 @@ export default function FlightsPage({ params }: PageProps<'/[lang]/[airport]/fli
 async function Flights({ params }: { params: AirportPageParams }) {
   const { lang: rawLang, airport: slug } = await params;
   if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="flights" />;
-  const { t, airport } = await loadAirportPage(params, 'flights');
+  const { t } = await loadAirportPage(params, 'flights');
   return (
     <>
-      <PageHeader
-        title={t('flightPages.board.title')}
-        lead={t('flightPages.board.lead', { airport: airport.shortName })}
-        // A-01 (round 2): on phones the first screen goes to the board; the lead stays for screen
-        // readers, and the board footer repeats that times are airport time.
-        leadClassName="max-sm:sr-only lg:max-w-none"
-        tightOnPhones
-        // Round 4 (re-review 6.1.6): a one-line lead and a shorter gap under it on desktop, so the
-        // first board row is above the fold at 1440 x 900 (it was at 935 px). Round 6 (review-3
-        // 9.1 item 7): the lead beside the title on desktop, so five rows are above that fold.
-        compactOnDesktop
-        // The airport bar above names the airport and marks Flights, so the trail is left out there.
-        // Round 13 (review five, flight lift: four rows above the phone's bottom bar): on phones the
-        // title is read out but not shown; the airport bar above names the airport and its Flights
-        // section, and the Departures and Arrivals tabs open the page.
-        className="max-sm:[&_h1]:sr-only max-sm:[&>div]:pt-0 max-sm:[&>div]:pb-3 lg:[&>div]:pb-4 lg:[&_[data-page-breadcrumbs]]:hidden"
-        breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.flights') }]} />}
-      />
+      {/* Round 15 (spec 3.8 Flights board block 2): the h1 "Flights" alone on desktop, no lead (the
+          board footer says times are airport time); read out but not shown on phones. */}
+      <SectionHead title={sectionLabel('flights', t)} visuallyHiddenOnPhone className="md:pb-5" />
       <Container className="pb-section">
-        <FlightBoardExplorer airport={airport.slug} />
+        <FlightBoardExplorer airport={slug} />
       </Container>
     </>
   );

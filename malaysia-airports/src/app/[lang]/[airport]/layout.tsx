@@ -1,75 +1,63 @@
 import { Suspense } from 'react';
-import { airportSlugs } from '@/content';
-import { AirportHeader } from '@/components/airport/airport-header';
-import { loadAirportPage, type AirportPageParams } from '@/components/airport/section-page';
-import { Container } from '@/components/ui/container';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getAirport } from '@/content';
+import { getT, toLang } from '@/lib/i18n';
+import { airportName } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
+import { NavDataProvider } from '@/lib/nav/nav-data-context';
+import { AirportLocalNav } from '@/components/airport/local-nav';
+import type { AirportPageParams } from '@/components/airport/section-page';
+import { PageType } from '@/components/common/page-type';
 
 /**
- * Layout of every page under an airport: the compact airport header with its section navigation,
- * then the page. `params` is awaited inside the Suspense child, never at the top (Next.js notes,
- * section 5): flight pages under this layout are not prerendered. The overview renders its own
- * full banner instead, and `globals.css` hides this header there (round 2).
+ * Layout of every page under an airport (round 15, spec 2.4 LN-1a): the airport's local nav (its
+ * name, Sections and, on desktop, the Flights pill), then the page. It is the same on the hub, every
+ * section, coming-soon pages, outlets and flight details. Round 14's airport band and section tab
+ * strip are gone (`airport-bar.tsx`, `section-nav.tsx`, `airport-header.tsx` are no longer used).
+ *
+ * `params` is awaited inside the Suspense child, never at the top (Next.js notes, section 5): flight
+ * detail pages under this layout are rendered on request. Every other airport page lists its params,
+ * so the bar is in its static HTML and the fallback (the bar's empty frame, the same height) is only
+ * seen on a flight detail page while it streams.
+ *
+ * `NavDataProvider` hands the site tree's availability data to the local nav and its Sections panel
+ * (stream A mounts the same provider in the root layout for the header; nested providers with the
+ * same value are harmless, S0.2).
  */
 export default function AirportLayout({ children, params }: LayoutProps<'/[lang]/[airport]'>) {
   return (
-    <>
-      <Suspense fallback={<HeaderSkeleton />}>
-        <Header params={params} />
+    <NavDataProvider value={navData()}>
+      <Suspense fallback={<LocalNavFrame />}>
+        <LocalNav params={params} />
       </Suspense>
-      {/* Marks airport pages for styles that depend on the airport chrome (phone breadcrumbs).
-          Redesign round one: from md up the section pill bar (48 px) sticks under the site header,
-          so the page's own sticky content (`top-sticky`: board hour headings, filters, the map)
-          starts below it, whether the site header shows or has slid away. */}
-      <div
-        data-airport-page=""
-        className="contents md:[--spacing-sticky:calc(var(--spacing-header)+3rem)] md:[html[data-scroll-chrome=hidden]_&]:[--spacing-sticky:3rem]"
-      >
+      {/* Marks airport pages for the rules that still read it (the phone breadcrumb rule in globals.css). */}
+      <div data-airport-page="" className="contents">
         {children}
       </div>
+    </NavDataProvider>
+  );
+}
+
+async function LocalNav({ params }: { params: AirportPageParams }) {
+  const { lang: rawLang, airport: slug } = await params;
+  // Round 4 (layout package): an unknown airport gets no bar, rather than a `notFound()` thrown
+  // inside this boundary (React error #419 in the browser); the page answers the 404.
+  const record = getAirport(slug);
+  if (!record || record.slug !== slug) return null;
+  const lang = toLang(rawLang);
+  const t = getT(lang);
+  return (
+    <>
+      {/* The page type: the header scrolls away above the sticky local nav, and anchors land below
+          the sticky stack (`data-page-type`, globals.css, S0.3). */}
+      <PageType type="airport" />
+      <nav data-local-nav="" aria-label={t('siteNav.localNav.airportLabel', { airport: airportName(slug, lang) })} className="local-nav">
+        <AirportLocalNav slug={slug} />
+      </nav>
     </>
   );
 }
 
-async function Header({ params }: { params: AirportPageParams }) {
-  // Round 4 (layout package): an unknown airport gets no airport bar, rather than a `notFound()`
-  // thrown inside this boundary (React error #419 in the browser); the page answers the 404.
-  if (!airportSlugs().includes((await params).airport)) return null;
-  const { lang, airport, sections } = await loadAirportPage(params);
-  return <AirportHeader airport={airport} lang={lang} sections={sections} />;
+/** The bar's frame while a flight detail page streams: the same height, so nothing moves when it fills in. */
+function LocalNavFrame() {
+  return <div data-local-nav="" aria-hidden="true" className="local-nav" />;
 }
-
-/**
- * The size of the compact airport chrome, the header of most airport pages (no layout shift): the
- * slim midnight band and, from `md` up, the section pill bar (48 px) under it. Without the bar's
- * room every section page moved down by 48 px when the header was revealed (desktop CLS 0.025 to
- * 0.026, round 4; round 5 fix). Redesign round one: the same midnight band and pill shapes.
- * Round eight addendum: with a touch pointer the bar's pills are 44 px (`touch:h-11` in
- * `SectionNav`), so the bar is 56 px there; at 48 px every section page on a touch screen of
- * 768 px or wider moved down 8 px when the header was revealed after the first paint (10 px on
- * KLIA, whose terminal pills add 2 px to the band; CLS 0.012 and 0.031 in the transport fare-row
- * test on the phone project, under load).
- */
-function HeaderSkeleton() {
-  return (
-    <div data-airport-header-skeleton="" aria-hidden="true">
-      <div className="on-media surface-midnight">
-        <Container className="flex min-h-[3.4375rem] items-center gap-3 py-1 md:min-h-13">
-          <Skeleton className="h-7 w-12 rounded-pill" />
-          <Skeleton className="h-5 w-16" />
-          <Skeleton className="h-8 w-20 rounded-pill" />
-          <Skeleton className="ml-auto h-11 w-28 rounded-pill md:hidden" />
-        </Container>
-      </div>
-      <div data-airport-tabs-skeleton="" className="border-b border-line bg-page max-md:hidden">
-        <Container className="flex h-12 items-center gap-2 touch:h-14">
-          {TAB_WIDTHS.map((width, index) => (
-            <Skeleton key={index} className={`h-9 rounded-pill ${width}`} />
-          ))}
-        </Container>
-      </div>
-    </div>
-  );
-}
-
-const TAB_WIDTHS = ['w-24', 'w-20', 'w-28', 'w-24', 'w-24', 'w-20'] as const;

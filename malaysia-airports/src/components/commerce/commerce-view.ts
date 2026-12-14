@@ -80,6 +80,12 @@ export interface OutletView {
   zone: Zone;
   /** Round 13: the level id on the terminal's floor plan (`L3`), for the level filter. */
   levelId?: string;
+  /**
+   * Round 15 (spec 3.8, PG-T8): the building area the place is in, `{terminal}-{area}`
+   * (`T1-satellite`, `T2-main`), from the floor-plan zone it is drawn in, or from where its location
+   * note puts it; absent when neither says (listed under "Area not published").
+   */
+  area?: string;
   levelName?: string;
   locationNote?: string;
   hours?: HoursView;
@@ -113,6 +119,57 @@ export interface OutletView {
 /** The categories an outlet is in (round 13: listing places can have several). */
 export function categoryKeysOf(item: Pick<OutletView, 'categoryKey' | 'categoryKeys'>): readonly string[] {
   return item.categoryKeys ?? [item.categoryKey];
+}
+
+/** The area filter's value for an outlet: its area (`T1-satellite`), or `T1-none` when it has none. */
+export function areaValue(item: Pick<OutletView, 'terminal' | 'area'>): string {
+  return item.area ?? `${item.terminal}-none`;
+}
+
+/**
+ * Round 15 (spec 3.8, D-2): the directory's first view holds this many tiles of the chosen kind and
+ * category, A to Z; the rest are in the static HTML in one `hidden="until-found"` group that "Show
+ * all" reveals. Search, the Filters and another order show every match.
+ */
+export const FIRST_VIEW_TILES = 24;
+
+/** Whether the filters, besides the kind and the category, narrow or reorder the list (then every match is shown). */
+export function narrowsBeyondKind(filters: OutletFilters): boolean {
+  return (
+    filters.query.trim() !== '' ||
+    filters.cuisines.length > 0 ||
+    filters.terminal !== undefined ||
+    filters.level !== undefined ||
+    filters.area !== undefined ||
+    filters.zone !== undefined ||
+    filters.halal ||
+    filters.openNow ||
+    filters.near ||
+    filters.prices.length > 0 ||
+    (filters.sort !== undefined && filters.sort !== 'name')
+  );
+}
+
+/**
+ * Letter groups cut after `limit` tiles (round 15, D-2): the groups of the first view, and the rest,
+ * where a letter group cut in two continues without its heading (`continued`).
+ */
+export function splitGroups<G extends { id: string; items: readonly unknown[] }>(groups: readonly G[], limit: number): { first: G[]; rest: (G & { continued?: true })[] } {
+  const first: G[] = [];
+  const rest: (G & { continued?: true })[] = [];
+  let left = limit;
+  for (const group of groups) {
+    if (left <= 0) rest.push(group);
+    else if (group.items.length <= left) {
+      first.push(group);
+      left -= group.items.length;
+    } else {
+      first.push({ ...group, items: group.items.slice(0, left) });
+      rest.push({ ...group, id: `${group.id}-rest`, items: group.items.slice(left), continued: true });
+      left = 0;
+    }
+  }
+  return { first, rest };
 }
 
 /** The level filter's value for an outlet: `T1-L5`. */
@@ -283,6 +340,8 @@ export interface OutletFilters {
   terminal?: TerminalId;
   /** Round 13: a level of a terminal's floor plan, `T1-L5` (see `levelValue`). */
   level?: string;
+  /** Round 15: a building area (`T1-satellite`), or `{terminal}-none` for places whose area is not published (see `areaValue`). */
+  area?: string;
   zone?: 'landside' | 'airside';
   halal: boolean;
   openNow: boolean;
@@ -305,6 +364,7 @@ export function activeFilterCount(filters: OutletFilters): number {
     filters.cuisines.length +
     (filters.terminal ? 1 : 0) +
     (filters.level ? 1 : 0) +
+    (filters.area ? 1 : 0) +
     (filters.zone ? 1 : 0) +
     (filters.halal ? 1 : 0) +
     (filters.openNow ? 1 : 0) +
@@ -379,6 +439,7 @@ export function filterOutlets(items: readonly OutletView[], filters: OutletFilte
     if (filters.cuisines.length > 0 && (!item.cuisine || !filters.cuisines.includes(item.cuisine))) return false;
     if (filters.terminal && item.terminal !== filters.terminal) return false;
     if (filters.level && levelValue(item) !== filters.level) return false;
+    if (filters.area && areaValue(item) !== filters.area) return false;
     if (filters.near && gate && gateProximity(item, gate) !== 'near') return false;
     if (filters.zone && item.zone !== filters.zone && item.zone !== 'both') return false;
     if (filters.halal && item.halal !== 'certified') return false;
@@ -585,7 +646,8 @@ export function coverage(items: readonly OutletView[]) {
 }
 
 /* -------------------------------------------------------------------------------------------
- * URL form: ?q=&kind=&cat=&cuisine=&t=&level=&area=&halal=1&open=1&near=1&price=&sort=&gate=
+ * URL form: ?q=&kind=&cat=&cuisine=&t=&level=&in=&area=&halal=1&open=1&near=1&price=&sort=&gate=
+ * (`area` is the side of security, as in round 13's links; `in` is round 15's building area.)
  * The home page's shop and dine strip links with ?filters=open-now,halal,landside,airside.
  * ---------------------------------------------------------------------------------------- */
 
@@ -598,6 +660,8 @@ export interface ParseOptions {
   gateIds: readonly string[];
   /** Round 13: the level values the directory holds (`T1-L5`). */
   levels?: readonly string[];
+  /** Round 15: the area values the directory offers (`T1-satellite`, `T1-none`). */
+  areas?: readonly string[];
 }
 
 export function parseOutletFilters(params: URLSearchParams, options: ParseOptions): OutletFilters {
@@ -608,6 +672,7 @@ export function parseOutletFilters(params: URLSearchParams, options: ParseOption
   const sort = params.get('sort');
   const gate = params.get('gate');
   const level = params.get('level');
+  const building = params.get('in');
   const filters: OutletFilters = {
     query: params.get('q') ?? '',
     categories: list(params.get('cat')).filter((item) => options.categories.includes(item)),
@@ -623,6 +688,7 @@ export function parseOutletFilters(params: URLSearchParams, options: ParseOption
   if (terminal && options.terminals.length > 1 && (options.terminals as readonly string[]).includes(terminal)) filters.terminal = terminal as TerminalId;
   if (area === 'landside' || area === 'airside') filters.zone = area;
   if (level && (options.levels ?? []).includes(level)) filters.level = level;
+  if (building && (options.areas ?? []).includes(building)) filters.area = building;
   if (sort && (OUTLET_SORTS as readonly string[]).includes(sort)) filters.sort = sort as OutletSort;
   if (gate && (options.gateIds.includes(gate) || /^(T1|T2|MAIN)-[A-Z0-9]{1,4}$/.test(gate))) filters.gate = gate;
   return filters;
@@ -631,13 +697,14 @@ export function parseOutletFilters(params: URLSearchParams, options: ParseOption
 /** Write filters into a copy of the current query, keeping parameters that belong to others. */
 export function writeOutletFilters(current: URLSearchParams, filters: OutletFilters): URLSearchParams {
   const params = new URLSearchParams(current);
-  for (const key of ['q', 'kind', 'cat', 'cuisine', 't', 'level', 'area', 'halal', 'open', 'near', 'price', 'sort', 'gate', 'filters']) params.delete(key);
+  for (const key of ['q', 'kind', 'cat', 'cuisine', 't', 'level', 'in', 'area', 'halal', 'open', 'near', 'price', 'sort', 'gate', 'filters']) params.delete(key);
   if (filters.query.trim()) params.set('q', filters.query.trim());
   if (filters.kind) params.set('kind', filters.kind);
   if (filters.categories.length > 0) params.set('cat', filters.categories.join(','));
   if (filters.cuisines.length > 0) params.set('cuisine', filters.cuisines.join(','));
   if (filters.terminal) params.set('t', filters.terminal);
   if (filters.level) params.set('level', filters.level);
+  if (filters.area) params.set('in', filters.area);
   if (filters.zone) params.set('area', filters.zone);
   if (filters.halal) params.set('halal', '1');
   if (filters.openNow) params.set('open', '1');

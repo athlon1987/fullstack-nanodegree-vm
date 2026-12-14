@@ -90,10 +90,10 @@ function Row({ row, lang }: { row: PlaceRow; lang: Lang }) {
       <p className="type-caption slot-3 min-[24rem]:slot-2">
         {[row.terminal, row.level, row.side ? t(`commercePages.card.zone.${row.side}`) : undefined].filter(Boolean).join(' · ')}
       </p>
-      <p className={`mt-1 ${PLACE_SLOTS.hours} ${row.hours ? 'text-ink' : ''}`}>{hours}</p>
+      <p className={`type-body-sm mt-1 ${PLACE_SLOTS.hours} ${row.hours ? 'text-ink' : ''}`}>{hours}</p>
       {/* The card's one free-length text comes last, so its length moves nothing above it and the
           links stay at the foot (`mt-auto`); the grid keeps every card of the group the same size. */}
-      <p className="mt-1 text-ink">
+      <p className="type-body-sm mt-1 text-ink">
         {row.location}
         {listedAs ? (
           <span className="type-caption block text-ink-2">
@@ -101,7 +101,7 @@ function Row({ row, lang }: { row: PlaceRow; lang: Lang }) {
           </span>
         ) : null}
       </p>
-      <p className="mt-auto flex flex-wrap gap-x-4 pt-1">
+      <p className="type-body-sm mt-auto flex flex-wrap gap-x-4 pt-1">
         <LocaleLink href={row.mapHref} className="link-action inline-flex min-h-6 items-center">
           {t(row.drawn ? 'commercePages.card.published.showOnPlan' : 'mapPages.places.planList')}
           <span className="sr-only"> ({row.name})</span>

@@ -14,7 +14,20 @@ import { AXE_TAGS as SHARED_AXE_TAGS } from './support/axe';
 const AXE_TAGS = [...SHARED_AXE_TAGS];
 type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
 
+/**
+ * axe reads the page at rest (round 15, B6): a letter group that "Show all" reveals rises into view with
+ * `Reveal` (700 ms, staggered) when motion is allowed, and axe's colour-contrast rule read the plates' lot
+ * codes half faded (the round-14 flake on Facilities had the same cause). A repeating animation (a live
+ * ring) never fades text and is not waited for.
+ */
+async function atRest(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getComputedTiming().iterations === Infinity),
+  );
+}
+
 async function expectNoAxeViolations(page: Page) {
+  await atRest(page);
   const results = await new AxeBuilder({ page: page as unknown as AxePage }).withTags(AXE_TAGS).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   expect(summary, 'axe violations').toEqual([]);
@@ -29,20 +42,19 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 /**
- * Round 14: on phones the filters other than kind and terminal are in a sheet (a dialog outside
- * `main`); on desktops they are in the rail. Returns where to find them.
+ * Round 15 (spec 3.8 Shops and food block 3): Kind and Category sit above the tiles on every screen;
+ * everything else (terminal, area, side of security, open now, halal, order, your gate) is in the one
+ * Filters sheet at both widths (round 14: a rail on desktops, a sheet on phones). Returns the sheet.
  */
-async function filterScope(page: Page, isMobile: boolean) {
-  if (!isMobile) return page.getByRole('main');
-  await page.getByRole('main').getByRole('button', { name: /^Filters/ }).click();
+async function filterScope(page: Page) {
+  await page.getByRole('main').locator('[data-filters-button]').click();
   const sheet = page.getByRole('dialog', { name: 'Filters' });
   await expect(sheet).toBeVisible();
   return sheet;
 }
 
-/** Close the phone filter sheet (Escape), so `main` is reachable again. */
-async function closeFilters(page: Page, isMobile: boolean) {
-  if (!isMobile) return;
+/** Close the filter sheet (Escape), so `main` is reachable again. */
+async function closeFilters(page: Page) {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Filters' })).toBeHidden();
 }
@@ -61,35 +73,46 @@ test.describe.configure({ timeout: 120_000 });
 
 test.describe('shop and dine', () => {
   // Round 14 (spec 6, intended change): the directory is a store directory of equal logo tiles in
-  // A to Z groups with no "Show more" (was: six cards, then "Show more", per terminal); the listing
-  // note sits after the groups.
-  test('discovery lists every place A to Z with an honest note and the official directory', async ({ page, isMobile }) => {
-    await page.goto('/en/kul/shop-dine', { timeout: 90_000 });
+  // A to Z groups. Round 15 (spec 3.8, D-2, 4.5; PG-T8), intended change: the first 24 tiles, then
+  // "Show all 214, A to Z" (the other 190 are in the page, in one `hidden="until-found"` group); the
+  // honest listing note and "What the sources tell us" moved into the one Sources disclosure; the
+  // breadcrumb left the page (the local nav names the airport, the footer carries the trail).
+  test('discovery lists every place A to Z: the first 24, then "Show all 214"; the listing is in Sources', async ({ page }) => {
+    await page.goto('/en/kul/shop-dine', { timeout: 90_000, waitUntil: 'networkidle' });
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Shops and food' })).toBeVisible();
     await expect(page).toHaveTitle(/Shops and food: KLIA/);
-    // On phones the compact airport bar replaces the one-item breadcrumb (package A, A-01).
-    if (!isMobile) await expect(main.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'KLIA' })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'All shops and restaurants' })).toBeVisible();
+    await expect(main.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+    await expect(page.locator('[data-local-nav]').getByRole('link', { name: 'KLIA', exact: true })).toHaveAttribute('href', '/en/kul');
+    await expect(main.getByRole('heading', { level: 2, name: 'All shops and restaurants' })).toBeAttached();
 
-    // Round 13 ("Places"): every shop and restaurant in Malaysia Airports' listing, dated, with the official directory.
-    const note = main.getByRole('complementary', { name: 'Every shop and restaurant Malaysia Airports lists' });
-    await expect(note).toContainText('From Malaysia Airports’ listing');
-    await expect(note).toContainText('208 shops and restaurants');
-    await expect(note.getByRole('link', { name: /Restaurants and cafes/ })).toHaveAttribute('href', /klia1\/shop-dine-services\/dine/);
+    // Round 13 ("Places"): every shop and restaurant in Malaysia Airports' listing, dated, with the official
+    // directory: now each terminal's listing is a line of the Sources disclosure.
+    await expect(main.getByRole('complementary', { name: 'Every shop and restaurant Malaysia Airports lists' })).toHaveCount(0);
+    const sources = main.locator('[data-sources]');
+    await expect(sources).toHaveCount(1);
+    await expect(sources).not.toHaveAttribute('open', '');
+    await expect(sources).toContainText('108 shops and restaurants as listed, read 5 Dec 2026');
+    await expect(sources).toContainText('98 shops and restaurants as listed, read 5 Dec 2026');
+    await expect(sources.getByRole('link', { name: /Shop, Dine & Services: KLIA Terminal 1/, includeHidden: true }).first()).toHaveAttribute('href', /klia1\/shop-dine-services\/all/);
+    await expect(main.getByRole('heading', { name: 'What the sources tell us' })).toHaveCount(0);
 
     await expect(countLine(page)).toHaveText('214 places · 120 shops · 94 places to eat');
-    // No "Show more" in A to Z order: every group renders, every place has a tile.
-    await expect(main.getByRole('button', { name: /^Show \d+ more/ })).toHaveCount(0);
+    // Every place has a tile in the page; the first view shows 24 of them in their letter groups.
     await expect(main.locator('[data-outlet-tile]')).toHaveCount(214);
     await expect(main.locator('[data-directory-group]').first()).toHaveAttribute('data-directory-group', 'A');
-    await expect(main.locator('[data-directory-group="C"] h3')).toContainText(/^C\s*\d+ places$/);
-    await expect(main.getByRole('link', { name: /^Charlotte Tilbury,/ })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'What the sources tell us' })).toBeVisible();
+    await expect(main.locator('[data-directory-group="C"] h3').first()).toContainText(/^C\s*\d+ places$/);
+    const charlotte = main.getByRole('link', { name: /^Charlotte Tilbury,/, includeHidden: true });
+    await expect(charlotte).toBeAttached();
+    await expect(charlotte).toBeHidden();
+    await main.locator('[data-reveal-button] button').click();
+    await expect(charlotte).toBeVisible();
+    await expect(main.locator('[data-reveal-button]')).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);
   });
 
-  test('search, kind and halal narrow the list and live in the URL', async ({ page, isMobile }) => {
+  test('search, kind and halal narrow the list and live in the URL', async ({ page }) => {
     await page.goto('/en/kul/shop-dine', { timeout: 90_000 });
     const main = page.getByRole('main');
     const search = main.getByRole('searchbox', { name: 'Search shops, food and services' });
@@ -107,14 +130,16 @@ test.describe('shop and dine', () => {
     await search.fill('');
     await chooseKind(page, /^Dining/);
     await expect(page).toHaveURL(/kind=dine/);
-    await expect(main.getByRole('link', { name: /^PAUL Le Cafe,/ })).toBeVisible();
-    await expect(main.getByRole('link', { name: /^Charlotte Tilbury,/ })).toHaveCount(0);
+    // Round 15 (D-2): Kind alone keeps the first view of its own list (24 tiles, then "Show all 94").
+    await expect(main.locator('[data-reveal-button] button')).toHaveText(/Show all 94, A to Z/);
+    await expect(main.getByRole('link', { name: /^PAUL Le Cafe,/, includeHidden: true })).toBeAttached();
+    await expect(main.getByRole('link', { name: /^Charlotte Tilbury,/, includeHidden: true })).toHaveCount(0);
 
     await chooseKind(page, /^All/);
-    const filters = await filterScope(page, isMobile);
+    const filters = await filterScope(page);
     await filters.getByRole('switch', { name: 'Halal certified' }).click();
     await expect(page).toHaveURL(/halal=1/);
-    await closeFilters(page, isMobile);
+    await closeFilters(page);
     await expect(main.getByRole('link', { name: /^PAUL Le Cafe,/ })).toBeVisible();
     await expect(main.getByRole('link', { name: /^Eraman Duty-Free Mall,/ })).toHaveCount(0);
   });
@@ -122,7 +147,7 @@ test.describe('shop and dine', () => {
   // Round 13 ("Places"), behaviour changed on purpose: Malaysia Airports' listing publishes hours for
   // most places, so "Open now" is offered and applied on the Kuala Lumpur clock (was: dropped with
   // the reason, C-05). A place without published hours never counts as open.
-  test('honours the home page filters, with "open now" from published hours on the Kuala Lumpur clock', async ({ page, isMobile }) => {
+  test('honours the home page filters, with "open now" from published hours on the Kuala Lumpur clock', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-07T09:00:00+08:00'));
     await page.goto('/en/kul/shop-dine?filters=open-now,airside', { timeout: 90_000 });
     const main = page.getByRole('main');
@@ -134,7 +159,7 @@ test.describe('shop and dine', () => {
     await expect(main.locator('[data-outlet-tile]').filter({ has: page.getByRole('link', { name: /^PAUL Le Cafe,/ }) })).toContainText('Open 24 hours');
     // The count line counts what is shown: never "0 of 214 places".
     await expect(countLine(page)).toHaveText(/^[1-9]\d* of 214 places/);
-    const filters = await filterScope(page, isMobile);
+    const filters = await filterScope(page);
     await expect(filters.getByRole('switch', { name: 'Open now' })).toBeChecked();
     await expect(filters.getByText('Not offered yet')).toHaveCount(0);
     await expect(filters.getByRole('button', { name: /After security/ })).toHaveAttribute('aria-pressed', 'true');
@@ -153,20 +178,22 @@ test.describe('shop and dine', () => {
     await expectNoAxeViolations(page);
   });
 
-  test('near your gate groups outlets by schematic proximity, labelled as an estimate', async ({ page, isMobile }) => {
+  test('near your gate groups outlets by schematic proximity, labelled as an estimate', async ({ page }) => {
     await page.goto('/en/kul/shop-dine', { timeout: 90_000 });
     const main = page.getByRole('main');
-    const filters = await filterScope(page, isMobile);
+    const filters = await filterScope(page);
     const panel = filters.getByRole('region', { name: 'Near your gate' });
     await expect(async () => {
       await panel.getByRole('combobox', { name: 'Your gate area' }).selectOption({ label: 'Gates C, international' });
       await expect(page).toHaveURL(/gate=kul-t1-c/, { timeout: 1_000 });
     }).toPass();
-    await closeFilters(page, isMobile);
+    await closeFilters(page);
     const near = main.getByRole('region', { name: /^Near your gate area/ });
     await expect(near.getByRole('link', { name: /^Eraman Chocolate and Liquor Duty Free,/ })).toBeVisible();
     await expect(near.getByText('Estimated').first()).toBeVisible();
-    await expect(main.getByRole('combobox', { name: 'Sort by' })).toHaveValue('gate');
+    // Round 15: the order is in Filters ("Order"), set to the gate's.
+    await expect((await filterScope(page)).getByRole('combobox', { name: 'Order' })).toHaveValue('gate');
+    await closeFilters(page);
     await expect(main.getByRole('region', { name: /^On your way to your gate/ }).getByRole('link', { name: /^Eraman Duty-Free Mall,/ })).toBeVisible();
     // The jump bar belongs to A to Z order only.
     await expect(main.getByRole('navigation', { name: 'Jump to letter' })).toHaveCount(0);
@@ -183,14 +210,16 @@ test.describe('shop and dine', () => {
 
   // Round 12, part 2 (README observation 16): the page agrees with the floor plan. PAUL Le Cafe's
   // page shows the location Malaysia Airports' listing gives (as the plan has it) and opens the plan
-  // on it; the directory links to the plans' list of every published shop and restaurant.
-  // Round 14: the tile opens the outlet's page (was: the card carried the location and the plan link).
+  // on it. Round 14: the tile opens the outlet's page. Round 15 (spec 4.5, AP-SD glance panel): the
+  // panel's "Terminal 1: 110 shops and restaurants" link to the plan's list left with the panel; the
+  // Terminal map is one tap away in the Sections panel.
   test('PAUL Le Cafe shows its published location and opens the floor plan on it', async ({ page }) => {
-    await page.goto('/en/kul/shop-dine', { timeout: 90_000 });
+    await page.goto('/en/kul/shop-dine', { timeout: 90_000, waitUntil: 'networkidle' });
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: /Terminal 1: 110 shops and restaurants$/ })).toHaveAttribute('href', '/en/kul/map?t=T1&category=shops,food');
-    const tile = main.getByRole('link', { name: /^PAUL Le Cafe,/ });
+    await expect(main.getByRole('link', { name: /Terminal 1: 110 shops and restaurants$/ })).toHaveCount(0);
+    const tile = main.getByRole('link', { name: /^PAUL Le Cafe,/, includeHidden: true });
     await expect(tile).toHaveAttribute('href', '/en/kul/shop-dine/paul-le-cafe');
+    await main.locator('[data-reveal-button] button').click();
     await tile.click();
     await expect(page).toHaveURL(/\/en\/kul\/shop-dine\/paul-le-cafe$/, { timeout: 30_000 });
     const outlet = page.getByRole('main');
@@ -210,102 +239,86 @@ test.describe('shop and dine', () => {
 });
 
 /**
- * Round 14 (spec 6.5): an outlet's page. The plate (3:2, the brand's mark or its name in type)
- * beside the h1 from `md` (20rem wide), under it on phones at full width; category · terminal ·
- * side of security and the open status under the h1; six facts in a fixed order, each "Not
- * published" when missing; the sources; "More in {category}", one row of up to four directory
- * tiles of one size.
+ * Round 14 (spec 6.5): an outlet's page. Round 15 (spec 3.8 Outlet, 4.5; the outlet test in
+ * `round15-sections.spec.ts`), intended change: "‹ Shops and food", the h1 and one meta line (category ·
+ * terminal · side of security, and the open status); one card with the plate (about 120 px), the
+ * tag, the description and the actions; Details with Where and Hours only (the four rows that said
+ * "Not published" are gone, BU-6h); the official directory line; "More in {category} (n) ›" as one
+ * link (the row of four tiles is gone); Sources closed.
  */
 test.describe('outlet page', () => {
-  test('shows the plate beside the h1, six facts in order, sources and more in its category, and saves to my journey', async ({ page, isMobile }) => {
+  test('shows the meta line, the plate in its card, Where and Hours, sources and more in its category, and saves to my journey', async ({ page }) => {
     await page.goto('/en/kul/shop-dine/paul-le-cafe', { timeout: 90_000 });
     const main = page.getByRole('main');
     const h1 = main.getByRole('heading', { level: 1, name: 'PAUL Le Cafe' });
     await expect(h1).toBeVisible();
     await expect(page).toHaveTitle(/PAUL Le Cafe, KLIA Terminal 1/);
-    // Round 2: phones keep an outlet's "< Shops and food" back link; only the one-item trail of a
-    // section page gives way to the compact airport bar (package A, A-01).
-    await expect(main.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Shops and food' })).toBeVisible();
-    const intro = main.locator('[data-outlet-intro]');
-    await expect(intro.getByText('Cafe · KLIA Terminal 1 · After security', { exact: true })).toBeVisible();
+    // The way back is the page's own "‹ Shops and food" (no breadcrumb in the page).
+    await expect(main.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+    await expect(main.locator('a.sec-back')).toHaveAttribute('href', '/en/kul/shop-dine');
+    await expect(main.locator('a.sec-back')).toContainText('Shops and food');
+    await expect(main.getByText('Cafe · KLIA Terminal 1 · After security', { exact: true })).toBeVisible();
     // The listing's hours, as on PAUL's directory tile (the page reads the same merged record).
-    await expect(intro.locator('[data-tile-status]')).toHaveText('Open 24 hours');
-    await expect(intro.locator('[data-provenance="official"]')).toBeVisible();
+    await expect(main.locator('[data-tile-status]').first()).toHaveText('Open 24 hours');
 
-    // The plate: 3:2, the name in type (aria-hidden: the h1 is the name), the halal chip in its corner.
-    const plate = intro.locator('[data-logo-plate]');
+    // The card: the plate (the name in type, the halal chip in its corner) and the record's tag.
+    const card = main.locator('[data-block="outlet-card"]');
+    await expect(card).toHaveAttribute('data-answer', '');
+    const plate = card.locator('[data-logo-plate]');
     await expect(plate).toHaveAttribute('data-logo-plate', 'type');
-    await expect(plate.locator('[aria-hidden="true"]')).toHaveText('PAUL Le Cafe');
+    await expect(plate).toContainText('PAUL Le Cafe');
     await expect(plate).toContainText('Halal');
+    await expect(card.locator('[data-provenance="official"]')).toBeVisible();
     const plateBox = (await plate.boundingBox())!;
     const h1Box = (await h1.boundingBox())!;
-    expect(Math.abs(plateBox.width / plateBox.height - 1.5), 'plate 3:2').toBeLessThan(0.02);
-    if (isMobile) {
-      // Phones: the h1 first, then the plate across the column.
-      expect(plateBox.y).toBeGreaterThan(h1Box.y + h1Box.height);
-      expect(Math.abs(plateBox.width - (390 - 32)), 'full width at 390').toBeLessThanOrEqual(1);
-    } else {
-      expect(Math.abs(plateBox.width - 320), '20rem wide').toBeLessThanOrEqual(1);
-      expect(plateBox.x + plateBox.width, 'beside the h1, on its left').toBeLessThan(h1Box.x);
-      expect(Math.abs(plateBox.y - h1Box.y), 'level with the h1').toBeLessThan(24);
-    }
+    expect(plateBox.width, 'about 120 px').toBeLessThanOrEqual(130);
+    expect(plateBox.y, 'under the h1').toBeGreaterThan(h1Box.y + h1Box.height);
 
-    // Six facts, always in this order; one not published.
+    // Details: Where and Hours only, the published values.
     const facts = main.locator('[data-outlet-facts]');
-    await expect(facts.locator('dt')).toHaveText(['Where', 'Level', 'Opening hours', 'Halal status', 'Price', 'Side of security']);
+    await expect(facts.locator('dt')).toHaveText(['Where', 'Hours']);
     await expect(facts.locator('[data-fact="where"] dd')).toContainText('Satellite Building, mezzanine, lot SAT-M-A17');
-    await expect(facts.locator('[data-fact="level"] dd')).toHaveText('Satellite mezzanine: restaurants and lounges');
     await expect(facts.locator('[data-fact="hours"] dd')).toHaveText('Open 24 hours');
-    await expect(facts.locator('[data-fact="halal"] dd')).toHaveText('Halal certified');
-    await expect(facts.locator('[data-fact="price"] dd')).toHaveText('Not published');
-    await expect(facts.locator('[data-fact="side"] dd')).toHaveText('After security');
+    await expect(main.getByText('Not published', { exact: true })).toHaveCount(0);
 
-    await expect(main.getByRole('heading', { level: 2, name: 'Sources' })).toBeVisible();
-    await expect(main.getByRole('link', { name: /KLIA Terminal 1 homepage/ })).toBeVisible();
+    // One Sources disclosure, closed, with the homepage the description comes from.
+    const sources = main.locator('[data-sources]');
+    await expect(sources).toHaveCount(1);
+    await expect(sources).not.toHaveAttribute('open', '');
+    await expect(sources.getByRole('link', { name: /KLIA Terminal 1 homepage/, includeHidden: true })).toBeAttached();
 
-    // More in Cafes: four other places (never PAUL), one row of equal tiles (two by two on phones).
-    const more = main.getByRole('region', { name: 'More in Cafes' });
-    const tiles = more.locator('[data-outlet-tile]');
-    await expect(tiles).toHaveCount(4);
-    await more.scrollIntoViewIfNeeded();
-    const boxes = await tiles.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ x, y, width, height }) => ({ x, y, width, height })));
-    for (const box of boxes) {
-      expect(Math.abs(box.width - boxes[0].width), 'equal widths').toBeLessThanOrEqual(1);
-      expect(Math.abs(box.height - boxes[0].height), 'equal heights').toBeLessThanOrEqual(1);
-    }
-    expect(new Set(boxes.map((box) => Math.round(box.y))).size, 'rows').toBe(isMobile ? 2 : 1);
-    const names = await more.locator('[data-tile-link]').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label') ?? ''));
-    for (const name of names) expect(name).toMatch(/^.+, .+, Terminal [12](, show on floor plan)?$/);
-    expect(names.some((name) => name.startsWith('PAUL'))).toBe(false);
-    await expect(more.getByRole('link', { name: 'All shops and restaurants' })).toHaveAttribute('href', '/en/kul/shop-dine');
+    // More in Cafes: one link to the directory filtered to the category, with its count.
+    await expect(main.locator('[data-outlet-tile]')).toHaveCount(0);
+    const more = main.getByRole('link', { name: /^More in Cafes/ });
+    await expect(more).toHaveAttribute('href', '/en/kul/shop-dine?cat=cafes');
+    await expect(more).toContainText(/\(\d+\)/);
 
     const save = main.getByRole('button', { name: 'Save to my journey' });
     await expect(save).toBeEnabled();
     await save.click();
     await expect(main.getByRole('button', { name: 'Saved to my journey' })).toHaveAttribute('aria-pressed', 'true');
     await expectNoHorizontalOverflow(page);
-    // The row was revealed as it scrolled in (spec 7.4): axe reads contrast once the fade has ended.
-    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
-    await expect(more.locator('[data-reveal]')).toHaveCSS('opacity', '1');
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);
   });
 
-  test('says where facts are not published, and points to the plan when the place is not drawn', async ({ page }) => {
+  test('says where the place is not confirmed, and points to the plan when the place is not drawn', async ({ page }) => {
     await page.goto('/en/kul/shop-dine/7-eleven-cafe', { timeout: 90_000 });
     const main = page.getByRole('main');
-    const intro = main.locator('[data-outlet-intro]');
-    await expect(intro.getByText('Convenience · KLIA Terminal 1', { exact: true })).toBeVisible();
-    await expect(intro.locator('[data-tile-status]')).toHaveText('Hours not published');
+    await expect(main.getByText('Convenience · KLIA Terminal 1', { exact: true })).toBeVisible();
+    await expect(main.locator('[data-tile-status]').first()).toHaveText('Hours not published');
     // No point on the floor plan: no "Show on floor plan"; the Where row says so and links the plan.
     await expect(main.getByRole('link', { name: 'Show on floor plan', exact: true })).toHaveCount(0);
     const facts = main.locator('[data-outlet-facts]');
+    await expect(facts.locator('dt')).toHaveText(['Where', 'Hours']);
+    await expect(facts.locator('[data-fact="where"] dd')).toContainText('Not confirmed.');
     await expect(facts.locator('[data-fact="where"] dd')).toContainText('Not on the floor plan yet.');
     await expect(facts.locator('[data-fact="where"]').getByRole('link', { name: 'Open the terminal map' })).toHaveAttribute('href', '/en/kul/map?t=T1');
-    // The location names the floors itself, so the level row points to it (review six).
-    await expect(facts.locator('[data-fact="level"] dd')).toHaveText('Given in the location above');
-    for (const key of ['hours', 'halal', 'price', 'side']) await expect(facts.locator(`[data-fact="${key}"] dd`)).toHaveText('Not published');
+    // Hours not published, with where to check them right under the facts (BU-6h).
+    await expect(facts.locator('[data-fact="hours"] dd')).toHaveText('Not published');
+    await expect(main.getByRole('link', { name: /Official directory/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
     // A mark the pipeline has not built yet: the name in type (the 7-Eleven file is still pending).
-    await expect(intro.locator('[data-logo-plate]')).toHaveAttribute('data-logo-plate', /^(type|mark)$/);
+    await expect(main.locator('[data-block="outlet-card"] [data-logo-plate]')).toHaveAttribute('data-logo-plate', /^(type|mark)$/);
   });
 
   test('is published in Bahasa Malaysia too', async ({ page }) => {
@@ -313,42 +326,48 @@ test.describe('outlet page', () => {
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'gateway@klia2' })).toBeVisible();
     await expect(main.getByRole('heading', { level: 2, name: 'Butiran' })).toBeVisible();
-    await expect(main.locator('[data-outlet-facts] dt')).toHaveText(['Lokasi', 'Aras', 'Waktu operasi', 'Status halal', 'Harga', 'Kedudukan pemeriksaan keselamatan']);
-    await expect(main.locator('[data-fact="side"] dd')).toHaveText('Sebelum pemeriksaan keselamatan');
-    await expect(main.locator('[data-fact="price"] dd')).toHaveText('Tidak diterbitkan');
-    // The only shopping mall: no "More in" row, the way back to the directory instead.
-    await expect(main.locator('[data-outlet-more]')).toHaveCount(0);
-    await expect(main.getByRole('link', { name: 'Semua kedai dan restoran' })).toHaveAttribute('href', '/ms/kul/shop-dine');
+    await expect(main.locator('[data-outlet-facts] dt')).toHaveText(['Lokasi', 'Waktu']);
+    // Hours not published: said once, in the Hours row, with the official directory to check right under it.
+    await expect(main.getByText('Tidak diterbitkan', { exact: true })).toHaveCount(1);
+    await expect(main.locator('[data-fact="hours"] dd')).toHaveText('Tidak diterbitkan');
+    // The only shopping mall: no "More in" link, the way back to the directory instead.
+    await expect(main.getByRole('link', { name: /^Lagi dalam/ })).toHaveCount(0);
+    await expect(main.locator('a.sec-back')).toHaveAttribute('href', '/ms/kul/shop-dine');
+    await expect(main.locator('a.sec-back')).toContainText('Kedai dan makanan');
     await expectNoAxeViolations(page);
   });
 });
 
 test.describe('lounges and rest', () => {
-  // Round 14 (spec 4.4 grid 7): every card has the price slot, which says "Not published" (C-11).
-  test('says once per card that price is not published (C-11)', async ({ page }) => {
+  // Round 14 (spec 4.4 grid 7): every card had a price slot saying "Not published" (C-11). Round 15
+  // (spec 3.8 Lounges, BU-6h; PG-T12), intended change: one line above the list says it once for every
+  // lounge, with who to ask, and no tile repeats it.
+  test('says once, above the list, that access and prices are set by each lounge (C-11)', async ({ page }) => {
     await page.goto('/en/kul/lounges', { timeout: 90_000 });
-    const card = page.getByRole('main').getByRole('article', { name: 'Plaza Premium Lounge' }).first();
-    await expect(card).toBeVisible();
-    const price = card.locator('dt', { hasText: /^Price$/ });
-    await expect(price).toHaveCount(1);
-    await expect(price.locator('xpath=following-sibling::dd[1]')).toHaveText('Not published');
+    const main = page.getByRole('main');
+    await expect(main.getByText('Access and prices are set by each lounge; check with your airline or the lounge.', { exact: true })).toHaveCount(1);
+    const tile = main.locator('[data-lounge-tile]').filter({ has: page.getByRole('heading', { name: 'Plaza Premium Lounge', exact: true }) }).first();
+    await expect(tile).toBeVisible();
+    await expect(tile.locator('dt', { hasText: /^Price$/ })).toHaveCount(0);
+    await expect(main.getByText('Not published', { exact: true })).toHaveCount(0);
   });
 
-  test('lists lounges by terminal and side of security, with the transit explainer', async ({ page }) => {
+  // Round 15 (spec 3.8 Lounges; PG-T12), intended change: one list in groups by terminal and side of
+  // security ("KLIA Terminal 1 · After security (8)"); the transit explainer moved to KLIA's Transit page
+  // (its one home), linked from here; the list shows every terminal (the `?t=` filter went with the
+  // terminal switch of round 14's page).
+  test('lists lounges by terminal and side of security, and links the transit explainer', async ({ page }) => {
     await page.goto('/en/kul/lounges', { timeout: 90_000 });
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Lounges' })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'KLIA Terminal 1' })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'KLIA Terminal 2' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: /^KLIA Terminal 1 · After security/ })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: /^KLIA Terminal 2 · After security/ })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: /^KLIA Terminal 2 · Before security/ })).toBeAttached();
     await expect(main.getByRole('heading', { name: 'Plaza Premium Lounge', exact: true })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'Rest airside or landside?' })).toBeVisible();
-    await expect(main.getByText('Suggestion', { exact: true })).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Travel Club Lounge', exact: true })).toBeAttached();
+    await expect(main.getByRole('heading', { level: 2, name: 'Rest airside or landside?' })).toHaveCount(0);
+    await expect(main.locator('a[href="/en/kul/transit#rest-airside-or-landside"]')).toBeVisible();
     await expectNoAxeViolations(page);
-
-    await page.goto('/en/kul/lounges?t=T2', { timeout: 90_000 });
-    await expect(main.getByRole('heading', { level: 2, name: 'KLIA Terminal 2' })).toBeVisible();
-    await expect(main.getByRole('heading', { level: 2, name: 'KLIA Terminal 1' })).toHaveCount(0);
-    await expect(main.getByRole('heading', { name: 'Travel Club Lounge' })).toBeVisible();
   });
 
   test('works for a single-terminal airport with operator links', async ({ page }) => {

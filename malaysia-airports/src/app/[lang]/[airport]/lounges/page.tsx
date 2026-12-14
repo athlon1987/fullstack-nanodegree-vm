@@ -1,33 +1,22 @@
-import { terminalLabel, type Lang } from '@/content';
+import { mapPoiKindLabel, resolveSources, type Lang } from '@/content';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { allAirportParams } from '@/components/shell/sections.server';
 import { getT, toLang } from '@/lib/i18n';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { airportName } from '@/lib/nav/site-tree';
 import { localAirport, airportSectionMetadata, loadAirportPage, sectionStaticParams, type AirportPageParams } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { OpenTarget } from '@/components/airport/open-target';
+import { SectionBlock, SectionHead, SectionMain, SectionRowLink, sectionLabel } from '@/components/airport/section-frame';
+import { sourceSupports } from '@/components/airport/section-sources';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
+import { SourcesDisclosure } from '@/components/common/sources-disclosure';
 import { TranslationNotice } from '@/components/common/translation-notice';
-import {
-  REST_CATEGORIES,
-  needsTranslationNotice,
-  officialAirportPage,
-  officialLoungeListing,
-  restViews,
-  type RestView,
-} from '@/components/commerce/commerce-view.server';
-import { LoungeCard, LoungeDetails } from '@/components/commerce/lounge-card';
-import { Reveal } from '@/lib/motion';
-import { ProvenanceDefault } from '@/components/common/provenance-tag';
-import { sharedProvenance } from '@/components/common/shared-provenance';
-import { RestExplainer } from '@/components/commerce/rest-explainer';
-import { loungePlaces, placeGroups } from '@/components/facilities/facility-places.server';
-import { PlaceListing } from '@/components/facilities/place-listing';
-import { TerminalSections } from '@/components/commerce/terminal-sections';
-import { sectionPath } from '@/components/shell/sections';
-import { Button } from '@/components/ui/button';
-import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
-import { servicePlace } from '@/components/facilities/service-place';
-import { GlancePanel } from '@/components/commerce/glance-panel';
+import { HoursText } from '@/components/commerce/fact-rows';
+import { loungeGroups, type LoungeEntry, type LoungeGroup } from '@/components/commerce/lounge-groups.server';
+import { LogoPlate } from '@/components/commerce/logo-plate';
+import { needsTranslationNotice } from '@/components/map/map-view.server';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
@@ -50,12 +39,16 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/
 }
 
 /**
- * Lounges, hotels, rest and shower facilities at one airport, by terminal and side of security.
+ * Lounges (round 15, spec 3.8; PG-T12): the h1 "Lounges" and one sentence ("Access and prices are
+ * set by each lounge; check with your airline or the lounge.", replacing 29 "not published" lines),
+ * then one list by terminal and side of security: equal tiles where the side is known (plate, name,
+ * location, hours, Show on map, the operator's page; details behind a tap), rows where it is not
+ * confirmed. Malaysia Airports' own list joins the groups by name (no "Also described above"), and
+ * "Between flights? Rest airside or landside ›" leads to the explainer's one home on KLIA's Transit
+ * page. Gone: the place band, eyebrow and lead, "At a glance", the second list and "Not listed
+ * here" (the gaps link inside Sources).
  *
- * No page-level `<Suspense>` (round 3, the static shell round 2 gave the airport overview, board and
- * map): every listed airport is complete in the static HTML, so the heading and the first content
- * paint with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
- * transport). An airport without this section gets its coming-soon page (round 10); an unknown code gets `MissingPage`, a 404 with the site shell.
+ * No page-level `<Suspense>` (round 3). An airport without this section gets its coming-soon page.
  */
 export default function LoungesPage({ params }: PageProps<'/[lang]/[airport]/lounges'>) {
   return (
@@ -65,176 +58,164 @@ export default function LoungesPage({ params }: PageProps<'/[lang]/[airport]/lou
   );
 }
 
-const SIDES = ['airside', 'landside', 'unknown'] as const;
-type Side = (typeof SIDES)[number];
-
-function sideOf(item: RestView): Side {
-  return item.zone === 'airside' || item.zone === 'both' ? 'airside' : item.zone;
-}
-
-function SideGroups({ items, lang, level, idPrefix, showTerminal }: { items: RestView[]; lang: Lang; level: 2 | 3; idPrefix: string; showTerminal: boolean }) {
-  const t = getT(lang);
-  const Heading = level === 2 ? 'h2' : 'h3';
-  return (
-    <div className="flex flex-col gap-10">
-      {SIDES.map((side) => {
-        const group = items.filter((item) => sideOf(item) === side);
-        if (group.length === 0) return null;
-        const id = `${idPrefix}-${side}`;
-        // Polish (critique-redesign2 item 14): the provenance most cards share is said once under the
-        // group's heading ("Official unless marked otherwise"); only a card that differs keeps a tag.
-        const shared = sharedProvenance(group);
-        return (
-          <section key={side} aria-labelledby={id}>
-            <div className="mb-4 border-b border-line pb-2">
-              <Heading id={id} className="type-title-md flex flex-wrap items-center gap-x-3 gap-y-1 text-ink">
-                <Icon name={side === 'airside' ? 'scan-line' : side === 'landside' ? 'door-open' : 'circle-dashed'} size="sm" className="text-ink-2" />
-                {t(`commercePages.lounges.groups.${side}`)}
-                <span className="type-data-sm text-ink-3">{group.length}</span>
-              </Heading>
-              <p className="type-body-sm mt-1 text-ink-2">{t(`commercePages.lounges.groups.${side}Hint`)}</p>
-              {shared ? <ProvenanceDefault provenance={shared} className="mt-2" /> : null}
-            </div>
-            {/* Round 14 (spec 4.4 grid 7, 6.6): equal cards with the directory's plate, 1 / 2 / 2 columns;
-                what they leave out is in "All details" under the grid. */}
-            <Reveal as="ul" stagger data-proportion="lounges" className="grid grid-uniform gap-4 md:grid-cols-2">
-              {group.map((item) => (
-                <li key={item.id} className="min-w-0">
-                  <LoungeCard item={item} lang={lang} showTerminal={showTerminal} headingLevel={level === 2 ? 3 : 4} defaultProvenance={shared} />
-                </li>
-              ))}
-            </Reveal>
-            <LoungeDetails items={group} lang={lang} />
-          </section>
-        );
-      })}
-    </div>
-  );
+function groupTitle(group: LoungeGroup, t: ReturnType<typeof getT>): string {
+  const side = t(`commercePages.r15.groupSide.${group.side === 'landside' && group.listingOnly ? 'listedLandside' : group.side}`);
+  return group.terminalName ? t('commercePages.r15.groupTitle', { terminal: group.terminalName, side }) : side;
 }
 
 async function Lounges({ params }: { params: AirportPageParams }) {
   const { lang: rawLang, airport: slug } = await params;
   if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="lounges" />;
-  const { lang, t, airport, content, sections } = await loadAirportPage(params, 'lounges');
-  const items = restViews(content, lang);
-  const multiTerminal = airport.terminals.length > 1;
-  const counts = REST_CATEGORIES.map((category) => ({ category, count: items.filter((item) => item.category === category).length })).filter(
-    (entry) => entry.count > 0,
-  );
-  const listing = officialLoungeListing(content);
+  const { lang, t, airport, content } = await loadAirportPage(params, 'lounges');
+  const name = airportName(airport.slug, lang);
+  const groups = loungeGroups(content, lang, (kind) => mapPoiKindLabel(kind as never, lang));
   const translationMissing = needsTranslationNotice(
     content.facilities.flatMap((facility) => [facility.name, facility.description, facility.locationNote, facility.access]),
     lang,
   );
+  const items = groups.flatMap((group) => group.entries.map((entry) => ({ name: entry.name, ids: entry.sourceIds })));
 
   return (
     <>
-      {/* Redesign stage two: the service-page frame; the answer is what the page lists.
-          Redesign three: the photograph of the airport's own airside architecture (the overview's
-          "Lounges" card) is the place band now, and the panel has none: on a phone the band and the
-          panel's photograph were two pictures stacked on the first screen. */}
-      <ServiceIntro
-        eyebrow={t('commercePages.frame.group')}
-        place={servicePlace(airport.slug, lang, 'lounges')}
-        title={t('nav.lounges')}
-        summary={t('commercePages.lounges.lead')}
-        summaryClassName="max-sm:sr-only"
-        breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.lounges') }]} />}
-        answer={
-          counts.length > 0 ? (
-            <GlancePanel
-              title={t('commercePages.frame.atAGlance')}
-              rows={counts.map((entry) => ({ key: entry.category, icon: entry.category, label: t.count(`commercePages.lounges.count.${entry.category}`, entry.count) }))}
-              footer={t('commercePages.frame.sides')}
-            />
-          ) : undefined
-        }
-        actions={
-          sections.includes('shop-dine') ? (
-            <Button asChild variant="secondary" iconStart="utensils">
-              <LocaleLink href={sectionPath(airport.slug, 'shop-dine')}>{t('nav.shopDine')}</LocaleLink>
-            </Button>
-          ) : undefined
-        }
-      />
-      <ServiceBody className="gap-0 sm:gap-0">
-        {translationMissing ? <TranslationNotice className="mb-10" /> : null}
-        {multiTerminal ? (
-          <TerminalSections
-            sections={airport.terminals.map((terminal) => {
-              const list = items.filter((item) => item.terminal === terminal.id);
-              const id = `lounges-${terminal.id.toLowerCase()}`;
-              const name = terminalLabel(airport, terminal.id, lang);
-              return {
-                id: terminal.id,
-                content: (
-                  <section aria-labelledby={id} className="mb-14">
-                    <h2 id={id} className="type-display-sm mb-6 text-ink">
-                      {name}
-                    </h2>
-                    {list.length > 0 ? (
-                      <SideGroups items={list} lang={lang} level={3} idPrefix={id} showTerminal={false} />
-                    ) : (
-                      <p className="type-body text-ink-2">{t('commercePages.lounges.terminalEmpty', { terminal: name })}</p>
-                    )}
-                  </section>
-                ),
-              };
-            })}
-          />
-        ) : (
-          <SideGroups items={items} lang={lang} level={2} idPrefix="lounges" showTerminal={false} />
-        )}
+      <SectionHead title={sectionLabel('lounges', t)} line={t('commercePages.r15.accessLine')} />
+      <SectionMain>
+        {translationMissing ? <TranslationNotice /> : null}
+        {groups.map((group, index) => (
+          <SectionBlock
+            key={group.id}
+            id={group.id}
+            titleId={`${group.id}-title`}
+            title={
+              <>
+                {groupTitle(group, t)} <span className="font-normal text-ink-2">{t('commercePages.r15.count', { count: group.entries.length })}</span>
+              </>
+            }
+            block="lounge-group"
+          >
+            <div data-answer={index === 0 ? '' : undefined}>
+              {group.side === 'unknown' ? (
+                <ul className="sec-list">
+                  {group.entries.map((entry) => (
+                    <LoungeRow key={entry.id} entry={entry} lang={lang} />
+                  ))}
+                </ul>
+              ) : (
+                <ul className="lounge-grid">
+                  {group.entries.map((entry) => (
+                    <LoungeTile key={entry.id} entry={entry} lang={lang} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          </SectionBlock>
+        ))}
 
-        {/* Round 13 ("Places"): the lounges and transit hotel in Malaysia Airports' own listing, with
-            the location it publishes; a lounge also described above links to its card. */}
-        <div className="mt-12 sm:mt-16">
-          <PlaceListing
-            lang={lang}
-            id="lounge-places-title"
-            title={t('mapPages.places.loungesTitle')}
-            lead={t('mapPages.places.loungesLead')}
-            groups={placeGroups(loungePlaces(content), content, lang, content.facilities.filter((facility) => facility.category === 'lounge' || facility.category === 'hotel'))}
-            asOf={loungePlaces(content).find((place) => place.asOf)?.asOf}
-            open
-          />
+        {/* The explainer's one home is KLIA's Transit page (spec 3.8, 3.9). */}
+        <SectionRowLink href="/kul/transit#rest-airside-or-landside" icon="sofa" className="mt-8">
+          {t('commercePages.r15.restLink')}
+        </SectionRowLink>
+
+        <SourcesDisclosure
+          t={t}
+          airport={{ name, gapsHref: gapsHref(airport.slug) }}
+          groups={[{ sources: resolveSources(items.flatMap((item) => item.ids)), supports: sourceSupports(items) }]}
+          id="lounges-sources"
+          className="sec-sources"
+        />
+        <OpenTarget />
+      </SectionMain>
+    </>
+  );
+}
+
+/**
+ * A lounge as an equal tile: plate, name, kind, location, hours, its links, and a "Details" disclosure.
+ * B6 (say it once, P6; BU-1 Lounges): the kind is not repeated under a name that already says it
+ * ("Plaza Premium Lounge" was followed by "Lounge"); "Plaza Premium First" still says "Lounge".
+ */
+function LoungeTile({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
+  const kindInName = entry.name.toLocaleLowerCase(lang).includes(entry.kind.toLocaleLowerCase(lang));
+  return (
+    <li id={entry.id} className="lounge-tile" data-lounge-tile="">
+      <div className="lounge-tile-head">
+        <LogoPlate box="tile" size="badge" name={entry.operator ?? entry.name} className="lounge-plate bg-page" />
+        <div className="min-w-0">
+          <h3 className="type-title-sm text-ink">{entry.name}</h3>
+          {kindInName ? null : <p className="type-body-sm mt-0.5 text-ink-2">{entry.kind}</p>}
         </div>
+      </div>
+      <LoungeFacts entry={entry} lang={lang} />
+    </li>
+  );
+}
 
-        <RestExplainer lang={lang} transitHref={sections.includes('transit') ? sectionPath(airport.slug, 'transit') : undefined} />
+/** A place whose side of security is not confirmed, as a row (Kepler, DaySleeper). */
+function LoungeRow({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
+  return (
+    <li id={entry.id} className="lounge-row" data-row="">
+      <div className="fac-entry-head">
+        <h3 className="type-title-sm text-ink">{entry.name}</h3>
+        <span className="type-body-sm text-ink-2">{entry.kind}</span>
+      </div>
+      <LoungeFacts entry={entry} lang={lang} />
+    </li>
+  );
+}
 
-        <section
-          aria-labelledby="lounges-gaps-title"
-          className="mt-16 grid gap-6 rounded-3xl bg-page-subtle p-6 sm:p-8 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-10"
-        >
-          <h2 id="lounges-gaps-title" className="type-title-lg text-ink">
-            {t('commercePages.lounges.gapsTitle')}
-          </h2>
-          <div className="min-w-0 max-w-reading">
-            <p className="type-body text-ink-2">{t('commercePages.lounges.gapsBody')}</p>
-            <ul className="mt-4 flex flex-col gap-1">
-              {listing ? (
-                <li>
-                  <ExternalLink href={listing} variant="action" className="type-body-sm">
-                    {t('commercePages.lounges.officialListing')}
-                  </ExternalLink>
-                </li>
-              ) : null}
-              <li>
-                <ExternalLink href={officialAirportPage(content)} variant="action" className="type-body-sm">
-                  {t('commercePages.lounges.officialAirport')}
-                </ExternalLink>
-              </li>
-              {sections.includes('facilities') ? (
-                <li>
-                  <LocaleLink href={sectionPath(airport.slug, 'facilities')} className="link-action type-body-sm">
-                    {t('commercePages.lounges.facilitiesLink')}
-                  </LocaleLink>
-                </li>
-              ) : null}
-            </ul>
+/** Where, hours, the listing's other side, links, and the details behind a tap (description, access, operator, tag). */
+function LoungeFacts({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
+  const t = getT(lang);
+  return (
+    <>
+      {entry.where ? <p className="type-body-sm text-ink">{entry.where}</p> : null}
+      {entry.hours ? (
+        <p className="type-body-sm text-ink">
+          <HoursText hours={entry.hours} />
+        </p>
+      ) : null}
+      {/* The links and "Details" share one row (round 15: about 40 px less per tile on phones). */}
+      <div className="lounge-links type-body-sm">
+        {entry.mapHref ? (
+          <LocaleLink href={entry.mapHref} className="link-action">
+            <Icon name="map" size="sm" />
+            {t(entry.drawn === false ? 'mapPages.places.planList' : 'commercePages.r15.showOnMap')}
+            <span className="sr-only"> ({entry.name})</span>
+          </LocaleLink>
+        ) : null}
+        {entry.operatorUrl ? (
+          <ExternalLink href={entry.operatorUrl} variant="action" data-handoff="lounge-operator">
+            {t('commercePages.r15.operator')}
+          </ExternalLink>
+        ) : null}
+        {entry.bookingUrl ? (
+          <ExternalLink href={entry.bookingUrl} variant="action" data-handoff="lounge-booking">
+            {t('commercePages.r15.book')}
+          </ExternalLink>
+        ) : null}
+      {entry.description || entry.access || entry.listedSide ? (
+        <details className="lounge-more">
+          <summary>{t('commercePages.r15.details')}</summary>
+          <div className="lounge-more-body">
+            {entry.listedSide ? (
+              <p className="type-body-sm text-ink">
+                {t(`commercePages.r15.listedOtherSide.${entry.listedSide}`)}
+                {entry.listedAs ? ` ${t('commercePages.r15.listedAs', { text: entry.listedAs })}.` : null}
+              </p>
+            ) : null}
+            {entry.description ? <p className="type-body-sm text-ink-2">{entry.description}</p> : null}
+            {entry.access ? <p className="type-body-sm text-ink-2">{entry.access}</p> : null}
+            {entry.operator ? (
+              <p className="type-body-sm text-ink-2">
+                {t('commercePages.lounges.operator')}: {entry.operator}
+              </p>
+            ) : null}
+            <ProvenanceTagView provenance={entry.provenance} label={t(`provenance.${entry.provenance}.short`)} />
           </div>
-        </section>
-      </ServiceBody>
+        </details>
+      ) : (
+        <ProvenanceTagView provenance={entry.provenance} label={t(`provenance.${entry.provenance}.short`)} className="self-center" />
+      )}
+      </div>
     </>
   );
 }

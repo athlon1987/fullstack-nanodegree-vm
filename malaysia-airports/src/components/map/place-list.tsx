@@ -152,7 +152,7 @@ export function PlaceList({
                 {shared ? <ProvenanceDefault provenance={shared} className="mt-1.5" /> : null}
                 {[...groups].map(([zone, group]) => (
                   <div key={zone} className="mt-3">
-                    {groups.size > 1 || zone !== level.name ? <h4 className="type-eyebrow text-ink-2">{zone}</h4> : null}
+                    {groups.size > 1 || zone !== level.name ? <h4 className="type-body-sm font-semibold text-ink-2">{zone}</h4> : null}
                     <ul className="mt-1.5 overflow-hidden rounded-2xl border border-line bg-surface px-3 shadow-xs sm:px-4">
                       {group.map((poi) => (
                         <PlaceItem key={poi.id} poi={poi} shared={shared} selected={poi.id === selectedId} onShow={onShow} onRouteHere={onRouteHere} onHighlight={onHighlight} />

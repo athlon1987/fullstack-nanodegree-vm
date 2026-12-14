@@ -1,19 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { MapNode, Source } from '@/content/types';
 import { useUrlSearchParams } from '@/lib/hooks/use-url';
 import { shortestPath } from '@/lib/map';
 import { useLang, useT } from '@/lib/i18n/client';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
-import { ProvenanceLegend } from '@/components/common/provenance-legend';
-import { SourceNote } from '@/components/common/source-note';
-import { AsOf, HoursValue, sourcesFor } from '@/components/facilities/facility-values';
+import { SourcesDisclosure } from '@/components/common/sources-disclosure';
+import { HoursValue, sourcesFor } from '@/components/facilities/facility-values';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { cn } from '@/lib/cn';
-import { NotPublished } from '@/components/common/not-published';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { SearchField } from '@/components/ui/search-field';
@@ -86,6 +85,8 @@ export interface MapExplorerProps {
    * by the server page so their text travels in the page, not in the map's JavaScript.
    */
   inlineScripts: { routeNames: string; routeStrip: string };
+  /** Round 15 (spec HO-4): the airport's name and gaps link, for the page's one Sources and dates disclosure. */
+  sourcesAirport?: { name: string; gapsHref: string };
 }
 
 /** Zoom used when a place is chosen from search, the list or a deep link. */
@@ -98,8 +99,14 @@ type Loaded = Record<string, { map: MapView; sources: Record<string, Source> }>;
  * `to`, `sf`, `category`); the static HTML is the default view, so the plan, the filters' results
  * and the list of places are there without JavaScript.
  */
-/** Reservations of a "not on the plan" card, in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
-const UNPLACED_SLOTS = { name: 'slot-3 min-[24rem]:slot-2', kind: 'slot-1', where: 'slot-5 min-[24rem]:slot-4', hours: 'slot-4 min-[24rem]:slot-3' };
+
+/** Opens the directions during HTML parsing when the address holds a route or a place (round 15). */
+const DIRECTIONS_OPEN_SCRIPT = `(function(){try{var s=document.currentScript,w=s&&s.parentElement;if(!w)return;var q=new URLSearchParams(location.search);if(['from','to','poi'].some(function(k){return (q.get(k)||'').trim()}))w.setAttribute('data-open','true')}catch(e){}})()`;
+
+/** An inline script that runs while the HTML is parsed and is plain text after hydration (as `RouteNamesScript`). */
+function InlineScript({ script }: { script: string }) {
+  return <script suppressHydrationWarning type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} dangerouslySetInnerHTML={{ __html: script }} />;
+}
 
 export function MapExplorer(props: MapExplorerProps) {
   // No `<Suspense>` (round 2): the query comes from `useUrlSearchParams`, empty until hydration,
@@ -258,6 +265,7 @@ function MapWorkspace({
   officialMapUrl,
   officialAirportUrl,
   inlineScripts,
+  sourcesAirport,
 }: MapExplorerProps & {
   map: MapView;
   query: MapQuery;
@@ -320,6 +328,25 @@ function MapWorkspace({
   const [views, setViews] = useState<Record<string, ViewState>>({});
   const [activeStep, setActiveStep] = useState<string | null>(null);
   const [status, setStatus] = useState('');
+  // Round 15 (spec 3.8 Terminal map block 6): the directions open when a place is chosen, "Route
+  // here" is tapped, a route is in the address, or the Directions button is pressed.
+  const [directionsAsked, setDirectionsAsked] = useState(false);
+  const [directionsClosedFor, setDirectionsClosedFor] = useState<string | null>(null);
+  const directionsToggle = useRef<HTMLButtonElement>(null);
+  const directionsBody = useRef<HTMLDivElement>(null);
+  const directionsOpen = Boolean(from || to) || directionsAsked || (Boolean(selected) && selected?.id !== directionsClosedFor);
+  const openDirections = () => {
+    // Shown at once, and focus moves straight from the button to "From" (before the button is hidden),
+    // so a tap gives no focus ring and the keyboard keeps its own.
+    flushSync(() => setDirectionsAsked(true));
+    directionsBody.current?.querySelector<HTMLElement>('select')?.focus();
+  };
+  const closeDirections = () => {
+    setDirectionsAsked(false);
+    setDirectionsClosedFor(selected?.id ?? null);
+    // Focus goes back to the button that opens them.
+    requestAnimationFrame(() => directionsToggle.current?.focus());
+  };
   const [centredOn, setCentredOn] = useState<string | undefined>(undefined);
   const [scope, setScope] = useState<ListScope>('level');
   const [sheet, setSheet] = useState<Sheet>('closed');
@@ -622,6 +649,23 @@ function MapWorkspace({
    * in view (WCAG 2.4.7, 2.4.11).
    */
   const drawing = useRef<HTMLDivElement>(null);
+  // Round 15: the last kind of input. A field focused by a script (the Directions button moves focus
+  // to "From") matches :focus-visible after a tap too, so the keyboard case below also asks for a key.
+  const lastInput = useRef<'pointer' | 'keyboard' | null>(null);
+  useEffect(() => {
+    const pointer = () => {
+      lastInput.current = 'pointer';
+    };
+    const keyboard = () => {
+      lastInput.current = 'keyboard';
+    };
+    document.addEventListener('pointerdown', pointer, true);
+    document.addEventListener('keydown', keyboard, true);
+    return () => {
+      document.removeEventListener('pointerdown', pointer, true);
+      document.removeEventListener('keydown', keyboard, true);
+    };
+  }, []);
   function revealDrawing() {
     requestAnimationFrame(() => {
       const element = drawing.current;
@@ -633,7 +677,7 @@ function MapWorkspace({
       if (box.top >= sticky - 2 && box.top <= window.innerHeight * 0.4) return;
       const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
       const active = document.activeElement;
-      const keyboard = active instanceof HTMLElement && active !== document.body && !element.contains(active) && active.matches(':focus-visible');
+      const keyboard = active instanceof HTMLElement && active !== document.body && !element.contains(active) && active.matches(':focus-visible') && lastInput.current !== 'pointer';
       if (!keyboard) {
         element.scrollIntoView({ block: 'start', behavior });
         return;
@@ -845,16 +889,16 @@ function MapWorkspace({
   );
 
   return (
-    <div className="flex flex-col gap-14">
+    <div className="flex flex-col gap-6">
       {/* Round 12 (critique 11-1, issue 1): the plan is the page. The drawing takes the content's
           full width (min(72vh, 46rem) tall from 1024 px; on a phone edge to edge and the height of
           the screen between the sticky bars), with the level tabs, the honesty chip and the map
           controls inside its top edge. Under it: the search, the filters and the list of places
           (on a phone, the filters and the list are a sheet over the plan, opened from its handle),
           and the directions. DOM order is the visual order. */}
-      <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr]">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-1 lg:col-span-2 lg:row-start-1">
-          <div ref={drawing} className="scroll-mt-[var(--spacing-sticky)]">
+          <div ref={drawing} data-answer="" className="scroll-mt-[var(--spacing-sticky)]">
             <MapCanvas
               label={planLabel}
               stripScript={inlineScripts.routeStrip}
@@ -945,186 +989,224 @@ function MapWorkspace({
               {level.note}
             </p>
           ) : null}
-          <MapLegend
-            showRoute={Boolean(route)}
-            floorPlan={Boolean(map.basis)}
-            checkpoint={map.zones.some((zone) => zone.level === level.id && zone.checkpoint)}
-            kerb={map.zones.some((zone) => zone.level === level.id && zone.kind === 'kerb')}
-          />
+          {/* Round 15 (spec 3.8 Terminal map block 3): the key opens on a tap (it was 239 px under the plan). */}
+          <details className="map-key" data-map-key="">
+            <summary>
+              <Icon name="info" size="sm" />
+              {t('mapPages.r15.key')}
+            </summary>
+            <MapLegend
+              showRoute={Boolean(route)}
+              floorPlan={Boolean(map.basis)}
+              checkpoint={map.zones.some((zone) => zone.level === level.id && zone.checkpoint)}
+              kerb={map.zones.some((zone) => zone.level === level.id && zone.kind === 'kerb')}
+            />
+          </details>
         </div>
 
-        <div id="map-search" className="min-w-0 max-lg:col-start-1 max-lg:row-start-2 lg:col-start-1 lg:row-start-2">
-          <div role="search">
-            <SearchField
-              label={t('mapPages.search.label')}
-              value={search}
-              onValueChange={setSearch}
-              onClear={() => setSearch('')}
-              placeholder={t('mapPages.search.placeholder')}
-              placeholderShort={t('mapPages.search.placeholderShort')}
-            />
-            <p className={searching ? 'type-body-sm mt-2 text-ink-2' : 'sr-only'} aria-live="polite">
-              {searching ? (results.length > 0 ? t.count('mapPages.search.results', results.length) : t('mapPages.search.noResults', { query: search.trim() })) : ''}
-            </p>
-            {searching && results.length === 0 ? <p className="type-body-sm text-ink-2">{t('mapPages.search.noResultsHint')}</p> : null}
-            {results.length > 0 ? (
-              <ul className="mt-2 overflow-hidden rounded-2xl border border-line bg-surface shadow-md">
-                {results.map((poi) => (
-                  <li key={poi.id} className="border-b border-line last:border-b-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearch('');
-                        select(poi.id, 'search');
-                      }}
-                      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-fast hover:bg-page-subtle focus-visible:focus-ring-inset"
-                    >
-                      <span
-                        className={cn('flex size-9 shrink-0 items-center justify-center rounded-md bg-page-subtle', TONE_TEXT[MAP_FILTERS.find((filter) => filter.id === poi.filter)?.tone ?? 'other'])}
+        {/* Round 15 (spec 3.8 Terminal map blocks 4 and 5): on a desktop the search, the list of
+            places (a fixed-height panel that scrolls inside itself) and "Not on the plan" are one
+            column; on a phone they keep their rows (the list is the sheet over the plan). */}
+        <div className="flex min-w-0 flex-col gap-6 max-lg:contents lg:col-start-1 lg:row-start-2">
+          <div id="map-search" className="min-w-0 max-lg:col-start-1 max-lg:row-start-2">
+            <div role="search">
+              <SearchField
+                label={t('mapPages.search.label')}
+                value={search}
+                onValueChange={setSearch}
+                onClear={() => setSearch('')}
+                placeholder={t('mapPages.search.placeholder')}
+                placeholderShort={t('mapPages.search.placeholderShort')}
+              />
+              <p className={searching ? 'type-body-sm mt-2 text-ink-2' : 'sr-only'} aria-live="polite">
+                {searching ? (results.length > 0 ? t.count('mapPages.search.results', results.length) : t('mapPages.search.noResults', { query: search.trim() })) : ''}
+              </p>
+              {searching && results.length === 0 ? <p className="type-body-sm text-ink-2">{t('mapPages.search.noResultsHint')}</p> : null}
+              {results.length > 0 ? (
+                <ul className="mt-2 overflow-hidden rounded-2xl border border-line bg-surface shadow-md">
+                  {results.map((poi) => (
+                    <li key={poi.id} className="border-b border-line last:border-b-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearch('');
+                          select(poi.id, 'search');
+                        }}
+                        className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-fast hover:bg-page-subtle focus-visible:focus-ring-inset"
                       >
-                        <Icon name={poi.kind} size="sm" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="type-body block font-semibold text-ink">{poi.name}</span>
-                        <span className="type-body-sm block text-ink-2">
-                          {poi.kindLabel} · {levelsById.get(poi.level)?.label}
-                          {poi.precision && poi.zoneName ? ` · ${poi.zoneName}` : null}
+                        <span
+                          className={cn('flex size-9 shrink-0 items-center justify-center rounded-md bg-page-subtle', TONE_TEXT[MAP_FILTERS.find((filter) => filter.id === poi.filter)?.tone ?? 'other'])}
+                        >
+                          <Icon name={poi.kind} size="sm" />
                         </span>
-                      </span>
-                      <Icon name="chevron-right" size="sm" className="text-ink-3" />
-                    </button>
+                        <span className="min-w-0 flex-1">
+                          <span className="type-body block font-semibold text-ink">{poi.name}</span>
+                          <span className="type-body-sm block text-ink-2">
+                            {poi.kindLabel} · {levelsById.get(poi.level)?.label}
+                            {poi.precision && poi.zoneName ? ` · ${poi.zoneName}` : null}
+                          </span>
+                        </span>
+                        <Icon name="chevron-right" size="sm" className="text-ink-3" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          </div>
+
+          <PlaceList
+            levels={map.levels}
+            levelId={level.id}
+            pois={filtered}
+            total={map.pois.length}
+            filters={filters}
+            scope={scope}
+            onScopeChange={setScope}
+            zoneOrder={zoneOrder}
+            selectedId={selected?.id}
+            onShow={(id) => select(id, 'list')}
+            onRouteHere={routeHere}
+            onClearFilters={() => setFilters([])}
+            onHighlight={setHighlight}
+            open={sheet === 'open'}
+            onKeyDown={(event) => {
+              // Round 12 (critique 11-1, issue 9): Escape closes the phone sheet from anywhere in it.
+              if (event.key !== 'Escape' || sheet !== 'open' || isDesktop()) return;
+              event.stopPropagation();
+              closeSheet();
+            }}
+            className={cn(
+              // Round 15 (spec 3.8 Terminal map block 4): on desktop a fixed-height side panel that
+              // scrolls inside itself (a 9,813 px column made the page 13,964 px).
+              'min-w-0 lg:max-h-[min(72vh,46rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-2xl lg:bg-surface lg:p-3 lg:shadow-[var(--shadow-tile)]',
+              // Phones: a sheet over the foot of the plan (edge to edge, like it), opened from the handle under the drawing.
+              'max-lg:z-30 max-lg:-mx-gutter max-lg:col-start-1 max-lg:row-start-1 max-lg:flex max-lg:max-h-[calc(max(100svh-8rem,30rem)*0.86)] max-lg:flex-col max-lg:self-end max-lg:overflow-hidden max-lg:rounded-t-3xl max-lg:border max-lg:border-line max-lg:bg-surface max-lg:shadow-xl',
+              sheet === 'open' ? 'max-lg:animate-rise-in' : 'max-lg:hidden',
+            )}
+            header={
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 lg:hidden">
+                <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-line-strong" />
+                <Button variant="quiet" size="sm" iconStart="map" onClick={closeSheet}>
+                  {t('mapPages.plan.sheetClose')}
+                </Button>
+              </div>
+            }
+          >
+            {filterChips}
+          </PlaceList>
+        {/* Round 15 (spec 3.8 Terminal map block 5, AP-MP8): "Not on the plan (13)", closed, at the end
+            of the list: rows with each place's location as published (13 cards and 4,133 px before;
+            Penang 6,262 px). The same places are on Facilities. A link to `#map-unplaced-title` opens it. */}
+        {map.unplaced.length > 0 ? (
+          <details className="sec-more map-unplaced max-lg:col-start-1 max-lg:row-start-4" data-block="not-on-plan" data-row="">
+            <summary>
+              <span id="map-unplaced-title">{t('mapPages.r15.notOnPlan')}</span>
+              <span className="sec-more-count">({map.unplaced.length})</span>
+            </summary>
+            <div className="sec-more-body">
+              <p className="type-body-sm text-ink-2">{t('mapPages.r15.notOnPlanLead')}</p>
+              <ul data-proportion="map-unplaced" className="flex flex-col divide-y divide-line">
+                {map.unplaced.map((item) => (
+                  <li key={item.id} className="flex min-w-0 items-start gap-3 py-3">
+                    <span className={cn('mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-page-subtle', TONE_TEXT[MAP_FILTERS.find((filter) => filter.id === item.filter)?.tone ?? 'other'])}>
+                      <Icon name={item.kind} size="sm" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="type-body font-semibold text-ink">{item.name}</p>
+                      <p className="type-body-sm text-ink-2">
+                        {[item.kindLabel, item.category && item.category !== item.kindLabel ? item.category : undefined, item.level ? levelsById.get(item.level)?.label : undefined].filter(Boolean).join(' · ')}
+                      </p>
+                      <p className="type-body-sm text-ink-2">
+                        <span className="font-semibold">{t('mapPages.r15.asPublished')}:</span> {item.asPublished ? <PublishedText value={item.asPublished} /> : item.location}
+                      </p>
+                      {item.hours ? (
+                        <p className="type-body-sm text-ink">
+                          <HoursValue hours={item.hours} />
+                        </p>
+                      ) : null}
+                    </div>
                   </li>
                 ))}
               </ul>
-            ) : null}
-          </div>
-        </div>
-
-        {/* On a desktop the directions are one column beside the search and the list; on a phone
-            their parts are rows under the search. */}
-        <div className="flex min-w-0 flex-col gap-4 max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-2">
-          <div className="min-w-0 max-lg:col-start-1 max-lg:row-start-3">
-            <RoutePlanner part="controls" {...routeProps} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-4 empty:hidden max-lg:col-start-1 max-lg:row-start-4">
-            <RoutePlanner part="result" {...routeProps} />
-          </div>
-        </div>
-
-        <PlaceList
-          levels={map.levels}
-          levelId={level.id}
-          pois={filtered}
-          total={map.pois.length}
-          filters={filters}
-          scope={scope}
-          onScopeChange={setScope}
-          zoneOrder={zoneOrder}
-          selectedId={selected?.id}
-          onShow={(id) => select(id, 'list')}
-          onRouteHere={routeHere}
-          onClearFilters={() => setFilters([])}
-          onHighlight={setHighlight}
-          open={sheet === 'open'}
-          onKeyDown={(event) => {
-            // Round 12 (critique 11-1, issue 9): Escape closes the phone sheet from anywhere in it.
-            if (event.key !== 'Escape' || sheet !== 'open' || isDesktop()) return;
-            event.stopPropagation();
-            closeSheet();
-          }}
-          className={cn(
-            'min-w-0 lg:col-start-1 lg:row-start-3',
-            // Phones: a sheet over the foot of the plan (edge to edge, like it), opened from the handle under the drawing.
-            'max-lg:z-30 max-lg:-mx-gutter max-lg:col-start-1 max-lg:row-start-1 max-lg:flex max-lg:max-h-[calc(max(100svh-8rem,30rem)*0.86)] max-lg:flex-col max-lg:self-end max-lg:overflow-hidden max-lg:rounded-t-3xl max-lg:border max-lg:border-line max-lg:bg-surface max-lg:shadow-xl',
-            sheet === 'open' ? 'max-lg:animate-rise-in' : 'max-lg:hidden',
-          )}
-          header={
-            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 lg:hidden">
-              <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-line-strong" />
-              <Button variant="quiet" size="sm" iconStart="map" onClick={closeSheet}>
-                {t('mapPages.plan.sheetClose')}
-              </Button>
             </div>
-          }
-        >
-          {filterChips}
-        </PlaceList>
+          </details>
+        ) : null}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4 max-lg:contents lg:col-start-2 lg:row-start-2">
+          {/* Round 15 (spec 3.8 Terminal map block 6): the directions open when a place is chosen,
+              "Route here" is tapped or a route is in the address; until then one button. On a desktop
+              they head the column beside the list, with "How this plan is drawn" and the sources under
+              them; on a phone they are a row under the search. A deep link's route opens them before
+              the first paint (the script after them), so nothing moves when the page hydrates. */}
+          <div
+            className="map-directions min-w-0 max-lg:col-start-1 max-lg:row-start-3"
+            data-open={directionsOpen ? 'true' : 'false'}
+            data-directions=""
+          >
+            <button
+              ref={directionsToggle}
+              type="button"
+              className="map-directions-toggle"
+              aria-expanded={directionsOpen}
+              aria-controls="map-directions-body"
+              onClick={openDirections}
+              data-directions-open=""
+            >
+              <span className="map-directions-icon">
+                <Icon name="route" size="sm" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="type-body block font-semibold text-ink">{t('mapPages.route.title')}</span>
+                <span className="type-body-sm block text-ink-2">{t('mapPages.r15.directionsHint')}</span>
+              </span>
+              <Icon name="chevron-down" size="sm" className="text-ink-2" />
+            </button>
+            <div ref={directionsBody} id="map-directions-body" className="map-directions-body">
+              <RoutePlanner part="controls" {...routeProps} onClose={closeDirections} />
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden">
+                <RoutePlanner part="result" {...routeProps} />
+              </div>
+            </div>
+            <InlineScript script={DIRECTIONS_OPEN_SCRIPT} />
+          </div>
+        {/* Round 15 (spec 3.8 Terminal map block 7): "How this plan is drawn" in a sentence and the
+            official terminal map, then the page's one Sources and dates disclosure (the legend goes:
+            "What the labels mean" is inside Sources). */}
+        <div className="flex min-w-0 flex-col gap-3 max-lg:col-start-1 max-lg:row-start-5">
+          <details className="sec-more map-about" data-block="map-about">
+            <summary>
+              <span id="map-about-title">{t('mapPages.r15.howDrawn')}</span>
+            </summary>
+            <div className="sec-more-body">
+              {map.basis ? <p className="type-body-sm max-w-reading text-ink-2">{map.basis}</p> : null}
+              <p className="type-body-sm max-w-reading text-ink-2">{map.note}</p>
+              <p className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                {officialMapUrl ? (
+                  <ExternalLink href={officialMapUrl} variant="action" className="type-body-sm">
+                    {t('mapPages.r15.officialMap')}
+                  </ExternalLink>
+                ) : null}
+                <ExternalLink href={officialAirportUrl} variant="action" className="type-body-sm">
+                  {t('mapPages.officialAirportPage')}
+                </ExternalLink>
+              </p>
+            </div>
+          </details>
+          <SourcesDisclosure
+            t={t}
+            airport={sourcesAirport}
+            groups={[{ sources: sourcesFor([...new Set([...map.sourceIds, ...map.unplaced.flatMap((item) => item.sourceIds)])], sources) }]}
+            id="map-sources"
+          />
+        </div>
+        </div>
       </div>
 
       <p role="status" aria-live="polite" className="sr-only">
         {status}
       </p>
-
-      {map.unplaced.length > 0 ? (
-        <section aria-labelledby="map-unplaced-title" className="border-t border-line pt-10">
-          <h2 id="map-unplaced-title" className="type-title-md text-ink">
-            {t('mapPages.plan.unplacedTitle')}
-          </h2>
-          <p className="type-body mt-2 max-w-reading text-ink-2">{t('mapPages.plan.unplacedLead')}</p>
-          {/* Round 14 (spec 4.4 grid 18): every place the same size; name, kind and where in reserved
-              lines (these cards link nowhere, so nothing is clamped), "Hours not published" kept in its line. */}
-          <ul data-proportion="map-unplaced" className="mt-5 grid-uniform gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {map.unplaced.map((item) => (
-              <li key={item.id} className="flex min-w-0 items-start gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs">
-                <span
-                  className={cn(
-                    'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-page-subtle',
-                    TONE_TEXT[MAP_FILTERS.find((filter) => filter.id === item.filter)?.tone ?? 'other'],
-                  )}
-                >
-                  <Icon name={item.kind} size="sm" />
-                </span>
-                <div className="flex min-h-full min-w-0 flex-1 flex-col">
-                  <p className={cn('type-body font-semibold text-ink', UNPLACED_SLOTS.name)}>{item.name}</p>
-                  <p className={cn('type-body-sm text-ink-2', UNPLACED_SLOTS.kind)}>
-                    {[item.kindLabel, item.category && item.category !== item.kindLabel ? item.category : undefined, item.level ? levelsById.get(item.level)?.label : undefined]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                  <div className={cn('type-body-sm text-ink-2', UNPLACED_SLOTS.where)}>
-                    <span className="font-semibold">{t(item.asPublished ? 'mapPages.plan.published' : 'mapPages.details.location')}:</span>{' '}
-                    {item.asPublished ? <PublishedText value={item.asPublished} /> : item.location}
-                  </div>
-                  <div className={cn('type-body-sm text-ink-2', UNPLACED_SLOTS.hours)}>
-                    {item.hours ? <HoursValue hours={item.hours} /> : <NotPublished label={t('common.labels.hoursNotPublished')} />}
-                  </div>
-                  <SourceNote sources={sourcesFor(item.sourceIds, sources)} className="mt-auto pt-1" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section aria-labelledby="map-about-title" className="grid gap-8 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
-          <h2 id="map-about-title" className="type-title-md text-ink">
-            {t('mapPages.about.title')}
-          </h2>
-          {map.basis ? (
-            <>
-              <h3 className="type-title-sm mt-4 text-ink">{t('mapPages.plan.basisTitle')}</h3>
-              <p className="type-body mt-1 max-w-reading text-ink-2">{map.basis}</p>
-            </>
-          ) : null}
-          <p className="type-body mt-3 max-w-reading text-ink-2">{map.note}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-            {officialMapUrl ? (
-              <ExternalLink href={officialMapUrl} variant="action">
-                {t('mapPages.officialMap')}
-              </ExternalLink>
-            ) : null}
-            <ExternalLink href={officialAirportUrl} variant="action">
-              {t('mapPages.officialAirportPage')}
-            </ExternalLink>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-6">
-            <SourceNote sources={sourcesFor(map.sourceIds, sources)} />
-            {map.asOf ? <AsOf value={map.asOf} /> : null}
-          </div>
-        </div>
-        <ProvenanceLegend kinds={['official', 'estimated', 'demo']} />
-      </section>
     </div>
   );
 }

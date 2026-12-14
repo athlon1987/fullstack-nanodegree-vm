@@ -6,7 +6,6 @@ import { PartBoundary, PartLoading } from '@/components/common/part-boundary';
 import type { Flight } from '@/lib/flights';
 import { useSavedJourney } from '@/lib/hooks/use-saved-journey';
 import { useLang, useT } from '@/lib/i18n/client';
-import { useNeeds } from '@/lib/needs';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -27,6 +26,8 @@ const loadIcs = () => import('./ics');
 
 /** Anchor of the "My needs" control on the flight page (`NeedsControl`'s section). */
 export const NEEDS_CONTROL_ID = 'needs-control';
+/** The Share and Add to calendar buttons that "More" shows. */
+const MORE_ID = 'flight-more-actions';
 // Round 6 (review-3 9.1 item 1): a failed fetch waits for the connection and the panel's errors stay in the panel.
 const FollowPanel = retryableLazy(() => loadFollowPanel().then((module) => module.FollowPanel));
 
@@ -44,8 +45,8 @@ export function FlightActions({ flight, title }: FlightActionsProps) {
   const { isFlightSaved, saveFlight, removeFlight } = useSavedJourney();
   const saved = isFlightSaved(flight.id);
   const following = useIsFollowing(flight.id);
-  const { needs } = useNeeds();
   const [followOpen, setFollowOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [message, setMessage] = useState('');
   useEffect(() => {
     const idle = typeof window.requestIdleCallback === 'function';
@@ -134,20 +135,19 @@ export function FlightActions({ flight, title }: FlightActionsProps) {
         >
           {following ? t('flightPages.follow.following') : t('flightPages.follow.button')}
         </Button>
-        <Button variant="quiet" iconStart="share-2" onClick={share}>
-          {t('flightPages.detail.share')}
+        {/* Round 15 (spec 3.7 block 5): Save, Follow and More (Share, Add to calendar). The "My
+            needs" button goes: it only jumped to "Personalise these steps" below. */}
+        <Button variant="quiet" iconStart="ellipsis" aria-expanded={moreOpen} aria-controls={MORE_ID} onClick={() => setMoreOpen((value) => !value)} data-more-actions="">
+          {t('flightPages.r15.more')}
         </Button>
-        <Button variant="quiet" iconStart="calendar-days" onClick={() => void addToCalendar()}>
-          {t('flightPages.detail.calendar')}
-        </Button>
-        {/* Round 4 (re-review 6.1.6, inclusion weakness 10): "My needs" from the first phone
-            screens, beside Follow; it jumps to the control, which on phones now sits above the
-            timeline. */}
-        <Button asChild variant="quiet" iconStart="accessibility">
-          <a href={`#${NEEDS_CONTROL_ID}`} data-needs-link="">
-            {needs.length > 0 ? t('flightPages.needs.linkCount', { count: needs.length }) : t('flightPages.needs.title')}
-          </a>
-        </Button>
+        <span id={MORE_ID} hidden={!moreOpen} className="contents">
+          <Button variant="quiet" iconStart="share-2" onClick={share}>
+            {t('flightPages.detail.share')}
+          </Button>
+          <Button variant="quiet" iconStart="calendar-days" onClick={() => void addToCalendar()}>
+            {t('flightPages.detail.calendar')}
+          </Button>
+        </span>
       </div>
       <p role="status" className="type-body-sm flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
         {saved ? (

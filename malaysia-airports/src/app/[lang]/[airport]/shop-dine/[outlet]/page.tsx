@@ -3,9 +3,12 @@ import type { Metadata } from 'next';
 import { AIRPORTS, getAirportContent, resolveSources, terminalLabel } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
-import { Reveal } from '@/lib/motion';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { airportName } from '@/lib/nav/site-tree';
 import { loadAirportPage } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { SectionBlock, SectionHead, SectionMain, SectionRowLink, sectionLabel } from '@/components/airport/section-frame';
+import { ExternalLink } from '@/components/common/external-link';
+import { SourcesDisclosure } from '@/components/common/sources-disclosure';
 import { LocaleLink } from '@/components/common/locale-link';
 import { MissingPage } from '@/components/common/missing-page';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
@@ -14,14 +17,15 @@ import { moreInCategory } from '@/components/commerce/commerce-view';
 import { directoryViews, listingAsOf, listingCategoryLabels, needsTranslationNotice, officialDirectory } from '@/components/commerce/commerce-view.server';
 import { LogoPlate } from '@/components/commerce/logo-plate';
 import { wordmarkStep } from '@/lib/logos/wordmark';
-import { OutletFacts, OutletSources } from '@/components/commerce/outlet-details';
+import { OutletWhere } from '@/components/commerce/outlet-details';
+import { HoursText } from '@/components/commerce/fact-rows';
 import { markForName, tileCategory } from '@/components/commerce/outlet-mark';
-import { OutletTile, StatusLine } from '@/components/commerce/outlet-tile';
+import { StatusLine } from '@/components/commerce/outlet-tile';
 import { SavePlaceButton } from '@/components/commerce/save-place-button';
 import { airportsWithSection } from '@/components/shell/sections.server';
 import { sectionPath } from '@/components/shell/sections';
 import { Button } from '@/components/ui/button';
-import { Container } from '@/components/ui/container';
+import { NotPublished } from '@/components/common/not-published';
 
 type OutletPageProps = PageProps<'/[lang]/[airport]/shop-dine/[outlet]'>;
 
@@ -107,101 +111,88 @@ async function Outlet({ params }: { params: OutletPageProps['params'] }) {
   const meta = [tileCategory(outlet), terminalName, zone].filter(Boolean).join(' · ');
   // "More in Cafes": the category as the directory's filter names it (the listing's plural), else the outlet's own label.
   const categoryName = (listingAsOf(content) ? listingCategoryLabels(lang)[outlet.categoryKey] : undefined) ?? outlet.categoryLabel;
-  const more = moreInCategory(items, outlet, { limit: 4, lang });
+  const more = moreInCategory(items, outlet, { limit: 50, lang });
 
   return (
     <>
-      <header data-outlet-intro="" className="bg-[linear-gradient(to_bottom_in_oklab,var(--color-surface),var(--color-page))]">
-        <Container className="pt-3 pb-10 sm:pt-4 sm:pb-14">
-          <div data-page-breadcrumbs="" className="mb-5 sm:mb-9">
-            <Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.shopDine'), href: shopDine }, { label: outlet.name }]} />
-          </div>
-          {/* Phones: the h1 first, then the plate at full width, then the rest. From `md` the plate
-              is a 20rem column on the left of both. The plate holds no text a reader needs (the
-              name in type is aria-hidden, a mark's image has alt=""), so its place on screen may
-              differ from its place in the DOM. */}
-          <div className="grid gap-x-10 gap-y-6 md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] lg:gap-x-14">
-            <div className="min-w-0 md:col-start-2 md:pt-2">
-              <h1 className="type-display-lg text-balance text-ink">{outlet.name}</h1>
-              <p className="type-body mt-3 text-ink-2">{meta}</p>
-              <StatusLine hours={outlet.hours} size="body" className="mt-1" />
-            </div>
-            <LogoPlate
-              mark={markForName(outlet.name)}
-              box="outletPage"
-              name={outlet.name}
-              wordmark={wordmarkStep(outlet.name)}
-              size="card"
-              className="shadow-sm md:col-start-1 md:row-span-2 md:row-start-1 md:self-start"
-              corner={
-                outlet.halal === 'certified' ? (
-                  <span className="type-caption rounded-pill bg-positive-bg px-2 py-0.5 font-semibold text-positive-fg forced-colors:border forced-colors:border-[CanvasText]">
-                    {t('commercePages.directory.halal.certified')}
-                  </span>
-                ) : undefined
-              }
-            />
-            <div className="min-w-0 md:col-start-2">
-              <ProvenanceTag provenance={outlet.provenance} />
-              {outlet.description ? <p className="type-body mt-4 max-w-[40rem] text-ink-2">{outlet.description}</p> : null}
-              <div className="mt-6 flex flex-wrap items-start gap-3">
-                {outlet.mapHref ? (
-                  <Button asChild iconStart="map">
-                    <LocaleLink href={outlet.mapHref}>{t('commercePages.outlet.showOnPlan')}</LocaleLink>
-                  </Button>
-                ) : null}
-                <SavePlaceButton id={outlet.id} airport={airport.slug} title={outlet.name} href={outlet.href ?? `/${airport.slug}/shop-dine/${outlet.slug}`} />
-              </div>
-            </div>
-          </div>
-        </Container>
-      </header>
-
-      <Container className="flex flex-col gap-16 pb-section sm:gap-20">
-        {translationMissing ? <TranslationNotice className="-mb-8 sm:-mb-12" /> : null}
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-14">
-          <section aria-labelledby="outlet-facts-title" className="min-w-0">
-            <h2 id="outlet-facts-title" className="type-display-sm mb-5 text-ink">
-              {t('commercePages.outlet.detailsTitle')}
-            </h2>
-            <OutletFacts outlet={outlet} t={t} mapPageHref={mapPageHref} />
-          </section>
-          <OutletSources
-            outlet={outlet}
-            sources={resolveSources(record.sources)}
-            officialUrl={officialUrl}
-            t={t}
-            className="lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:self-start"
+      {/* Round 15 (spec 3.8 Outlet): "‹ Shops and food", the h1 and one meta line ("Fashion · KLIA
+          Terminal 1 · After security · Open until 00:00"). */}
+      <SectionHead
+        back={{ href: shopDine, label: sectionLabel('shop-dine', t) }}
+        title={outlet.name}
+        line={
+          <span className="flex flex-wrap items-baseline gap-x-1.5">
+            <span>{meta}</span>
+            <span aria-hidden="true">·</span>
+            <StatusLine hours={outlet.hours} size="body" className="inline-flex" />
+          </span>
+        }
+      />
+      <SectionMain>
+        {translationMissing ? <TranslationNotice /> : null}
+        {/* The answer: the plate (about 120 px, was 239), the description in two lines, the tag and
+            the two actions (Show on floor plan, Save). */}
+        <div data-answer="" data-block="outlet-card" className="outlet-card">
+          <LogoPlate
+            mark={markForName(outlet.name)}
+            box="outletPage"
+            name={outlet.name}
+            wordmark={wordmarkStep(outlet.name)}
+            size="tile"
+            className="outlet-card-plate"
+            corner={
+              outlet.halal === 'certified' ? (
+                <span className="type-caption rounded-pill bg-positive-bg px-2 py-0.5 font-semibold text-positive-fg forced-colors:border forced-colors:border-[CanvasText]">
+                  {t('commercePages.directory.halal.certified')}
+                </span>
+              ) : undefined
+            }
           />
+          {/* Phones: the plate with its tag, then the description across the card, then the actions;
+              from 48rem the description (2 lines), the tag and the actions sit beside the plate. */}
+          <div className="outlet-card-tag">
+            <ProvenanceTag provenance={outlet.provenance} length="short" />
+          </div>
+          {outlet.description ? <p className="type-body outlet-card-text text-ink-2">{outlet.description}</p> : null}
+          <div className="outlet-card-actions">
+            {outlet.mapHref ? (
+              <Button asChild iconStart="map">
+                <LocaleLink href={outlet.mapHref}>{t('commercePages.outlet.showOnPlan')}</LocaleLink>
+              </Button>
+            ) : null}
+            <SavePlaceButton id={outlet.id} airport={airport.slug} title={outlet.name} href={outlet.href ?? `/${airport.slug}/shop-dine/${outlet.slug}`} />
+          </div>
         </div>
 
-        {more.length > 0 ? (
-          <section aria-labelledby="outlet-more-title" data-outlet-more="">
-            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-              <h2 id="outlet-more-title" className="type-display-sm text-ink">
-                {t('commercePages.outlet.moreTitle', { category: categoryName })}
-              </h2>
-              <LocaleLink href={shopDine} className="link-action type-body-sm">
-                {t('commercePages.outlet.backToAll')}
-              </LocaleLink>
+        {/* Where and Hours only ("Halal: Not published", "Price: Not published" and the repeated
+            side-of-security row go: the meta line says the side). */}
+        <SectionBlock titleId="outlet-facts-title" title={t('commercePages.outlet.detailsTitle')} block="outlet-details">
+          <dl data-outlet-facts="" className="sec-list outlet-facts">
+            <div data-fact="where">
+              <dt>{t('commercePages.r15.whereTitle')}</dt>
+              <dd>
+                <OutletWhere outlet={outlet} t={t} mapPageHref={mapPageHref} />
+              </dd>
             </div>
-            {/* One row of up to four (two by two on phones): the directory's tile, the same size in every column. */}
-            <Reveal as="ul" stagger className="grid grid-uniform grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-              {more.map((item) => (
-                <li key={item.id} className="min-w-0">
-                  <OutletTile outlet={item} showTerminal={multiTerminal} defaultProvenance="official" />
-                </li>
-              ))}
-            </Reveal>
-          </section>
-        ) : (
-          <p className="type-body">
-            <LocaleLink href={shopDine} className="link-action">
-              {t('commercePages.outlet.backToAll')}
-            </LocaleLink>
+            <div data-fact="hours">
+              <dt>{t('commercePages.r15.hoursTitle')}</dt>
+              <dd>{outlet.hours ? <HoursText hours={outlet.hours} /> : <NotPublished />}</dd>
+            </div>
+          </dl>
+          <p className="type-body-sm mt-3 text-ink-2">
+            {t('commercePages.outlet.checkOfficial')}{' '}
+            <ExternalLink href={officialUrl}>{t('commercePages.partial.officialTitle')}</ExternalLink>
           </p>
-        )}
-      </Container>
+        </SectionBlock>
+
+        {more.length > 0 ? (
+          <SectionRowLink href={`${shopDine}?cat=${encodeURIComponent(outlet.categoryKey)}`} icon="shopping-bag" className="mt-8">
+            {t('commercePages.r15.moreIn', { category: categoryName })} <span className="text-ink-2">({more.length})</span>
+          </SectionRowLink>
+        ) : null}
+
+        <SourcesDisclosure t={t} airport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }} groups={[{ sources: resolveSources(record.sources) }]} id="outlet-sources" className="sec-sources" />
+      </SectionMain>
     </>
   );
 }

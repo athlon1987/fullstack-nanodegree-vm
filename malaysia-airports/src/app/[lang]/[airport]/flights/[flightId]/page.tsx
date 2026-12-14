@@ -5,10 +5,13 @@ import { formatFlightNumber } from '@/lib/flights';
 import { getT } from '@/lib/i18n';
 import { formatDate } from '@/lib/time';
 import { localAirport, loadAirportPage, sectionStaticParams } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { LocaleLink } from '@/components/common/locale-link';
+import { SourcesDisclosure } from '@/components/common/sources-disclosure';
+import { Icon } from '@/components/ui/icon';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { airportName } from '@/lib/nav/site-tree';
 import { MissingPage } from '@/components/common/missing-page';
-import { AirlineFacts, hasAirlineFacts } from '@/components/flights/airline-facts';
-import { DisruptionHelp } from '@/components/flights/disruption-help';
+import { DisruptionLine } from '@/components/flights/disruption-help';
 import { FlightDetail } from '@/components/flights/flight-detail';
 import { flightIdentity } from '@/components/flights/flight-identity';
 import { flightTitle } from '@/components/flights/flight-title';
@@ -81,13 +84,10 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
   const { lang, t, airport, content } = await loadAirportPage(params, 'flights');
   const flight = identifyFlight(flightId, airport.slug);
   if (!flight) return <MissingPage />;
-  const crumbs = [
-    { label: airport.shortName, href: `/${airport.slug}` },
-    // Round 14 (spec 5.5): the way back to the board opens this flight's direction and names the
-    // flight in the fragment, so the board renders pages until its row exists, centres it and
-    // focuses its link.
-    { label: t('nav.flights'), href: `/${airport.slug}/flights?dir=${flight.direction}#${flight.id}` },
-  ];
+  // Round 14 (spec 5.5): the way back to the board opens this flight's direction and names the
+  // flight in the fragment, so the board renders pages until its row exists, centres it and focuses
+  // its link. Round 15 (spec 3.1, 3.7): it is the page's one "‹ Flights" back link.
+  const backHref = `/${airport.slug}/flights?dir=${flight.direction}#${flight.id}`;
 
   const title = flightTitle(flight, t);
   const date = formatDate(flight.scheduled, lang, 'weekday', airport.timezone);
@@ -104,6 +104,7 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
   ];
   const sources: Record<string, Source> = Object.fromEntries(resolveSources(sourceIds).map((source) => [source.id, source]));
   const airline = content.airlines.find((item) => item.code === flight.airline.code);
+  const sourceList = Object.values(sources);
   const eyebrowFor = (day: string) => `${flight.airline.name} · ${flight.direction === 'd' ? t('flightPages.detail.eyebrowDeparture', { date: day }) : t('flightPages.detail.eyebrowArrival', { date: day })}`;
   // On phones the short date keeps the line from wrapping, so the h1 starts within the first
   // 200 px (A-01, round 2: it was at 201 px in English, under a two-line eyebrow).
@@ -124,8 +125,8 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
       sources={sources}
       notices={notices}
       publishedCheckIn={flight.direction === 'd' && airline ? publishedCheckInFor(airline, lang) : undefined}
-      disruption={<DisruptionHelp lang={lang} airline={flight.airline.name} />}
-      airlineFacts={airline && hasAirlineFacts(airline) ? <AirlineFacts lang={lang} airport={airport} airline={airline} /> : undefined}
+      disruption={<DisruptionLine lang={lang} airline={flight.airline.name} />}
+      footer={<SourcesDisclosure t={t} airport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }} groups={[{ sources: sourceList }]} id="flight-sources" />}
       // Redesign round one: the header is a midnight band (the airport's photograph or pattern),
       // the flight card rises into its lower edge. The eyebrow and h1 are server HTML, inline.
       band={{
@@ -136,7 +137,10 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
                 section tabs (globals.css, `data-flight-page`), so on phones the trail is back as its
                 one "< Flights" link: the h1 still starts above 200 px (A-01). */}
             <div data-flight-page="" className="mb-2 sm:mb-4">
-              <Breadcrumbs items={[...crumbs, { label: formatFlightNumber(flight) }]} />
+              <LocaleLink href={backHref} className="link-action type-body-sm" data-back-link="">
+                <Icon name="chevron-left" size="xs" strokeWidth={2.25} />
+                {t('nav.flights')}
+              </LocaleLink>
             </div>
             <p className="type-caption font-semibold text-on-midnight-dim">{airlineLabel}</p>
             {/* Lining, tabular figures for the flight number in the display face (ux-frequent-20). */}

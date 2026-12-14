@@ -2,16 +2,24 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/axe';
 
 /**
- * Round 11 (docs/qa/fixes/round11.md, "Map and network pages"): the network map on the network
- * pages (`/en/parking`, `/en/flights`...), the airports directory and the home. Borneo is the larger
- * panel on a phone; the codes of the domestic airports and STOLports are drawn wherever they have
- * room, on every map and at every width; no code is faded; no two pointer targets overlap; and on a
- * network page the chip a reader points at and the marker it lights share one screen.
+ * Round 11 (docs/qa/fixes/round11.md, "Map and network pages"): the network map. Borneo is the larger
+ * panel on a phone; no code is faded; no two pointer targets overlap.
+ *
+ * Round 15 (spec 3.12, 3.13, 4.9 "Malaysia map on 9 pages → /airports"; D-3; PG-11, PG-12), intended
+ * change: the map's only home is All 39 airports (`/airports`). It is closed on phones ("Show on a
+ * map") and open beside the lists from 64rem; it draws the lit codes only (the five international
+ * airports), every one of the 39 airports is a titled dot, and no marker is a link (the lists are the
+ * links). The pickers, the hubs and the coming-soon pages draw no map, so the round-11 tests of the
+ * maps on `/parking`, `/flights` and `/transport` (their size, their chips lighting markers, their
+ * dashed "not ready" outlines) are replaced by the tests below; the home's map is stream A's page.
  */
 
 /** Bring the page's map into view (the directory is a client component: its map can be replaced once while it hydrates). */
 async function mapInView(page: Page) {
   const map = page.locator('[data-network-map]').first();
+  // Round 15: closed on phones behind "Show on a map"; one tap opens it.
+  const details = page.locator('details:has([data-network-map])');
+  if ((await details.count()) && !(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator(':scope > summary').click();
   await expect(async () => {
     await map.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 80));
   }).toPass({ timeout: 15_000 });
@@ -61,7 +69,9 @@ function contrast(fill: string, ground: string, opacity: number) {
   return (a + 0.05) / (b + 0.05);
 }
 
-const MAPS = ['/en/airports', '/en/parking', '/en'];
+const MAPS = ['/en/airports', '/ms/airports'];
+/** The five international airports: the codes the map draws (lit codes only). */
+const LIT = ['KUL', 'PEN', 'LGK', 'BKI', 'KCH'];
 
 test.describe('phones', () => {
   test.beforeEach(({}, testInfo) => {
@@ -69,10 +79,12 @@ test.describe('phones', () => {
   });
 
   for (const width of [390, 360]) {
-    for (const path of [...MAPS, '/ms/flights']) {
+    for (const path of MAPS) {
       test(`Borneo is the wider and the taller panel at ${width} on ${path}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(path);
+        // Closed until asked for (round 15): the lists come first on a phone.
+        await expect(page.locator('details:has([data-network-map])')).not.toHaveAttribute('open', '');
         const { peninsular, borneo } = await panels(page);
         // Was 318 x 209 against 288 x 355 (critique round 10-4, issue 3).
         expect(borneo.width).toBeGreaterThanOrEqual(1.8 * peninsular.width);
@@ -83,12 +95,11 @@ test.describe('phones', () => {
   }
 
   for (const path of MAPS) {
-    test(`the phone map draws the domestic and STOLport codes that have room on ${path}`, async ({ page }) => {
+    test(`the phone map draws the lit codes, and every airport is a titled dot, on ${path}`, async ({ page }) => {
       await page.goto(path);
       const texts = await drawnTexts(page);
-      // Was 5 (the gateways only). 17 domestic airports and 17 STOLports.
-      expect(texts.length).toBeGreaterThanOrEqual(30);
-      for (const code of ['KUL', 'BKI', 'KCH', 'MYY', 'SDK', 'TWU', 'SBW', 'KBR', 'KUA', 'KUD']) expect(texts.map((text) => text.text)).toContain(code);
+      expect(texts.map((text) => text.text).sort()).toEqual([...LIT].sort());
+      await expect(page.locator('[data-network-map] .network-hit')).toHaveCount(39);
     });
   }
 });
@@ -98,110 +109,64 @@ test.describe('desktop', () => {
     test.skip(testInfo.project.name !== 'desktop', 'desktop widths');
   });
 
-  for (const path of ['/en/parking', '/ms/flights']) {
+  for (const path of MAPS) {
     for (const width of [1024, 1440]) {
-      test(`the network page's map is as large as the directory's, with its codes, at ${width} on ${path}`, async ({ page }) => {
+      test(`the map is open beside the lists, Borneo the larger panel, with the lit codes, at ${width} on ${path}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(path);
+        await expect(page.locator('details:has([data-network-map])')).toHaveAttribute('open', '');
         const { peninsular, borneo } = await panels(page);
-        // Was 683 x 307 at 1440, panels 228 and 431 px wide (critique round 10-4, issue 1).
-        expect(borneo.width).toBeGreaterThanOrEqual(width >= 1280 ? 660 : 520);
-        expect(peninsular.width).toBeGreaterThanOrEqual(width >= 1280 ? 350 : 280);
-        const texts = await drawnTexts(page);
-        expect(texts.length).toBeGreaterThanOrEqual(width >= 1280 ? 38 : 34);
+        expect(borneo.width).toBeGreaterThanOrEqual(1.8 * peninsular.width);
+        expect(borneo.width).toBeGreaterThanOrEqual(220);
+        // Beside the lists: the map and the first list share the window's height.
+        const map = (await page.locator('[data-network-map]').boundingBox())!;
+        const list = (await page.getByRole('main').getByRole('link', { name: /Kota Kinabalu/ }).first().boundingBox())!;
+        expect(map.x, 'the map is to the right of the lists').toBeGreaterThan(list.x + list.width);
+        expect((await drawnTexts(page)).map((text) => text.text).sort()).toEqual([...LIT].sort());
       });
     }
   }
+});
 
-  test('the home map is as large as the directory map, with its codes', async ({ page }) => {
-    await page.goto('/en');
-    const { peninsular, borneo } = await panels(page);
-    // Was 208 and 392 px at 1440, with the 5 gateway codes.
-    expect(borneo.width).toBeGreaterThanOrEqual(660);
-    expect(peninsular.width).toBeGreaterThanOrEqual(350);
-    expect((await drawnTexts(page)).length).toBeGreaterThanOrEqual(38);
-  });
-
-  for (const width of [1280, 1440, 1920]) {
-    test(`a chip and the marker it lights share one screen at ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/en/parking');
-      const band = page.locator('[data-hub-band]');
-      const chips = band.locator('[data-chip]');
-      const last = chips.last();
-      // Scrolled so the last chip sits at the bottom of the window: every chip and the whole map
-      // are on the screen at once, under the sticky header.
-      await last.evaluate((chip) => window.scrollBy(0, chip.getBoundingClientRect().bottom - window.innerHeight + 16));
-      await page.waitForTimeout(300);
-      const header = await page.evaluate(() => document.querySelector('header')!.getBoundingClientRect().bottom);
-      const map = (await band.locator('[data-network-map]').boundingBox())!;
-      expect(map.y, 'the map under the header').toBeGreaterThanOrEqual(header - 1);
-      for (const slug of ['lgk', 'tod', 'kud', 'mur', 'kch']) {
-        const chip = band.locator(`[data-chip="${slug}"]`);
-        await chip.hover();
-        const marker = band.locator(`.network-marker[data-slug="${slug}"]`);
-        await expect(marker.locator('.network-ring')).toHaveCSS('opacity', '1');
-        const [chipBox, markerBox] = [(await chip.boundingBox())!, (await marker.locator('.network-ring').boundingBox())!];
-        for (const box of [chipBox, markerBox]) {
-          expect(box.y, slug).toBeGreaterThanOrEqual(header - 1);
-          expect(box.y + box.height, slug).toBeLessThanOrEqual(900);
-        }
-      }
+test.describe('the map has one home', () => {
+  for (const path of ['/en/parking', '/ms/flights', '/en/transport', '/en/map', '/en/kul', '/en/pkg', '/en/pen/shop-dine']) {
+    test(`${path} draws no network map, no hub chips and no Pause`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('[data-network-map]')).toHaveCount(0);
+      await expect(page.locator('[data-hub-band], [data-chip]')).toHaveCount(0);
+      await expect(page.getByRole('main').getByRole('button', { name: /^Pause/ })).toHaveCount(0);
     });
   }
 });
 
 for (const scheme of ['dark', 'light'] as const) {
-  for (const path of ['/en/parking', '/ms/transport', '/en/flights']) {
-    test(`no code on the network page's map is faded (${scheme}, ${path})`, async ({ page }) => {
+  for (const path of MAPS) {
+    test(`no code on the map is faded (${scheme}, ${path})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto(path);
       const texts = await drawnTexts(page);
-      expect(texts.length).toBeGreaterThanOrEqual(28);
+      expect(texts.length).toBe(LIT.length);
       // Critique round 10-4, issue 6: LGK and KCH were at 45 % opacity, about 2:1 on navy.
       for (const text of texts) {
         expect(text.opacity, text.text).toBe(1);
         expect(contrast(text.fill, text.midnight, text.opacity), text.text).toBeGreaterThanOrEqual(4.5);
       }
-      // Not ready is a dashed outline (shape, not only colour), and the key says so.
-      const soon = page.locator('[data-hub-band] .network-marker[data-dim="soon"] .network-soon');
-      expect(await soon.count()).toBe(await page.locator('[data-hub-band] [data-chip]').count());
-      await expect(soon.first()).toHaveAttribute('stroke-dasharray', /\d/);
-      await expect(page.locator('[data-hub-band] .network-marker:not([data-dim]) .network-soon')).toHaveCount(0);
     });
   }
 }
 
-test('no two pointer links on the directory map overlap', async ({ page }) => {
+test('no marker on the map is a link: the lists are the links', async ({ page }) => {
   await page.goto('/en/airports');
   await page.waitForLoadState('networkidle');
-  // Round 10 at 390: five pairs in the Kelabit highlands (gsa-lsm, bkm-bbn, bkm-lsm, lbp-lgl, odn-mzv).
-  // The directory is a client component that can redraw its map once while it hydrates: scroll to
-  // the map and sample again until every link is reached.
-  await expect(async () => {
-    await mapInView(page);
-    const result = await page.evaluate(() => {
-      const overlaps = new Set<string>();
-      const reach = new Set<string>();
-      for (const target of document.querySelectorAll('.network-target')) {
-        const box = target.getBoundingClientRect();
-        for (let x = box.x; x <= box.right; x += 1) {
-          for (let y = box.y; y <= box.bottom; y += 1) {
-            if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-            const hits = [...new Set(document.elementsFromPoint(x, y).filter((element) => element.classList.contains('network-target')).map((element) => element.parentElement!.dataset.slug!))];
-            if (hits.length > 1) overlaps.add(hits.sort().join('-'));
-            for (const slug of hits) reach.add(slug);
-          }
-        }
-      }
-      return { overlaps: [...overlaps], targets: reach.size };
-    });
-    expect(result.overlaps).toEqual([]);
-    expect(result.targets).toBe(39);
-  }).toPass({ timeout: 30_000 });
+  await mapInView(page);
+  await expect(page.locator('[data-network-map] a')).toHaveCount(0);
+  await expect(page.locator('[data-network-map] .network-target')).toHaveCount(0);
+  // Every airport is still one link in the lists.
+  const links = await page.getByRole('main').locator('a[href^="/en/"]').evaluateAll((anchors) => new Set(anchors.map((anchor) => anchor.getAttribute('href')!.split('/')[2]).filter((slug) => /^[a-z]{3}$/.test(slug))).size);
+  expect(links).toBeGreaterThanOrEqual(39);
 });
 
-for (const path of ['/en', '/en/parking']) {
+for (const path of MAPS) {
   test(`no two marker title targets overlap on ${path}`, async ({ page }) => {
     await page.goto(path);
     await mapInView(page);
@@ -222,12 +187,12 @@ for (const path of ['/en', '/en/parking']) {
   });
 }
 
-for (const path of ['/en/parking', '/ms/flights', '/en', '/ms/airports']) {
-  test(`the map, its key and its chips pass the accessibility scan on ${path}`, async ({ page }) => {
+for (const path of MAPS) {
+  test(`the map and its key pass the accessibility scan on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await mapInView(page);
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(500);
     await expectNoAxeViolations(page, { include: 'figure:has([data-network-map])' });
   });
 }

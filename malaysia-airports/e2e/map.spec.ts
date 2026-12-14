@@ -189,68 +189,61 @@ test.describe('terminal map', () => {
   });
 });
 
-test.describe('facilities directory', () => {
+/**
+ * Round 15 (spec 3.8 Facilities; PG-T9), intended change: the facilities directory (filters, cards,
+ * "Most looked for", the "Not published yet" region) became one list of kinds, each a row that opens to
+ * its places (terminal, side of security, where; "Show on map"), with the Before security / After
+ * security / Both switch above it. Lounges moved to their own page ("Lounges and hotel ›").
+ */
+test.describe('facilities: one list of kinds', () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test('filters by type and area, and links to the map', async ({ page }) => {
-    await page.goto('/en/kul/facilities');
+  test('a row per kind with its count, the side switch narrows the places, and a place links to the map', async ({ page }) => {
+    await page.goto('/en/kul/facilities', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Facilities' })).toBeVisible();
-    // 22 since D-02 added the two Fast Track records (kul-t1-fast-track, kul-t2-fast-track).
-    await expect(main.getByText('22 facilities')).toBeVisible();
+    await expect(main.getByText(/^\d+ facilities$/)).toHaveCount(0);
+    const rows = main.locator('details[data-kind]');
+    expect(await rows.count()).toBeGreaterThanOrEqual(19);
+    await expect(main.locator('details#kind-fast-track')).toHaveCount(1);
+    await expect(main.getByRole('link', { name: /Lounges and hotel/ })).toHaveAttribute('href', '/en/kul/lounges');
 
-    const toggle = main.getByRole('button', { name: 'Filter facilities' });
-    if (await toggle.isVisible()) await toggle.click();
-    await expect(async () => {
-      await main.getByRole('button', { name: /^Lounge 6$/ }).click();
-      await expect(page).toHaveURL(/cat=lounge/, { timeout: 2_000 });
-    }).toPass();
-    await expect(main.getByText('6 facilities')).toBeVisible();
-    await main.getByRole('button', { name: 'Passenger-only area (airside)' }).click();
-    await expect(page).toHaveURL(/area=airside/);
-    await expect(main.getByText('6 facilities')).toBeVisible();
-    // The filter clicks leave the page scrolled so that a chip can straddle the sticky header at
-    // that instant, which axe's target-size rule counts as obscured. Check from the top of the page.
+    // After security: the prayer rooms before security (none published at KLIA) and the other side's
+    // places leave the rows; the count follows.
+    const prayer = main.locator('details#kind-prayer-room');
+    const before = Number(await prayer.locator('summary').innerText().then((text) => /(\d+)\s*$/.exec(text)?.[1] ?? 'NaN'));
+    await main.locator('label', { hasText: /^After security$/ }).click();
+    await expect(main.locator('input[data-switch-option="2"]')).toBeChecked();
+    await expect.poll(async () => Number(/(\d+)\s*$/.exec(await prayer.locator('summary').innerText())?.[1] ?? 'NaN')).toBeLessThanOrEqual(before);
     await page.evaluate(() => window.scrollTo(0, 0));
-    // Round 14: the filtered cards in the window settle into place (A5's `Reveal`); axe reads text
-    // mid-fade at a lower contrast, so check once every block in the window has settled.
-    await expect
-      .poll(() => page.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((block) => { const box = block.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight && block.getAttribute('data-reveal') !== 'done'; }).length))
-      .toBe(0);
     await expectNoAxeViolations(page);
 
-    await main.getByRole('button', { name: 'Clear filters' }).first().click();
-    await expect(main.getByText('22 facilities')).toBeVisible();
-    // Round 14: clearing the filters draws the groups again and they settle into place as they enter
-    // the window (A5's `Reveal`); a click on a card that is still being replaced is lost, so click
-    // again until the map opens (the link and its target are what this checks).
-    await expect(async () => {
-      if (/\/kul\/facilities/.test(page.url())) await main.getByRole('link', { name: 'Show on map: Calm Room' }).click({ timeout: 3_000 });
-      await expect(page).toHaveURL(/\/en\/kul\/map\?t=T1&poi=l5-calm-room/, { timeout: 3_000 });
-    }).toPass({ timeout: 30_000 });
+    // Both again; the Calm Room's row opens to its place, which opens the floor plan on it.
+    await main.locator('label', { hasText: /^Both$/ }).click();
+    const calm = main.locator('details#kind-calm-room');
+    await calm.locator('summary').click();
+    await expect(calm).toHaveAttribute('open', '');
+    await calm.getByRole('link', { name: /Show on map/ }).first().click();
+    await expect(page).toHaveURL(/\/en\/kul\/map\?t=T1&poi=l5-calm-room/, { timeout: 30_000 });
     await expect(main.getByRole('region', { name: 'Calm Room' })).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 
-  test('a parent reaches the nursing-room answer in two interactions (C-07)', async ({ page }) => {
-    await page.goto('/en/kul/facilities');
+  // C-07: a parent reaches the nursing-room answer quickly. Round 15: one tap on the "Nursing and baby
+  // care" row shows every room with its published place (round 13: a quick find into the list).
+  test('a parent reaches the nursing-room answer in one interaction (C-07)', async ({ page }) => {
+    await page.goto('/en/kul/facilities', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Facilities' })).toBeVisible();
-    // Unfiltered, the unpublished categories are listed at the end.
-    const unpublished = main.getByRole('region', { name: 'Not published yet' });
-    await expect(unpublished.getByRole('article', { name: 'Accessible toilet' })).toBeVisible();
-    // Round 13 ("Places"), changed on purpose: the floor plans publish baby care rooms in both
-    // terminals, so they are no longer "not published" (round13.md, Places). The parent's way in is
-    // the quick find, which opens their group in Malaysia Airports' list with each room's published
-    // location. Verification, round 13: the group must open and come into view, not only the address.
-    await expect(unpublished.getByRole('article', { name: 'Nursing and baby care room' })).toHaveCount(0);
-    await main.getByRole('region', { name: 'Most looked for' }).getByRole('link', { name: /Nursing and baby care room/ }).click();
-    await expect(page).toHaveURL(/\/en\/kul\/facilities#places-nursing-room$/);
-    const rooms = page.locator('#places-nursing-room > li');
+    await expect(main.getByRole('region', { name: 'Not published yet' })).toHaveCount(0);
+    const nursing = main.locator('details#kind-nursing-room');
+    await expect(nursing.locator('summary')).toContainText('4');
+    await nursing.locator('summary').click();
+    const rooms = nursing.locator('li[data-entry]');
     await expect(rooms).toHaveCount(4);
     await expect(rooms.first()).toBeVisible();
     await expect(rooms.first()).toBeInViewport();
-    await expect(main.getByRole('heading', { name: 'No facilities match these filters' })).toHaveCount(0);
+    await expect(rooms.first()).toContainText(/T[12] · /);
     await expectNoAxeViolations(page);
   });
 });

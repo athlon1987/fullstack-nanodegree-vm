@@ -61,14 +61,15 @@ test.describe('320 px at 125% text (WCAG 1.4.10)', () => {
 });
 
 test.describe('focus stays reachable', () => {
-  test('every facility filter is in the window when it has focus (1280 x 720)', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'the filters are a sticky column on a desktop');
+  // Round 15 (spec 3.8 Facilities; AX-T6), intended change: the filter column became the side switch and
+  // one list of kinds. Every control of it, reached with Tab, is in the window and not under the sticky
+  // local nav (six filters were below a 720 px window in round 6).
+  test('every facilities control is in the window, below the sticky bars, when it has focus (1280 x 720)', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'measured once at the desktop size of round 6');
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/en/kul/facilities');
-    const filters = page.locator('[aria-labelledby="facility-filters-title"]');
-    await expect(filters.getByRole('button').first()).toBeVisible();
-    // Tab from the heading through the filter column; once each focused control has been scrolled
-    // into view, it must be inside the window (six were below a 720 px window before).
+    await page.goto('/en/kul/facilities', { waitUntil: 'networkidle' });
+    const kinds = page.locator('[data-block="facility-kinds"]');
+    await expect(kinds.locator('details[data-kind]').first()).toBeVisible();
     await page.evaluate(() => {
       const heading = document.querySelector<HTMLElement>('main h1');
       heading?.setAttribute('tabindex', '-1');
@@ -82,15 +83,16 @@ test.describe('focus stays reachable', () => {
         page.evaluate(() => {
           const active = document.activeElement as HTMLElement;
           const box = active.getBoundingClientRect();
-          return { label: (active.innerText || active.getAttribute('aria-label') || '').trim(), inside: box.top >= -1 && box.bottom <= window.innerHeight + 1, inFilters: Boolean(active.closest('[aria-labelledby="facility-filters-title"]')) };
+          const bar = document.querySelector('[data-local-nav]')?.getBoundingClientRect();
+          const under = bar && bar.bottom > 0 ? bar.bottom : 0;
+          return { label: (active.innerText || active.getAttribute('aria-label') || '').trim().slice(0, 40), inside: box.top >= under - 1 && box.bottom <= window.innerHeight + 1, inKinds: Boolean(active.closest('[data-block="facility-kinds"]')) };
         });
-      // Give the browser time to finish scrolling the control into view (smooth scrolling).
       let state = await read();
-      for (let wait = 0; state.inFilters && !state.inside && wait < 10; wait++) {
+      for (let wait = 0; state.inKinds && !state.inside && wait < 10; wait++) {
         await page.waitForTimeout(200);
         state = await read();
       }
-      if (!state.inFilters) {
+      if (!state.inKinds) {
         if (visited > 0) break;
         continue;
       }
@@ -101,15 +103,23 @@ test.describe('focus stays reachable', () => {
     expect(outside).toEqual([]);
   });
 
+  // Round 15 (spec 3.3 block "About", 4.4: the five contact cards left the hub; "All contacts ›" goes to
+  // /help/contact, the one contact page), intended change: the hub's link to its contact cards became the
+  // closed About, which holds the airport's own contacts. It opens from the keyboard and leads to the one
+  // contact page.
   for (const lang of ['en', 'ms'] as const) {
-    test(`the overview's link to its contacts moves focus there (${lang})`, async ({ page }) => {
+    test(`the hub's About opens from the keyboard and holds the airport's contacts (${lang})`, async ({ page }) => {
       await page.goto(`/${lang}/kul`);
-      const link = page.locator(`a[href="/${lang}/kul#airport-contacts"]`).first();
-      await expect(link).toBeVisible();
-      await link.focus();
+      await expect(page.locator(`a[href="/${lang}/kul#airport-contacts"]`)).toHaveCount(0);
+      const about = page.locator('details[data-about]');
+      await expect(about).not.toHaveAttribute('open', '');
+      await about.locator(':scope > summary').focus();
       await page.keyboard.press('Enter');
-      await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('airport-contacts');
-      await expect(page.locator('#airport-contacts')).toBeInViewport();
+      await expect(about).toHaveAttribute('open', '');
+      await expect(about.locator('a[href="tel:+60387777000"]')).toBeVisible();
+      const all = about.locator(`a[href="/${lang}/help/contact"]`);
+      await expect(all).toBeVisible();
+      await expect(all).toContainText(lang === 'en' ? 'All contacts' : 'Semua saluran hubungan');
     });
   }
 });

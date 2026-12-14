@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
 import { toLang } from '@/lib/i18n';
-import { SectionHub, hubMetadata } from '@/components/coming-soon/section-hub';
+import { SectionPicker, pickerMetadata } from '@/components/coming-soon/section-picker';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return hubMetadata(await routeLang(), 'parking');
+  return pickerMetadata(await routeLang(), 'parking');
 }
 
 /**
- * Round 10 (client request 4): the network page of this section, where the header and the phone
- * bar lead when no airport is chosen. Static: everything comes from the content layer.
+ * Round 15 (spec 3.12, J1): the national picker of this section, where the menus, the home grid and
+ * the footer lead when no airport is chosen. One screen: the airports that offer it, each with one
+ * value line, then one sentence for the rest. Static: everything comes from the content layer.
  */
-export default async function ParkingHubPage() {
-  return <SectionHub lang={toLang(await routeLang())} hub="parking" />;
+export default async function ParkingPickerPage() {
+  return <SectionPicker lang={toLang(await routeLang())} section="parking" />;
 }

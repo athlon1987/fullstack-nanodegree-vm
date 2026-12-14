@@ -1,55 +1,41 @@
-import { CLASSIFICATION_LABELS, airportSlugs, formatAsOf, getNotices, getSource, pick, resolveSources, type Provenance } from '@/content';
-import { GROUP_CONTACTS, terminalLabel } from '@/content/airports';
-import { AirportFlightSearch } from '@/components/airport/airport-flight-search';
-import { LazyAirportFlightTools } from '@/components/airport/airport-flight-tools-lazy';
-import { opsServicesFor } from '@/lib/providers/demo-operations';
+import type { ReactNode } from 'react';
+import { CLASSIFICATION_LABELS, airportSlugs, getNotices, getSource, pick, resolveSources, type Airport, type Lang, type Provenance } from '@/content';
+import { GROUP_CONTACTS } from '@/content/airports';
+import { heroForAirport, type ImageId } from '@/content/images';
+import { airportMotionFor, type VideoId } from '@/content/videos';
 import { cn } from '@/lib/cn';
-import { Reveal, revealPhoto } from '@/lib/motion';
-import { AirportBanner } from '@/components/airport/airport-header';
-import { MissingPage } from '@/components/common/missing-page';
-import { NoticeList } from '@/components/airport/notice-list';
-import { OpsLine } from '@/components/airport/ops-line';
-import { directoryCount, listingAsOf } from '@/components/commerce/commerce-view.server';
-import { placeSectionCounts } from '@/components/facilities/facility-places.server';
-import { OpsStatusSection } from '@/components/flights/ops-status-section';
-import { toNoticeViews } from '@/components/airport/notice-views.server';
-import { airportSectionMetadata, loadAirportPage, type AirportPageParams } from '@/components/airport/section-page';
-import { ExternalLink } from '@/components/common/external-link';
-import { KeyFact } from '@/components/common/key-fact';
-import { LocaleLink } from '@/components/common/locale-link';
-import { ProvenanceTag } from '@/components/common/provenance-tag';
-import { NotPublished } from '@/components/common/not-published';
-import { AddressText } from '@/components/common/address-text';
-import { noBreak } from '@/components/common/no-break';
-import { SectionHeading } from '@/components/common/section-heading';
-import { SourceNote } from '@/components/common/source-note';
-import { AIRPORT_SECTIONS, sectionPath, type AirportSectionId } from '@/components/shell/sections';
-import { Callout } from '@/components/ui/callout';
-import { ComingSoonBadge } from '@/components/coming-soon/coming-soon-page';
-import { DeferredImage } from '@/components/ui/deferred-image';
-import { EXPLORE_IMAGES, IMAGES, objectPosition } from '@/content/images';
-import { Card, CardLink } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
-import { Section } from '@/components/ui/section';
+import type { Translator } from '@/lib/i18n';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { SECTION_NODE, airportName, airportNav, siteNode, type AirportNav } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
 import { JsonLd, airportJsonLd } from '@/lib/seo';
-import { I18nPageScope } from '@/lib/i18n/page-scope';
+import { HubClock, HubStatusLine, type StatusNotice } from '@/components/airport/hub-live';
+import { hubFacts } from '@/components/airport/hub-facts';
+import { MeetingRow } from '@/components/airport/meeting-row';
+import { airportSectionMetadata, loadAirportPage, type AirportPageParams } from '@/components/airport/section-page';
+import { AnswerList, AnswerRow } from '@/components/common/answer-row';
+import { AddressText } from '@/components/common/address-text';
+import { ExternalLink } from '@/components/common/external-link';
+import { LocaleLink } from '@/components/common/locale-link';
+import { MissingPage } from '@/components/common/missing-page';
+import { PageCredits } from '@/components/common/page-credits';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
+import { SourcesDisclosure } from '@/components/common/sources-disclosure';
+import { Tile, TileGrid } from '@/components/common/tile-grid';
+import { DeparturesPreview } from '@/components/flights/departures-preview';
+import { Container } from '@/components/ui/container';
+import { Icon } from '@/components/ui/icon';
+import { objectPosition, toMediaImage, videoPosterImage, type MediaImage } from '@/components/ui/media';
+import { blurBackground, photoAttributes } from '@/components/ui/photo';
 
-/**
- * Redesign round one (critique items 7 and 8): Explore shows four large midnight media cards
- * (the places people come to the overview for), not eight pastel icon tiles that repeated the
- * section tabs and the "What do you need" module. Every other section stays one tap away in the
- * section tabs, the Sections sheet and the persona module.
- */
-const FEATURED_SECTIONS: readonly AirportSectionId[] = ['flights', 'map', 'shop-dine', 'lounges'];
-
-/** Every airport in the registry gets an overview page, including directory-only ones. */
+/** Every airport in the registry gets a hub, including directory-only ones. */
 export function generateStaticParams() {
   return airportSlugs().map((airport) => ({ airport }));
 }
 
 /**
- * The overview is fully static for every listed airport. An unknown code then waits for the
- * complete render instead of serving the fallback shell, so its first response is already a 404.
+ * The hub is fully static for every listed airport. An unknown code then waits for the complete
+ * render instead of serving the fallback shell, so its first response is already a 404.
  */
 export const ensureStatic = 'navigation';
 
@@ -58,378 +44,373 @@ export function generateMetadata({ params }: PageProps<'/[lang]/[airport]'>) {
 }
 
 /**
- * Airport overview: the airport banner, the scoped flight search, mode-aware quick actions and a
- * board preview, the airport's notices, key facts with their sources, and a card for each section
- * the airport has. Airports with little or no verified content say so and point to the official
- * channels.
+ * The airport hub (round 15, spec 3.3 to 3.5; mockup kul): the glance first, then a few calm screens.
  *
- * `params` is awaited without a page-level `<Suspense>` (round 2, a deliberate exception to the
- * Next.js notes, Do/Don't 1): every airport is listed by `generateStaticParams` and
- * `ensureStatic = 'navigation'` refuses any other, so nothing here waits on a request. A
- * boundary only made React send a skeleton and reveal the body later with its throttled `$RC`
- * script (Suspense content above about 12.8 KB of shell is outlined): LCP was 4.4 s on a phone.
+ * - **Full** (three or more offered sections: KLIA, Penang, Kota Kinabalu): the title (on desktop over
+ *   the airport's still photograph), every offered section as equal tiles and the Meeting row (one
+ *   phone screen), the next five departures, "Good to know" (at most three facts, each with its tag,
+ *   the fact the link), "About {airport}" and "Sources and dates", both closed.
+ * - **Short** (one or two sections: Kuching, Langkawi, Subang and the other board airports): the
+ *   title, the tiles in one row, the next departures, the one plain line naming what is not here
+ *   yet, About.
+ * - **Directory only** (no section: Pangkor and 17 more): the title, one honest sentence, where to
+ *   check today, the airports with a full guide, About. No tiles, no empty block (round 14's Pangkor
+ *   bug was an empty section).
+ *
+ * The tiles and the Meeting row are `airportNav(slug)`, the list the Sections panel shows (LN-T2,
+ * PG-T2). Missing sections are named once, here only, as plain text with one link to the gaps list
+ * (LN-T6). `params` is awaited without a page-level `<Suspense>` (round 2): every airport is listed
+ * by `generateStaticParams` and `ensureStatic` refuses any other, so nothing waits on a request.
  */
-/** Reservations of the airport contacts, in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
-const CONTACT_SLOTS = { label: 'slot-2', value: 'slot-2', note: 'slot-3 min-[24rem]:slot-2' };
-
 export default function AirportPage({ params }: PageProps<'/[lang]/[airport]'>) {
-  return (
-    <I18nPageScope namespaces={['home']}>
-      <Overview params={params} />
-    </I18nPageScope>
-  );
+  return <Hub params={params} />;
 }
 
-async function Overview({ params }: { params: AirportPageParams }) {
-  if (!airportSlugs().includes((await params).airport)) return <MissingPage />;
-  const { lang, t, airport, content, sections } = await loadAirportPage(params);
-  const place = airport.city === airport.state ? airport.city : `${airport.city}, ${airport.state}`;
-  const unverified = (field: (typeof airport.unverifiedFields)[number]): boolean => airport.unverifiedFields.includes(field);
-  const tag = (field: (typeof airport.unverifiedFields)[number]): Provenance => (unverified(field) ? 'estimated' : 'official');
-  const hint = (field: (typeof airport.unverifiedFields)[number]): string | undefined => (unverified(field) ? t('common.labels.unverified') : undefined);
-  const limited = airport.depth === 'listing' || !content.hasContent;
-  const official = getSource('mahb-airports-site');
-  const notices = toNoticeViews(getNotices(airport.slug), lang).filter((notice) => notice.airport === airport.slug);
-  // Round 13 ("Places"): the shops, facilities and lounges counts read the place model, so the
-  // overview agrees with the directory, the facilities and lounges pages and the floor plans.
-  const placeCounts = placeSectionCounts(content);
-  const shopDineCount = directoryCount(content);
-  const listedAsOf = listingAsOf(content);
-  const counts: Partial<Record<AirportSectionId, number>> = {
-    facilities: placeCounts.facilities,
-    transport: content.transport.length,
-    parking: content.carParks.length,
-    'shop-dine': shopDineCount,
-    lounges: placeCounts.lounges,
-  };
-  const available = AIRPORT_SECTIONS.filter((section) => section.id !== 'overview' && sections.includes(section.id));
-  const featured = available.filter((section) => FEATURED_SECTIONS.includes(section.id));
-  const explore = (featured.length >= 2 ? featured : available).slice(0, 4);
-  // Round 10 (client request 4): sections without content are not hidden any more. The row is
-  // filled up to four with the featured sections (then the others) that are coming soon here,
-  // marked as such; each opens its coming-soon page at the section's real URL.
-  const soon = AIRPORT_SECTIONS.filter((section) => section.id !== 'overview' && !sections.includes(section.id))
-    .sort((a, b) => Number(!FEATURED_SECTIONS.includes(a.id)) - Number(!FEATURED_SECTIONS.includes(b.id)))
-    .slice(0, Math.max(0, 4 - explore.length));
-  const cards = [...explore.map((section) => ({ section, soon: false })), ...soon.map((section) => ({ section, soon: true }))];
-  // Fast Track, one record per KLIA terminal (D-02 hand-off, round 2). The records share their
-  // provenance and sources, so both are shown once for the group (A-14).
-  const bookable = content.facilities.filter((facility) => facility.id.endsWith('-fast-track') && facility.bookingUrl);
-  // Round 4 (re-review 6.1.8): the airlines and the airport's own contact, only as far as the
-  // content has them; otherwise "Not published", never a guess (needs MAHB data for most airports).
-  const airlineNames = content.airlines.map((airline) => airline.name);
-  const airlinesValue =
-    airlineNames.length > 3 ? t('flightPages.overview.airlinesMore', { names: airlineNames.slice(0, 3).join(', '), count: airlineNames.length - 3 }) : airlineNames.join(', ');
-  const airlinesOfficial = content.airlines.length > 0 && content.airlines.every((airline) => airline.basis !== 'third-party');
-  const airlineSources = resolveSources([...new Set(content.airlines.flatMap((airline) => airline.sources))]);
-  const groupValues = new Set(GROUP_CONTACTS.map((contact) => contact.value));
-  const ownContacts = airport.contacts.filter((contact) => !groupValues.has(contact.value));
-  const bookableSources = resolveSources([...new Set(bookable.flatMap((facility) => facility.sources))]);
+type Template = 'full' | 'short' | 'directory';
 
-  // Redesign round one: at-a-glance tiles for the sections a traveller checks first, with the
-  // honest label of what is behind each (the board is a demonstration; counts are of our sources).
-  const glance = [
-    sections.includes('flights')
-      ? { id: 'flights' as const, icon: 'plane-takeoff' as const, label: t('nav.flights'), value: t('flightPages.look.flightsValue'), note: t('flightPages.look.flightsNote') }
-      : null,
-    sections.includes('transport') && content.transport.length > 0
-      ? { id: 'transport' as const, icon: 'train-front' as const, label: t('nav.groundTransport'), value: t.count('flightPages.look.transportValue', content.transport.length), note: t('flightPages.look.transportNote') }
-      : null,
-    sections.includes('parking') && content.carParks.length > 0
-      ? { id: 'parking' as const, icon: 'square-parking' as const, label: t('nav.parking'), value: t.count('flightPages.look.parkingValue', content.carParks.length), note: t('flightPages.look.parkingNote') }
-      : null,
-    // Round 13: every shop and restaurant in Malaysia Airports' listing, with the date it was read.
-    sections.includes('shop-dine') && listedAsOf
-      ? {
-          id: 'shop-dine' as const,
-          icon: 'utensils' as const,
-          label: t('nav.shopDine'),
-          value: t.count('flightPages.look.shopDineValue', shopDineCount),
-          // Polish X3: the date is one unit ("listing, 5 / Dec 2026" split at 390 px).
-          note: t('flightPages.look.shopDineNote', { date: noBreak(formatAsOf(listedAsOf, lang)) }),
-        }
-      : null,
-  ].filter((item): item is NonNullable<typeof item> => item !== null);
+/** Which hub template an airport gets (spec 3.3 to 3.5), from the sections it offers. */
+function templateFor(nav: AirportNav): Template {
+  if (nav.sections.length === 0) return 'directory';
+  return nav.sections.length <= 2 ? 'short' : 'full';
+}
+
+/** The build's time (a constant from next.config.ts, never the clock): notices that ended before it are left out. */
+const BUILD_TIME = Date.parse(process.env.MA_BUILD_TIME ?? '');
+
+/** A notice the status line may show: an advisory or warning of this airport that has not ended by the build. */
+function statusNotices(slug: string, lang: Lang): { notices: StatusNotice[]; initial?: string } {
+  const notices = getNotices(slug)
+    .filter((notice) => notice.airport === slug && (notice.severity === 'advisory' || notice.severity === 'warning'))
+    .filter((notice) => !notice.validTo || !Number.isFinite(BUILD_TIME) || Date.parse(notice.validTo) >= BUILD_TIME)
+    .map((notice) => ({ id: notice.id, title: pick(notice.title, lang), validFrom: notice.validFrom, validTo: notice.validTo }));
+  const live = (notice: StatusNotice) =>
+    Number.isFinite(BUILD_TIME) && (!notice.validFrom || BUILD_TIME >= Date.parse(notice.validFrom)) && (!notice.validTo || BUILD_TIME <= Date.parse(notice.validTo));
+  return { notices, initial: notices.find(live)?.id };
+}
+
+/** The still photograph of a full hub on desktop: the video's poster frame where the airport has a clip, else its photograph. */
+function hubStill(airport: Airport, lang: Lang): { image: MediaImage; credit: ImageId | VideoId } | undefined {
+  const video = airportMotionFor(airport.slug)?.video;
+  if (video) return { image: videoPosterImage(video, lang, { decorative: true }), credit: video.id as VideoId };
+  const photo = heroForAirport(airport.slug);
+  return photo ? { image: toMediaImage(photo, lang, { decorative: true }), credit: photo.id as ImageId } : undefined;
+}
+
+async function Hub({ params }: { params: AirportPageParams }) {
+  if (!airportSlugs().includes((await params).airport)) return <MissingPage />;
+  const { lang, t, airport, content } = await loadAirportPage(params);
+  const nav = airportNav(airport.slug, navData());
+  const template = templateFor(nav);
+  const name = airportName(airport.slug, lang);
+  const place = airport.city === airport.state ? airport.city : `${airport.city}, ${airport.state}`;
+  const still = template === 'full' ? hubStill(airport, lang) : undefined;
+  const status = statusNotices(airport.slug, lang);
+  const facts = template === 'full' ? hubFacts(airport.slug, t) : [];
+  const hasFlights = nav.sections.some((section) => section.id === 'flights');
+  const gaps = gapsHref(airport.slug);
+  const tag = (provenance: Provenance) => ({ provenance, label: t(`provenance.${provenance}.short`) });
+
+  // Missing sections, named once (spec 2.5): "Not in this prototype yet: shops and food, transit."
+  const missing =
+    nav.missing.length > 0 ? (
+      <p data-block="not-yet" className="type-body-sm text-ink-2">
+        {t('siteNav.localNav.missing', { sections: nav.missing.map((id) => t(siteNode(SECTION_NODE[id]).labelKey).toLocaleLowerCase(lang)).join(', ') })}{' '}
+        <LocaleLink href={gaps} className="link-action whitespace-nowrap">
+          {t('siteNav.localNav.soFar')}
+          <Icon name="chevron-right" size="xs" strokeWidth={2} />
+        </LocaleLink>
+      </p>
+    ) : null;
+
+  const airlineNames = content.airlines.map((airline) => airline.name);
+  const airlineSources = resolveSources([...new Set(content.airlines.flatMap((airline) => airline.sources))]);
+  const sources = [
+    { heading: t('airportPages.hub.about', { airport: name }), sources: [...resolveSources(airport.sources), ...airlineSources] },
+    ...(facts.length > 0 ? [{ heading: t('airportPages.hub.goodToKnow', { airport: name }), sources: resolveSources([...new Set(facts.flatMap((fact) => fact.sources))]) }] : []),
+  ];
 
   return (
     <>
       <JsonLd data={airportJsonLd(airport, lang)} />
-      {/* Round 6 (review-3 9.1 item 7): the flight search first, on the first phone screen; the
-          notices follow it. Redesign round one: it sits on the airport's cinematic header. */}
-      <AirportBanner
-        airport={airport}
-        lang={lang}
-        sections={sections}
-        search={
-          sections.includes('flights') ? (
+      <HubTitle
+        name={airport.name}
+        line={
+          template === 'directory' ? (
+            `${pick(CLASSIFICATION_LABELS[airport.classification], lang)} · ${place}`
+          ) : (
             <>
-              {/* Round 13 (item 4): one operational line in the first screen, from the same notices as below. */}
-              {opsServicesFor(airport.slug).length > 0 ? <OpsLine airport={airport.slug} notices={getNotices(airport.slug)} noticesHref="#airport-notices-title" className="mb-5 sm:mb-6" /> : null}
-              <AirportFlightSearch slug={airport.slug} name={airport.shortName} hasFlights onMedia />
+              {place} <HubClock timeZone={airport.timezone} lead="· " />
             </>
-          ) : undefined
+          )
         }
+        still={still?.image}
+        status={status.notices.length > 0 ? <HubStatusLine notices={status.notices} initial={status.initial} href={`/notices#notices-${airport.slug}`} onPhoto={Boolean(still)} /> : null}
       />
 
-      {glance.length > 0 || opsServicesFor(airport.slug).length > 0 ? (
-        <Section spacing="sm" aria-labelledby="airport-glance-title" className="pb-4 sm:pb-6">
-          <h2 id="airport-glance-title" className="type-title-lg mb-4 text-ink">
-            {t('flightPages.look.glanceTitle')}
+      {template === 'directory' ? (
+        <DirectoryOnly t={t} lang={lang} gaps={gaps} />
+      ) : (
+        <Container as="section" aria-labelledby="hub-everything" data-block="hub-grid" className="mt-4 md:mt-8">
+          <h2 id="hub-everything" className="sr-only">
+            {t('siteNav.localNav.everythingAt', { airport: name })}
           </h2>
-          {glance.length > 0 ? (
-            // Round 14 (spec 7.4): every grid below the airport's header settles into place in turn as
-            // it scrolls into view (`Reveal stagger`); one already in the window is left as it is.
-            // Round 14 (spec 4.4 grid 13): every figure the same size; label, value (never clamped) and
-            // note in reserved lines, so a two-line note no longer makes its card taller on a phone.
-            <Reveal as="ul" stagger data-proportion="glance" className={cn('grid-uniform gap-3 sm:grid-cols-2', glance.length >= 4 ? 'xl:grid-cols-4' : glance.length >= 3 ? 'lg:grid-cols-3' : '')}>
-              {glance.map((item) => (
-                <Card as="li" key={item.id} interactive className="flex min-w-0 items-center gap-4 rounded-2xl p-4 sm:p-5">
-                  <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-midnight text-gold-bright shadow-sm">
-                    <Icon name={item.icon} size="md" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="type-caption slot-1 font-semibold text-ink-2">{item.label}</p>
-                    <h3 className="type-title-md slot-2 text-ink">
-                      <CardLink href={sectionPath(airport.slug, item.id)}>{item.value}</CardLink>
-                    </h3>
-                    <p className="type-caption slot-2 xl:slot-3 mt-0.5 text-ink-2">{item.note}</p>
-                  </div>
-                  <Icon name="arrow-right" size="sm" className="shrink-0 text-ink-2 transition-transform duration-fast motion-ok:group-hover/card:translate-x-0.5" />
-                </Card>
-              ))}
-            </Reveal>
-          ) : null}
-          {/* Service status tiles with demo queue estimates (B-01 hand-off, round 2), now tiles.
-              Renders nothing for an airport without any of the services. */}
-          <OpsStatusSection airport={airport.slug} headingLevel={3} variant="tiles" className={glance.length > 0 ? 'mt-8' : undefined} />
-        </Section>
-      ) : null}
-
-      <Section spacing="sm" aria-labelledby="airport-notices-title" className="pt-6 sm:pt-8">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-          <h2 id="airport-notices-title" className="type-title-lg text-ink">
-            {t('airportPage.noticesTitle', { airport: airport.shortName })}
-          </h2>
-        </div>
-        <NoticeList notices={notices} emptyText={t('notices.none')} linkToAll compact className="max-w-narrow" />
-      </Section>
-
-      {limited ? (
-        <Section spacing="sm" className="pt-0">
-          <Callout tone="neutral" icon="info" title={t('airportPage.limited.title')} className="max-w-narrow">
-            <p>{airport.depth === 'listing' ? t('airportPage.limited.listing') : t('airportPage.limited.noContent')}</p>
-            <p className="mt-1.5">{t('airportPage.limited.pointer')}</p>
-          </Callout>
-        </Section>
-      ) : null}
-
-      {cards.length > 0 ? (
-        <Section tone="subtle" spacing="md" aria-labelledby="airport-explore-title">
-          <div className="mb-6 flex flex-col gap-1">
-            {/* Round 14 (spec 2.5): the "Explore" kicker repeated the heading ("Explore KLIA"), so it
-                is gone; the heading carries the section. */}
-            <h2 id="airport-explore-title" className="type-title-lg text-ink">
-              {t('airportPage.exploreTitle', { airport: airport.shortName })}
-            </h2>
-            <p className="type-body-sm text-ink-2">{soon.length > 0 ? t('comingSoonPages.overviewLead') : t('airportPage.exploreLead')}</p>
-          </div>
-          {/* The cards rise (words over midnight never fade); their photographs fade up from the
-              card's midnight as they settle (`photo`). */}
-          <Reveal as="ul" stagger photo className={cn('grid gap-3 sm:grid-cols-2 sm:gap-4', cards.length >= 4 ? 'lg:grid-cols-4' : cards.length === 3 ? 'lg:grid-cols-3' : '')}>
-            {cards.map(({ section, soon: comingSoon }) => {
-              const count = comingSoon ? undefined : counts[section.id];
-              // Polish 1b (critique-redesign1b item 9): the airport's own photograph where the library
-              // has one for the section (decorative: the title is the link), requested near the
-              // viewport only; the words keep a scrim under them. Otherwise the line drawing.
-              const photoId = comingSoon ? undefined : EXPLORE_IMAGES[airport.slug]?.[section.id];
-              const photo = photoId ? IMAGES[photoId] : undefined;
-              return (
-                <Card
-                  as="li"
-                  key={section.id}
-                  interactive
-                  data-coming-soon={comingSoon ? '' : undefined}
-                  className={cn(
-                    'on-media relative isolate flex min-h-52 min-w-0 flex-col justify-end overflow-hidden rounded-3xl border-0 bg-midnight p-5 text-ink sm:min-h-64 sm:p-6',
-                    comingSoon && 'outline outline-1 -outline-offset-1 outline-dashed outline-[color-mix(in_oklab,var(--color-gold-bright)_55%,transparent)]',
-                  )}
-                >
-                  {comingSoon ? (
-                    <span aria-hidden="true" className="absolute top-5 left-5 sm:top-6 sm:left-6">
-                      <ComingSoonBadge label={t('comingSoonPages.badge')} />
-                    </span>
-                  ) : null}
-                  {photo ? (
-                    <span aria-hidden="true" {...revealPhoto} className="absolute inset-0 -z-10">
-                      <DeferredImage
-                        src={photo.src}
-                        alt=""
-                        fill
-                        sizes="(min-width: 64rem) 25vw, (min-width: 40rem) 50vw, 100vw"
-                        quality={60}
-                        blurDataURL={photo.blurDataURL}
-                        style={{ objectPosition: objectPosition(photo) }}
-                        className="object-cover transition-[scale] duration-slower ease-out motion-ok:group-hover/card:scale-[1.04]"
-                      />
-                    </span>
-                  ) : (
-                    <>
-                      {/* The vignette: a deep gradient and the section's line icon drawn large and faint (decoration). */}
-                      <span aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(120%_90%_at_100%_0%,color-mix(in_oklab,var(--color-gold)_24%,transparent),transparent_60%),linear-gradient(160deg,var(--color-midnight-2),var(--color-midnight))]" />
-                      <span aria-hidden="true" className="absolute -top-3 -right-3 -z-10 text-gold-bright/25 transition-transform duration-slow ease-out motion-ok:group-hover/card:scale-105">
-                        <Icon name={section.icon} strokeWidth={0.75} className="size-36 sm:size-44" />
-                      </span>
-                    </>
-                  )}
-                  <div className={cn('flex flex-col', photo && 'scrim-behind -mx-5 -mb-5 rounded-b-[inherit] px-5 pt-6 pb-5 [--scrim-behind-fade:3rem] sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6')}>
-                    {count ? <span className="type-display-md text-gold-bright [font-variant-numeric:tabular-nums]">{count}</span> : null}
-                    <h3 className="type-title-lg mt-1 text-ink">
-                      <CardLink href={sectionPath(airport.slug, section.id)}>
-                        {t(section.labelKey)}
-                        {comingSoon ? <span className="sr-only">, {t('comingSoonPages.badge')}</span> : null}
-                      </CardLink>
-                    </h3>
-                    {section.descriptionKey ? <p className="type-body-sm mt-1 text-ink-2">{t(section.descriptionKey)}</p> : null}
-                    <Icon name="arrow-right" size="sm" strokeWidth={1.75} className="mt-4 text-gold-bright transition-transform duration-base motion-ok:group-hover/card:translate-x-1" />
-                  </div>
-                </Card>
-              );
+          {/* `name={label}`: the tile's name is its visible text, soft hyphens included (screen readers
+              skip them); an `aria-label` without them fails axe's label-content-name-mismatch in Malay. */}
+          <TileGrid labelledBy="hub-everything">
+            {nav.sections.map((section) => {
+              const label = t(section.tileLabelKey);
+              return <Tile key={section.id} href={section.href} icon={section.icon} label={label} name={label} data-section={section.id} />;
             })}
-          </Reveal>
-        </Section>
+          </TileGrid>
+          {nav.meeting ? <MeetingRow href={nav.meeting.href} label={t(nav.meeting.labelKey, { airport: name })} className="mt-2 md:mt-3" /> : null}
+        </Container>
+      )}
+
+      {hasFlights ? (
+        <Container className={template === 'short' ? 'mt-10 md:mt-18' : 'mt-14 md:mt-18'}>
+          <DeparturesPreview airport={airport.slug} heading="next" />
+        </Container>
       ) : null}
 
-      <Section spacing="md">
-        <LazyAirportFlightTools slug={airport.slug} name={airport.shortName} hasFlights={sections.includes('flights')} />
-      </Section>
+      {/* After the departures on every template (spec 3.4 block 5), so the first phone screen keeps to
+          the airport's own sections and its one link to About this prototype is the Demo line's. */}
+      {missing && template !== 'directory' ? <Container className="mt-6 md:mt-10">{missing}</Container> : null}
 
-      {bookable.length > 0 ? (
-        <Section spacing="md" aria-labelledby="airport-services-title" className="pt-0">
-          <SectionHeading id="airport-services-title" title={t('airportPage.servicesTitle')} lead={t('airportPage.servicesLead')} variant="title" />
-          <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2">
-            {bookable.map((facility) => (
-              <Card as="li" key={facility.id} variant="midnight" className="flex min-w-0 flex-col gap-2 rounded-2xl p-5 sm:p-6">
-                <h3 className="type-title-md text-ink">
-                  {pick(facility.name, lang)}
-                  {facility.terminal ? <span className="type-body-sm ml-2 font-normal text-ink-2">{terminalLabel(airport, facility.terminal, lang)}</span> : null}
-                </h3>
-                <p className="type-body-sm text-ink-2">{t('airportPage.fastTrackSummary')}</p>
-                <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-1">
-                  <LocaleLink href={`${sectionPath(airport.slug, 'facilities')}#${facility.id}`} className="link-action type-body-sm">
-                    {t('airportPage.fastTrackDetails')}
-                    <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
-                  </LocaleLink>
-                  {facility.bookingUrl ? (
-                    <ExternalLink href={facility.bookingUrl} variant="action" className="type-body-sm" data-handoff="fast-track-booking">
-                      {t('airportPage.fastTrackBook')}
-                    </ExternalLink>
-                  ) : null}
-                </div>
-              </Card>
+      {facts.length > 0 ? (
+        <Container as="section" aria-labelledby="hub-good-to-know" data-block="good-to-know" className="mt-14 md:mt-18">
+          <h2 id="hub-good-to-know" className="type-display-sm mb-4 text-balance text-ink md:type-display-md md:mb-6">
+            {t('airportPages.hub.goodToKnow', { airport: name })}
+          </h2>
+          <AnswerList layout="columns" labelledBy="hub-good-to-know">
+            {facts.map((fact) => (
+              <AnswerRow key={fact.id} href={fact.href} fact={fact.text} tag={tag(fact.provenance)} />
             ))}
-          </Reveal>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <ProvenanceTag provenance={bookable[0].provenance} length="short" />
-            <SourceNote sources={bookableSources} />
-          </div>
-        </Section>
+          </AnswerList>
+        </Container>
       ) : null}
 
-      <Section tone={cards.length > 0 ? 'subtle' : 'page'} spacing="md" aria-labelledby="airport-facts-title">
-        <SectionHeading id="airport-facts-title" title={t('airportPage.factsTitle')} lead={t('airportPage.factsLead')} variant="title" />
-        <Reveal stagger className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Round 5 (A-14, at most 8 type sizes): the two codes in the data face at the step the
-              page already uses for times (20 px), not a 24 px step of their own. */}
-          <KeyFact label={t('airportPage.facts.iata')} value={<span className="type-data-lg">{airport.code}</span>} provenance={tag('code')} hint={hint('code')} />
-          <KeyFact
-            label={t('airportPage.facts.icao')}
-            value={airport.icao ? <span className="type-data-lg">{airport.icao}</span> : <NotPublished />}
-            provenance={airport.icao ? tag('icao') : undefined}
-            hint={airport.icao ? (unverified('icao') ? t('airportPage.facts.icaoUnverified') : undefined) : t('airportPage.facts.icaoMissing')}
-          />
-          <KeyFact
-            label={t('airportPage.facts.classification')}
-            value={pick(CLASSIFICATION_LABELS[airport.classification], lang)}
-            provenance={tag('network-membership')}
-            hint={hint('network-membership')}
-          />
-          <KeyFact label={t('airportPage.facts.location')} value={place} provenance={tag('location')} hint={hint('location')} />
-          <KeyFact
-            label={t('flightPages.overview.airlines')}
-            value={airlineNames.length > 0 ? <span data-airlines="">{airlinesValue}</span> : <NotPublished />}
-            hint={airlineNames.length > 0 ? undefined : t('flightPages.overview.airlinesMissing')}
-            provenance={airlineNames.length > 0 ? (airlinesOfficial ? 'official' : 'estimated') : undefined}
-            sources={airlineNames.length > 0 ? airlineSources : undefined}
-            className="sm:col-span-2 lg:col-span-4"
-          />
-        </Reveal>
-        <div className="mt-5 flex flex-wrap items-start gap-x-6 gap-y-1">
-          <SourceNote sources={resolveSources(airport.sources)} />
-          {airport.asOf ? <p className="type-caption py-2 text-ink-2">{t('freshness.asOf', { date: formatAsOf(airport.asOf, lang) })}</p> : null}
-        </div>
-
-        {/* Target of "Official contacts" on the status lines (round 4, 6.1.1). */}
-        <h3 id="airport-contacts" className="type-title-md mt-10 mb-3 scroll-mt-28 text-ink">
-          {t('airportPage.contactsTitle')}
-        </h3>
-        {ownContacts.length === 0 ? (
-          <p data-own-contact="missing" className="type-body-sm mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-2">
-            <span className="font-semibold text-ink">{t('flightPages.overview.ownContact')}:</span>
-            <NotPublished />
-            <span>{t('flightPages.overview.ownContactMissing')}</span>
-          </p>
-        ) : null}
-        {/* Round 14 (spec 4.4 grid 12): every contact the same size; the number or address is never
-            clamped (it wraps anywhere, not mid-word only: layout-round4's "no word broken" check
-            reads Malay at 360 px), the note keeps its reserved lines. */}
-        <Reveal as="ul" stagger data-proportion="airport-contacts" className="grid-uniform gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {airport.contacts.map((contact) => (
-            <li key={`${contact.kind}-${contact.value}`} className="flex min-w-0 gap-3.5 rounded-xl border border-line bg-surface p-4 shadow-sm">
-              <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
-                <Icon name={contact.kind} size="sm" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className={cn('type-body-sm text-ink-2', CONTACT_SLOTS.label)}>{pick(contact.label, lang)}</p>
-                <p className={cn('type-body [overflow-wrap:anywhere] text-ink', CONTACT_SLOTS.value)}>
-                  {contact.href ? (
-                    contact.href.startsWith('http') ? (
-                      <ExternalLink href={contact.href}>
-                        <AddressText value={contact.value} />
-                      </ExternalLink>
-                    ) : (
-                      <a href={contact.href} className="link inline-flex min-h-8 items-center touch:min-h-11">
-                        {contact.href.startsWith('mailto:') ? <AddressText value={contact.value} /> : contact.value}
-                      </a>
-                    )
-                  ) : (
-                    <span className="font-semibold">{contact.value}</span>
-                  )}
-                </p>
-                {/* Polish X3 (spec 4.2 item 2: never an empty gap): "Hours and scope not published" in the
-                    site's not-published style where the content has no note. */}
-                <p className={cn('type-caption mt-1 text-ink-2', CONTACT_SLOTS.note)}>
-                  {contact.note ? (
-                    pick(contact.note, lang)
-                  ) : (
-                    <span data-not-published="" className="inline-flex items-start gap-1.5 font-medium">
-                      <Icon name="circle-dashed" size="xs" className="mt-0.5 shrink-0" />
-                      {t('common.labels.contactNoteNotPublished')}
-                    </span>
-                  )}
-                </p>
-              </div>
-            </li>
-          ))}
-        </Reveal>
-        {official ? (
-          <p className="type-body-sm mt-4 text-ink-2">
-            {t('empty.officialPointer')}{' '}
-            <ExternalLink href={official.url} className="text-ink">
-              {t('footer.officialSite')}
-            </ExternalLink>
-          </p>
-        ) : null}
-      </Section>
+      <Container data-block="closers" className={cn('flex flex-col gap-2 pb-8 md:pb-6', template === 'full' ? 'mt-14 md:mt-16' : 'mt-10 md:mt-14')}>
+        <AboutAirport
+          t={t}
+          lang={lang}
+          airport={airport}
+          name={name}
+          place={place}
+          template={template}
+          airlineNames={airlineNames}
+          airlinesOfficial={content.airlines.length > 0 && content.airlines.every((airline) => airline.basis !== 'third-party')}
+        />
+        <SourcesDisclosure t={t} airport={{ name, gapsHref: gaps }} groups={sources} id="hub-sources" />
+        {still ? <PageCredits lang={lang} ids={[still.credit]} className="mt-4 max-md:hidden" /> : null}
+      </Container>
     </>
+  );
+}
+
+/** A 1 × 1 transparent GIF: what a phone's `<img>` shows, so the desktop photograph is never fetched there. */
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+/**
+ * The hub's title (spec 3.3 block 2): the h1 (the place's full name, P11) and one line (place and
+ * airport time; a directory-only airport's type and place). Phones: a plain block, no image. Desktop:
+ * a full hub sits on its still photograph (400 px, the title over a scrim), fetched only from 48rem
+ * (`<picture>`), never on a phone.
+ */
+function HubTitle({ name, line, still, status }: { name: string; line: ReactNode; still?: MediaImage; status: ReactNode }) {
+  return (
+    <div data-block="hub-title" className={cn('relative', still && 'md:h-100 md:overflow-hidden md:bg-midnight')}>
+      {still ? <HubStill image={still} /> : null}
+      <Container className={cn('relative pt-5', still ? 'md:absolute md:inset-x-0 md:bottom-10 md:pt-0' : 'md:pt-14')}>
+        <h1 className={cn('type-display-md text-balance text-ink md:type-display-lg', still && 'md:text-on-midnight')}>{name}</h1>
+        <p className={cn('type-body mt-1.5 text-ink-2', still && 'md:mt-2.5 md:text-on-midnight-dim')}>{line}</p>
+        {status}
+      </Container>
+    </div>
+  );
+}
+
+function HubStill({ image }: { image: MediaImage }) {
+  const attributes = photoAttributes(image.src, '100vw', { quality: 65 });
+  const position = objectPosition(image.focal);
+  return (
+    <div aria-hidden="true" className="absolute inset-0 max-md:hidden" style={blurBackground(image.blurDataURL, position)}>
+      <picture>
+        <source media="(min-width: 48rem)" srcSet={attributes.srcSet ?? attributes.src} sizes="100vw" />
+        {/* Art direction: below 48rem the transparent pixel, so a phone never fetches the photograph. */}
+        <img src={PIXEL} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 size-full object-cover" style={{ objectPosition: position }} />
+      </picture>
+      <div className="hub-still-scrim absolute inset-0" />
+    </div>
+  );
+}
+
+/** A directory-only airport (spec 3.5): one honest sentence, where to check today, the airports with a full guide. */
+function DirectoryOnly({ t, lang, gaps }: { t: Translator; lang: Lang; gaps: string }) {
+  const official = getSource('mahb-airports-site');
+  const group = GROUP_CONTACTS[0];
+  const full = Object.entries(navData().offered)
+    .filter(([, sections]) => sections.length >= 3)
+    .map(([slug]) => slug);
+  return (
+    <Container data-block="directory-only" className="mt-5 flex flex-col gap-8">
+      <p className="type-body max-w-reading text-ink">
+        {t('airportPages.hub.directoryOnly')}{' '}
+        <LocaleLink href={gaps} className="link-action whitespace-nowrap">
+          {t('siteNav.localNav.soFar')}
+          <Icon name="chevron-right" size="xs" strokeWidth={2} />
+        </LocaleLink>
+      </p>
+      <section aria-labelledby="hub-check-today" data-where-to-check="">
+        <h2 id="hub-check-today" className="type-title-md text-ink">
+          {t('airportPages.hub.whereToCheck')}
+        </h2>
+        <ul className="mt-2 flex flex-col gap-1">
+          {official ? (
+            <li>
+              <ExternalLink href={official.url} variant="action" className="type-body">
+                {t('airportPages.hub.officialSite')}
+              </ExternalLink>
+            </li>
+          ) : null}
+          {group?.href ? (
+            <li>
+              <a href={group.href} className="link-action type-body">
+                <Icon name="phone" size="sm" strokeWidth={1.75} />
+                {t('airportPages.hub.groupLine', { phone: group.value })}
+              </a>
+            </li>
+          ) : null}
+        </ul>
+      </section>
+      <p data-full-guides="" className="type-body text-ink">
+        {t('airportPages.hub.fullGuides')}{' '}
+        {full.map((slug, index) => (
+          <span key={slug}>
+            {index > 0 ? <span aria-hidden="true"> · </span> : null}
+            <LocaleLink href={`/${slug}`} className="link">
+              {airportName(slug, lang)}
+            </LocaleLink>
+          </span>
+        ))}
+      </p>
+    </Container>
+  );
+}
+
+/**
+ * "About {airport}" (spec 3.3 block 6, 3.4 block 6, 3.5): closed. Codes, type, location and airlines,
+ * each with its tag; the airport's own contacts and "All contacts ›" on a full hub; "Where to check
+ * today" (the official website and the group line) on a short one. A directory-only airport keeps its
+ * code and location, tagged, and nothing unverified.
+ */
+function AboutAirport({
+  t,
+  lang,
+  airport,
+  name,
+  place,
+  template,
+  airlineNames,
+  airlinesOfficial,
+}: {
+  t: Translator;
+  lang: Lang;
+  airport: Airport;
+  name: string;
+  place: string;
+  template: Template;
+  airlineNames: string[];
+  airlinesOfficial: boolean;
+}) {
+  type Field = (typeof airport.unverifiedFields)[number];
+  const provenanceOf = (...fields: Field[]): Provenance => (fields.some((field) => airport.unverifiedFields.includes(field)) ? 'estimated' : 'official');
+  const codes = [airport.code, template === 'directory' ? undefined : airport.icao].filter(Boolean).join(' · ');
+  const codeFields: Field[] = template !== 'directory' && airport.icao ? ['code', 'icao'] : ['code'];
+  const airlines =
+    airlineNames.length > 3 ? t('airportPages.hub.airlinesMore', { names: airlineNames.slice(0, 3).join(', '), count: airlineNames.length - 3 }) : airlineNames.join(', ');
+  const rows: { key: string; label: string; value: ReactNode; provenance: Provenance }[] = [
+    { key: 'codes', label: t('airportPages.hub.codes'), value: codes, provenance: provenanceOf(...codeFields) },
+    ...(template === 'directory'
+      ? []
+      : [{ key: 'type', label: t('airportPages.hub.classification'), value: pick(CLASSIFICATION_LABELS[airport.classification], lang), provenance: provenanceOf('network-membership') }]),
+    { key: 'location', label: t('airportPages.hub.location'), value: place, provenance: provenanceOf('location') },
+    ...(airlineNames.length > 0 && template !== 'directory'
+      ? [{ key: 'airlines', label: t('airportPages.hub.airlines'), value: <span data-airlines="">{airlines}</span>, provenance: (airlinesOfficial ? 'official' : 'estimated') as Provenance }]
+      : []),
+  ];
+  const groupValues = new Set(GROUP_CONTACTS.map((contact) => contact.value));
+  const own = template === 'full' ? airport.contacts.filter((contact) => !groupValues.has(contact.value)) : [];
+  const official = getSource('mahb-airports-site');
+  const group = GROUP_CONTACTS[0];
+  return (
+    <details data-about="" className="sources-disclosure">
+      <summary>
+        <span>{t('airportPages.hub.about', { airport: name })}</span>
+        <Icon name="plus" size="md" strokeWidth={2} data-when="closed" className="sources-disclosure-icon" />
+        <Icon name="minus" size="md" strokeWidth={2} data-when="open" className="sources-disclosure-icon" />
+      </summary>
+      <div className="sources-disclosure-body">
+        <dl className="flex flex-col divide-y divide-line border-y border-line">
+          {rows.map((row) => (
+            <div key={row.key} data-row="" className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3">
+              <dt className="type-body-sm w-28 shrink-0 font-semibold text-ink-2">{row.label}</dt>
+              <dd className="type-body flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-ink">
+                <span className="min-w-0">{row.value}</span>
+                <ProvenanceTagView provenance={row.provenance} label={t(`provenance.${row.provenance}.short`)} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {own.length > 0 ? (
+          <ul className="mt-4 flex flex-col gap-2">
+            {own.map((contact) => (
+              <li key={`${contact.kind}-${contact.value}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <span className="type-body-sm text-ink-2">{pick(contact.label, lang)}</span>
+                {contact.href ? (
+                  contact.href.startsWith('http') ? (
+                    <ExternalLink href={contact.href} className="type-body text-ink">
+                      <AddressText value={contact.value} />
+                    </ExternalLink>
+                  ) : (
+                    <a href={contact.href} className="link type-body text-ink">
+                      {contact.href.startsWith('mailto:') ? <AddressText value={contact.value} /> : contact.value}
+                    </a>
+                  )
+                ) : (
+                  <span className="type-body font-semibold text-ink">{contact.value}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {template === 'short' ? (
+          <div className="mt-4">
+            <p className="type-body-sm font-semibold text-ink">{t('airportPages.hub.whereToCheck')}</p>
+            <ul className="mt-1 flex flex-col gap-1">
+              {official ? (
+                <li>
+                  <ExternalLink href={official.url} variant="action" className="type-body-sm">
+                    {t('airportPages.hub.officialSite')}
+                  </ExternalLink>
+                </li>
+              ) : null}
+              {group?.href ? (
+                <li>
+                  <a href={group.href} className="link-action type-body-sm">
+                    {t('airportPages.hub.groupLine', { phone: group.value })}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+          </div>
+        ) : null}
+        {template !== 'directory' ? (
+          <LocaleLink href="/help/contact" className="link-action type-body-sm mt-4">
+            {t('airportPages.hub.allContacts')}
+            <Icon name="chevron-right" size="xs" strokeWidth={2} />
+          </LocaleLink>
+        ) : null}
+      </div>
+    </details>
   );
 }

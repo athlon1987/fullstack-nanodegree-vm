@@ -25,6 +25,13 @@ async function openDirectory(page: Page, path: string) {
   await page.goto(path);
   await expect(page.locator('main [data-outlet-tile]').first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.locator('main [data-tile-status="hours"]').count(), { timeout: 15_000 }).toBe(0);
+  // Round 15 (D-2): the directory opens on its first 24 tiles; these round-14 checks are about the
+  // whole list, so they open the rest first ("Show all 214"). The first view is PG-T8's.
+  const reveal = page.locator('main [data-reveal-button] button');
+  if (await reveal.count()) {
+    await reveal.click();
+    await expect(page.locator('main [data-reveal-group]')).not.toHaveAttribute('hidden');
+  }
 }
 
 const tiles = (page: Page) => page.locator('main [data-outlet-tile]');
@@ -39,6 +46,37 @@ const MARKED_TILES = 62;
 async function choose(page: Page, name: RegExp) {
   await page.getByRole('main').getByRole('radio', { name }).locator('xpath=..').click();
   await expect(page.getByRole('main').getByRole('radio', { name })).toBeChecked();
+}
+
+/**
+ * Round 15 (spec 3.8 Shops and food block 3): Kind and Category stay on the face; Terminal, Area, Side of
+ * security, Open now, Halal and Order are in the one Filters sheet at both widths (round 14: the rail on
+ * desktops). `openFilters` opens it and returns it; `closeFilters` closes it with Escape. The sheet is
+ * "Filters" in English and "Penapis" in Malay.
+ */
+const FILTERS_SHEET = /^(Filters|Penapis)$/;
+async function openFilters(page: Page) {
+  await page.locator('main [data-filters-button]').click();
+  const sheet = page.getByRole('dialog', { name: FILTERS_SHEET });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+async function closeFilters(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: FILTERS_SHEET })).toBeHidden();
+}
+/** Choose a terminal in the sheet (its segmented control: the radio is inside the label). */
+async function chooseTerminal(page: Page, name: RegExp) {
+  const sheet = page.getByRole('dialog', { name: FILTERS_SHEET });
+  await sheet.getByRole('radio', { name }).locator('xpath=..').click();
+  await expect(sheet.getByRole('radio', { name })).toBeChecked();
+}
+/** Choose a category beside Kind: a chip from 64rem (desktop), the select below. */
+async function chooseCategory(page: Page, key: string, label: string) {
+  const chips = page.locator('main [data-category-chips]');
+  if (await chips.isVisible()) await chips.locator('label', { hasText: new RegExp(`^${label}`) }).click();
+  else await page.locator('main select[data-category-select]').selectOption(key);
+  await expect(page).toHaveURL(new RegExp(`cat=${key}`));
 }
 
 /**
@@ -119,6 +157,7 @@ function tileFacts(page: Page) {
         height: box.height,
         x: Math.round(box.left),
         statusText: status.textContent ?? '',
+        statusKind: status.getAttribute('data-tile-status') ?? '',
         statusLines: Math.round(text.getBoundingClientRect().height / line),
         statusCut: text.scrollWidth > text.clientWidth + 0.5,
         plate: plateEl.getAttribute('data-logo-plate') ?? '',
@@ -158,7 +197,10 @@ test.describe('S-T1, S-T10: every tile the same size; every status line one line
         expect(facts.length, path).toBe(214);
         expect(spread(facts.map((fact) => fact.width)), `${path} at ${width}: tile widths`).toBeLessThanOrEqual(1);
         expect(spread(facts.map((fact) => fact.height)), `${path} at ${width}: tile heights`).toBeLessThanOrEqual(1);
-        const wrapped = facts.filter((fact) => fact.statusLines !== 1 || fact.statusCut).map((fact) => `${fact.name}: ${fact.statusText}`);
+        // Round 15 (BU-6h): a tile whose hours are not published leaves its status line empty (its
+        // height is kept, so the tiles above stay equal); every other status is one line, never cut.
+        expect(facts.filter((fact) => fact.statusText.trim() === '' && fact.statusKind !== 'none').map((fact) => fact.name), `${path}: empty status lines`).toEqual([]);
+        const wrapped = facts.filter((fact) => fact.statusKind !== 'none' && (fact.statusLines !== 1 || fact.statusCut)).map((fact) => `${fact.name}: ${fact.statusText}`);
         expect(wrapped, `${path} at ${width}: status lines that wrap or are cut`).toEqual([]);
         // Polish F1: the category and the location fit their reserved lines and are never cut.
         for (const key of ['category', 'location'] as const) {
@@ -206,15 +248,18 @@ test.describe('S-T1, S-T10: every tile the same size; every status line one line
     const staticTiles = html.match(/data-outlet-tile="/g)?.length ?? 0;
     await openDirectory(page, '/en/kul/shop-dine?sort=suggested');
     const main = page.getByRole('main');
-    await expect(main.getByRole('combobox', { name: 'Sort by' })).toHaveValue('name');
     await expect(main.locator('[data-dropped-filters]')).toHaveCount(0);
     await expect(main.getByRole('heading', { level: 3, name: /^A\b/ })).toBeVisible();
     // The hydrated directory lists what the static HTML listed: both terminals, until the reader chooses.
     expect(staticTiles).toBe(214);
     await expect(tiles(page)).toHaveCount(214);
-    await expect(main.getByRole('radio', { name: /Both/ })).toBeChecked();
+    // Round 15: the order and the terminal are in Filters.
+    const sheet = await openFilters(page);
+    await expect(sheet.getByRole('combobox', { name: 'Order' })).toHaveValue('name');
+    await expect(sheet.getByRole('radio', { name: /Both/ })).toBeChecked();
     // Offered, never applied: "Yours" under T2.
-    await expect(main.getByRole('radio', { name: /Terminal 2\s*Yours/ })).not.toBeChecked();
+    await expect(sheet.getByRole('radio', { name: /Terminal 2\s*Yours/ })).not.toBeChecked();
+    await closeFilters(page);
   });
 });
 
@@ -310,7 +355,7 @@ test.describe('S-T3: marks, typographic plates and the tiles’ link names', () 
 });
 
 test.describe('S-T4: filters change the count, write the URL and survive a reload', () => {
-  test.skip(({ isMobile }) => isMobile, 'the rail; phones use the sheet (S-T6)');
+  test.skip(({ isMobile }) => isMobile, 'measured once on the desktop project; phones use the same sheet (S-T6)');
 
   test('kind, terminal, category, side of security, open now, halal and search', async ({ page }) => {
     await preferences(page);
@@ -325,13 +370,19 @@ test.describe('S-T4: filters change the count, write the URL and survive a reloa
     await openDirectory(page, '/en/kul/shop-dine');
     await listen();
     const main = page.getByRole('main');
+    /** Run `act` inside the Filters sheet and close it again. */
+    const inSheet = async (act: (sheet: ReturnType<Page['getByRole']>) => Promise<unknown>) => {
+      const sheet = await openFilters(page);
+      await act(sheet);
+      await closeFilters(page);
+    };
     const steps: { name: string; act: () => Promise<unknown>; url: RegExp; check: () => Promise<unknown> }[] = [
       // First, while the whole directory is listed: at noon a few places with daily hours are closed.
-      { name: 'open now', act: () => main.getByRole('switch', { name: 'Open now' }).click(), url: /open=1/, check: () => expect(main.getByRole('switch', { name: 'Open now' })).toBeChecked() },
+      { name: 'open now', act: () => inSheet((sheet) => sheet.getByRole('switch', { name: 'Open now' }).click()), url: /open=1/, check: () => inSheet((sheet) => expect(sheet.getByRole('switch', { name: 'Open now' })).toBeChecked()) },
       { name: 'kind', act: () => choose(page, /^Shops/), url: /kind=shop/, check: () => expect(main.getByRole('radio', { name: /^Shops/ })).toBeChecked() },
-      { name: 'terminal', act: () => choose(page, /Terminal 1/), url: /t=T1/, check: () => expect(main.getByRole('radio', { name: /Terminal 1/ })).toBeChecked() },
-      { name: 'category', act: () => main.getByRole('checkbox', { name: /^Fashion, accessories and apparel/ }).check(), url: /cat=fashion/, check: () => expect(main.getByRole('checkbox', { name: /^Fashion, accessories/ })).toBeChecked() },
-      { name: 'security', act: () => main.getByRole('button', { name: /^After security/ }).click(), url: /area=airside/, check: () => expect(main.getByRole('button', { name: /^After security/ })).toHaveAttribute('aria-pressed', 'true') },
+      { name: 'terminal', act: () => inSheet(() => chooseTerminal(page, /Terminal 1/)), url: /t=T1/, check: () => inSheet((sheet) => expect(sheet.getByRole('radio', { name: /Terminal 1/ })).toBeChecked()) },
+      { name: 'category', act: () => chooseCategory(page, 'fashion', 'Fashion, accessories and apparel'), url: /cat=fashion/, check: () => expect(main.locator('[data-category-chips] input[value^="fashion"]')).toBeChecked() },
+      { name: 'security', act: () => inSheet((sheet) => sheet.getByRole('button', { name: /^After security/ }).click()), url: /area=airside/, check: () => inSheet((sheet) => expect(sheet.getByRole('button', { name: /^After security/ })).toHaveAttribute('aria-pressed', 'true')) },
     ];
     for (const step of steps) {
       const before = await countLine(page).textContent();
@@ -357,7 +408,7 @@ test.describe('S-T4: filters change the count, write the URL and survive a reloa
 
     // Halal (one certified place) and search, from a clean directory.
     await page.goto('/en/kul/shop-dine');
-    await main.getByRole('switch', { name: 'Halal certified' }).click();
+    await inSheet((sheet) => sheet.getByRole('switch', { name: 'Halal certified' }).click());
     await expect(page).toHaveURL(/halal=1/);
     await expect(countLine(page)).toHaveText('1 of 214 places');
     await expect(main.getByRole('link', { name: /^PAUL Le Cafe,/ })).toBeVisible();
@@ -393,6 +444,8 @@ test.describe('S-T5: where a tile leads', () => {
 });
 
 test.describe('S-T6: phones', () => {
+  // Round 15 (spec 3.8 block 3), intended change: Category is one select beside Kind on phones (round 14:
+  // checkboxes in the sheet); the Filters sheet holds the rest. Its count names what it holds.
   test('two columns at 360 and 390, the filter sheet closes with Escape, nothing scrolls sideways at 320', async ({ page }) => {
     await preferences(page);
     for (const width of [360, 390]) {
@@ -400,12 +453,14 @@ test.describe('S-T6: phones', () => {
       await openDirectory(page, '/en/kul/shop-dine');
       const xs = await tiles(page).evaluateAll((elements) => elements.slice(0, 8).map((element) => Math.round(element.getBoundingClientRect().left)));
       expect(new Set(xs).size, `columns at ${width}`).toBe(2);
+      await page.locator('main select[data-category-select]').selectOption('cafes');
+      await expect(page).toHaveURL(/cat=cafes/);
       const open = page.getByRole('main').getByRole('button', { name: /^Filters/ });
       await open.click();
       const sheet = page.getByRole('dialog', { name: 'Filters' });
       await expect(sheet).toBeVisible();
-      await sheet.getByRole('checkbox', { name: /^Cafes/ }).check();
-      await expect(page).toHaveURL(/cat=cafes/);
+      await sheet.getByRole('button', { name: /^After security/ }).click();
+      await expect(page).toHaveURL(/area=airside/);
       await page.keyboard.press('Escape');
       await expect(sheet).toBeHidden();
       await expect(open).toBeFocused();
@@ -456,17 +511,19 @@ test.describe('S-T7, S-T11: performance at 4x CPU', () => {
     const idleFrom = await now();
     await page.waitForTimeout(4_000);
     const idleTo = await now();
-    const main = page.getByRole('main');
     await choose(page, /^Dining/);
     await expect(page).toHaveURL(/kind=dine/);
     await page.waitForTimeout(1_200);
-    await main.getByRole('checkbox', { name: /^Cafes/ }).check();
-    await expect(page).toHaveURL(/cat=cafes/);
+    // Round 15: Category is a chip beside Kind; the side of security is in Filters (the sheet).
+    await chooseCategory(page, 'cafes', 'Cafes');
     await page.waitForTimeout(1_200);
-    await choose(page, /^All/);
+    // Kind's "All 114", not Category's "All categories 114" chip beside it (round 15).
+    await choose(page, /^All(?! categories)/);
     await page.waitForTimeout(1_200);
-    await main.getByRole('button', { name: /^Before security/ }).click();
+    const sheet = await openFilters(page);
+    await sheet.getByRole('button', { name: /^Before security/ }).click();
     await page.waitForTimeout(1_200);
+    await closeFilters(page);
     const all = await read();
     await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     const inp = new Map<number, number>();
@@ -530,6 +587,8 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
     await page.waitForTimeout(3_000);
     const small = await tiles(page).count();
     expect(small).toBeLessThanOrEqual(48);
+    // Round 15: the terminal is in Filters; open the sheet first, so the glide is measured from the choice.
+    await openFilters(page);
     // Watch the tiles' list items for a frame-by-frame transform (Motion's layout glide).
     const glide = page.evaluate(
       () =>
@@ -547,8 +606,9 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
           requestAnimationFrame(frame);
         }),
     );
-    await choose(page, /Terminal 1/);
+    await chooseTerminal(page, /Terminal 1/);
     expect(await glide, 'tiles that stay glide to their new places').toBeGreaterThan(0);
+    await closeFilters(page);
     await page.waitForTimeout(1_000);
     expect(await runningAnimations(page, '[data-directory-groups]')).toBe(0);
     // A change of more than 48 tiles: no glide, the grid crossfades (one opacity animation on the groups).
@@ -578,7 +638,9 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
     await page.waitForTimeout(3_000);
     expect(blocked.length, 'the features chunk was asked for, and blocked').toBeGreaterThan(0);
     const before = await tiles(page).count();
-    await choose(page, /Terminal 2/);
+    await openFilters(page);
+    await chooseTerminal(page, /Terminal 2/);
+    await closeFilters(page);
     await expect.poll(() => tiles(page).count()).toBeLessThan(before);
     await page.waitForTimeout(500);
     expect(await hiddenInView(page)).toEqual([]);
@@ -631,7 +693,9 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
     await openDirectory(page, '/en/kul/shop-dine?q=coffee');
     await page.waitForTimeout(3_000);
     const main = page.getByRole('main');
-    await choose(page, /Terminal 1/);
+    await openFilters(page);
+    await chooseTerminal(page, /Terminal 1/);
+    await closeFilters(page);
     await page.waitForTimeout(1_000);
     const ids = await tiles(page).evaluateAll((elements) => elements.map((element) => element.getAttribute('data-outlet-tile')));
     await main.getByRole('link', { name: /show on floor plan$/ }).first().click();
@@ -651,7 +715,8 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
     await openDirectory(page, '/en/kul/shop-dine?q=coffee');
     await page.waitForTimeout(3_000);
     await page.mouse.move(1, 1);
-    await choose(page, /Terminal 1/);
+    await openFilters(page);
+    await chooseTerminal(page, /Terminal 1/);
     await page.mouse.move(1, 1);
     // Nothing in the directory animates or is moved by a transform, frame by frame.
     const moving = await page.evaluate(
@@ -681,23 +746,26 @@ test.describe('Directory motion (B6, spec 7.4)', () => {
 });
 
 test.describe('Lounges: the tile’s plate on equal cards (spec 4.4 grid 7, 6.6)', () => {
-  test('every lounge card in a grid is the same size, with "All details" below the grid', async ({ page }) => {
+  // Round 15 (spec 3.8 Lounges; PG-T12), intended change: the cards are tiles in groups by terminal and
+  // side (`[data-lounge-tile]`), each with its own "Details" (round 14: "All details" below the grid).
+  // Side by side (from 48rem) every tile of a grid is the same size; on a phone each is its own height.
+  test('every lounge tile in a grid is the same size where tiles sit side by side, each with its own Details', async ({ page }, info) => {
     await preferences(page);
     for (const path of ['/en/kul/lounges', '/ms/kul/lounges', '/en/pen/lounges']) {
       await page.goto(path);
       const main = page.getByRole('main');
-      const grids = main.locator('ul:has(> li > [data-lounge-card])');
+      const grids = main.locator('ul.lounge-grid');
       const count = await grids.count();
       expect(count, path).toBeGreaterThan(0);
       for (let index = 0; index < count; index += 1) {
-        const boxes = await grids.nth(index).locator('[data-lounge-card]').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect()).map((box) => ({ width: box.width, height: box.height })));
-        expect(spread(boxes.map((box) => box.height)), `${path} grid ${index}`).toBeLessThanOrEqual(1);
+        const boxes = await grids.nth(index).locator('[data-lounge-tile]').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect()).map((box) => ({ width: box.width, height: box.height })));
+        if (info.project.name !== 'phone') expect(spread(boxes.map((box) => box.height)), `${path} grid ${index}`).toBeLessThanOrEqual(1);
         expect(spread(boxes.map((box) => box.width)), `${path} grid ${index}`).toBeLessThanOrEqual(1);
       }
-      await expect(main.locator('[data-lounge-card] [data-logo-plate="type"]').first()).toBeVisible();
-      const details = main.locator('[data-lounge-details]').first();
+      await expect(main.locator('[data-lounge-tile] [data-logo-plate="type"]').first()).toBeVisible();
+      const details = main.locator('[data-lounge-tile] details.lounge-more').first();
       await details.locator(':scope > summary').click();
-      await expect(details.locator(':scope > div p').first()).toBeVisible();
+      await expect(details.locator('p').first()).toBeVisible();
     }
   });
 });
@@ -804,8 +872,10 @@ test.describe('Polish X2: the directory without JavaScript (M-T4, spec 7.5 rule 
       await page.goto(path);
       const visible = await page.locator('main [data-outlet-tile]').evaluateAll((elements) => elements.filter((element) => element.checkVisibility() && element.getBoundingClientRect().height > 0).length);
       expect(visible, path).toBeGreaterThan(200);
-      // Nothing of the list is held in a hidden segment for a script to move into place.
-      expect(await page.locator('div[hidden] [data-outlet-tile]').count(), path).toBe(0);
+      // Nothing of the list is held in a hidden segment for a script to move into place. Round 15
+      // (D-2): tiles 25 to 214 sit in the one `hidden="until-found"` group, which shows without scripts.
+      expect(await page.locator('div[hidden]:not([data-reveal-group]) [data-outlet-tile]').count(), path).toBe(0);
+      expect(await page.locator('[data-reveal-group]').getAttribute('hidden'), path).toBe('until-found');
       const list = await page.locator('main [data-directory-groups]').evaluate((element) => {
         const box = element.getBoundingClientRect();
         return { top: box.top + window.scrollY, bottom: box.bottom + window.scrollY };
@@ -832,13 +902,15 @@ test.describe('Polish X2: the directory without JavaScript (M-T4, spec 7.5 rule 
     }
   });
 
+  // Round 15 (spec 3.8 Outlet, Lounges): the outlet page's "More in" row of four tiles is one link now, and
+  // the lounge cards are tiles; both pages are complete without scripts.
   test('an outlet page and the lounges page are complete too', async ({ page }) => {
     await page.goto('/en/kul/shop-dine/kapten-batik');
-    await expect(page.locator('main [data-outlet-tile]')).toHaveCount(4);
-    for (const tile of await page.locator('main [data-outlet-tile]').all()) await expect(tile).toBeVisible();
-    await expect(page.locator('main [data-logo-plate]').first()).toBeVisible();
+    await expect(page.locator('main [data-block="outlet-card"] [data-logo-plate]')).toBeVisible();
+    await expect(page.locator('main [data-outlet-facts] [data-fact]').first()).toBeVisible();
+    await expect(page.locator('main a[href^="/en/kul/shop-dine?cat="]')).toBeVisible();
     await page.goto('/en/kul/lounges');
-    const cards = page.locator('main [data-lounge-card]');
+    const cards = page.locator('main [data-lounge-tile]');
     expect(await cards.count()).toBeGreaterThan(0);
     for (const card of await cards.all()) await expect(card).toBeVisible();
     const main = await page.locator('main').evaluate((element) => {
@@ -909,7 +981,7 @@ test.describe('Polish X2: type sizes (T-T4, A-14) and the lounge plates (T-T5)',
   });
 
   test('lounge plates set the name at 12 px or more at 320, 390 and 1440 px, and it grows at 125 % text', async ({ page }) => {
-    const plateSizes = () => page.locator('main [data-lounge-card] [data-logo-plate] span').evaluateAll((spans) => spans.filter((span) => (span.textContent ?? '').trim()).map((span) => Number.parseFloat(getComputedStyle(span).fontSize)));
+    const plateSizes = () => page.locator('main [data-lounge-tile] [data-logo-plate] span').evaluateAll((spans) => spans.filter((span) => (span.textContent ?? '').trim()).map((span) => Number.parseFloat(getComputedStyle(span).fontSize)));
     await preferences(page);
     const base = new Map<string, number>();
     for (const width of [320, 390, 1440]) {
@@ -971,22 +1043,30 @@ test.describe('Polish X2: plays once after Back (spec 7.5 rule 6, M-T14)', () =>
     await preferences(page, { reducedMotion: false });
     await openDirectory(page, '/en/kul/shop-dine');
     await page.waitForTimeout(1_500);
-    const main = page.getByRole('main');
-    await main.getByRole('checkbox', { name: /^Cafes/ }).check();
+    // Round 15: Category beside Kind, the terminal in Filters.
+    await chooseCategory(page, 'cafes', 'Cafes');
     await page.waitForTimeout(1_500);
-    await choose(page, /Terminal 1/);
+    await openFilters(page);
+    await chooseTerminal(page, /Terminal 1/);
     await page.waitForTimeout(900);
-    await choose(page, /Terminal 2/);
+    await chooseTerminal(page, /Terminal 2/);
     await page.waitForTimeout(900);
+    await closeFilters(page);
     const ids = await tiles(page).evaluateAll((elements) => elements.map((element) => element.getAttribute('data-outlet-tile')));
     expect(ids.length).toBeLessThanOrEqual(48);
+    // The choices as the directory's radios hold them (kind and category on the face), before leaving;
+    // the terminal is in the closed Filters sheet (round 15), so it is read from the address.
+    const choices = await page.evaluate(() => [...document.querySelectorAll<HTMLInputElement>('main [data-outlet-directory] input[type="radio"]:checked')].map((radio) => radio.value).join('|'));
+    expect(choices).toContain('cafes');
+    await expect(page).toHaveURL(/[?&]t=T2(&|$)/);
     // Tiles in the window, then away by a client navigation (the route stays mounted, hidden).
     await page.locator('main [data-directory-groups]').evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 200));
     // The pointer off the tiles: a hovered tile's own lift is a CSS transition, not a replay.
     await page.mouse.move(1, 1);
     await page.waitForTimeout(600);
-    await page.evaluate(() => document.querySelector<HTMLAnchorElement>('main a[href$="/lounges"]')!.click());
-    await expect(page).toHaveURL(/\/lounges$/);
+    // Round 15: away by the local nav's Flights pill (the directory's lounges chip is gone).
+    await page.evaluate(() => document.querySelector<HTMLAnchorElement>('main [data-local-nav] a[href$="/kul/flights"]')!.click());
+    await expect(page).toHaveURL(/\/kul\/flights$/);
     await page.waitForTimeout(1_200);
     await page.evaluate(() => {
       const w = window as unknown as { __frames: { checked: string; hidden: number; moved: number; animations: number }[] };
@@ -1014,64 +1094,44 @@ test.describe('Polish X2: plays once after Back (spec 7.5 rule 6, M-T14)', () =>
       requestAnimationFrame(frame);
     });
     await page.goBack();
-    await expect(page).toHaveURL(/shop-dine\?/);
+    await expect(page).toHaveURL(/shop-dine\?.*\bt=T2\b/);
     await page.waitForTimeout(2_000);
     const frames = await page.evaluate(() => (window as unknown as { __frames: { checked: string; hidden: number; moved: number; animations: number }[] }).__frames);
     expect(frames.length, 'frames sampled with the directory shown').toBeGreaterThan(20);
     expect(frames.filter((frame) => frame.hidden || frame.moved || frame.animations), 'frames with a tile hidden, moved or animating').toEqual([]);
-    expect([...new Set(frames.map((frame) => frame.checked))], 'the kind and terminal choices in every frame').toEqual(['all|T2']);
+    expect([...new Set(frames.map((frame) => frame.checked))], 'the kind, category and terminal choices in every frame').toEqual([choices]);
     expect(await tiles(page).evaluateAll((elements) => elements.map((element) => element.getAttribute('data-outlet-tile')))).toEqual(ids);
   });
 });
 
 test.describe('Polish X2: the filter rails and the jump bar at the end', () => {
-  test.skip(({ isMobile }) => isMobile, 'the rails are desktop only');
+  test.skip(({ isMobile }) => isMobile, 'desktop sizes');
 
+  // Polish X2: a filter rail taller than the window said more filters follow and ended whole. Round 15
+  // (spec 3.8 Shops and food block 3, Facilities block 1), intended change: the rails are gone; the
+  // directory's filters are one sheet (the facilities page has the side switch only). The sheet fits the
+  // window, scrolls inside itself, and its last control, reached by focus, is inside its visible part
+  // with "Show N places" still in view.
   for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
-    test(`a rail taller than the window says more filters follow, and ends whole at its end (${width} x ${height})`, async ({ page }) => {
+    test(`the Filters sheet fits the window and its last control is reachable (${width} x ${height})`, async ({ page }) => {
       await preferences(page);
       await page.setViewportSize({ width, height });
-      for (const [path, rail] of [
-        ['/en/kul/shop-dine', 'aside[aria-labelledby="outlet-filters-title"]'],
-        ['/ms/kul/shop-dine', 'aside[aria-labelledby="outlet-filters-title"]'],
-        ['/en/kul/facilities', 'section[aria-labelledby="facility-filters-title"]'],
-      ] as const) {
+      for (const path of ['/en/kul/shop-dine', '/ms/kul/shop-dine']) {
         await page.goto(path);
         await page.waitForLoadState('networkidle');
-        await page.evaluate(() => window.scrollTo(0, 1_400));
-        await page.waitForTimeout(400);
-        const state = () =>
-          page.locator(rail).evaluate((element) => {
-            const cue = element.querySelector<HTMLElement>('[data-rail-cue]')!;
-            const box = element.getBoundingClientRect();
-            return {
-              scrolls: element.scrollHeight > element.clientHeight + 4,
-              more: element.hasAttribute('data-rail-more'),
-              cueOpacity: Number(getComputedStyle(cue).opacity),
-              cueBottom: cue.getBoundingClientRect().bottom,
-              railBottom: box.bottom,
-              inView: box.bottom <= window.innerHeight + 0.5,
-            };
-          });
-        const before = await state();
-        expect(before.inView, `${path}: the rail ends inside the window`).toBe(true);
-        if (!before.scrolls) continue;
-        expect(before.more, `${path}: marked as having more`).toBe(true);
-        await expect.poll(async () => (await state()).cueOpacity, { message: `${path}: the cue shows` }).toBe(1);
-        expect(Math.abs(before.cueBottom - before.railBottom), `${path}: the cue sits at the rail's visible end`).toBeLessThanOrEqual(6);
-        // Keyboard: the last control of the rail, reached by focus, is scrolled clear of the cue.
-        const last = page.locator(rail).locator('input, button, select, [tabindex="0"]').last();
+        await expect(page.locator('main aside[aria-labelledby="outlet-filters-title"], main [data-rail-cue]')).toHaveCount(0);
+        const sheet = await openFilters(page);
+        const box = (await sheet.boundingBox())!;
+        expect(box.y, `${path}: the sheet's top`).toBeGreaterThanOrEqual(-0.5);
+        expect(box.y + box.height, `${path}: the sheet ends inside the window`).toBeLessThanOrEqual(height + 0.5);
+        const last = sheet.locator('input, button, select').filter({ visible: true }).last();
         await last.focus();
         await page.waitForTimeout(300);
-        const clear = await last.evaluate((element, selector) => {
-          const railBox = document.querySelector(selector)!.getBoundingClientRect();
-          return { bottom: element.getBoundingClientRect().bottom, railBottom: railBox.bottom };
-        }, rail);
-        expect(clear.bottom, `${path}: the focused control is inside the rail's visible part`).toBeLessThanOrEqual(clear.railBottom + 0.5);
-        // At the end: no cue, the rail's last row whole.
-        await page.locator(rail).evaluate((element) => element.scrollTo(0, element.scrollHeight));
-        await expect.poll(async () => (await state()).more).toBe(false);
-        await expect.poll(async () => (await state()).cueOpacity).toBe(0);
+        const lastBox = (await last.boundingBox())!;
+        expect(lastBox.y + lastBox.height, `${path}: the focused control is in the window`).toBeLessThanOrEqual(height + 0.5);
+        expect(lastBox.y, `${path}: the focused control is in the window`).toBeGreaterThanOrEqual(0);
+        await expect(sheet.getByRole('button', { name: /^(Show \d+ places|Tunjukkan \d+ tempat)$/ })).toBeInViewport();
+        await closeFilters(page);
       }
     });
   }
@@ -1085,15 +1145,26 @@ test.describe('Polish X2: the filter rails and the jump bar at the end', () => {
         await openDirectory(page, path);
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await page.waitForTimeout(1_500);
-        // The bar's sticky container ends with the list: the bar is above the listing note.
+        // The bar's sticky container ends with the list: the bar is above what follows it (round 15:
+        // the one Sources disclosure; round 14 had the listing note's links there).
         const overlap = await page.evaluate(() => {
           const bar = document.querySelector('[data-az-bar]')!.getBoundingClientRect();
-          return [...document.querySelectorAll('main [data-directory-results] > div:last-child a')].filter((link) => {
+          return [...document.querySelectorAll('main .sec-sources summary, main .sec-sources a')].filter((link) => {
+            if (!link.checkVisibility()) return false;
             const box = link.getBoundingClientRect();
             return box.bottom > bar.top && box.top < bar.bottom;
           }).length;
         });
         expect(overlap, `${path} ${theme}: links under the jump bar`).toBe(0);
+        // Round 15 (B6): past the list's end the bar is hidden rather than half covered by the sticky
+        // local nav (axe target-size); a list that still reaches the bar's resting line keeps it shown.
+        const ended = await page.evaluate(() => {
+          const bar = document.querySelector<HTMLElement>('[data-az-bar]')!;
+          const resting = Number.parseFloat(getComputedStyle(bar).top) + bar.offsetHeight;
+          return bar.parentElement!.getBoundingClientRect().bottom < resting - 0.5;
+        });
+        if (ended) await expect(page.locator('[data-az-bar]')).toBeHidden();
+        else await expect(page.locator('[data-az-bar]')).toBeVisible();
         await expectNoAxeViolations(page);
       }
     }

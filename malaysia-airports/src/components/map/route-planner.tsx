@@ -42,6 +42,8 @@ export interface RoutePlannerProps {
   onSwap: () => void;
   onStepFreeChange: (value: boolean) => void;
   onClear: () => void;
+  /** Round 15: closes the directions (the X closes them once the route is cleared). */
+  onClose?: () => void;
   onStepSelect: (step: RouteStep) => void;
 }
 
@@ -121,6 +123,7 @@ export function RoutePlanner({
   onSwap,
   onStepFreeChange,
   onClear,
+  onClose,
   onStepSelect,
 }: RoutePlannerProps) {
   const t = useT();
@@ -275,7 +278,21 @@ export function RoutePlanner({
             disabled={!fromId && !toId}
             className="shrink-0 [&_svg]:rotate-90"
           />
-          <IconButton icon="x" variant="secondary" size="sm" label={t('mapPages.route.clear')} onClick={onClear} disabled={!fromId && !toId} className="shrink-0" />
+          {/* Round 15 (spec 3.8 Terminal map block 6): with no route yet the button closes the
+              directions (they open from a place, "Route here" or the Directions button). */}
+          <IconButton
+            icon="x"
+            variant="secondary"
+            size="sm"
+            label={!fromId && !toId && onClose ? t('mapPages.r15.closeDirections') : t('mapPages.route.clear')}
+            onClick={() => {
+              onClear();
+              onClose?.();
+            }}
+            disabled={!fromId && !toId && !onClose}
+            className="shrink-0"
+            data-directions-close=""
+          />
         </div>
       </div>
 
