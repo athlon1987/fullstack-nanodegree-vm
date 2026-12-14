@@ -6,25 +6,86 @@ import { getAirport } from '@/content/airports';
 import { useAirportContext } from '@/lib/hooks';
 import { useLang, useT } from '@/lib/i18n/client';
 import type { SearchDocType } from '@/lib/search/engine';
-import { DemoDataBanner } from '@/components/common/demo-data-banner';
-import { DemoMarkedList } from '@/components/common/demo-tag';
+import { DemoTag } from '@/components/common/demo-tag';
 import { EmptyState } from '@/components/common/empty-state';
+import { LocaleLink } from '@/components/common/locale-link';
 import { FlightRow } from '@/components/flights/flight-row';
 import { overlays } from '@/components/shell/overlay-store';
 import { Button } from '@/components/ui/button';
 import { Card, CardLink } from '@/components/ui/card';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Badge } from '@/components/ui/badge';
-import { Icon } from '@/components/ui/icon';
+import { Icon, type IconKey } from '@/components/ui/icon';
+import { useNavData } from '@/lib/nav/nav-data-context';
+import { nodeHref, nodeLabel, type NodeId } from '@/lib/nav/site-tree';
 import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
 import { Highlight } from './highlight';
 import { loadSearchIndex, rememberSearch, useSiteSearch } from './site-search';
 
+/** Round 15 (spec 2.8, 3.21): the palette's empty state, the same six destinations in the same order. */
+const QUICK_LINKS: readonly { id: NodeId; icon: IconKey }[] = [
+  { id: 'find-flight', icon: 'plane-takeoff' },
+  { id: 'map', icon: 'map' },
+  { id: 'transport', icon: 'train-front' },
+  { id: 'parking', icon: 'square-parking' },
+  { id: 'notices', icon: 'megaphone' },
+];
+
+/**
+ * Round 15 (spec 3.21): while the field is empty, the search palette's six quick links: "Ask the
+ * concierge" first (it opens the concierge panel, and is a link to `/concierge` without
+ * JavaScript), then Find a flight, Terminal map, Transport, Parking and Travel notices, labelled and
+ * linked from the site tree (sections under the network rule).
+ */
+function QuickLinks() {
+  const t = useT();
+  const nav = useNavData();
+  const { selection } = useAirportContext();
+  return (
+    <section aria-labelledby="search-quick" data-block="quick-links">
+      <h2 id="search-quick" className="type-title-lg mb-4 text-ink">
+        {t('search.quickLinks')}
+      </h2>
+      <ul className="answer-list" data-layout="list" aria-labelledby="search-quick">
+        <li>
+          <LocaleLink
+            href="/concierge"
+            className="answer-row"
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              overlays.openConcierge();
+            }}
+          >
+            <span className="answer-row-fact inline-flex items-center gap-3">
+              <Icon name="sparkles" size="sm" className="shrink-0 text-primary-ink" />
+              {nodeLabel('concierge', t)}
+            </span>
+            <Icon name="chevron-right" strokeWidth={2} className="answer-row-chevron size-[1.125rem]" />
+          </LocaleLink>
+        </li>
+        {QUICK_LINKS.map((link) => (
+          <li key={link.id}>
+            <LocaleLink href={nodeHref(link.id, { nav, selection }) ?? '/'} className="answer-row">
+              <span className="answer-row-fact inline-flex items-center gap-3">
+                <Icon name={link.icon} size="sm" className="shrink-0 text-primary-ink" />
+                {nodeLabel(link.id, t, 'menu')}
+              </span>
+              <Icon name="chevron-right" strokeWidth={2} className="answer-row-chevron size-[1.125rem]" />
+            </LocaleLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /**
  * The body of `/search`: the same engine as the command palette, with every match. The query
- * lives in the URL (`?q=`), so results can be shared and the back button works.
+ * lives in the URL (`?q=`), so results can be shared and the back button works. Empty, it offers
+ * the palette's quick links (round 15, spec 3.21).
  *
  * It reads `useSearchParams`, so the page wraps it in `<Suspense>`.
  */
@@ -52,21 +113,23 @@ export function SearchResults() {
   const flights =
     results.flights.length > 0 ? (
       <section aria-labelledby="search-flights" className="min-w-0">
+        {/* Round 15 (HO-2, spec 3.21): one Demo tag on the flight group, as in the palette. */}
         <h2 id="search-flights" className="type-title-lg mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink">
           {t('search.types.flight')}
           <span className="type-data-sm inline-flex h-6 min-w-6 items-center justify-center rounded-pill bg-fill px-2 text-ink-2">{results.flights.length}</span>
+          <DemoTag size="md" />
         </h2>
-        <DemoDataBanner compact attached />
-        {/* A "Demo" marker stays in view while the rows scroll past on a phone (A-04). */}
-        <DemoMarkedList start="top-0">
-          <div className="surface-board @container overflow-hidden rounded-b-lg border border-t-0 border-line">
-            <ul aria-label={t('search.types.flight')}>
-              {results.flights.map((flight) => (
-                <FlightRow key={`${flight.airport}-${flight.id}`} flight={flight} showAirport={!scoped} onNavigate={() => rememberSearch(text)} />
-              ))}
-            </ul>
-          </div>
-        </DemoMarkedList>
+        <div className="surface-board @container/board overflow-hidden rounded-lg border border-line">
+          <ul aria-label={t('search.types.flight')}>
+            {results.flights.map((flight) => (
+              <FlightRow key={`${flight.airport}-${flight.id}`} flight={flight} showAirport={!scoped} onNavigate={() => rememberSearch(text)} />
+            ))}
+          </ul>
+        </div>
+        {/* The demonstration footnote, only while flights are listed (spec 2.8). */}
+        <p data-flights-footnote="" className="type-body-sm mt-2 text-ink-2">
+          {t('search.flightsDemo')}
+        </p>
       </section>
     ) : null;
 
@@ -79,7 +142,7 @@ export function SearchResults() {
           event.preventDefault();
           rememberSearch(text);
         }}
-        className="flex flex-col gap-3 rounded-3xl bg-surface p-3 shadow-lg ring-1 ring-line sm:p-4"
+        className="flex flex-col gap-3"
       >
         {/* Polish (critique-redesign2 item 11): with a query the visitor came to read the results, so
             the field is not focused on arrival (its focus ring was the first thing seen). */}
@@ -93,7 +156,9 @@ export function SearchResults() {
           name="q"
           autoFocus={query === ''}
         />
-        {airport ? (
+        {/* The airport scope applies to results, so it shows with a query only: the empty page is the
+            field and the six quick links (spec 3.21; BU-2 with KLIA chosen was 20 of 18; A8). */}
+        {airport && searching ? (
           <div role="group" aria-label={t('search.scopeLabel')} className="flex flex-wrap items-center gap-2 px-1">
             <span className="type-body-sm text-ink-2">{t('search.scopeLabel')}</span>
             <FilterChip pressed={!everywhere} onPressedChange={() => setEverywhere(false)}>
@@ -106,9 +171,11 @@ export function SearchResults() {
         ) : null}
       </form>
 
-      <p role="status" className="type-body px-1 text-ink-2">
+      {searching ? null : <QuickLinks />}
+
+      <p role="status" className={cn('type-body px-1 text-ink-2', !searching && 'sr-only')}>
         {!searching
-          ? t('search.pagePrompt')
+          ? ''
           : results.status === 'error'
             ? t('search.failed')
             : results.status !== 'ready'

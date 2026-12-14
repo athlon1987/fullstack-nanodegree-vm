@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { ALERT_STRIP, hideAlertStrip } from './support/alert-strip';
 import { expectNoAxeViolations } from './support/axe';
 
@@ -9,13 +9,39 @@ import { expectNoAxeViolations } from './support/axe';
  * checks that the e2e run cannot make are unit tests: `src/content/notices.test.ts` (A-T8, A-T3's
  * `MA_DEMO_ALERT=off`) and `src/components/alerts/alert-strip.test.tsx` (A-T2's markup, A-T7's swap,
  * A-T10, A-T11's page inputs, the period words). A-T12 (the build's route table) is in the fix log.
+ *
+ * Round 15 (spec HO-6, D-1, SU-T2; A8): the demonstration now shows on the home and notices pages by
+ * default (`MA_DEMO_ALERT=home`), with the phone line "Critical alerts show here." and no severity
+ * word; `MA_DEMO_ALERT=on` restores every page. Every test here reads the build's mode from the
+ * strip's `data-alert-pages` and checks the strip where that mode shows it: the inner page `/terms`
+ * with `on`, the home otherwise (`stripPath`). The default mode's own checks (hidden elsewhere, before
+ * hydration, after a client navigation, the panel) are `round15-foundation.spec.ts`'s.
  */
 
 const TEXT = {
   en: 'Example only: a critical disruption would be announced here.',
   ms: 'Contoh sahaja: gangguan kritikal akan diumumkan di sini.',
 } as const;
+/** The demonstration's phone line (spec HO-6, below 48rem). */
+const SHORT = { en: 'Critical alerts show here.', ms: 'Amaran kritikal di sini.' } as const;
 const REGION = { en: 'Critical alerts', ms: 'Amaran kritikal' } as const;
+
+/** Where this build shows the demonstration: `all` (MA_DEMO_ALERT=on) or `home` (the default). */
+let modeCache: Promise<'all' | 'home'> | null = null;
+async function stripMode(request: APIRequestContext): Promise<'all' | 'home'> {
+  modeCache ??= request.get('/en').then(async (response) => ((await response.text()).includes('data-alert-pages="all"') ? 'all' : 'home'));
+  return modeCache;
+}
+
+/** A page that shows the demonstration in this build: round 14's short inner page with `on`, else the home. */
+async function stripPath(request: APIRequestContext, lang: 'en' | 'ms'): Promise<string> {
+  return (await stripMode(request)) === 'all' ? `/${lang}/terms` : `/${lang}`;
+}
+
+/** Whether the demonstration shows on this path in this build (the home and notices pages by default). */
+async function stripExpected(request: APIRequestContext, path: string): Promise<boolean> {
+  return (await stripMode(request)) === 'all' || /^\/(en|ms)(\/notices)?$/.test(path);
+}
 const DETAILS = { en: 'Details: Example of a critical alert', ms: 'Butiran: Contoh amaran kritikal' } as const;
 
 /** Spec 10's listed pages (A-T9: axe with the strip present). */
@@ -68,6 +94,8 @@ async function measure(page: Page, text: string) {
 }
 
 test.describe('server HTML (A-T1)', () => {
+  // Round 15: in the default mode the strip is still in every page's HTML (hidden by CSS outside the
+  // home and notices pages, `data-alert-pages="home"`), so this check holds in both modes.
   test('every sitemap page has the strip after the skip link and before the header, with its region name', async ({ request }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the server HTML is the same for every browser');
     test.setTimeout(300_000);
@@ -94,15 +122,25 @@ test.describe('server HTML (A-T1)', () => {
     expect(failures).toEqual([]);
   });
 
-  test('the global 404 (a URL matching no route) has the strip in both languages', async ({ request }, testInfo) => {
+  // Round 15 (HO-6, HO-T7): the global 404 shows only an every-page strip: with `on` it has the
+  // demonstration in both languages; by default it has none (it is neither a home nor a notices page),
+  // and like every page it carries the concept banner in both languages (HO-T1).
+  test('the global 404 (a URL matching no route) has the strip in both languages where the mode shows it', async ({ request }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the server HTML is the same for every browser');
     const response = await request.get('/no-such-file.txt');
     expect(response.status()).toBe(404);
     const html = await response.text();
-    expect(html).toContain('<section data-alert-strip="" aria-label="Critical alerts · Amaran kritikal"');
-    expect(html).toContain(TEXT.en);
-    expect(html).toContain(TEXT.ms);
-    expect(html.indexOf('data-alert-strip')).toBeLessThan(html.indexOf('<main'));
+    if ((await stripMode(request)) === 'all') {
+      expect(html).toContain('<section data-alert-strip="" aria-label="Critical alerts · Amaran kritikal"');
+      expect(html).toContain(TEXT.en);
+      expect(html).toContain(TEXT.ms);
+      expect(html.indexOf('data-alert-strip')).toBeLessThan(html.indexOf('<main'));
+    } else {
+      expect(html).not.toContain('data-alert-strip=""');
+    }
+    expect(html.indexOf('data-concept-banner')).toBeLessThan(html.indexOf('<main'));
+    expect(html).toContain('Concept prototype, not an official Malaysia Airports website');
+    expect(html).toContain('Prototaip konsep, bukan laman web rasmi Malaysia Airports');
   });
 
   test('a page of the root layout rendered by not-found (an unknown airport) keeps the strip', async ({ request }, testInfo) => {
@@ -139,20 +177,24 @@ for (const lang of ['en', 'ms'] as const) {
       expect(order).toEqual({ beforeHeader: true, afterSkip: true, top: 0, sticky: 'relative', live: 0, headings: 0 });
     });
 
-    test('shows "Alert", then "Example only…", then the Demo tag and Details (A-T3)', async ({ page }) => {
+    // Round 15 (HO-6): the demonstration has no severity word; below 48rem it reads its phone line.
+    test('shows the example text (the phone line on a phone), then the Demo tag and Details (A-T3)', async ({ page }, testInfo) => {
       await page.goto(`/${lang}`);
       const strip = page.locator(ALERT_STRIP);
       const text = (await strip.innerText()).replace(/\s+/g, ' ').trim();
-      expect(text.startsWith(lang === 'en' ? 'Alert Example only:' : 'Amaran Contoh sahaja:')).toBe(true);
-      expect(text).toContain(TEXT[lang]);
+      const expected = testInfo.project.name === 'desktop' ? TEXT[lang] : SHORT[lang];
+      expect(text.startsWith(expected), text).toBe(true);
+      // No severity word before it (round 14 read "Alert Example only: …"; the Malay phone line itself
+      // begins "Amaran kritikal", so the check is on round 14's label-and-text start).
+      expect(text.startsWith(lang === 'en' ? 'Alert Example only:' : 'Amaran Contoh sahaja:')).toBe(false);
       await expect(strip.locator('[data-provenance="demo"]')).toHaveText('Demo');
       await expect(strip.locator('[data-provenance="demo"]')).toBeVisible();
-      expect(text.indexOf(TEXT[lang])).toBeLessThan(text.indexOf('Demo'));
+      expect(text.indexOf(expected)).toBeLessThan(text.indexOf('Demo'));
       await expect(strip.getByRole('link', { name: DETAILS[lang], exact: true })).toBeVisible();
     });
 
-    test('scrolls away with the page; the sticky header behaves as before (spec 3.4)', async ({ page }) => {
-      await page.goto(`/${lang}/terms`);
+    test('scrolls away with the page; the sticky header behaves as before (spec 3.4)', async ({ page, request }) => {
+      await page.goto(await stripPath(request, lang));
       const header = page.locator('[data-site-header]');
       const before = await header.boundingBox();
       await page.evaluate(() => window.scrollTo(0, 600));
@@ -165,9 +207,9 @@ for (const lang of ['en', 'ms'] as const) {
 
 test.describe('Details leads to the example on the notices page (A-T4)', () => {
   for (const lang of ['en', 'ms'] as const) {
-    test(`${lang}: the panel is the URL's target, in view below the sticky header, ringed, with its Demo tag and body`, async ({ page }) => {
+    test(`${lang}: the panel is the URL's target, in view below the sticky header, ringed, with its Demo tag and body`, async ({ page, request }) => {
       await preferences(page, {});
-      await page.goto(`/${lang}/terms`);
+      await page.goto(await stripPath(request, lang));
       await page.locator(ALERT_STRIP).getByRole('link', { name: DETAILS[lang], exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/${lang}/notices#demo-critical-alert$`));
       const panel = page.locator('#demo-critical-alert');
@@ -240,7 +282,10 @@ test.describe('focus order (A-T5)', () => {
 
 test.describe('the text is never cut, at any width or text size (A-T6)', () => {
   for (const lang of ['en', 'ms'] as const) {
-    test(`${lang}: one line at 1440 (<= 44 px), at most two at 390, all of it at 320, 195 px (200 % zoom) and 125 % text`, async ({ browser }) => {
+    // Round 15 (SU-T2, spec 6 RT-1): A-T6's "at most two lines at 390" is now "one line at 390 at
+    // 100 % text" for the demonstration, which reads its phone line below 48rem (HO-6).
+    test(`${lang}: one line at 1440 and at 390 (<= 44 px), all of it at 320, 195 px (200 % zoom) and 125 % text`, async ({ browser, request }) => {
+      const path = await stripPath(request, lang);
       const cases: [string, { width: number; height: number }, Prefs][] = [
         ['1440', { width: 1440, height: 900 }, {}],
         ['768', { width: 768, height: 1024 }, {}],
@@ -254,8 +299,8 @@ test.describe('the text is never cut, at any width or text size (A-T6)', () => {
         const context = await browser.newContext({ viewport, extraHTTPHeaders: { 'x-e2e-client-ip': `10.1.4.${viewport.width % 250}` } });
         const page = await context.newPage();
         await preferences(page, prefs);
-        await page.goto(`/${lang}/terms`);
-        const result = await measure(page, TEXT[lang]);
+        await page.goto(path);
+        const result = await measure(page, viewport.width >= 768 ? TEXT[lang] : SHORT[lang]);
         expect.soft(result.cut, `${label}: clamped or clipped`).toEqual([]);
         expect.soft([result.textInView, result.tagInView, result.detailsInView], `${label}: text, Demo tag, Details in view`).toEqual([true, true, true]);
         expect.soft(result.pageScrollX, `${label}: horizontal scroll`).toBeLessThanOrEqual(0);
@@ -263,7 +308,10 @@ test.describe('the text is never cut, at any width or text size (A-T6)', () => {
           expect.soft(result.lines, '1440: one line').toBe(1);
           expect.soft(result.height, '1440: at most 44 px').toBeLessThanOrEqual(44);
         }
-        if (label === '390') expect.soft(result.lines, '390: at most two lines').toBeLessThanOrEqual(2);
+        if (label === '390') {
+          expect.soft(result.lines, '390: one line').toBe(1);
+          expect.soft(result.height, '390: at most 44 px').toBeLessThanOrEqual(44);
+        }
         await context.close();
       }
     });
@@ -271,21 +319,24 @@ test.describe('the text is never cut, at any width or text size (A-T6)', () => {
 });
 
 test.describe('targets (spec 3.6)', () => {
-  test('Details: at least 24 x 24 with a fine pointer, 44 px tall on a phone, never over the concept banner', async ({ page }, testInfo) => {
+  test('Details: at least 24 x 24 with a fine pointer, 44 px tall on a phone, never over the concept banner', async ({ page, request }, testInfo) => {
     await preferences(page, {});
-    await page.goto('/en/terms');
+    await page.goto(await stripPath(request, 'en'));
     const hit = await page.locator(ALERT_STRIP).evaluate((strip) => {
       const link = strip.querySelector('a')!;
       const box = link.getBoundingClientRect();
       const x = box.left + box.width / 2;
       const owns = (y: number) => document.elementFromPoint(x, y)?.closest('a') === link;
-      // Walk up and down from the link's middle while the point still belongs to the link.
-      let up = 0;
-      while (owns(box.top + box.height / 2 - up - 1)) up += 1;
-      let down = 0;
-      while (owns(box.top + box.height / 2 + down + 1)) down += 1;
-      const bottom = strip.getBoundingClientRect().bottom;
-      return { height: up + down + 1, width: box.width, belowStrip: owns(bottom + 1) };
+      // Walk up and down from the link's middle while the point still belongs to the link. Round 15:
+      // half-pixel steps from the exact middle, so a target that fills the 44 px band measures 44 (the
+      // whole-pixel walk could not reach the band's last pixel row and read 43, S0.5's note).
+      const middle = box.top + box.height / 2;
+      let top = middle;
+      while (owns(top - 0.5)) top -= 0.5;
+      let bottom = middle;
+      while (owns(bottom + 0.5)) bottom += 0.5;
+      const stripBottom = strip.getBoundingClientRect().bottom;
+      return { height: Math.round(bottom - top + 0.5), width: box.width, belowStrip: owns(stripBottom + 1) };
     });
     expect(hit.belowStrip).toBe(false);
     expect(hit.width).toBeGreaterThanOrEqual(24);
@@ -352,20 +403,23 @@ test.describe('the notices page keeps the example out of its list and counts (A-
 });
 
 test.describe('themes, high contrast, forced colours and print (spec 3.4)', () => {
-  test('high contrast: a 2 px border in the critical ink and the label underlined', async ({ page }) => {
+  // Round 15 (HO-6): the demonstration has no severity label to underline; the 2 px border in the
+  // critical ink stays (a real alert's label keeps its underline: alert-strip.test.tsx).
+  test('high contrast: a 2 px border in the critical ink', async ({ page, request }) => {
     await preferences(page, { highContrast: true });
-    await page.goto('/en/terms');
+    await page.goto(await stripPath(request, 'en'));
+    // The critical ink is read from the strip's octagon, which is drawn in it (round 14 read the label).
     const style = await page.locator(ALERT_STRIP).evaluate((strip) => {
-      const label = strip.querySelector('p > span')!;
-      return { border: getComputedStyle(strip).borderBottomWidth, colour: getComputedStyle(strip).borderBottomColor, label: getComputedStyle(label).textDecorationLine, ink: getComputedStyle(label).color };
+      const octagon = strip.querySelector('svg')!;
+      return { border: getComputedStyle(strip).borderBottomWidth, colour: getComputedStyle(strip).borderBottomColor, ink: getComputedStyle(octagon).color };
     });
-    expect(style).toEqual({ border: '2px', colour: style.ink, label: 'underline', ink: style.ink });
+    expect(style).toEqual({ border: '2px', colour: style.ink, ink: style.ink });
   });
 
-  test('forced colours: the band keeps a CanvasText border and every part stays visible', async ({ browser }) => {
+  test('forced colours: the band keeps a CanvasText border and every part stays visible', async ({ browser, request }) => {
     const context = await browser.newContext({ forcedColors: 'active', viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { 'x-e2e-client-ip': '10.1.6.1' } });
     const page = await context.newPage();
-    await page.goto('/en/terms');
+    await page.goto(await stripPath(request, 'en'));
     const style = await page.locator(ALERT_STRIP).evaluate((strip) => {
       const probe = document.createElement('span');
       probe.style.color = 'CanvasText';
@@ -383,10 +437,10 @@ test.describe('themes, high contrast, forced colours and print (spec 3.4)', () =
   });
 
   for (const colorScheme of ['light', 'dark'] as const) {
-    test(`forced colours (${colorScheme}): the octagon in the system text colour and the Details chevron in LinkText, never the author red (polish X3)`, async ({ browser }) => {
+    test(`forced colours (${colorScheme}): the octagon in the system text colour and the Details chevron in LinkText, never the author red (polish X3)`, async ({ browser, request }) => {
       const context = await browser.newContext({ forcedColors: 'active', colorScheme, viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { 'x-e2e-client-ip': '10.1.6.2' } });
       const page = await context.newPage();
-      await page.goto('/en/guides');
+      await page.goto((await stripMode(request)) === 'all' ? '/en/guides' : '/en');
       const colours = await page.locator(ALERT_STRIP).evaluate((strip) => {
         const probe = (value: string) => {
           const span = document.createElement('span');
@@ -410,17 +464,17 @@ test.describe('themes, high contrast, forced colours and print (spec 3.4)', () =
     });
   }
 
-  test('print: the strip is printed; the concept banner and header are not', async ({ page }) => {
-    await page.goto('/en/terms');
+  test('print: the strip is printed; the concept banner and header are not', async ({ page, request }) => {
+    await page.goto(await stripPath(request, 'en'));
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator(ALERT_STRIP)).toBeVisible();
     await expect(page.locator('[data-site-header]')).toBeHidden();
   });
 
-  test('axe on the strip in the dark theme and both high-contrast themes', async ({ page }) => {
+  test('axe on the strip in the dark theme and both high-contrast themes', async ({ page, request }) => {
     for (const prefs of [{ theme: 'dark' }, { highContrast: true }, { theme: 'dark', highContrast: true }] as Prefs[]) {
       await preferences(page, prefs);
-      await page.goto('/ms/terms');
+      await page.goto(await stripPath(request, 'ms'));
       await expectNoAxeViolations(page, { include: ALERT_STRIP });
     }
   });
@@ -428,15 +482,24 @@ test.describe('themes, high contrast, forced colours and print (spec 3.4)', () =
 
 test.describe('axe with the strip present (A-T9)', () => {
   for (const path of LISTED) {
-    test(`${path}`, async ({ page }) => {
+    test(`${path}`, async ({ page, request }) => {
       test.setTimeout(90_000);
       await preferences(page, {});
       await page.goto(path);
-      await expect(page.locator(ALERT_STRIP)).toBeVisible();
+      // Round 15 (HO-6): the strip shows where the build's mode shows it, and is hidden elsewhere.
+      if (await stripExpected(request, path)) await expect(page.locator(ALERT_STRIP)).toBeVisible();
+      else await expect(page.locator(ALERT_STRIP)).toBeHidden();
+      // Round 15 (A8): the flake's cause. The loop read the page's height on every step while it
+      // scrolled, and a board that loads more rows as its foot comes into view (the seamless board on
+      // `/kul/flights`, round 14 B3) kept growing the page under it, so the loop chased the foot until
+      // the test timed out. It now walks the height the page had when it started, in at most 40 steps,
+      // and waits on a timer as well as a frame (a frame never comes while the tab is in the background).
       await page.evaluate(async () => {
-        for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
+        const end = document.documentElement.scrollHeight;
+        const step = Math.max(window.innerHeight, Math.ceil(end / 40));
+        for (let y = 0; y < end; y += step) {
           window.scrollTo(0, y);
-          await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+          await Promise.race([new Promise((resolve) => requestAnimationFrame(() => resolve(null))), new Promise((resolve) => setTimeout(resolve, 100))]);
         }
         window.scrollTo(0, 0);
       });
@@ -446,8 +509,9 @@ test.describe('axe with the strip present (A-T9)', () => {
 });
 
 test.describe('the no-alert geometry for first-screen tests (A-T3)', () => {
-  test('the injected style removes the strip before first paint and the page starts exactly that much higher', async ({ page, browser }) => {
-    await page.goto('/en/terms');
+  test('the injected style removes the strip before first paint and the page starts exactly that much higher', async ({ page, browser, request }) => {
+    const path = await stripPath(request, 'en');
+    await page.goto(path);
     const strip = (await page.locator(ALERT_STRIP).boundingBox())!.height;
     const withStrip = (await page.locator('[data-site-header]').boundingBox())!.y;
     const context = await browser.newContext({ viewport: page.viewportSize()!, extraHTTPHeaders: { 'x-e2e-client-ip': '10.1.7.1' } });
@@ -465,7 +529,7 @@ test.describe('the no-alert geometry for first-screen tests (A-T3)', () => {
         }
       }).observe({ type: 'layout-shift', buffered: true });
     });
-    await other.goto('/en/terms');
+    await other.goto(path);
     await expect(other.locator(ALERT_STRIP)).toBeHidden();
     const without = (await other.locator('[data-site-header]').boundingBox())!.y;
     expect(Math.round(withStrip - without)).toBe(Math.round(strip));

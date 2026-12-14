@@ -1,112 +1,92 @@
 import { Suspense } from 'react';
 import type { Lang } from '@/content/types';
-import { getT, type Translator } from '@/lib/i18n';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { PageHero } from '@/components/guides/page-hero';
+import { getT } from '@/lib/i18n';
+import { nodeLabel } from '@/lib/nav/site-tree';
+import { AnswerList, AnswerRow } from '@/components/common/answer-row';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
-import { QuickAction } from '@/components/common/quick-action';
+import { UtilityTitle } from '@/components/shell/utility-title';
 import { Container } from '@/components/ui/container';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { Section } from '@/components/ui/section';
-import { InstallCard } from './install-card';
 import { ConnectionStatus, NotSavedNotice } from './offline-status';
 import { SavedPages } from './saved-pages';
 
 /**
- * Offline access: the connection and saving status, the pages saved on this device, what works
- * without a connection and what does not, what to open before losing signal, and how to install.
- * Static HTML; the status and the saved list are filled in on the device. The service worker
- * saves this page on install and sends offline visitors here when a page is not saved.
+ * Offline access (round 15, spec 3.23, 4.3 SH-OF): the h1 and one line; the connection and saving
+ * state with the pages saved on this device; one merged list, "Works without a connection / Needs a
+ * connection"; and four plain rows, "Before you lose signal" (Your journey, Your airport, Travel
+ * guides, Help). Static HTML; the status and the saved list are filled in on the device. The service
+ * worker saves this page on install and sends offline visitors here when a page is not saved. It is
+ * linked for the first time from the footer's and the phone Menu's "About this site".
  */
 export function OfflinePageContent({ lang }: { lang: Lang }) {
   const t = getT(lang);
+  const rows = [
+    { href: '/journey', label: t('platformPages.prepare.journey') },
+    { href: '/airports', label: t('platformPages.prepare.airports') },
+    { href: '/guides', label: nodeLabel('guides', t) },
+    { href: '/help', label: nodeLabel('help', t) },
+  ];
   return (
-    <>
-      {/* Redesign stage two (content pages): the light editorial header shared with guides and the transparency pages. */}
-      <PageHero tone="light" emblem="wifi-off" title={t('platformPages.title')} lead={t('platformPages.lead')} breadcrumbs={<Breadcrumbs items={[{ label: t('platformPages.title') }]} />} />
+    <Container className="pb-section">
+      <div className="max-w-[52rem]">
+        <UtilityTitle title={t('platformPages.title')} lead={t('shellPages.offline.lead')} />
 
-      <Container className="pt-6 pb-section sm:pt-10">
-        <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="flex min-w-0 flex-col gap-8 lg:col-span-7">
-            <div className="flex flex-col gap-4">
-              <Suspense fallback={null}>
-                <NotSavedNotice />
-              </Suspense>
-              <ConnectionStatus />
-            </div>
-            <SavedPages />
-          </div>
-          <div className="grid content-start gap-4 md:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
-            <Capabilities
-              title={t('platformPages.works.heading')}
-              icon="circle-check"
-              items={[t('platformPages.works.journey'), t('platformPages.works.pages'), t('platformPages.works.settings')]}
-            />
-            <Capabilities
-              title={t('platformPages.needs.heading')}
-              icon="wifi"
-              items={[t('platformPages.needs.flights'), t('platformPages.needs.search'), t('platformPages.needs.newPages')]}
-            />
-          </div>
+        <div className="flex flex-col gap-4" data-block="connection">
+          <Suspense fallback={null}>
+            <NotSavedNotice />
+          </Suspense>
+          <ConnectionStatus />
+          <SavedPages />
         </div>
-      </Container>
 
-      <Section tone="subtle" spacing="md" aria-labelledby="prepare-title">
-        <div className="grid gap-8 lg:grid-cols-5">
-          <div className="flex flex-col gap-5 lg:col-span-3">
-            <div className="max-w-reading">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 id="prepare-title" className="type-display-sm text-ink">
-                  {t('platformPages.prepare.heading')}
-                </h2>
-                <ProvenanceTag provenance="suggestion" />
-              </div>
-              <p className="type-body mt-1.5 text-ink-2">{t('platformPages.prepare.lead')}</p>
-            </div>
-            <PrepareActions t={t} />
+        <section aria-labelledby="offline-works-title" data-block="works" className="mt-10 rounded-2xl bg-surface p-5 shadow-tile sm:p-6">
+          <CapabilityList
+            id="offline-works-title"
+            title={t('shellPages.offline.works')}
+            icon="circle-check"
+            items={[t('platformPages.works.journey'), t('platformPages.works.pages'), t('platformPages.works.settings')]}
+          />
+          <CapabilityList
+            title={t('shellPages.offline.needs')}
+            icon="wifi"
+            items={[t('platformPages.needs.flights'), t('platformPages.needs.search'), t('platformPages.needs.newPages')]}
+            className="mt-6 border-t border-line pt-5"
+          />
+        </section>
+
+        <section aria-labelledby="prepare-title" data-block="prepare" className="mt-10">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <h2 id="prepare-title" className="type-display-sm text-ink">
+              {t('shellPages.offline.before')}
+            </h2>
+            <ProvenanceTag provenance="suggestion" />
           </div>
-          <div className="lg:col-span-2">
-            <InstallCard />
-          </div>
-        </div>
-      </Section>
-    </>
+          <AnswerList labelledBy="prepare-title">
+            {rows.map((row) => (
+              <AnswerRow key={row.href} href={row.href} fact={row.label} />
+            ))}
+          </AnswerList>
+        </section>
+      </div>
+    </Container>
   );
 }
 
-function Capabilities({ title, icon, items }: { title: string; icon: IconName; items: string[] }) {
+/** Half of the merged list: a heading line and three items, each with the half's icon. */
+function CapabilityList({ id, title, icon, items, className }: { id?: string; title: string; icon: IconName; items: string[]; className?: string }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
-      <h2 className="type-title-md flex items-center gap-2.5 text-ink">
-        <Icon name={icon} className="text-primary-ink" />
+    <div className={className}>
+      <h2 id={id} className="type-title-md flex items-center gap-2.5 text-ink">
+        <Icon name={icon} className="shrink-0 text-primary-ink" />
         {title}
       </h2>
-      {/* Round 14 (spec 2.6): a plain list, its markers in `ink-3`, not gold dots. */}
-      <ul className="mt-3 flex list-disc flex-col gap-2.5 pl-5 marker:text-ink-3">
+      <ul className="mt-3 flex flex-col gap-2.5">
         {items.map((item) => (
-          <li key={item} className="type-body text-ink-2">
+          <li key={item} className="type-body flex gap-2.5 pl-8 text-ink-2">
             {item}
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function PrepareActions({ t }: { t: Translator }) {
-  const actions = [
-    { icon: 'bookmark', title: t('platformPages.prepare.journey'), hint: t('platformPages.prepare.journeyHint'), href: '/journey' },
-    { icon: 'tower-control', title: t('platformPages.prepare.airports'), hint: t('platformPages.prepare.airportsHint'), href: '/airports' },
-    { icon: 'route', title: t('platformPages.prepare.guides'), hint: t('platformPages.prepare.guidesHint'), href: '/guides' },
-    { icon: 'circle-help', title: t('platformPages.prepare.help'), hint: t('platformPages.prepare.helpHint'), href: '/help' },
-  ] as const;
-  return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {actions.map((action) => (
-        <li key={action.href} className="flex">
-          <QuickAction layout="row" icon={action.icon} title={action.title} hint={action.hint} href={action.href} className="w-full" />
-        </li>
-      ))}
-    </ul>
+    </div>
   );
 }

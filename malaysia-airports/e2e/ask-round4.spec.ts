@@ -164,12 +164,19 @@ test.describe('search relevance (6.1.5)', () => {
     await expect(main.getByRole('link', { name: /How much liquid/ })).toHaveCount(0);
   });
 
-  test('the home field\'s "parking" suggestion leads with the parking page', async ({ page }) => {
+  // Round 15 (spec 3.2): the home field finds flights (departures, then arrivals) and ends with "All
+  // results for …", the site search, where the same ranking now leads with the parking page.
+  test('the home field\'s "parking" leads, through All results, to the parking page first', async ({ page }) => {
     await page.goto('/en');
-    const box = page.getByRole('search').first().getByRole('searchbox');
+    await expect.poll(() => page.evaluate(() => Boolean((window as Window & { __maHydrated?: boolean }).__maHydrated))).toBe(true);
+    const box = page.getByRole('search', { name: 'Find a flight' }).getByRole('searchbox');
     await box.fill('parking');
-    await expect(page.getByRole('link', { name: 'See all results for "parking"' })).toBeVisible({ timeout: 30_000 });
-    const first = page.locator('#flight-search section').filter({ hasText: 'See all results' }).getByRole('listitem').first();
+    const all = page.getByRole('link', { name: 'All results for “parking”' });
+    await expect(all).toBeVisible({ timeout: 30_000 });
+    await all.click();
+    await expect(page).toHaveURL(/\/en\/search\?q=parking$/);
+    const main = page.getByRole('main');
+    const first = main.locator('section[aria-labelledby^="search-"]').filter({ has: page.locator('ul.grid') }).first().getByRole('listitem').first();
     await expect(first).toContainText('Parking at KLIA: prices and car parks', { timeout: 15_000 });
     await expect(first).not.toContainText('Preferred Parking');
   });

@@ -56,9 +56,10 @@ async function tabThroughConversation(page: Page, stops: number) {
   return { seen, hidden };
 }
 
+/** Round 15 (spec 3.22): the page suggests the panel's four questions; the other seven wait in "More questions". */
 const SUGGESTIONS = {
-  en: ['Where do I check in for my flight?', 'What is the cheapest way to get to KL Sentral?', 'My flight is delayed. What should I do?', 'Is there free Wi-Fi at KLIA?'],
-  ms: ['Di mana saya daftar masuk untuk penerbangan saya?', 'Apakah cara termurah ke KL Sentral?', 'Penerbangan saya lewat. Apa yang patut saya buat?', 'Adakah Wi-Fi percuma di KLIA?'],
+  en: ['How do I get from Terminal 1 to Terminal 2?', 'What is the cheapest way to get to KL Sentral?', 'My flight is delayed. What should I do?', 'Where is the nearest prayer room?'],
+  ms: ['Bagaimana saya pergi dari Terminal 1 ke Terminal 2?', 'Apakah cara termurah ke KL Sentral?', 'Penerbangan saya lewat. Apa yang patut saya buat?', 'Di mana surau yang terdekat?'],
 } as const;
 
 const QUESTION = { en: 'How do I get from Terminal 1 to Terminal 2?', ms: 'Bagaimana saya pergi dari Terminal 1 ke Terminal 2?' } as const;
@@ -114,7 +115,7 @@ test.describe('concierge composer before the first question', () => {
     expect(await form.evaluate((element) => getComputedStyle(element).position)).toBe('static');
     const order = await page.evaluate(() => {
       const field = document.querySelector('main form input');
-      const suggestion = [...document.querySelectorAll('main button')].find((button) => button.textContent?.includes('Where do I check in'));
+      const suggestion = [...document.querySelectorAll('main button')].find((button) => button.textContent?.includes('What is the cheapest way'));
       return field && suggestion ? field.compareDocumentPosition(suggestion) & Node.DOCUMENT_POSITION_FOLLOWING : 0;
     });
     expect(order, 'the suggestions come after the field').toBeTruthy();

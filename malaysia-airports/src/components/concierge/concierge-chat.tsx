@@ -20,6 +20,8 @@ import { isInterrupted, prepareOnDevice, useConcierge, type ConciergeTurn } from
 const EXAMPLE_KEYS = ['checkIn', 'transfer', 'sentral', 'eat', 'delay', 'prayer', 'layover', 'parking', 'lost', 'wheelchair', 'wifi'] as const;
 /** Round 15 (spec 2.8): the panel suggests 4 questions (it was 6); the full page keeps every example. */
 const PANEL_EXAMPLES = ['transfer', 'sentral', 'delay', 'prayer'] as const;
+/** Round 15 (spec 3.22): the page shows the panel's four, then the other seven in "More questions". */
+const MORE_EXAMPLES = EXAMPLE_KEYS.filter((key) => !(PANEL_EXAMPLES as readonly string[]).includes(key));
 /** Without intent, the on-device engine loads this long after the page has loaded (round 5). */
 const ON_DEVICE_WARM_DELAY_MS = 8_000;
 
@@ -85,10 +87,11 @@ function Consent({ onAccept, onDecline }: { onAccept: () => void; onDecline?: ()
  */
 function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { consent: boolean; onTurnOn: () => void; onTurnOff: () => void; expanded: boolean; compact: boolean }) {
   const t = useT();
-  if (compact) {
-    // Round 15 (spec 2.8): the panel's one privacy line, "Nothing you type is stored. Privacy ›" (true
-    // on this device and with the service). The service's switch is on the full page; once it is on,
-    // the panel keeps the way back to answers on this device.
+  if (compact || !consent) {
+    // Round 15 (spec 2.8, 3.22): one privacy line, "Nothing you type is stored. Privacy ›" (true on
+    // this device and with the service), in the panel and on the page; the privacy detail moved into
+    // the page's closed "How answers are put together". The service's switch is on the full page
+    // only; once it is on, the panel keeps the way back to answers on this device.
     return (
       <div data-concierge-privacy={consent ? 'service' : 'device'} className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="type-body-sm flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-x-2 text-ink-2">
@@ -103,7 +106,11 @@ function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { co
           <Button variant="quiet" size="sm" iconStart="shield-check" onClick={onTurnOff}>
             {t('conciergePage.onDevice.turnOff')}
           </Button>
-        ) : null}
+        ) : compact ? null : (
+          <Button variant="quiet" size="sm" iconStart="sparkles" aria-expanded={expanded} onClick={onTurnOn}>
+            {t('conciergePage.onDevice.turnOn')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -129,33 +136,58 @@ function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { co
   );
 }
 
-function Examples({ keys, onAsk, disabled }: { keys: readonly (typeof EXAMPLE_KEYS)[number][]; onAsk: (question: string) => void; disabled: boolean }) {
+type ExampleKey = (typeof EXAMPLE_KEYS)[number];
+
+/** Suggestion chips. They wrap (never scroll sideways) and grow to two lines (redesign stage two). */
+function ExampleChips({ keys, onAsk, disabled, labelledBy }: { keys: readonly ExampleKey[]; onAsk: (question: string) => void; disabled: boolean; labelledBy?: string }) {
+  const t = useT();
+  return (
+    <ul className="flex flex-wrap gap-2" aria-labelledby={labelledBy}>
+      {keys.map((key) => {
+        const question = t(`conciergePage.examples.${key}`);
+        return (
+          <li key={key} className="flex max-w-full">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onAsk(question)}
+              className="type-body-sm group flex min-h-11 max-w-full items-center gap-2 rounded-pill border border-line-control/60 bg-surface py-2 pr-4 pl-3 text-left font-medium text-ink shadow-xs transition-[border-color,background-color,translate] duration-fast hover:border-ink hover:bg-surface-raised disabled:opacity-60 motion-ok:hover:-translate-y-px"
+            >
+              <Icon name="sparkles" size="sm" className="shrink-0 text-gold-ink" />
+              <span className="min-w-0">{question}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * The suggested questions. Round 15 (spec 2.8, 3.22): four, the same in the panel and on the page;
+ * on the page the other seven wait in "More questions", a native disclosure (closed; found by
+ * find-in-page; announced as collapsed).
+ */
+function Examples({ keys, more, onAsk, disabled }: { keys: readonly ExampleKey[]; more?: readonly ExampleKey[]; onAsk: (question: string) => void; disabled: boolean }) {
   const t = useT();
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId}>
+    <section aria-labelledby={titleId} data-concierge-examples="">
       <h3 id={titleId} className="type-eyebrow mb-3 text-ink-2">
         {t('conciergePage.examplesTitle')}
       </h3>
-      {/* Redesign stage two: suggestion chips. They wrap (never scroll sideways) and grow to two lines. */}
-      <ul className="flex flex-wrap gap-2">
-        {keys.map((key) => {
-          const question = t(`conciergePage.examples.${key}`);
-          return (
-            <li key={key} className="flex max-w-full">
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => onAsk(question)}
-                className="type-body-sm group flex min-h-11 max-w-full items-center gap-2 rounded-pill border border-line-control/60 bg-surface py-2 pr-4 pl-3 text-left font-medium text-ink shadow-xs transition-[border-color,background-color,translate] duration-fast hover:border-ink hover:bg-surface-raised disabled:opacity-60 motion-ok:hover:-translate-y-px"
-              >
-                <Icon name="sparkles" size="sm" className="shrink-0 text-gold-ink" />
-                <span className="min-w-0">{question}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <ExampleChips keys={keys} onAsk={onAsk} disabled={disabled} labelledBy={titleId} />
+      {more && more.length > 0 ? (
+        <details className="disclose group/more mt-3">
+          <summary className="type-body-sm inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm font-semibold text-ink hover:text-ink-2 focus-visible:focus-ring [&::-webkit-details-marker]:hidden">
+            {t('conciergePage.moreQuestions')}
+            <Icon name="chevron-down" size="sm" strokeWidth={1.75} className="shrink-0 transition-transform duration-fast group-open/more:rotate-180" />
+          </summary>
+          <div className="mt-2">
+            <ExampleChips keys={more} onAsk={onAsk} disabled={disabled} />
+          </div>
+        </details>
+      ) : null}
     </section>
   );
 }
@@ -503,7 +535,7 @@ export function ConciergeChat({ variant, initialQuestion, toolbarEnd }: Concierg
       {/* Round 6 (P9, WCAG 2.4.11 and 2.5.8): before the first question the page's composer is not
           sticky and comes first, with the suggestions after it in reading and focus order, so no
           suggestion can sit under it (it hid the focused suggestion at 1280 x 720 and 1440 x 900). */}
-      {variant === 'page' && turns.length === 0 ? <Examples keys={EXAMPLE_KEYS} onAsk={(question) => submit(question)} disabled={busy} /> : null}
+      {variant === 'page' && turns.length === 0 ? <Examples keys={PANEL_EXAMPLES} more={MORE_EXAMPLES} onAsk={(question) => submit(question)} disabled={busy} /> : null}
     </div>
   );
 }

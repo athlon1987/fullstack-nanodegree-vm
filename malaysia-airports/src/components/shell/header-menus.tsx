@@ -298,7 +298,10 @@ export function HeaderMenus({ className }: { className?: string }) {
         {menus.map((menu) => {
           const expanded = open === menu.id;
           return (
-            <Fragment key={menu.id}>
+            // `data-site-menu` marks each menu's wrapper (the button and its panel), as S0's attribute
+            // contract says (`test-attributes.ts`); the budget script counts the visible ones (BU-4).
+            // The wrapper is not positioned, so the panel still spans the header.
+            <div key={menu.id} data-site-menu={menu.id} className="flex h-full items-stretch">
               <button
                 type="button"
                 id={buttonId(menu.id)}
@@ -324,7 +327,6 @@ export function HeaderMenus({ className }: { className?: string }) {
               <nav
                 id={panelId(menu.id)}
                 aria-label={menu.label}
-                data-site-menu={menu.id}
                 data-site-menu-panel=""
                 data-overlay="menu"
                 hidden={!expanded}
@@ -341,7 +343,7 @@ export function HeaderMenus({ className }: { className?: string }) {
                   </div>
                 </div>
               </nav>
-            </Fragment>
+            </div>
           );
         })}
       </div>

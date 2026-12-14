@@ -3,15 +3,13 @@ import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
 import { airportsWithContent, getAirportContent, pick } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { PageHeader } from '@/components/common/page-header';
 import { MyJourney } from '@/components/flights/my-journey';
 import type { CarParkOption } from '@/components/flights/parked-car-card';
+import { InlineScript } from '@/components/shell/inline-script';
+import { UtilityTitle } from '@/components/shell/utility-title';
 import { Container } from '@/components/ui/container';
-import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
-import { IMAGES } from '@/content/images';
-import { toMediaImage } from '@/components/ui/media';
+import { SAVED_FLIGHT_FLAG_SCRIPT } from '@/lib/inline-scripts';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(toLang(await routeLang()));
@@ -19,8 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * My journey. The page itself is static: the server prepares the published car parks for the
- * parking note, and the empty state is in the server HTML. Everything personal is read from this
+ * My journey (round 15, spec 3.20): the h1 and one sentence, then Find a flight, Saved flights,
+ * Where I parked, My needs (`#my-needs`), Saved places and "Saved on this device only." The page
+ * itself is static: the server prepares the published car parks for the parking note, and the
+ * empty state is in the server HTML. Everything personal is read from this
  * device after hydration; each saved flight's airport notes are fetched on demand from
  * `/[lang]/journey/content/[airport]` (performance-06).
  *
@@ -43,30 +43,16 @@ export default async function JourneyPage() {
   }
 
   return (
-    <I18nPageScope namespaces={['home']}>
-      <>
-        {/* Redesign round one (critique item 10): a compact midnight header (the h1 and the lead),
-            so the saved flight, not a form page, is the first thing; the privacy line sits under the list. */}
-        <PageHeader
-          tone="midnight"
-          tightOnPhones
-          compactOnDesktop
-          title={t('journey.saved.title')}
-          lead={t('flightPages.journey.lead')}
-          leadClassName="max-sm:hidden"
-          breadcrumbs={<Breadcrumbs items={[{ label: t('nav.myJourney') }]} />}
-        />
-        <Container className="pt-6 pb-section sm:pt-8">
-          {/* Redesign 1b: the empty state's photograph (decorative), prepared here so the photo
-              library stays on the server. */}
-          <MyJourney carParks={carParks} emptyPhoto={toMediaImage(IMAGES['wing-window'], lang, { decorative: true })} />
-          <p className="type-body-sm mt-10 inline-flex items-center gap-2 text-ink-2">
-            <Icon name="shield-check" size="sm" className="text-ink" />
-            {t('journey.saved.storedLocally')}
-          </p>
-        </Container>
-      </>
-  
+    <I18nPageScope namespaces={['homePages']}>
+      <Container className="pb-section">
+        {/* Marks <html> while the HTML is parsed when this device has saved flights, so the Saved
+            flights block reserves its room before the list is read from storage (no shift). */}
+        <InlineScript code={SAVED_FLIGHT_FLAG_SCRIPT} />
+        <div className="max-w-[60rem]">
+          <UtilityTitle title={t('journey.saved.title')} lead={t('flightPages.journey.lead')} />
+          <MyJourney carParks={carParks} />
+        </div>
+      </Container>
     </I18nPageScope>
   );
 }

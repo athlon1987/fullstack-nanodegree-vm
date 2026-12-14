@@ -3,17 +3,25 @@ import { expectNoAxeViolations } from './support/axe';
 
 /**
  * Round 11, client request 2 ("The homepage, main image need to be a motion rather than a still
- * frame. In fact do so for all key sites pages"; docs/qa/fixes/round11.md, "Hero motion"). The key
- * pages' heroes move: a licensed clip over its poster where there is one, else a slow drift of the
- * photograph. The poster paints first; the clip is attached only after the load, in view, and never
- * under reduced motion (system or Display setting), Save-Data or 2G; it pauses out of view and in a
- * hidden tab; a visible, named Pause/Play button stops it, remembered for the session; no sound.
- * Runs on both projects (1440 and 390).
+ * frame. In fact do so for all key sites pages"; docs/qa/fixes/round11.md, "Hero motion"). The
+ * poster paints first; the clip is attached only after the load, in view, and never under reduced
+ * motion (system or Display setting), Save-Data or 2G; it pauses out of view and in a hidden tab; a
+ * visible, named Pause/Play button stops it, remembered for the session; no sound. Round 15 narrows
+ * it to the home hero at 48rem and wider (below). Runs on both projects (1440 and 390).
  */
 
-const VIDEO_PAGES = ['/en', '/en/kul', '/en/lgk', '/en/flights'];
-const DRIFT_PAGES = ['/en/pen', '/en/kch', '/en/kul/transport', '/en/parking', '/en/corporate'];
+/**
+ * Round 15 (spec 1.2 BU-7a, 3.2, 6 RT-6, D-3; A8): the home hero is the one moving picture left. Its
+ * clip plays from 48rem only, and the browser creates the `<video>` there (the static HTML has none,
+ * so a phone has none, BU-T11); phones and every reduced-motion, Save-Data or 2G visitor get the poster
+ * still with no Pause. The hubs, national pages and corporate pages lost their clips and drift (RT-6):
+ * stream B and C rebuild those pages, so the checks on them (`STILL_PAGES`) pass from integration.
+ */
+const VIDEO_PAGES = ['/en', '/ms'];
+const STILL_PAGES = ['/en/kul', '/en/lgk', '/en/flights', '/en/pen', '/en/kch', '/en/kul/transport', '/en/parking', '/en/corporate'];
 const VIDEO_FILE = /\/video\/[^/]+\.(webm|mp4)(\?|$)/;
+/** The project's width shows the clip (desktop, 1440) or the still (phone, 390). */
+const wide = (page: Page) => (page.viewportSize()?.width ?? 1440) >= 768;
 
 /** The hero's visible Pause/Play button (the place band is drawn twice, one per screen size). */
 const toggle = (page: Page) => page.locator('[data-hero-toggle]:visible').first();
@@ -49,44 +57,53 @@ async function newPage(browser: Browser, page: Page, options: Parameters<Browser
   return context;
 }
 
-test.describe('key page heroes move (round 11, client request 2)', () => {
+test.describe('the home hero moves from 48rem; every other picture is still (round 11, round 15)', () => {
   test.describe.configure({ timeout: 90_000 });
 
-  test('the static HTML has the poster, the h1 and a clip element with no source', async ({ request }) => {
+  test('the static HTML has the poster and the h1, and no clip element (the browser adds it from 48rem)', async ({ request }) => {
     for (const path of VIDEO_PAGES) {
       const html = await (await request.get(path)).text();
       expect(html, path).toContain('data-hero-motion="video"');
       expect(html, path).toMatch(/<h1[\s>]/);
-      const video = html.match(/<video[^>]*data-hero-video[^>]*>/)?.[0] ?? '';
-      expect(video, path).not.toBe('');
-      expect(video, path).not.toMatch(/\ssrc=/);
-      expect(video, path).toContain('preload="none"');
+      expect(html, path).not.toContain('<video');
       // The poster: the hero's preloaded, high-priority photograph is the clip's first frame.
       expect(html, path).toMatch(/<img[^>]*fetchPriority="high"[^>]*%2Fvideo%2F[^>]*\.jpg|<img[^>]*%2Fvideo%2F[^"]*\.jpg[^>]*fetchPriority="high"/);
     }
-    for (const path of DRIFT_PAGES) {
-      const html = await (await request.get(path)).text();
-      expect(html, path).toContain('data-hero-motion="drift"');
-      expect(html, path).not.toContain('data-hero-video');
+  });
+
+  test('every other key page shows a still: no clip, no drift, no Pause (RT-6; passes from integration)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const moving: string[] = [];
+    for (const path of STILL_PAGES) {
+      await page.goto(path, { waitUntil: 'load' });
+      await page.waitForTimeout(800);
+      const state = { videos: await page.locator('video').count(), toggles: await page.locator('[data-hero-toggle]').count(), drift: (await driftState(page)).length };
+      if (state.videos || state.toggles || state.drift) moving.push(`${path}: ${JSON.stringify(state)}`);
     }
+    expect(moving).toEqual([]);
   });
 
   for (const path of VIDEO_PAGES) {
-    test(`${path}: the clip is attached only after the load, plays muted, and has no sound`, async ({ page }) => {
+    test(`${path}: from 48rem the clip is attached only after the load, plays muted, and has no sound; a phone keeps the still`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       const times = watchRequests(page);
-      await page.goto(path);
+      await page.goto(path, { waitUntil: 'load' });
+      if (!wide(page)) {
+        // D-3: a still photograph on phones: no video element, no file, no Pause.
+        await page.waitForTimeout(2500);
+        await expect(page.locator('video')).toHaveCount(0);
+        await expect(page.locator('[data-hero-toggle]')).toHaveCount(0);
+        expect(times.video).toBeUndefined();
+        return;
+      }
       const video = heroVideo(page);
       await expect(video).toHaveAttribute('data-ready', '', { timeout: 20_000 });
       expect(times.load, 'load fired').toBeDefined();
       expect(times.video, 'clip requested').toBeDefined();
       expect(times.video!).toBeGreaterThanOrEqual(times.load!);
-      // One rendition only: the phone crop below 768 px (round 12: under the network pages' wider
-      // phone band, the whole-frame band rendition; it was the desktop file), the desktop one above;
-      // VP9 in Chromium.
-      const phone = (page.viewportSize()?.width ?? 1440) < 768;
+      // One rendition only: the desktop one, VP9 in Chromium.
       expect(new Set(times.urls.map((url) => new URL(url).pathname)).size).toBe(1);
-      expect(times.urls[0]).toMatch(!phone ? /\/video\/[^/]+(?<!-phone|-band)\.webm/ : path === '/en/flights' ? /-band\.webm/ : /-phone\.webm/);
+      expect(times.urls[0]).toMatch(/\/video\/[^/]+(?<!-phone|-band)\.webm/);
       const state = await video.evaluate((element: HTMLVideoElement) => ({
         paused: element.paused,
         muted: element.muted,
@@ -98,7 +115,8 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     });
   }
 
-  test('the clip is never attached under reduced motion (system or Display setting), Save-Data or 2G', async ({ page, browser }) => {
+  test('no clip and no Pause under reduced motion (system or Display setting), Save-Data or 2G (RM-T3)', async ({ page, browser }) => {
+    test.skip(!wide(page), 'phones never have the clip');
     const cases: { name: string; options: Parameters<Browser['newContext']>[0]; init?: string }[] = [
       { name: 'system reduced motion', options: { reducedMotion: 'reduce' } },
       { name: 'Display setting', options: { reducedMotion: 'no-preference' }, init: `localStorage.setItem('ma:preferences:v1', JSON.stringify({ reducedMotion: true }))` },
@@ -113,21 +131,18 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
       await other.goto(VIDEO_PAGES[0], { waitUntil: 'load' });
       await other.waitForTimeout(2500);
       expect(times.video, name).toBeUndefined();
-      expect(await other.locator('video[data-hero-video]').first().getAttribute('src'), name).toBeNull();
-      // Under reduced motion nothing moves, so there is no button; with Save-Data or 2G the poster
-      // still drifts (no extra bytes), so the button stays.
-      const reduced = name === 'system reduced motion' || name === 'Display setting';
-      await expect(other.locator('[data-hero-toggle]:visible'), name).toHaveCount(reduced ? 0 : 1);
-      expect(await driftState(other), name).toEqual(reduced ? [] : ['running']);
+      // Round 15 (RM-T3): the poster still, with no video element and no Pause control at all; nothing drifts.
+      await expect(other.locator('video'), name).toHaveCount(0);
+      await expect(other.locator('[data-hero-toggle]'), name).toHaveCount(0);
+      expect(await driftState(other), name).toEqual([]);
       await context.close();
     }
   });
 
-  // Polish 0 (critique 11-0, issue 3): a clip hero stops drifting once its clip plays (the clip is
-  // the motion); before that, and where the clip may not load, its poster drifts.
   test('Pause stops the clip, is named and announced, and holds for the session', async ({ page }) => {
+    test.skip(!wide(page), 'phones never have the clip');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto(VIDEO_PAGES[1]);
+    await page.goto(VIDEO_PAGES[0]);
     const video = heroVideo(page);
     await expect(video).toHaveAttribute('data-ready', '', { timeout: 20_000 });
     const button = toggle(page);
@@ -139,27 +154,25 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     await expect(button).toHaveAccessibleName('Play the background video');
     await expect(page.getByRole('status').filter({ hasText: 'Background video paused' })).toHaveCount(1);
     expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
-    // The clip played, so the picture no longer drifts: only the clip moves, and it is paused.
+    // Round 15: the home's picture never drifts; only the clip moves, and it is paused.
     expect(await driftState(page)).toEqual([]);
     // Target size: at least 24 by 24 px (it is 40, 44 on touch).
     const box = (await button.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(40);
 
-    // The next key page in this session starts paused, and its clip is not even loaded.
+    // The home in the other language, later in this session, starts paused: its clip is not loaded.
     const times = watchRequests(page);
-    await page.goto(VIDEO_PAGES[3]);
+    await page.goto(VIDEO_PAGES[1]);
     await page.waitForTimeout(2500);
-    await expect(toggle(page)).toHaveAccessibleName('Play the background video');
+    await expect(toggle(page)).toHaveAccessibleName('Mainkan video latar');
     expect(times.video).toBeUndefined();
-    expect(await driftState(page)).toEqual(['paused']);
     await toggle(page).click();
-    await expect(toggle(page)).toHaveAccessibleName('Pause the background video');
+    await expect(toggle(page)).toHaveAccessibleName('Jeda video latar');
     await expect(heroVideo(page)).toHaveAttribute('data-ready', '', { timeout: 20_000 });
-    // The clip plays: the poster's drift has stopped.
-    expect(await driftState(page)).toEqual([]);
   });
 
   test('the clip pauses out of view and in a hidden tab, and resumes', async ({ page }) => {
+    test.skip(!wide(page), 'phones never have the clip');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(VIDEO_PAGES[0]);
     const video = heroVideo(page);
@@ -167,7 +180,6 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     const paused = () => video.evaluate((element: HTMLVideoElement) => element.paused);
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     await expect.poll(paused).toBe(true);
-    // Polish 0: a playing clip's hero does not drift at all.
     expect(await driftState(page)).toEqual([]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await expect.poll(paused).toBe(false);
@@ -183,94 +195,59 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     await expect.poll(paused).toBe(false);
   });
 
-  for (const path of DRIFT_PAGES) {
-    test(`${path}: the photograph drifts, with a working Pause button`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto(path);
-      const button = toggle(page);
-      await expect(button).toBeVisible();
-      await expect(button).toHaveAccessibleName('Pause the background motion');
-      expect(await driftState(page)).toEqual(['running']);
-      await button.click();
-      await expect(button).toHaveAccessibleName('Play the background motion');
-      expect(await driftState(page)).toEqual(['paused']);
-    });
-  }
-
-  test('no phone page with a moving hero requests a video file wider than 720 px', async ({ page }) => {
-    // Round 12 (critique 11-1, issue 5): /en/flights used to send a 390 x 844 phone the 1280 x 720
-    // desktop file (808 KB) for its 390 x 240 band. VIDEO_PAGES are every page with a clip
-    // (`HeroClip`; videos.test.ts pins the list). Runs at 390 x 844 on both projects.
+  test('no phone page requests a video file (D-3; every page but the home passes from integration)', async ({ page }) => {
+    // Round 12 (critique 11-1, issue 5) capped a phone's clip at 720 px wide; round 15 (D-3) gives
+    // phones no clip at all. Runs at 390 x 844 on both projects.
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 390, height: 844 });
     const urls: string[] = [];
     page.on('request', (request) => {
-      if (VIDEO_FILE.test(request.url())) urls.push(new URL(request.url()).pathname);
+      if (VIDEO_FILE.test(request.url())) urls.push(`${page.url()} ${new URL(request.url()).pathname}`);
     });
-    for (const path of VIDEO_PAGES) {
-      urls.length = 0;
-      await page.goto(path);
-      const video = heroVideo(page);
-      await expect(video).toHaveAttribute('data-ready', '', { timeout: 20_000 });
-      const { width, src } = await video.evaluate((element: HTMLVideoElement) => ({ width: element.videoWidth, src: new URL(element.currentSrc).pathname }));
-      expect(width, path).toBeGreaterThan(0);
-      expect(width, path).toBeLessThanOrEqual(720);
-      expect(urls.length, path).toBeGreaterThan(0);
-      for (const url of urls) expect(url, path).toBe(src);
+    for (const path of [...VIDEO_PAGES, '/en/kul', '/en/lgk', '/en/flights']) {
+      await page.goto(path, { waitUntil: 'load' });
+      await page.waitForTimeout(1500);
     }
+    expect(urls).toEqual([]);
   });
 
-  for (const path of ['/en', '/ms']) {
-    test(`${path}: the home's Pause button and video credit are fully on the first screen`, async ({ page }) => {
-      // Round 12 (prototype README observation 8): the two-line Malay notice strip pushed the
-      // credit and the Pause button onto the bottom edge at 1440 x 900, partly cut. Checked at the
-      // project's size (1440 x 900 or 390 x 844) and, on the desktop project, at 1280 x 720.
+  for (const path of VIDEO_PAGES) {
+    test(`${path}: the home's Pause button is on the first screen and the hero's first control (round 13)`, async ({ page }) => {
+      test.skip(!wide(page), 'phones never have the clip, nor its Pause');
+      // Checked at the project's size (1440 x 900) and at 1280 x 720. Round 15 (D-4): the clip's credit
+      // left the picture for the end-of-page credits line.
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      const first = page.viewportSize()!;
-      for (const size of first.width < 768 ? [first] : [first, { width: 1280, height: 720 }]) {
+      for (const size of [page.viewportSize()!, { width: 1280, height: 720 }]) {
         await page.setViewportSize(size);
         await page.goto(path);
         const button = toggle(page);
         await expect(button).toBeVisible();
-        const boxes: [string, { x: number; y: number; width: number; height: number }][] = [['Pause button', (await button.boundingBox())!]];
-        if (size.width >= 768) {
-          const credit = page.locator('[data-hero-under-header] p:visible').filter({ hasText: /^Video: / });
-          await expect(credit).toBeVisible();
-          const creditBox = (await credit.boundingBox())!;
-          boxes.push(['credit', creditBox]);
-          // Round 13: the notice strip left the hero for the band below it; the credit is clear of the
-          // hero's last block, the quick actions, and inside the hero (was: clear of the strip).
-          const tiles = (await page.locator('[data-hero-under-header]').getByRole('list', { name: /^(Quick actions|Tindakan pantas)$/ }).boundingBox())!;
-          expect(creditBox.y >= tiles.y + tiles.height || creditBox.x >= tiles.x + tiles.width, `${path} ${size.width}: credit clear of the quick actions`).toBe(true);
-          const hero = (await page.locator('[data-hero-under-header]').boundingBox())!;
-          expect(creditBox.y + creditBox.height, `${path} ${size.width}: credit inside the hero`).toBeLessThanOrEqual(hero.y + hero.height);
-        }
-        // Round 13: the Pause button is the hero's first control (a keyboard reaches it before the search).
+        const box = (await button.boundingBox())!;
+        await expect(page.locator('[data-hero-under-header] p:visible').filter({ hasText: /^Video: / })).toHaveCount(0);
+        await expect(page.locator('[data-credits-slot]')).toContainText(path === '/ms' ? /Kredit foto|kredit/i : /Photo credits for this page/);
         const first = await page.locator('[data-hero-under-header]').evaluate((hero) => {
           const focusable = [...hero.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((element) => element.getClientRects().length > 0);
           return focusable[0]?.hasAttribute('data-hero-toggle') ?? false;
         });
         expect(first, `${path} ${size.width}: Pause is the hero's first control`).toBe(true);
-        for (const [name, box] of boxes) {
-          const where = `${path} ${size.width} x ${size.height}: ${name}`;
-          expect(box.x, where).toBeGreaterThanOrEqual(0);
-          expect(box.y, where).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width, where).toBeLessThanOrEqual(size.width);
-          expect(box.y + box.height, where).toBeLessThanOrEqual(size.height);
-        }
+        const where = `${path} ${size.width} x ${size.height}: Pause button`;
+        expect(box.x, where).toBeGreaterThanOrEqual(0);
+        expect(box.y, where).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, where).toBeLessThanOrEqual(size.width);
+        expect(box.y + box.height, where).toBeLessThanOrEqual(size.height);
       }
     });
   }
 
   test('Malay names the button in Malay', async ({ page }) => {
+    test.skip(!wide(page), 'phones never have the clip');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/ms/kul');
+    await page.goto('/ms');
     await expect(toggle(page)).toHaveAccessibleName('Jeda video latar');
-    await page.goto('/ms/pen');
-    await expect(toggle(page)).toHaveAccessibleName('Jeda gerakan latar');
   });
 
   test('no layout shift while the clip arrives and plays', async ({ page }) => {
+    test.skip(!wide(page), 'phones never have the clip');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.addInitScript(() => {
       (window as unknown as { __cls: number }).__cls = 0;
@@ -280,7 +257,7 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
         }
       }).observe({ type: 'layout-shift', buffered: true });
     });
-    for (const path of VIDEO_PAGES.slice(0, 2)) {
+    for (const path of VIDEO_PAGES) {
       await page.goto(path);
       await expect(heroVideo(page)).toHaveAttribute('data-ready', '', { timeout: 20_000 });
       await page.waitForTimeout(1000);
@@ -288,11 +265,11 @@ test.describe('key page heroes move (round 11, client request 2)', () => {
     }
   });
 
-  for (const path of [...VIDEO_PAGES, '/en/pen', '/en/kul/transport', '/en/corporate', '/en/credits', '/ms']) {
+  for (const path of [...VIDEO_PAGES, '/en/credits']) {
     test(`${path}: no accessibility violations with the hero moving`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(path);
-      if (VIDEO_PAGES.includes(path)) await expect(heroVideo(page)).toHaveAttribute('data-ready', '', { timeout: 20_000 });
+      if (VIDEO_PAGES.includes(path) && wide(page)) await expect(heroVideo(page)).toHaveAttribute('data-ready', '', { timeout: 20_000 });
       await expectNoAxeViolations(page);
     });
   }

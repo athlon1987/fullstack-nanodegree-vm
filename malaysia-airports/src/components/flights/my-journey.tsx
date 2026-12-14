@@ -14,14 +14,14 @@ import { DemoDataBanner } from '@/components/common/demo-data-banner';
 import { PartBoundary, PartLoading } from '@/components/common/part-boundary';
 import { Freshness } from '@/components/common/freshness';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { flightAvailability } from './board-model';
 import { FeedNotice } from './feed-notice';
 import { useFlightAlerts } from './flight-alerts';
 import { FlightWatcher } from './flight-watcher';
 import { flightTitle } from './flight-title';
-import { JOURNEY_EMPTY_HEADING_ID, JourneyEmpty } from './journey-empty';
-import type { MediaImage } from '@/components/ui/media';
+import { HomeFlightField } from '@/components/home/home-flight-field';
 import { JourneyTimeline, modesForFlight, useJourneyPreferences } from './journey-timeline';
 import { NeedsControl } from './needs-control';
 import { ParkedCarCard, type CarParkOption } from './parked-car-card';
@@ -36,8 +36,6 @@ const ClearJourney = retryableLazy(() => import('./clear-journey').then((module)
 
 export interface MyJourneyProps {
   carParks: readonly CarParkOption[];
-  /** The photograph of the empty state (redesign 1b), prepared on the server. */
-  emptyPhoto?: MediaImage;
 }
 
 /** One airport's journey content, as `/[lang]/journey/content/[airport]` serves it. */
@@ -78,19 +76,27 @@ interface Entry {
 
 const SAVED_FLIGHTS_HEADING_ID = 'saved-flights-title';
 const STEPS_HEADING_ID = 'journey-steps-title';
+/** The empty Saved flights heading: focus returns here after "Clear everything". */
+const JOURNEY_EMPTY_HEADING_ID = 'journey-empty-title';
+/** Round 15 (spec 3.20, PG-T13): My needs moved here from /accessibility, which links `/journey#my-needs`. */
+export const MY_NEEDS_ID = 'my-needs';
 
 /**
- * My journey: saved flights with live demo status, the selected flight's timeline, the parked-car
- * note, saved places and clear-all. Everything comes from this device's storage; status comes
- * from the flight feed and is labelled as such.
+ * My journey (round 15, spec 3.20): Find a flight (the home's one field), Saved flights (each with
+ * its Demo label, under one demonstration line; the selected flight's timeline beside them), Where
+ * I parked, My needs (`#my-needs`, moved from /accessibility; it shapes every timeline here and on
+ * the flight pages), Saved places (one line while empty), then "Saved on this device only." and
+ * Clear everything. Everything comes from this device's storage; status comes from the flight feed
+ * and is labelled as such.
  *
  * Loading without layout shift (performance-06): the server HTML holds the empty state (the
- * storage hook's server snapshot is an empty journey), and saved flights replace it in place
- * once storage is read. The top section keeps a minimum height, so what sits below it is already
- * out of the first screen and does not move. Each airport's notes and sources are fetched only
- * when a saved flight needs them.
+ * storage hook's server snapshot is an empty journey), and saved flights replace it in place once
+ * storage is read. When this device has saved flights, an inline script marks `<html>` while the
+ * HTML is parsed (`SAVED_FLIGHT_FLAG_SCRIPT`, rendered by the page) and the Saved flights block
+ * reserves most of a screen before the list arrives, so what sits below does not move. Each
+ * airport's notes and sources are fetched only when a saved flight needs them.
  */
-export function MyJourney({ carParks, emptyPhoto }: MyJourneyProps) {
+export function MyJourney({ carParks }: MyJourneyProps) {
   const t = useT();
   const lang = useLang();
   const { journey, removeFlight } = useSavedJourney();
@@ -173,11 +179,22 @@ export function MyJourney({ carParks, emptyPhoto }: MyJourneyProps) {
   const nothingSaved = journey.flights.length === 0 && journey.places.length === 0 && !journey.parkedCar;
 
   return (
-    <div className="flex flex-col gap-12 lg:gap-16">
-      {/* A first-screen minimum: swapping the empty state for saved flights moves nothing in view. */}
-      <div className="min-h-[70svh]">
+    <div className="flex flex-col gap-10 lg:gap-12">
+      <section aria-labelledby="journey-find-title" data-block="find-flight">
+        <h2 id="journey-find-title" className="type-title-lg mb-3 text-ink">
+          {t('siteNav.labels.findFlight')}
+        </h2>
+        <HomeFlightField tone="page" />
+      </section>
+
+      <div data-journey-saved="" data-block="saved-flights">
         {journey.flights.length === 0 ? (
-          <JourneyEmpty photo={emptyPhoto} />
+          <section aria-labelledby={JOURNEY_EMPTY_HEADING_ID}>
+            <h2 id={JOURNEY_EMPTY_HEADING_ID} tabIndex={-1} className="type-title-lg text-ink">
+              {t('flightPages.journey.savedFlightsTitle')}
+            </h2>
+            <p className="type-body mt-2 text-ink-2">{t('shellPages.journey.noFlights')}</p>
+          </section>
         ) : (
           <section aria-labelledby={SAVED_FLIGHTS_HEADING_ID} className="flex flex-col gap-5">
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
@@ -193,26 +210,22 @@ export function MyJourney({ carParks, emptyPhoto }: MyJourneyProps) {
             <DemoDataBanner />
             <FeedNotice feed={feed} />
             <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
-              <div className="flex flex-col gap-6">
-                <ul aria-labelledby={SAVED_FLIGHTS_HEADING_ID} className="flex flex-col gap-3">
-                  {entries.map((entry) => (
-                    <SavedFlightCard
-                      key={entry.saved.id}
-                      saved={entry.saved}
-                      flight={entry.flight}
-                      now={provider?.now ?? null}
-                      next={entry.next}
-                      deadline={entry.deadline}
-                      selected={Boolean(entry.flight) && selected?.saved.id === entry.saved.id}
-                      alertsOn={alerts.ids.has(entry.saved.id)}
-                      onSelect={() => select(entry.saved.id)}
-                      onRemove={() => remove(entry.saved.id)}
-                    />
-                  ))}
-                </ul>
-                {/* "My needs" and the trip options shape every timeline here, as on the flight page (B-11). */}
-                <NeedsControl tripOptions={journey.flights.some((saved) => saved.id.endsWith('-d'))} />
-              </div>
+              <ul aria-labelledby={SAVED_FLIGHTS_HEADING_ID} className="flex flex-col gap-3">
+                {entries.map((entry) => (
+                  <SavedFlightCard
+                    key={entry.saved.id}
+                    saved={entry.saved}
+                    flight={entry.flight}
+                    now={provider?.now ?? null}
+                    next={entry.next}
+                    deadline={entry.deadline}
+                    selected={Boolean(entry.flight) && selected?.saved.id === entry.saved.id}
+                    alertsOn={alerts.ids.has(entry.saved.id)}
+                    onSelect={() => select(entry.saved.id)}
+                    onRemove={() => remove(entry.saved.id)}
+                  />
+                ))}
+              </ul>
               {selected?.flight && selectedContent && provider ? (
                 <JourneyTimeline
                   key={selected.flight.id}
@@ -237,14 +250,20 @@ export function MyJourney({ carParks, emptyPhoto }: MyJourneyProps) {
         )}
       </div>
 
-      {/* Round 14 (spec 4.4 grid 19): the two panels the same height side by side, content at the top. */}
-      <div data-proportion="journey-panels" className="grid-uniform gap-6 lg:grid-cols-2">
-        <ParkedCarCard carParks={carParks} />
-        <SavedPlaces />
-      </div>
+      <ParkedCarCard carParks={carParks} />
 
-      {nothingSaved ? null : (
-        <div className="flex justify-end border-t border-line pt-6">
+      {/* Round 15 (spec 3.20, 4.3 "moved in"): My needs, with its id, so /accessibility's line and
+          old links land here; the trip options join it once a departure is saved (B-11). */}
+      <NeedsControl id={MY_NEEDS_ID} headingLevel={2} tripOptions={journey.flights.some((saved) => saved.id.endsWith('-d'))} />
+
+      <SavedPlaces />
+
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6">
+        <p className="type-body inline-flex items-center gap-2 text-ink-2">
+          <Icon name="shield-check" size="sm" className="shrink-0 text-ink" />
+          {t('shellPages.journey.deviceOnly')}
+        </p>
+        {nothingSaved ? null : (
           <PartBoundary onRetry={ClearJourney.renew} compact>
             <Suspense
               fallback={
@@ -263,8 +282,8 @@ export function MyJourney({ carParks, emptyPhoto }: MyJourneyProps) {
               />
             </Suspense>
           </PartBoundary>
-        </div>
-      )}
+        )}
+      </div>
       <p role="status" className="sr-only">
         {announcement}
       </p>

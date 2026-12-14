@@ -48,32 +48,28 @@ test.describe('home', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'ms');
     // Round 4 (re-review 6.1.10), intended change: a task-based Malay h1, not a translation of the English line.
     await expect(page.getByRole('heading', { level: 1, name: 'Semak penerbangan, rancang perjalanan anda.' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'Tindakan pantas' })).toBeVisible();
+    // Round 15 (spec 3.2): the Explore grid, named by its visually hidden heading.
+    await expect(page.getByRole('list', { name: 'Teroka' })).toBeVisible();
   });
 
-  test('first screen holds search, modes, airport selector, notice and quick actions', async ({ page }) => {
+  // Round 15 (spec 3.2, PG-T1): the first screen is the hero (the h1 and one field), the airport
+  // button and the nine Explore tiles; the modes, the notice band and the quick actions are gone (the
+  // notice is the alert strip's, spec 4.2).
+  test('first screen holds the field, the airport button and the nine tiles', async ({ page }) => {
     await page.goto('/en');
     const main = page.getByRole('main');
-    await expect(main.getByRole('searchbox', { name: 'Search flights' })).toBeInViewport();
-    // The airport is chosen once, in the header (A-17); the search card no longer repeats it.
+    await expect(main.getByRole('searchbox', { name: 'Find a flight' })).toBeInViewport();
+    // The airport is chosen once, in the header (A-17); the field does not repeat it.
     // Round 15 (spec 2.3, AX-T10): named by its visible words, "Choose airport" (WCAG 2.5.3).
     await expect(page.getByRole('banner').getByRole('button', { name: 'Choose airport', exact: true })).toBeInViewport({ ratio: 1 });
-    await expect(main.getByRole('button', { name: /Airport or terminal/ })).toHaveCount(0);
-    const actions = main.getByRole('list', { name: 'Quick actions' });
-    await expect(actions).toBeInViewport({ ratio: 1 });
-    await expect(actions.getByRole('link')).toHaveCount(6);
-    // Round 13 (review five, ui lift), intended change: at most four blocks over the moving picture
-    // (headline, search, "Departing now", the quick actions). The journey modes and the notice strip
-    // are in the band that starts where the hero ends.
-    const hero = page.locator('[data-hero-under-header]');
-    const band = page.locator('[data-home-band]');
-    await expect(hero.getByRole('group', { name: 'What are you doing today?' })).toHaveCount(0);
-    await expect(hero.getByRole('link', { name: /^Details:/ })).toHaveCount(0);
-    await expect(band.getByRole('group', { name: 'What are you doing today?' })).toBeVisible();
-    await expect(band.getByRole('link', { name: /^Details:/ })).toBeVisible();
-    const heroBox = (await hero.boundingBox())!;
-    const bandBox = (await band.boundingBox())!;
-    expect(Math.abs(bandBox.y - (heroBox.y + heroBox.height))).toBeLessThanOrEqual(1);
+    const grid = main.getByRole('list', { name: 'Explore' });
+    await expect(grid.getByRole('link')).toHaveCount(9);
+    await expect(grid.getByRole('link').last()).toBeInViewport({ ratio: 1 });
+    await expect(main.getByRole('group', { name: 'What are you doing today?' })).toHaveCount(0);
+    await expect(main.getByRole('list', { name: 'Quick actions' })).toHaveCount(0);
+    await expect(main.getByRole('link', { name: /^Details:/ })).toHaveCount(0);
+    // The demonstration alert's Details is in the strip, above the banner.
+    await expect(page.locator('[data-alert-strip]').getByRole('link', { name: /^Details:/ })).toBeVisible();
   });
 
   test('also fits the first screen at 1280 by 720', async ({ page, isMobile }) => {
@@ -81,37 +77,36 @@ test.describe('home', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/en');
     const main = page.getByRole('main');
-    await expect(main.getByRole('searchbox', { name: 'Search flights' })).toBeInViewport();
-    // Round 13: the notice strip moved to the band below the hero; the hero's blocks still fit.
     await expect(main.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
-    await expect(main.getByRole('list', { name: 'Quick actions' })).toBeInViewport({ ratio: 1 });
+    await expect(main.getByRole('searchbox', { name: 'Find a flight' })).toBeInViewport({ ratio: 1 });
   });
 
-  test('a journey mode switches the board direction and reorders the quick actions', async ({ page }) => {
+  // Round 15 (spec 4.2 SH-H2a): the journey modes are gone; the one field finds departures and
+  // arrivals at once (departures first), so there is no direction to switch.
+  test('the field lists departures, then arrivals, with no direction switch', async ({ page }) => {
     await page.goto('/en');
     const main = page.getByRole('main');
-    await main.getByRole('radio', { name: /^Arriving/ }).check();
-    // The mode drives the search direction; one small link switches it (A-17).
-    await expect(main.locator('[data-flight-scope]')).toContainText('arrivals');
-    await expect(main.getByRole('button', { name: 'Search departures instead' })).toBeVisible();
-    // Tiles are titled with the section noun (A-21); the mode wording moved to the hint.
-    await expect(main.getByRole('list', { name: 'Quick actions' })).toHaveAttribute('data-journey-mode', 'arriving');
-    await expect(main.getByRole('list', { name: 'Quick actions' }).getByRole('link').first()).toHaveAccessibleName(/^Flights/);
-    await expect(main.getByRole('group', { name: 'What are you doing today?' }).getByRole('status')).toContainText('Arriving selected');
+    await expect(main.getByRole('radio')).toHaveCount(0);
+    await expect(main.getByRole('button', { name: /instead$/ })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => Boolean((window as Window & { __maHydrated?: boolean }).__maHydrated))).toBe(true);
+    await main.getByRole('searchbox', { name: 'Find a flight' }).fill('Penang');
+    const groups = main.locator('[data-home-field] [role="region"] ul[aria-label]');
+    await expect(groups.first()).toHaveAttribute('aria-label', 'Departures', { timeout: 15_000 });
+    await expect(groups.last()).toHaveAttribute('aria-label', 'Arrivals');
   });
 
   test('flight search shows demo-labelled results inline', async ({ page }) => {
     await page.goto('/en');
-    const desk = page.getByRole('main').getByRole('region', { name: 'Flight search' });
-    // Results appear as you type; Enter now opens the site search (A-03), covered in shell.spec.ts.
-    await desk.getByRole('searchbox', { name: 'Search flights' }).fill('MH');
-    const results = desk.getByRole('list', { name: 'Matching flights' });
+    await expect.poll(() => page.evaluate(() => Boolean((window as Window & { __maHydrated?: boolean }).__maHydrated))).toBe(true);
+    const field = page.getByRole('main').getByRole('searchbox', { name: 'Find a flight' });
+    // Results appear as you type; Enter opens the site search (A-03), covered in shell.spec.ts.
+    await field.fill('MH');
+    const results = page.getByRole('region', { name: 'Flights matching “MH”' });
     // Round 14 (spec 5.7): a result is a board row whose link reads the whole row, flight first.
-    await expect(results.getByRole('link', { name: /^MH \d+, Malaysia Airlines, to .+ \([A-Z]{3}\), / }).first()).toBeVisible();
-    await expect(desk.getByText('Demo', { exact: true })).toBeVisible();
-    // Round 2 (B-09 hand-off): the search reads the flight feed, so the desk also holds the feed's
-    // (empty) status region; the results count is the status that names the flights found.
-    await expect(desk.getByRole('status').filter({ hasText: 'flights found' })).toBeVisible();
+    await expect(results.getByRole('list', { name: 'Departures' }).getByRole('link', { name: /^MH \d+, Malaysia Airlines, to .+ \([A-Z]{3}\), / }).first()).toBeVisible();
+    // Round 15 (HO-2): one Demo line over the results.
+    await expect(results.getByRole('note', { name: 'Demonstration data' })).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('status').filter({ hasText: /^\d+ flights?$/ })).toBeAttached();
   });
 });
 
@@ -258,7 +253,8 @@ test.describe('shell', () => {
 test.describe('accessibility', () => {
   test('home has no axe violations', async ({ page }) => {
     await page.goto('/en');
-    await expect(page.getByRole('table').or(page.getByRole('list', { name: 'Quick actions' })).first()).toBeVisible();
+    // Round 15 (spec 3.2): the Explore grid (the quick actions are gone).
+    await expect(page.getByRole('list', { name: 'Explore' })).toBeVisible();
     await expectNoAxeViolations(page);
   });
 

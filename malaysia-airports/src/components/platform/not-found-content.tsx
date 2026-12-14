@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { getT } from '@/lib/i18n';
+import { homeGridModel } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
 import { MAHB_LOGO_TAB, MahbLogo } from '@/components/art/mahb-logo';
 import { Button } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
@@ -7,15 +9,34 @@ import { controlClasses } from '@/components/ui/field';
 import { Icon } from '@/components/ui/icon';
 
 /**
- * Body of the global 404 (`src/app/global-not-found.tsx`): header with both languages, the
- * bilingual message, a search form that works without JavaScript, and ways back in. Server
- * Component with no context providers (the root layout does not wrap this page).
+ * Body of the global 404 (`src/app/global-not-found.tsx`): the concept banner, the header with both
+ * languages, the bilingual message, a search form that works without JavaScript, the home's nine
+ * Explore tiles (spec 3.34), ways back in, and the footer's legal paragraph. Server Component with
+ * no context providers (the root layout does not wrap this page), so its links are plain anchors.
+ *
+ * Round 15 (spec 3.34, HO-1, HO-T1): like every other page it carries the concept banner (its
+ * exact words, English and then Bahasa Malaysia, each a link to About this prototype in its
+ * language) and the footer's one `data-legal` paragraph with the trademark credit, in both
+ * languages.
  */
 export function NotFoundContent() {
   const en = getT('en');
   const ms = getT('ms');
+  const tiles = homeGridModel({ t: en, nav: navData() });
   return (
     <>
+      <div data-concept-banner="" className="on-media bg-midnight text-ink">
+        <div className="mx-auto flex min-h-8 max-w-wide flex-wrap items-center gap-x-5 gap-y-0.5 px-4 py-1 md:px-6">
+          <Link href="/en/about-this-prototype" className="type-body-sm inline-flex min-h-6 items-center gap-1 font-medium text-on-midnight underline decoration-transparent underline-offset-4 hover:decoration-current">
+            {en('shell.prototypeMarker')}
+            <Icon name="chevron-right" size="xs" strokeWidth={2} className="shrink-0" />
+          </Link>
+          <Link href="/ms/about-this-prototype" lang="ms" hrefLang="ms" className="type-body-sm inline-flex min-h-6 items-center gap-1 font-medium text-on-midnight underline decoration-transparent underline-offset-4 hover:decoration-current">
+            {ms('shell.prototypeMarker')}
+            <Icon name="chevron-right" size="xs" strokeWidth={2} className="shrink-0" />
+          </Link>
+        </div>
+      </div>
       {/* Round 11 (client request 3): the site header's look, white in the light theme and
           midnight in the dark theme, with the full-colour logo on its white tab. */}
       <header className="border-b border-line bg-surface text-ink dark:border-[rgb(255_255_255/0.1)] dark:bg-midnight">
@@ -35,7 +56,6 @@ export function NotFoundContent() {
       </header>
 
       <main id="main" className="relative flex flex-1 flex-col justify-center overflow-hidden py-16 sm:py-24">
-        <span aria-hidden="true" className="pattern-tabur-fade absolute inset-y-0 right-0 hidden w-1/3 text-gold opacity-40 lg:block" />
         <Container size="narrow" className="relative">
           <p className="type-data-xl text-ink-2">404</p>
           <h1 className="type-display-xl mt-3 text-ink">{en('errors.notFoundTitle')}</h1>
@@ -73,6 +93,26 @@ export function NotFoundContent() {
             </div>
           </form>
 
+          <section aria-labelledby="global-404-explore" data-block="explore" className="mt-10">
+            <h2 id="global-404-explore" className="sr-only">
+              {en('siteNav.home.explore')}
+            </h2>
+            <div className="tile-grid-box">
+              <ul className="tile-grid" data-tile-grid="" data-desktop="3" data-lines="2" aria-labelledby="global-404-explore">
+                {tiles.map((tile) => (
+                  <li key={tile.key}>
+                    <Link href={`/en${tile.href}`} className="tile">
+                      <Icon name={tile.icon} strokeWidth={1.75} className="tile-icon size-(--tile-icon)" />
+                      <span className="tile-name">
+                        <span>{tile.label}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
           <ul className="mt-8 flex flex-wrap gap-3">
             <li>
               <Button asChild iconEnd="arrow-right">
@@ -101,7 +141,17 @@ export function NotFoundContent() {
       </main>
 
       <footer className="on-media bg-midnight text-ink">
-        <Container className="type-caption py-5 text-ink-2">{en('footer.disclaimer')}</Container>
+        <Container className="py-5">
+          {/* The footer's one legal paragraph (HO-1): the concept line and the trademark credits, as on every page, in both languages. */}
+          <div data-legal="" className="type-caption flex max-w-[62rem] flex-col gap-2 text-ink-2">
+            <p>
+              {en('footer.disclaimer')} {en('footer.trademark')} {en('footer.logoTrademarks')}
+            </p>
+            <p lang="ms">
+              {ms('footer.disclaimer')} {ms('footer.trademark')} {ms('footer.logoTrademarks')}
+            </p>
+          </div>
+        </Container>
       </footer>
     </>
   );

@@ -138,3 +138,422 @@ html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory
 html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory']) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-pin] {
   color: var(--color-ink-3);
 }
+
+/* ------------------------------------------------------------------------------------------
+ * A6: the home (spec 3.2; mockups home-phone.png, home-desktop.png; src/components/home/)
+ * --------------------------------------------------------------------------------------- */
+
+/* The hero: 260 px on phones (the photograph, the h1 on two lines and the field at its foot, 18 px
+   above the hero's edge), 560 px from 48rem (the words and field centred on the left). A minimum, so
+   a larger text size grows the hero instead of cutting the words. */
+.home-hero {
+  /* z-index 1: the hero is its own stacking context (the media sits at -1 inside it), and the field's
+     results panel, which hangs below the hero, must paint over the Explore tiles that follow (they are
+     positioned); the sticky header (z-40) stays above it. */
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  display: flex;
+  min-height: 16.25rem;
+  flex-direction: column;
+  background: var(--color-midnight);
+  color: var(--color-on-midnight);
+}
+.home-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--color-midnight);
+}
+/* Phones: the bottom-left of the frame at 1.25 (the mockup's crop: the fields, the river and the
+   wing's edge; the airline's winglet stays out of the band). */
+@media (width < 48rem) {
+  [data-home-poster] {
+    scale: 1.25;
+    transform-origin: 0% 100%;
+  }
+}
+/* The scrim: from the foot on phones (under the words and the field), from the left on desktop. */
+.home-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(5 9 24 / 0.86) 0%, rgb(5 9 24 / 0.62) 48%, rgb(5 9 24 / 0.1) 85%);
+}
+.home-hero-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: 1.5rem;
+  padding-bottom: 1.125rem;
+}
+.home-hero-title {
+  font-family: var(--font-heading);
+  font-size: 2.125rem;
+  line-height: 1.08;
+  letter-spacing: var(--tracking-display-lg);
+  font-weight: 600;
+  text-wrap: balance;
+  color: var(--color-on-midnight);
+}
+/* Malay at phone widths: the round-14 h1 is kept word for word, so it takes the display-md size
+   (28 px) to stay on two lines at 390 px, as the English does at 34 px (spec 3.2 block 1). */
+@media (width < 48rem) {
+  .home-hero-title:lang(ms) {
+    font-size: 1.75rem;
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display-md);
+  }
+}
+.home-hero-lead {
+  display: none;
+}
+.home-hero-field {
+  margin-top: 1rem;
+}
+/* Pause: top right, a dark glass disc (round 11's look, the mockup's place). */
+.home-hero-pause {
+  top: 1.5rem;
+  right: 1.5rem;
+}
+@media (width >= 48rem) {
+  .home-hero {
+    min-height: 35rem;
+  }
+  .home-hero-scrim {
+    background:
+      linear-gradient(to right, rgb(5 9 24 / 0.8) 0%, rgb(5 9 24 / 0.58) 38%, rgb(5 9 24 / 0.08) 72%),
+      linear-gradient(to top, rgb(5 9 24 / 0.35), transparent 40%);
+  }
+  .home-hero-body {
+    justify-content: center;
+    padding-block: 3rem;
+  }
+  .home-hero-title {
+    font-size: clamp(2.75rem, 1.9142rem + 3.4287vw, 5rem);
+    line-height: 1.05;
+    letter-spacing: var(--tracking-display-2xl);
+    max-width: 15ch;
+  }
+  /* The size is the scale's type-lead utility, set on the element (round14-type T-T5 reads utilities). */
+  .home-hero-lead {
+    display: block;
+    margin-top: 1rem;
+    color: var(--color-on-midnight-dim);
+  }
+  .home-hero-field {
+    margin-top: 2rem;
+    width: min(100%, 40rem);
+  }
+}
+
+/* The field: a white pill on the photograph, 52 px on phones (a 44 px round Search button), 60 px
+   from 48rem ("Search →" in words). The placeholder is a span, so it can shorten in a narrow field
+   instead of being cut. */
+.home-field {
+  position: relative;
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0b1230;
+  box-shadow: 0 1px 2px rgb(5 9 24 / 0.2);
+}
+/* The ring sits on the photograph's dark scrim: white, 2 px clear of the pill. */
+.home-field:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.home-field :is(button, a):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.home-field-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  color: #5a6178;
+}
+.home-field-box {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  container-type: inline-size;
+}
+.home-field-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #0b1230;
+  font-size: 1.0625rem;
+  letter-spacing: -0.012em;
+  outline: none;
+}
+.home-field-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.home-field-input::placeholder {
+  color: #5a6178;
+  opacity: 1;
+}
+.home-field-placeholder {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #5a6178;
+  font-size: 1.0625rem;
+  letter-spacing: -0.012em;
+}
+.home-field-input:placeholder-shown + .home-field-placeholder {
+  display: flex;
+}
+.home-field-placeholder > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-field-short {
+  display: none;
+}
+@container (width < 15rem) {
+  .home-field-long {
+    display: none;
+  }
+  .home-field-short {
+    display: inline;
+  }
+}
+.home-field-clear {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: #3d4560;
+}
+.home-field-clear:hover {
+  background: #eef0f4;
+}
+.home-field-go {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: #0b1640;
+  color: #fff;
+  font-weight: 600;
+}
+.home-field-go:hover {
+  background: #1b2a63;
+}
+.home-field-go-text {
+  display: none;
+}
+@media (width >= 48rem) {
+  .home-field {
+    min-height: 3.75rem;
+    padding: 0.5rem 0.5rem 0.5rem 1.375rem;
+  }
+  .home-field-go {
+    width: auto;
+    padding-inline: 1.25rem;
+    font-size: 1.0625rem;
+  }
+  .home-field-go-text {
+    display: inline;
+  }
+}
+/* On a light page (My journey): the pill keeps a 3:1 edge and the page's focus ring. */
+.home-field-page {
+  border: 1px solid var(--color-line-control);
+  box-shadow: var(--shadow-tile);
+}
+.home-field-page:has(input:focus-visible) {
+  outline-color: var(--color-focus);
+}
+@media (forced-colors: active) {
+  .home-field {
+    border: 1px solid CanvasText;
+  }
+  .home-field-go {
+    border: 1px solid ButtonText;
+  }
+}
+/* The results: a panel over the page under the field (nothing below moves), at most most of the
+   window tall, scrolling inside. */
+.home-field-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 20;
+  max-height: min(70svh, 34rem);
+  overflow-y: auto;
+  border-radius: 1rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-lg);
+}
+.home-field-panel[hidden] {
+  display: none;
+}
+.home-field-all {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 1rem;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+}
+.home-field-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Explore (the glance), the departures preview and Choose your airport: one idea per screen, with
+   the mockup's spacing (16 / 32 px under the hero; 40 / 80 px between blocks). On phones the
+   departures start 120 px below the tiles: spec 3.2's first screen ends with the grid and "≈ 97 px to
+   spare" above the bar, and BU-2a (4 groups: strip, shell, hero search, grid) counts any choice whose
+   top is inside the 844 px window, the bar's 59 px included. At 40 px the Demo line's link sat at
+   773 px and the first row at 828 px; at 120 px the first choice starts at 853 px (A8). */
+.home-explore {
+  margin-top: 1rem;
+}
+.home-departures {
+  margin-top: 7.5rem;
+}
+.home-airports {
+  margin-top: 2.5rem;
+}
+@media (width >= 48rem) {
+  .home-explore {
+    margin-top: 2rem;
+  }
+  .home-departures,
+  .home-airports {
+    margin-top: 5rem;
+  }
+}
+
+/* Choose your airport: six equal 3:2 photo tiles, two columns on phones, three from 48rem; the name
+   and code on a scrim at the foot; the whole tile one link. */
+.home-airport-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--tile-gap);
+}
+@media (width >= 48rem) {
+  .home-airport-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.home-airport {
+  display: grid;
+}
+.home-airport-link {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  aspect-ratio: 3 / 2;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: var(--tile-radius);
+  background: var(--color-midnight);
+  box-shadow: var(--shadow-tile);
+  color: #fff;
+}
+.home-airport-link:hover {
+  box-shadow: var(--shadow-lg);
+}
+.home-airport-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.home-airport-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--color-midnight);
+  background-size: cover;
+}
+.home-airport-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(5 9 24 / 0.78) 0%, rgb(5 9 24 / 0.35) 45%, rgb(5 9 24 / 0) 70%);
+}
+.home-airport-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  padding: 0.75rem;
+}
+.home-airport-name {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  line-height: 1.29;
+  letter-spacing: var(--tracking-title-sm);
+  font-weight: 600;
+}
+.home-airport-code {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: #d6dbe9;
+  font-variant-numeric: tabular-nums;
+}
+@media (width >= 48rem) {
+  .home-airport-words {
+    padding: 1.25rem 1.5rem;
+  }
+  .home-airport-name {
+    font-size: 1.3125rem;
+    line-height: 1.24;
+  }
+}
+@media (forced-colors: active) {
+  .home-airport-link {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * A7: My journey (spec 3.20, src/components/flights/my-journey.tsx)
+ * --------------------------------------------------------------------------------------- */
+
+/* With saved flights on this device (the inline flag on <html>), the Saved flights block holds most
+   of a screen from the first paint, so the list read from storage moves nothing below it. */
+html[data-saved-flight] [data-journey-saved] {
+  min-height: 70svh;
+}
+
+/* A8: below 20rem (200 % zoom on a 390 px phone is 195 px) the home's and the 404's nine tiles reflow
+   to two columns: three 49 px columns left "Terminal" and "Facilities" wider than their tiles and the
+   page scrolled sideways by 15 to 17 px (round14-alert A-T6). 320 px and up keep the 3 x 3 grid. */
+@media (width < 20rem) {
+  .tiles-reflow .tile-grid {
+    --tile-cols: 2;
+  }
+}

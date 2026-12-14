@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { getNotices } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
+import { homeGridModel } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
 import { JsonLd, organizationJsonLd, pageMetadata, websiteJsonLd } from '@/lib/seo';
-import { liveAtBuild, toNoticeViews } from '@/components/airport/notice-views.server';
-import { stripShownId } from '@/components/alerts/alert-data.server';
-import { HomeBoard, HomeConcierge, HomeHero, HomeJourney, HomeNetwork, HomeShopDine } from '@/components/home/home-sections';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { PageType } from '@/components/common/page-type';
+import { Container } from '@/components/ui/container';
+import { HomeAirports, HomeHero, homeMediaIds } from '@/components/home/home-sections';
+import { HomeDeparturesStub } from '@/components/home/home-departures-stub';
+import { HomeExplore } from '@/components/home/home-explore';
+import { CreditsSlot } from '@/components/shell/credits-slot';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = toLang(await routeLang());
@@ -18,26 +21,30 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Network home (Direction v2): the cinematic first screen, then the next flights, the destinations,
- * the journey timeline, the concierge (a midnight band) and shop and dine (the one ivory band).
- * Everything on it that depends on the clock, the remembered airport or the
- * journey mode is a Client Component fed with server-prepared content, so the page itself is
- * fully static in both languages.
+ * Round 15 home (spec 3.2, PG-1): the hero with one flight field, the nine Explore tiles (all on the
+ * first phone screen), the departures preview, Choose your airport, the credits line. Nothing else.
+ *
+ * Everything that depends on the clock or the remembered airport is a Client Component fed with
+ * server-prepared content (the tiles' network links, the departures' KLIA default), so the page is
+ * fully static in both languages and the airport swap after hydration keeps every size.
  */
 export default async function HomePage() {
   const lang = toLang(await routeLang());
+  const t = getT(lang);
   return (
-    <I18nPageScope namespaces={['home']}>
+    <I18nPageScope namespaces={['homePages']}>
       <>
         {/* Round 15 (S0.5, HO-6): the home page type, where the demonstration alert shows by default. */}
         <PageType type="home" />
         <JsonLd data={[websiteJsonLd(lang), organizationJsonLd(lang)]} />
-        <HomeHero lang={lang} notices={toNoticeViews(liveAtBuild(getNotices()), lang, 'compact')} shownInStrip={stripShownId()} />
-        <HomeBoard lang={lang} />
-        <HomeNetwork lang={lang} />
-        <HomeJourney lang={lang} />
-        <HomeConcierge lang={lang} />
-        <HomeShopDine lang={lang} />
+        <HomeHero lang={lang} />
+        <Container>
+          <HomeExplore tiles={homeGridModel({ t, nav: navData() })} heading={t('siteNav.home.explore')} />
+          {/* TODO(I1): B's `<DeparturesPreview follow heading="at" />` replaces the stub (spec 7.3). */}
+          <HomeDeparturesStub className="home-departures" />
+          <HomeAirports lang={lang} />
+        </Container>
+        <CreditsSlot lang={lang} ids={homeMediaIds()} page="home" />
       </>
     </I18nPageScope>
   );

@@ -185,6 +185,8 @@ describe('client dictionary (performance-09)', () => {
       commercePages: [/^components\/commerce\//],
       mapPages: [/^components\/(map|facilities)\//],
       home: [/^components\/home\//, /^components\/flights\/flight-search-box\.tsx$/],
+      // Round 15 (A6): the home page's own copy, read by the home's Client Components only.
+      homePages: [/^components\/home\//],
       // Round 6: read only by the server-built search documents; no Client Component may read it.
       searchIndex: [],
       // Visual redesign: the photo credits page is a Server Component; no Client Component may read it.

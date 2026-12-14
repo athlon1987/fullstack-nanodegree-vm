@@ -40,6 +40,8 @@ export const conciergePageEn = {
     privacyLink: 'How this site handles your data',
   },
   examplesTitle: 'Try asking',
+  // Round 15 (spec 3.22): the page's other seven suggestions, closed.
+  moreQuestions: 'More questions',
   examples: {
     checkIn: 'Where do I check in for my flight?',
     transfer: 'How do I get from Terminal 1 to Terminal 2?',
@@ -130,7 +132,7 @@ export const conciergePageEn = {
     howTitle: 'How answers are put together',
     how1: 'The concierge first looks up the airport, terminal, flight and place in your question, then finds the matching sourced content.',
     how2: 'Every statement carries a label: official, estimated, suggestion or demo. Sources are listed under each answer with the date we checked them.',
-    how3: 'If something is not published, it says so and points you to the official channel. It never guesses a gate, a price or a time.',
+    how3: 'If no source covers it, it says so and points you to the official channel. It never guesses a gate, a price or a time.',
     contactsTitle: 'Speak to Malaysia Airports',
     contactsLead: 'For anything the concierge cannot answer, these are the official channels.',
     privacyTitle: 'Your privacy',
@@ -432,6 +434,7 @@ export const conciergePageMs: typeof conciergePageEn = {
     privacyLink: 'Cara laman ini mengendalikan data anda',
   },
   examplesTitle: 'Cuba tanya',
+  moreQuestions: 'Lagi soalan',
   examples: {
     checkIn: 'Di mana saya daftar masuk untuk penerbangan saya?',
     transfer: 'Bagaimana saya pergi dari Terminal 1 ke Terminal 2?',
@@ -520,7 +523,7 @@ export const conciergePageMs: typeof conciergePageEn = {
     howTitle: 'Bagaimana jawapan disusun',
     how1: 'Tanya Kami mula-mula mengenal pasti lapangan terbang, terminal, penerbangan dan tempat dalam soalan anda, kemudian mencari kandungan bersumber yang sepadan.',
     how2: 'Setiap kenyataan berlabel: rasmi, anggaran, cadangan atau demo. Sumber disenaraikan di bawah setiap jawapan beserta tarikh kami menyemaknya.',
-    how3: 'Jika sesuatu tidak diterbitkan, ia akan menyatakannya dan menunjukkan saluran rasmi. Ia tidak pernah meneka pintu, harga atau masa.',
+    how3: 'Jika tiada sumber yang merangkuminya, ia akan menyatakannya dan menunjukkan saluran rasmi. Ia tidak pernah meneka pintu, harga atau masa.',
     contactsTitle: 'Hubungi Malaysia Airports',
     contactsLead: 'Untuk apa-apa yang tidak dapat dijawab oleh Tanya Kami, inilah saluran rasminya.',
     privacyTitle: 'Privasi anda',

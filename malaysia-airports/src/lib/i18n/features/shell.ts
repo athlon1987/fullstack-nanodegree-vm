@@ -14,6 +14,18 @@ export const shellPagesEn = {
     openPage: 'Open the search page',
     askConcierge: 'Ask the concierge: “{query}”',
   },
+  // Round 15, A7 (spec 3.20): My journey.
+  journey: {
+    noFlights: 'No saved flights yet. Find yours above, open it and choose “Save flight”.',
+    deviceOnly: 'Saved on this device only.',
+  },
+  // Round 15, A7 (spec 3.23): Offline access.
+  offline: {
+    lead: 'What this site can still show you without a connection, and how to get it ready.',
+    works: 'Works without a connection',
+    needs: 'Needs a connection',
+    before: 'Before you lose signal',
+  },
 };
 
 export const shellPagesMs: typeof shellPagesEn = {
@@ -21,5 +33,15 @@ export const shellPagesMs: typeof shellPagesEn = {
     placeholder: 'Cari penerbangan, tempat dan bantuan',
     openPage: 'Buka halaman carian',
     askConcierge: 'Tanya Kami: “{query}”',
+  },
+  journey: {
+    noFlights: 'Belum ada penerbangan disimpan. Cari penerbangan anda di atas, bukanya dan pilih “Simpan penerbangan”.',
+    deviceOnly: 'Disimpan pada peranti ini sahaja.',
+  },
+  offline: {
+    lead: 'Apa yang laman ini masih boleh tunjukkan tanpa sambungan, dan cara menyediakannya.',
+    works: 'Berfungsi tanpa sambungan',
+    needs: 'Memerlukan sambungan',
+    before: 'Sebelum isyarat hilang',
   },
 };

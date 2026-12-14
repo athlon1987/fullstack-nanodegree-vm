@@ -12,7 +12,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
  * The project's viewport sets the width: 1440 on the desktop project, 390 on the phone.
  */
 
-const PAGES = ['/en/airports', '/en'];
+// Round 15 (spec 4.2 SH-H4): the network map left the home; `/en/airports` is its only home.
+const PAGES = ['/en/airports'];
 
 /** Wait for the map to come into view and its sequence to finish (about 2 s; 3.5 s allowed). */
 async function playMap(page: Page) {

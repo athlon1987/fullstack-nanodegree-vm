@@ -460,7 +460,8 @@ test.describe('Reveal across the site (round 14, A5)', () => {
     await page.goto('/en');
     await page.waitForLoadState('load');
     await allDecided(page);
-    await page.evaluate(() => window.scrollTo(0, innerHeight * 1.5));
+    // Round 15 (spec 3.2): the home is about 2,800 px; half a window down leaves the airport tiles waiting.
+    await page.evaluate(() => window.scrollTo(0, innerHeight * 0.5));
     await page.waitForTimeout(200);
     expect(await page.locator('[data-reveal="hidden"]').count(), 'blocks still waiting below').toBeGreaterThan(0);
     await page.emulateMedia({ media: 'print' });
@@ -630,8 +631,9 @@ test.describe('Reveal across the site (round 14, A5)', () => {
     await page.goto('/en');
     await page.waitForLoadState('load');
     await allDecided(page);
-    // Half of the page seen (some blocks played, some still waiting), then away by a client navigation.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+    // Part of the page seen (round 15: the home is about 2,800 px, so half a window down; the airport
+    // tiles still waiting), then away by a client navigation.
+    await page.evaluate(() => window.scrollTo(0, innerHeight * 0.5));
     await page.waitForTimeout(1500);
     expect(await page.locator('[data-reveal="hidden"]').count(), 'blocks still waiting below').toBeGreaterThan(0);
     const marked = await page.evaluate(() => {

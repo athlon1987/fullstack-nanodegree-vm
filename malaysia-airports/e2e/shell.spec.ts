@@ -157,85 +157,84 @@ async function waitForHydratedField(field: Locator) {
   await expect.poll(() => field.evaluate((element) => Object.keys(element).some((key) => key.startsWith('__reactFiber')))).toBe(true);
 }
 
-test.describe('A-03 the home search is not flights-only', () => {
+test.describe('A-03 the home field and the site search', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     await ownClientAddress(page, testInfo);
   });
 
-  test('a topic shows site results and a link to all results; Enter opens the site search', async ({ page }) => {
+  // Round 15 (spec 3.2): the home's one field finds flights (departures first, then arrivals); the
+  // site results it listed in round 4 are one tap away, "All results for …" and Enter both open the
+  // site search for the words typed.
+  test('a topic says no flight matches and links to all results; Enter opens the site search', async ({ page }) => {
     for (const [lang, query, label] of [
-      ['en', 'parking', 'See all results for "parking"'],
-      ['en', 'arrival card', 'See all results for "arrival card"'],
-      ['ms', 'parking', 'Lihat semua hasil untuk "parking"'],
-      ['ms', 'arrival card', 'Lihat semua hasil untuk "arrival card"'],
+      ['en', 'parking', 'All results for “parking”'],
+      ['en', 'arrival card', 'All results for “arrival card”'],
+      ['ms', 'parking', 'Semua hasil untuk “parking”'],
+      ['ms', 'arrival card', 'Semua hasil untuk “arrival card”'],
     ] as const) {
       await page.goto(`/${lang}`);
-      const box = page.getByRole('search').first().getByRole('searchbox');
+      const box = page.locator('[data-block="hero"]').getByRole('searchbox');
+      await waitForHydratedField(box);
       await box.fill(query);
-      await expect(page.getByRole('link', { name: label })).toBeVisible();
-      await expect(page.locator('#flight-search').getByRole('link').filter({ hasNotText: label }).first()).toBeVisible();
+      const all = page.getByRole('link', { name: label });
+      await expect(all).toBeVisible();
+      await expect(all).toHaveAttribute('href', `/${lang}/search?q=${encodeURIComponent(query)}`);
       await box.press('Enter');
       await expect(page).toHaveURL(new RegExp(`/${lang}/search\\?q=${encodeURIComponent(query).replace(/%20/g, '(%20|\\+)')}`));
     }
   });
 
-  for (const [lang, kindLabel, oneFound] of [
-    ['en', /Flight number/, /1 flight/],
-    ['ms', /Nombor penerbangan/, /1 penerbangan/],
-  ] as const) {
+  for (const lang of ['en', 'ms'] as const) {
     test(`a route opens the site search; one exact flight number opens that flight (${lang})`, async ({ page }) => {
       await page.goto(`/${lang}`);
-      const box = page.getByRole('search').first().getByRole('searchbox');
+      const box = page.locator('[data-block="hero"]').getByRole('searchbox');
       await waitForHydratedField(box);
       await box.fill('KUL-PEN');
       await box.press('Enter');
       await expect(page).toHaveURL(new RegExp(`/${lang}/search\\?q=KUL-PEN`));
 
-      // A flight number from the KLIA board's own examples (the demo board changes every day, so
-      // a fixed number such as MH2072 is not always on it).
-      await page.goto(`/${lang}/kul`);
-      // As above: this checks search routing, so wait until the field is live. Focus or text given
-      // to the overview's search before hydration is still lost, because its Suspense fallback is
-      // replaced rather than hydrated (open issue in docs/qa/verification.md, verification round).
-      const kulBox = page.locator('#flight-search').getByRole('searchbox');
-      await waitForHydratedField(kulBox);
-      await kulBox.focus();
-      const example = page.locator('#flight-search').getByRole('button', { name: kindLabel }).first();
-      await expect(example).toBeVisible();
-      // The generic example ("MH 2") is replaced by one from KLIA's own board once the browser is idle.
-      await expect(example).not.toHaveText(/MH 2$/);
-      const number = (await example.locator('span').last().textContent())?.trim() ?? '';
-      await kulBox.fill(number);
-      await expect(page.locator('#flight-search').getByRole('status')).toContainText(oneFound);
-      await kulBox.press('Enter');
-      await expect(page).toHaveURL(new RegExp(`/${lang}/kul/flights/[a-z0-9]+-\\d{8}-d$`));
+      // A flight number from the home's own departures preview (the demo board changes every day,
+      // so a fixed number such as MH2072 is not always on it).
+      await page.goto(`/${lang}`);
+      const row = page.locator('[data-block="departures-preview"] ol > li a[href*="/flights/"]').first();
+      await expect(row).toBeVisible({ timeout: 15_000 });
+      const href = (await row.getAttribute('href')) ?? '';
+      const number = href.match(/\/flights\/([a-z]+)(\d+)-/)!;
+      const field = page.locator('[data-block="hero"]').getByRole('searchbox');
+      await waitForHydratedField(field);
+      await field.fill(`${number[1].toUpperCase()}${number[2]}`);
+      const panel = page.locator('[data-home-field] [role="region"]');
+      await expect(panel.locator('ul[aria-label] > li')).not.toHaveCount(0, { timeout: 15_000 });
+      if ((await panel.locator('ul[aria-label] > li').count()) === 1) {
+        await field.press('Enter');
+        await expect(page).toHaveURL(new RegExp(`/${lang}/kul/flights/${number[1]}${number[2]}-\\d{8}-d$`));
+      } else {
+        // A number that departs and arrives the same day lists both: Enter opens the site search.
+        await field.press('Enter');
+        await expect(page).toHaveURL(new RegExp(`/${lang}/search\\?q=`));
+      }
     });
   }
 });
 
 test.describe('A-04 demo label in view', () => {
-  test('every phone preview row has a demo marker in view', async ({ page }) => {
+  // Round 15 (spec 5 HO-2): one Demo label per simulated surface. The home's departures preview has
+  // its one line above the rows, and the search page's flight group its one tag (plus the footnote);
+  // the boards keep a label in every scrolled view (round 14 F-T9, stream B's round14-board spec).
+  test('the home preview and the search page\'s flights each carry exactly one demo label', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const path of ['/en', '/ms', '/en/kul', '/en/search?q=MH']) {
+    for (const path of ['/en', '/ms']) {
       await page.goto(path);
-      const rows = page.locator('main a[href*="/flights/"][href*="-20"]');
-      await expect(rows.first()).toBeVisible();
-      const count = await rows.count();
-      for (let index = 0; index < count; index += 1) {
-        const row = rows.nth(index);
-        // Boards render a table and a card list and show one of them for the container width.
-        if (!(await row.isVisible())) continue;
-        await row.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-        await page.waitForTimeout(50);
-        const labelled = await page.evaluate(() =>
-          [...document.querySelectorAll('[data-demo-marker]')].some((marker) => {
-            const box = marker.getBoundingClientRect();
-            return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight && getComputedStyle(marker).visibility !== 'hidden';
-          }),
-        );
-        expect(labelled, `${path} row ${index + 1}`).toBe(true);
-      }
+      const preview = page.locator('[data-block="departures-preview"]');
+      await expect(preview.locator('ol a[href*="/flights/"]').first()).toBeVisible({ timeout: 15_000 });
+      await expect(preview.locator('[data-demo-marker]')).toHaveCount(1);
+      await expect(preview.locator('[data-demo-banner]')).toBeVisible();
     }
+    await page.goto('/en/search?q=MH');
+    const flights = page.locator('section[aria-labelledby="search-flights"]');
+    await expect(flights.locator('a[href*="/flights/"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(flights.locator('[data-demo-marker]')).toHaveCount(1);
+    await expect(flights.locator('[data-flights-footnote]')).toBeVisible();
   });
 
   test('the narrow demo banner is one line, at most 48 px', async ({ page }) => {
@@ -251,8 +250,9 @@ test.describe('A-04 demo label in view', () => {
 test.describe('A-05 focus after a client-side navigation', () => {
   for (const [from, link, to] of [
     ['/en/kul', /Terminal map/, /\/en\/kul\/map/],
-    // Round 10 (client request 4): with no airport chosen, the tile leads to the section's network page.
-    ['/en', /Shops and food/, /\/en\/shop-dine$/],
+    // Round 15 (spec 2.2, 3.2): with no airport chosen, a section offered at one airport only (Shops and
+    // food, KLIA) leads straight to it.
+    ['/en', /Shops and food/, /\/en\/kul\/shop-dine$/],
     ['/en/guides', /My journey|Journey/, /\/en\/journey/],
   ] as const) {
     test(`focus lands on the new heading after ${from}`, async ({ page }) => {
@@ -308,23 +308,26 @@ test.describe('A-06 search palette states', () => {
 });
 
 test.describe('A-07 sections an airport does not publish', () => {
-  // Round 10 (client request 4): the tile says "coming soon" and leads to the section's real URL,
-  // its coming-soon page (it was the "not published" notice).
-  test('home tiles for Subang say so and lead to an honest state', async ({ page }) => {
+  // Round 15 (spec 2.2, 2.5, P7, LN-T6): network surfaces never drop an item and never lead to a
+  // coming-soon page. With Subang chosen (it offers Flights only), Flights points into Subang and every
+  // other section keeps its network link: the picker, or the one airport that offers it.
+  test('home tiles with Subang chosen keep their network links for what Subang lacks', async ({ page }) => {
     await seed(page, { airport: 'szb' });
     await page.goto('/en');
-    const tile = page.getByRole('link', { name: /Parking: coming soon for Subang/ });
-    await expect(tile).toBeVisible();
-    await tile.click();
-    await expect(page).toHaveURL(/\/en\/szb\/parking$/);
-    await expect(page.locator('[data-coming-soon="parking"]')).toContainText('Coming soon');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Parking at Subang');
-    await expect(page.getByRole("main").getByRole("link", { name: /\+60 3 8777 0000/ })).toBeVisible();
+    const grid = page.locator('[data-block="explore"]');
+    await expect(grid.getByRole('link', { name: 'Flights' })).toHaveAttribute('href', '/en/szb/flights');
+    await expect(grid.getByRole('link', { name: 'Parking' })).toHaveAttribute('href', '/en/parking');
+    await expect(grid.getByRole('link', { name: 'Shops and food' })).toHaveAttribute('href', '/en/kul/shop-dine');
+    await expect(grid.getByText(/coming soon/i)).toHaveCount(0);
+    await grid.getByRole('link', { name: 'Parking' }).click();
+    await expect(page).toHaveURL(/\/en\/parking$/);
   });
 });
 
-test.describe('A-08 the saved flight on the home', () => {
-  test('a flight saved from the board appears above the journey modes', async ({ page }) => {
+test.describe('A-08 the saved flight', () => {
+  // Round 15 (spec 3.2, 3.20): the home is the glance; a saved flight lives on My journey (the bar's
+  // Journey, the header's bookmark), not above the home's tiles.
+  test('a flight saved from the board appears on My journey, not on the home', async ({ page }) => {
     // A busy morning, for the same reason as the A-01 board test above.
     await page.clock.setFixedTime(BUSY_MORNING);
     await page.goto('/en/kul/flights');
@@ -332,11 +335,10 @@ test.describe('A-08 the saved flight on the home', () => {
     await expect(save).toBeVisible();
     await save.click();
     await page.goto('/en');
-    const card = page.getByRole('region', { name: 'Your saved flight' });
-    await expect(card).toBeVisible();
-    const cardTop = await card.evaluate((element) => element.getBoundingClientRect().top);
-    const modesTop = await page.locator('fieldset').first().evaluate((element) => element.getBoundingClientRect().top);
-    expect(cardTop).toBeLessThan(modesTop);
+    await expect(page.getByRole('region', { name: 'Your saved flight' })).toHaveCount(0);
+    await page.goto('/en/journey');
+    await expect(page.getByRole('main').getByRole('heading', { level: 2, name: 'Saved flights' })).toBeVisible();
+    await expect(page.getByRole('main').getByText(/^1 saved flight$/)).toBeVisible();
   });
 });
 
@@ -542,17 +544,17 @@ test.describe('A-30 breadcrumb structured data', () => {
 });
 
 test.describe('A-09 early taps', () => {
-  test('a journey mode tapped before hydration is kept', async ({ page }) => {
+  // Round 15 (spec 4.2 SH-H2a): the journey modes are gone. The home's tiles are plain links, so a tap
+  // before hydration simply goes there.
+  test('an Explore tile tapped before hydration goes to its page', async ({ page }) => {
     // Hold the JavaScript back so the tap lands on the server HTML, before React hydrates.
     await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
     await page.goto('/en', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('main').getByRole('radio', { name: /^Arriving/ }).check({ force: true });
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByRole('main').getByRole('radio', { name: /^Arriving/ })).toBeChecked();
-    await expect(page.getByRole('main').locator('[data-flight-scope]')).toContainText(/arrivals/);
+    await page.locator('[data-block="explore"]').getByRole('link', { name: 'Terminal map' }).click();
+    await expect(page).toHaveURL(/\/en\/map$/);
   });
 
   test('the header airport switcher tapped before hydration opens once the page is ready', async ({ page }) => {
@@ -572,9 +574,12 @@ test.describe('A-09 early taps', () => {
       await route.continue();
     });
     await page.goto('/en', { waitUntil: 'domcontentloaded' });
-    const desk = page.getByRole('main').getByRole('region', { name: 'Flight search' });
-    await desk.getByRole('searchbox').fill('MH');
-    await expect(desk.getByRole('status').first()).toContainText(/flights? found/, { timeout: 30_000 });
+    // Round 15 (spec 3.2): the hero's one field; its results open once the page is ready.
+    const field = page.locator('[data-block="hero"]').getByRole('searchbox');
+    await field.fill('MH');
+    const panel = page.locator('[data-home-field] [role="region"]');
+    await expect(panel.locator('ul[aria-label="Departures"] > li').first()).toBeVisible({ timeout: 30_000 });
+    await expect(field).toHaveValue('MH');
   });
 });
 
@@ -583,15 +588,16 @@ test.describe('A-09 early taps', () => {
  * slower CPU. With a 4x CPU slowdown the browser paints before the hero's HTML is fully parsed;
  * the hero's content was anchored to its foot, so it rose by up to 350 px as the rest arrived (CLS
  * 0.04 to 0.44 at 1440 px, over 0.1 in 9 of 12 loads), and late in the evening "Departing now"
- * shrank by 37 px while tomorrow's board loaded. Measured as `scripts/qa/layout-shift.mjs` does:
+ * shrank by 37 px while tomorrow's board loaded (round 15: the panel is gone; the departures
+ * preview below the tiles holds five rows' height while it loads). Measured as `scripts/qa/layout-shift.mjs` does:
  * every shift without input, from the start of the load until the page has settled. Runs in both
  * projects (1440 x 900 and the 390 x 844 phone), by day and by night, in both languages.
  */
 test.describe('home layout shift on a slower CPU (VA6 item 1)', () => {
   const CLOCKS = {
     day: new Date('2026-11-24T12:00:00+08:00'),
-    // Late in the evening: today's board has fewer than three departures left, so the desktop
-    // "Departing now" panel asks for tomorrow's board after the first one arrives.
+    // Late in the evening: today's board has fewer than five departures left, so the home's
+    // departures preview asks for tomorrow's board after the first one arrives.
     night: new Date('2026-11-24T23:40:00+08:00'),
   } as const;
   for (const lang of ['en', 'ms'] as const) {
@@ -620,11 +626,9 @@ test.describe('home layout shift on a slower CPU (VA6 item 1)', () => {
         });
         await page.goto(`/${lang}`, { waitUntil: 'load' });
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        const panel = page.locator('aside[aria-labelledby="home-departing-now"]');
-        if (await panel.isVisible()) {
-          // From 1440 px: wait for the panel's three flights (tomorrow's board, at night).
-          await expect(panel.locator('a[href*="/flights/"]')).toHaveCount(3, { timeout: 20_000 });
-        }
+        // Round 15 (spec 3.2): "Departing now" is gone; the departures preview below the tiles holds the
+        // height of five rows while it loads (tomorrow's board too, at night), so wait for its rows.
+        await expect(page.locator('[data-block="departures-preview"] ol > li').first()).toBeVisible({ timeout: 20_000 });
         await page.waitForTimeout(2_500);
         const shifts = await page.evaluate(() => (window as unknown as { __shifts: { value: number; at: number; nodes: string[] }[] }).__shifts);
         const total = shifts.reduce((sum, shift) => sum + shift.value, 0);

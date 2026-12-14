@@ -72,12 +72,12 @@ test.describe('concierge page', () => {
     await page.goto('/en/concierge');
     await expect(page.getByRole('heading', { level: 1, name: 'Ask the concierge' })).toBeVisible();
     await expect(page).toHaveTitle(/Ask the concierge/);
-    // Round 15 (spec 2.7, 3.1): on desktop the trail is at the top of the footer ("Home › Ask the
-    // concierge"); A7 removes the content-area one, which phones show as a back link until then.
-    const trail = isMobile ? page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' }) : page.getByRole('contentinfo').getByRole('navigation', { name: 'Breadcrumb' });
-    await expect(trail).toBeVisible();
-    if (!isMobile) await expect(trail.locator('li')).toHaveText(['Home', 'Ask the concierge']);
-    await expect(page.getByText('Nothing you type is sent or stored.', { exact: false })).toBeVisible();
+    // Round 15 (spec 2.7, 3.1, 4.3 SH-CN): on desktop the trail is at the top of the footer ("Home ›
+    // Ask the concierge"); the content-area trail and the phone's "‹ Home" are gone (A7).
+    await expect(page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+    if (!isMobile) await expect(page.getByRole('contentinfo').getByRole('navigation', { name: 'Breadcrumb' }).locator('li')).toHaveText(['Home', 'Ask the concierge']);
+    // Round 15 (spec 3.22): the one privacy line, as in the panel; the detail is in "How answers are put together".
+    await expect(page.getByText('Nothing you type is stored.', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Agree and start' })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
@@ -183,7 +183,8 @@ test.describe('concierge panel', () => {
 test.describe('fix round B: concierge', () => {
   test('the privacy line and the question field are in the server HTML', async ({ request }) => {
     const html = await (await request.get('/en/concierge')).text();
-    expect(html).toContain('Nothing you type is sent or stored.');
+    // Round 15 (spec 3.22): the page's privacy line is the panel's one line.
+    expect(html).toContain('Nothing you type is stored.');
     expect(html).toMatch(/<input[^>]*placeholder="Type your question"/);
     // The opt-in is not rendered (its words are only in the client dictionary).
     expect(html).not.toMatch(/>Agree and start</);
@@ -234,15 +235,22 @@ test.describe('fix round B: concierge', () => {
 });
 
 test.describe('closing fix: concierge page top', () => {
-  // Verification VA6 item 6: every page's h1 starts at the text edge (x 148 at 1440 px, 16 at 390),
-  // where its breadcrumbs start; the concierge's started after its sparkle tile (x 220 and 72).
+  // Verification VA6 item 6: every page's h1 starts at the text edge (x 148 at 1440 px, 16 at 390);
+  // the concierge's started after its sparkle tile (x 220 and 72). Round 15 (spec 3.1, 3.22): the
+  // content-area breadcrumbs are gone, so the edge is the page container's padding box, and the
+  // conversation starts there too.
   for (const lang of ['en', 'ms'] as const) {
-    test(`the title starts where the breadcrumbs start (${lang})`, async ({ page }) => {
+    test(`the title starts at the page's text edge (${lang})`, async ({ page }) => {
       await page.goto(`/${lang}/concierge`);
       const main = page.getByRole('main');
       const title = (await main.getByRole('heading', { level: 1 }).boundingBox())!;
-      const crumbs = (await main.locator('[data-page-breadcrumbs] ol').first().boundingBox())!;
-      expect(Math.abs(title.x - crumbs.x), `h1 at x ${title.x}, breadcrumbs at x ${crumbs.x}`).toBeLessThanOrEqual(1);
+      const edge = await main.getByRole('heading', { level: 1 }).evaluate((h1) => {
+        const container = h1.closest('.max-w-page')!;
+        return container.getBoundingClientRect().left + parseFloat(getComputedStyle(container).paddingLeft);
+      });
+      expect(Math.abs(title.x - edge), `h1 at x ${title.x}, text edge at x ${edge}`).toBeLessThanOrEqual(1);
+      const conversation = (await main.locator('[data-block="conversation"]').boundingBox())!;
+      expect(Math.abs(conversation.x - edge)).toBeLessThanOrEqual(1);
     });
   }
 });

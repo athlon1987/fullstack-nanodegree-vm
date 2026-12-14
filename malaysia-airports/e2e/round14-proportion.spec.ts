@@ -50,8 +50,9 @@ const LISTED: Listed[] = [
   // Polish X3: the airport's quick actions (spec 4.4 "quick actions at 1440" were uniform, phones were not).
   { path: '/kul', grids: ['glance', 'airport-contacts', 'quick-actions'], specGrids: '12, 13 and the quick actions' },
   { path: '/pen', grids: ['quick-actions'], specGrids: 'the quick actions, Penang' },
-  // Polish X3: the home's gateways ("already uniform" in spec 4.4, but 390 / 390 / 325 px at 1440).
-  { path: '', grids: ['gateways'], specGrids: 'the home gateways' },
+  // Round 15 (spec 3.2): the gateways left the home; its grid of six equal airport tiles ("Choose your
+  // airport") is listed instead. The nine tiles are the shared TileGrid (round15-home, PG-T1).
+  { path: '', grids: ['home-airports'], specGrids: 'the home airport tiles' },
   { path: '/corporate/leadership', grids: ['leadership-board', 'leadership-committees', 'leadership-management'], specGrids: '14' },
   { path: '/guides', grids: ['guides-hub', 'guides-next'], specGrids: '15' },
   { path: '/guides/baggage', grids: ['guide-related', 'guide-airport-notes'], specGrids: '15' },
@@ -67,26 +68,8 @@ const LISTED: Listed[] = [
   { path: '/pen/parking', grids: ['car-parks'], specGrids: '1, Penang' },
   { path: '/pen/facilities', grids: ['place-list', 'facility-cards', 'facility-placeholders'], specGrids: '9, 10, Penang', prepare: openPlaceGroups },
   { path: '/bki/transit', grids: ['transit-notes', 'transit-late'], specGrids: '4, 5, Kota Kinabalu' },
-  {
-    path: '/journey',
-    grids: ['journey-panels'],
-    specGrids: '19',
-    // A saved place and a parked car, so the two panels hold different amounts.
-    prepare: async (page) => {
-      await page.evaluate(() => {
-        const savedAt = '2026-11-18T01:00:00.000Z';
-        localStorage.setItem(
-          'ma:journey:v1',
-          JSON.stringify({
-            flights: [],
-            places: [{ id: 'kul-t1-calm-room', type: 'facility', airport: 'kul', title: 'Calm Room', href: '/kul/facilities#kul-t1-calm-room', savedAt }],
-            parkedCar: { airport: 'kul', carParkId: 'kul-long-term-car-park', level: '2', zone: 'B-114', savedAt },
-          }),
-        );
-      });
-      await page.reload();
-    },
-  },
+  // Round 15 (spec 3.20): /journey is one column (find a flight, saved flights, parked car, My needs,
+  // saved places); the two-panel grid 19 is gone, so the page has no listed grid.
 ];
 
 const LANGS = ['en', 'ms'] as const;
@@ -289,9 +272,9 @@ test.describe('round 14 proportion (spec 4, 10.3)', () => {
     });
   }
 
-  test('polish X3: the home gateways and the airport quick actions are equal at 768 px too (en, ms)', async ({ page }) => {
+  test('polish X3: the home airport tiles and the airport quick actions are equal at 768 px too (en, ms)', async ({ page }) => {
     for (const lang of LANGS) {
-      for (const [path, grid] of [['', 'gateways'], ['/kul', 'quick-actions']] as const) {
+      for (const [path, grid] of [['', 'home-airports'], ['/kul', 'quick-actions']] as const) {
         await open(page, lang, { path, grids: [grid], specGrids: '' }, 768);
         const report = (await measureGrids(page)).find((item) => item.grid === grid)!;
         const where = `/${lang}${path} at 768 px, ${grid}`;
@@ -304,7 +287,7 @@ test.describe('round 14 proportion (spec 4, 10.3)', () => {
           const tops = [...list.children].map((child) => Math.round(child.getBoundingClientRect().top));
           return { columns: tops.filter((top) => top === tops[0]).length, count: tops.length };
         });
-        if (grid === 'gateways') expect(rows.count % rows.columns, `${where}: a card alone on its row`).toBe(0);
+        if (grid === 'home-airports') expect(rows.count % rows.columns, `${where}: a card alone on its row`).toBe(0);
       }
     }
   });

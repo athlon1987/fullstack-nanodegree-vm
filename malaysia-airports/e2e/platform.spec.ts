@@ -261,11 +261,14 @@ test.describe('offline page', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Offline access' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your connection' })).toBeVisible();
     await expect(page.getByText('You are online', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'What works without a connection' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'What needs a connection' })).toBeVisible();
+    // Round 15 (spec 3.23, 4.3 SH-OF): one merged list, "Works without a connection / Needs a
+    // connection", and four plain rows; the install card left the page (it is not in the spec's list).
+    await expect(page.getByRole('heading', { name: 'Works without a connection' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Needs a connection' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Before you lose signal' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Your journey/ })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Keep it on your home screen' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Your journey' })).toBeVisible();
+    await expect(page.locator('[data-block="prepare"] a')).toHaveCount(4);
+    await expect(page.getByRole('heading', { name: 'Keep it on your home screen' })).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expectNoHorizontalOverflow(page);
     await expectNoAxeViolations(page);

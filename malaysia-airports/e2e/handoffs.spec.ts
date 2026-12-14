@@ -16,12 +16,13 @@ test.describe('round 2 hand-offs', () => {
     await expect(status.locator('[data-ops-service="aerotrain"]')).toBeVisible();
     await expect(status.locator('[data-ops-service="immigration"]')).toContainText('Queue estimates');
 
-    await page.goto('/en');
-    const row = page.getByRole('main').locator('summary', { hasText: 'Services at KLIA now:' });
-    await expect(row).toBeVisible();
-    await row.click();
-    await expect(page.getByRole('main').locator('[data-ops-service="aerotrain"]')).toBeVisible();
     await expectNoAxeViolations(page);
+    // Round 15 (spec 4.2 SH-H2d): the home's "Services at KLIA now" row said nothing a passenger could
+    // act on and is gone; the service lines stay on the airport (above), and a notice in effect shows
+    // on the hub's status line.
+    await page.goto('/en');
+    await expect(page.getByRole('main').getByText('Services at KLIA now', { exact: false })).toHaveCount(0);
+    await expect(page.getByRole('main').locator('[data-ops-service]')).toHaveCount(0);
   });
 
   test('D-02: the KLIA overview lists Fast Track per terminal with its details and booking site', async ({ page }) => {
@@ -67,9 +68,14 @@ test.describe('round 2 hand-offs', () => {
     await expect(board.locator('p').filter({ hasText: /^Penang International Airport$/ })).toHaveCount(0);
   });
 
-  test('D-13: the home arrive-by step reads the sourced rule', async ({ page }) => {
+  // Round 15 (spec 4.2 SH-H5): the home's sample timeline is gone (the real one is on every flight
+  // page and on My journey, built from the same rule, ARRIVAL_TIME_RULE). The rule's words live on the
+  // Departing guide, which `src/content/content.test.ts` keeps equal to the rule's figures.
+  test('D-13: the arrive-by rule reads on the Departing guide, and the home has no sample timeline', async ({ page }) => {
+    await page.goto('/en/guides/departing');
+    await expect(page.getByRole('main').getByText('at least 3 hours before an international flight and at least 2 hours before a domestic flight', { exact: false }).first()).toBeAttached();
     await page.goto('/en');
-    await expect(page.getByRole('main').getByText('About 3 hours before an international flight and 2 hours before a domestic flight.')).toBeVisible();
+    await expect(page.getByRole('main').getByText('About 3 hours before an international flight', { exact: false })).toHaveCount(0);
   });
 
   test('B-09: the home flight search says so when the flight feed fails, with a retry', async ({ page }) => {
@@ -84,16 +90,17 @@ test.describe('round 2 hand-offs', () => {
       return back ? route.fallback() : route.fulfill({ status: 503, body: 'unavailable' });
     });
     await page.goto('/en');
-    const search = page.getByRole('search', { name: 'Search flights' });
+    // Round 15 (spec 3.2): the hero's one field, "Find a flight".
+    const search = page.getByRole('search', { name: 'Find a flight' });
+    await expect.poll(() => page.evaluate(() => Boolean((window as Window & { __maHydrated?: boolean }).__maHydrated))).toBe(true);
     await search.getByRole('searchbox').fill('MH');
-    // Round 3 (E-03): the home board preview reads the same feed and says so too, so the search's
-    // notice is looked up in the results the search box controls.
+    // Round 3 (E-03): the home's departures preview reads the same feed and says so too, so the
+    // search's notice is looked up in the results the search box controls.
     await expect(search.getByRole('searchbox')).toHaveAttribute('aria-controls', /.+/);
     const results = page.locator(`[id="${await search.getByRole('searchbox').getAttribute('aria-controls')}"]`);
     const notice = results.locator('[data-feed-state="error"]');
     await expect(notice).toBeVisible({ timeout: 10_000 });
     await expect(notice).toContainText('We could not load flight information.');
-    await expect(page.locator('[data-feed-state="error"]')).toHaveCount(2);
     // The feed is back from the moment "Try again" is pressed (a document capture listener runs
     // before the page's own click handler, so the retry's request already finds it back).
     await page.evaluate(() =>
@@ -107,7 +114,8 @@ test.describe('round 2 hand-offs', () => {
       ),
     );
     await notice.getByRole('button', { name: 'Try again' }).click();
-    await expect(search.getByText(/^\d+ flights? found$/).or(page.getByRole('main').getByText(/^\d+ flights? found$/)).first()).toBeVisible({ timeout: 10_000 });
+    await expect(results.locator('ul[aria-label="Departures"] > li').first()).toBeVisible({ timeout: 10_000 });
+    await expect(results.locator('[data-feed-state="error"]')).toHaveCount(0);
   });
 
   test('B-15: the phone Search sheet offers the concierge', async ({ page, isMobile }) => {
@@ -117,13 +125,13 @@ test.describe('round 2 hand-offs', () => {
     await expect(page.getByRole('dialog').getByRole('option', { name: /Ask the concierge/ })).toBeVisible();
   });
 
-  test('C-05: the home shop strip offers only filters the chosen airport can serve', async ({ page }) => {
-    // No KLIA outlet publishes opening hours a machine can read, so "Open now" is not offered there.
+  // Round 15 (spec 4.2 SH-H7): the home's shop strip is gone; its filters belong to the directory,
+  // where they already are, and the Shops and food tile leads straight to it.
+  test('C-05: the home has no shop filters; the Shops and food tile leads to the directory', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('ma:airport:v1', JSON.stringify({ airport: 'kul', terminal: 'T1' })));
     await page.goto('/en');
-    const filters = page.getByRole('main').getByRole('group', { name: 'Filter food and shops' });
-    await expect(filters.getByRole('button', { name: /Halal/ })).toBeVisible();
-    await expect(filters.getByText('Open now')).toHaveCount(0);
+    await expect(page.getByRole('main').getByRole('group', { name: 'Filter food and shops' })).toHaveCount(0);
+    await expect(page.locator('[data-block="explore"]').getByRole('link', { name: 'Shops and food' })).toHaveAttribute('href', '/en/kul/shop-dine');
   });
 
   test('A-14: facilities say the shared provenance once, and only the other items carry a tag', async ({ page }) => {

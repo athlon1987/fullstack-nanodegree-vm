@@ -425,3 +425,250 @@ navigation (`commerce.spec.ts:72` and `:228` scope theirs to `main`).
 Nothing in A3, A4 or A5 beyond the `TODO(I1)` seams the spec assigns to integration (the Sections sheet does
 not exist on this branch). Not done here on purpose: the home (A6), the search, concierge, journey and
 offline pages and the 404s (A7).
+
+## A6 + A7 + A8: home, utility pages, specs and budgets
+
+14 December 2026. Spec steps A6 (3.2, mockups `home-phone.png` and `home-desktop.png`), A7 (3.20 to 3.23, 3.34)
+and A8 (the A-T9 flake, the owned specs, `e2e/round15-home.spec.ts`, the budgets of 1.2). Builds
+`NEXT_DIST_DIR=.next-r15a3 next build` (rebuilt after each round of fixes; the last one is the one measured and
+tested), served by `next start -p 3722` (`METRICS_STORE=memory TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`),
+`MA_DEMO_ALERT` unset (`home`). Nothing was left unfinished by A3 to A5 beyond their `TODO(I1)` seams.
+
+### Files
+
+| File | What |
+|---|---|
+| `src/app/[lang]/page.tsx` | Rewritten (spec 3.2): `PageType home`, JSON-LD, the hero, Explore, the departures preview (stub, `TODO(I1)`), Choose your airport, the credits slot. Nothing else |
+| `src/components/home/home-sections.tsx` | Rewritten: `HomeHero` (still on phones, the clip with Pause from 48rem; h1, the desktop line, one field; the round-14 scroll effect's `data-hero-*` hooks kept), `HomeAirports` (six 3:2 tiles in a `Reveal` grid, `data-proportion="home-airports"`, "All 39 airports"), `homeMediaIds()` |
+| `src/components/home/home-flight-field.tsx` | New: the one field (departures and arrivals, departures first under one Demo line; Escape, Enter, a GET form to `/search` without JavaScript; text typed before hydration kept; the feed-failure notice in the panel). Also used on `/journey` (`tone="page"`) |
+| `src/components/home/hero-video-gate.ts`, `home-hero-media.tsx` | New: the clip and its Pause only from 48rem with motion allowed (`useSyncExternalStore`, server snapshot false: the static HTML never has a `<video>`); blocked by either reduced-motion source, Save-Data and 2G (`videoBlocked`) |
+| `src/components/home/home-explore.tsx` | New: the nine tiles (visually hidden h2 "Explore" / "Teroka"; network links in the HTML, swapped to the remembered airport after hydration) |
+| `src/components/home/home-departures-stub.tsx` | New, `TODO(I1)`: the preview's outer box (heading, compact Demo line, 5 rows, "All … departures") until B's `DeparturesPreview` is merged |
+| `src/components/home/place-photo.ts` | New: `placePhoto`, `PLACE_GROUNDS` (moved from `destination-card.tsx`) |
+| `src/components/home/home-hero.test.tsx` | New unit tests (5): the video gate, `homeGridModel` network and KLIA links, `HomeExplore` in Malay |
+| Deleted (no importer left) | `home/arrival-checklist`, `concierge-questions`, `departing-now`, `destination-card`, `hero-art`, `hero-backdrop`, `home-ops-status`, `journey-teaser`, `lazy-sections`, `notice-strip`, `saved-flight-slot`, `shop-dine-strip`; `platform/install-card` |
+| `src/app/[lang]/search/page.tsx`, `src/components/search/search-results.tsx` | `/search` (3.21): h1, the field, the palette's six quick links while empty; flights under one Demo tag with the footnote only when listed; the airport scope chips only with a query; on phones the page fills the window |
+| `src/app/[lang]/concierge/page.tsx`, `src/components/concierge/concierge-chat.tsx` | `/concierge` (3.22): one column; 4 suggestions and "More questions" (closed, the other 7); "How answers are put together" (closed, the privacy detail and the labels link inside); one contact row. Gone: the aside, the legend, the contacts card, the second privacy section |
+| `src/app/[lang]/journey/page.tsx`, `src/components/flights/my-journey.tsx` | `/journey` (3.20): Find a flight, Saved flights, Where I parked, My needs at `#my-needs`, Saved places, "Saved on this device only." |
+| `src/components/platform/offline-page.tsx` | `/offline` (3.23): h1 and one line, the connection, one merged list, four rows "Before you lose signal" |
+| `src/components/platform/not-found-body.tsx`, `not-found-content.tsx` | The localised 404 gains the field and the nine tiles; `global-not-found` gains the bilingual concept banner, static Explore tiles and the `data-legal` paragraph in both languages |
+| `src/components/shell/utility-title.tsx`, `inline-script.tsx` | New: the utility pages' h1 block; an inline script that React does not re-run on the client |
+| `src/components/shell/header-menus.tsx` | `data-site-menu` moved from each panel to the menu's wrapper (button and panel), as S0's attribute contract says (`test-attributes.ts`): the budget script counted 0 header menus (BU-4) |
+| `src/lib/inline-scripts.ts` | `SAVED_FLIGHT_FLAG_SCRIPT` marks any saved flight (My journey reserves the block's room before paint); its only reader is `/journey` |
+| `src/app/styles/r15-a.css` | A6's hero, field, block spacing and airport tiles; A7's saved-flights reservation; A8's two-column tile reflow below 20rem |
+| `src/lib/i18n/features/home.ts`, `shell.ts`, `concierge.ts`; `src/lib/i18n/index.ts`, `i18n.test.ts` | New strings in English and Malay (draft): `homePages.*` (hero line, field, departures stub, airports), `shellPages.journey.{noFlights, deviceOnly}`, `shellPages.offline.*`, `conciergePage.moreQuestions`, `conciergePage.aside.how3` reworded; `homePages` scoped to the home (S0 named `index.ts` A's for this) |
+| e2e | New `round15-home.spec.ts` (18 tests, desktop project, its own 320 / 390 / 1440 contexts); 12 owned specs updated (mapping below) |
+
+### How it works
+
+- **Static and the same before and after hydration.** The home, `/search`, `/concierge`, `/journey` and
+  `/offline` stay `○` in both languages. Nothing reads the clock or storage in render: the tiles carry the
+  network links in the HTML and swap to the remembered airport after hydration (S0's network rule), the
+  departures stub renders its skeleton rows at their final height, the field's results panel is `hidden`
+  until there is text, and the clip is attached by an external-store gate whose server snapshot is false.
+- **The clip (D-3, RM-T3).** `homeVideoAllowed()` is `matchMedia('(min-width: 48rem)')` and not
+  `videoBlocked(readMotionEnvironment())`; the store listens to both media queries and to `data-motion` on
+  `<html>`, so turning motion off in Display settings removes the clip and its Pause at once. Below 48rem
+  the poster is the still (art-directed to its lower edge, scaled 1.25 from the bottom-left corner).
+- **The field.** It searches both directions through `useFlightFeed` once two characters are typed, across
+  the remembered airport or every board; departures first (up to 4 when arrivals match too), then
+  arrivals, 6 in all, under one compact Demo line, with "All results for “…”" to `/search?q=`. Enter opens
+  a single exact flight number, otherwise the search page. Without JavaScript it is a GET form to
+  `/search`. Text typed before hydration is adopted (`useEffectEvent`).
+- **The results panel paints over the tiles**: the hero is a stacking context at `z-index: 1` (the header,
+  `z-40`, stays above it); the panel hangs below the hero.
+- **My needs on `/journey`**: `NeedsControl` with `id="my-needs"` and an h2, between Where I parked and
+  Saved places; it feeds the timeline as before.
+
+### Decisions taken (spec "should" items and gaps)
+
+1. **Phone gap above the departures, 120 px** (was the mockup's 40). Spec 3.2's first screen ends with the
+   grid and "≈ 97 px to spare", and BU-2a allows 4 groups (strip, shell, hero search, grid); the budget
+   script counts every choice whose top is inside the 844 px window, the bar's 59 px included. At 40 px the
+   Demo line's link sat at 773 px and the first row at 828 px (5 groups); at 120 px the first choice is at
+   853 px. The mockup's peeking "Departures at KLIA" heading is therefore under the bar at scroll 0.
+2. **Tiles named by their visible label** on the home and the 404 (`name={tile.label}`, so no
+   `aria-label`). S0's `Tile` gives Malay tiles an `aria-label` without the soft hyphens; axe's
+   `label-content-name-mismatch` compares it with the visible text, which keeps them, and fails
+   Penerbangan, Kemudahan and Pengangkutan. Chromium keeps the soft hyphens in the computed name (checked
+   over CDP) and screen readers skip them; Playwright's name matching ignores them. Request below for one
+   rule in `Tile`.
+3. **The home's Reveal** (spec 3.1) is on Choose your airport only, the one block wholly below the fold at
+   both widths. B's `DeparturesPreview` has none, and on phones the departures start inside the first
+   window.
+4. **The search page fills the phone window** (`min-height: 100svh - 5.5rem`): with only the field and six
+   links it ended at 727 px and the folded footer's closed headings counted as first-screen choices (BU-2,
+   20 of 15). The airport scope chips ("KLIA" / "All airports") show only with a query: they scope results,
+   and the empty page is the field and the six links (spec 3.21; BU-2 with KLIA chosen was 20 of 18).
+5. **`/concierge` keeps the privacy line and the service switch above the field** (as the panel, spec 2.8).
+   Spec 3.22 puts "the privacy detail" inside "How answers are put together"; moving the switch there means
+   moving the opt-in state, the consent form and the first-answer scroll that measures the line out of
+   `ConciergeChat`, with four `concierge.spec` tests. Not done in this step: listed under Unfinished with
+   the budget numbers.
+6. **"How answers are put together", step 3** reads "If no source covers it, it says so…" (was "If something
+   is not published…"): a "not published" run without a link or "ask" / "check" fails BU-6h.
+7. **The search gap answers keep linking the airport's coming-soon page** (A5's note to A7): that page is
+   the honest state with "Where to check today", answers direct traffic (spec 2.5: out of navigation and
+   the sitemap, not removed), and `/about-this-prototype#gaps-{code}` exists only for airports with
+   coverage notes.
+8. **`/concierge` suggestions**: the panel's four (Terminal 1 to 2, KL Sentral, delay, prayer room); the
+   other seven, check-in first, in "More questions".
+9. **No `Departing now` or saved-flight slot on the home** (spec 4.2): a saved flight is shown on
+   `/journey`; the home's field finds it.
+10. **`src/lib/inline-scripts.ts`** is listed under no stream (so A's, per this log's header); its changed
+    constant has one reader, A's `/journey`.
+11. **The nine tiles reflow to two columns below 20rem** on the home and the 404 (`tiles-reflow`, A's CSS
+    around S0's `TileGrid`, which is not edited): at 195 px (200 % zoom of a 390 px phone, round14-alert
+    A-T6, which now measures the strip on the home) three 49 px columns left "Terminal" and "Facilities"
+    wider than their tiles and the page scrolled 15 to 17 px sideways. 320 px and up keep 3 x 3 (PG-T1).
+
+### Measurements
+
+- **Budgets** (`round15-budgets.mjs --pages=/,/search,/concierge,/journey,/offline,/no-such-page --langs=en,ms
+  --widths=390,1440 --airports=none,kul --kul-all-langs`, 48 measurements, JSON in the scratch folder
+  `a8/budgets-final.json`):
+
+  | Page | Height 390 EN / MS (budget) | Height 1440 EN | First screen 390 / 1440 (budget) | Groups 390 / 1440 | Fails |
+  |---|---|---|---|---|---|
+  | Home | 2,682 / 2,698 (3,300 / 3,550) | 2,765 (ratio 1.03) | 18 / 22 (20 / 24); MS 19 / 22 | 4 / 4 | BU-6a at 390 (the bar) |
+  | `/search` | 1,494 / 1,510 (1,950 / 2,100) | 1,486 | 14 / 18 (15 / 18) | 3 / 4 | BU-6a at 390 (the bar) |
+  | `/journey` | 1,927 / 2,084 (2,300 / 2,450) | 1,834 | 12 / 17 (15 / 18) | 4 / 4 | BU-6a at 390 (the bar) |
+  | `/offline` | 1,947 / 2,120 (2,300 / 2,450) | 1,814 | 8 / 11 (15 / 18) | 1 / 2 | BU-6a at 390 (the bar) |
+  | `/concierge` | 1,626 / 1,656 (2,300 / 2,450) | 1,539 | **19 / 23 (15 / 18)** | 3 / 4 | BU-2; BU-6a at 390 |
+  | 404 (`/en/no-such-page`) | 1,338 / 1,354 | 1,193 | 24 / 57 (no budget) | 4 / 4 | none |
+
+  With KLIA chosen every number is the same except the home's choices (18 / 22, the swapped tiles) and
+  `/concierge` (20 / 24: "Answering for KLIA" gains its clear button). Chrome 191 / 136 px on the home and
+  147 / 92 px elsewhere, sticky 115 / 60; BU-4 (4 header menus) passes once `data-site-menu` is on the
+  wrappers; at most one search field besides the header's (BU-2b); one video and one Pause on the
+  desktop home, none on phones (BU-7a, BU-7b); at most one tag on any first screen (BU-6b).
+- **BU-6a and the bottom bar.** Every phone page fails BU-6a by the bar alone: its five 12 px labels (Home,
+  Flights, Search, Journey, Menu) are counted on screen 0 (5 of 1). The same rule with `[data-mobile-bar]`
+  left out (`a8/small-print.cjs`): 0 runs on every screen of the home, `/search`, `/journey`, `/offline`
+  and the 404 in both languages, 1 on `/concierge` ("Answering for"). Request below.
+- **`/concierge` BU-2** (19 / 15 at 390, 23 / 18 at 1440): over the spec's set by the privacy line's
+  "Privacy" link and the service switch (2), "How answers are put together" when it reaches the window (1
+  at 390; at 1440 also the contact row), and the seven "More questions" buttons inside the closed
+  `<details>`: Chromium lays them out (`content-visibility`), with no text, so the script counts them as one
+  choice. Request below for the last; the rest is Unfinished.
+- **Home first screen** (390 × 844, strip shown): banner, header 132 px, hero 260 px (132 to 392), tiles 408
+  to 688 (88 px each), bar at 785: the mockup's box model exactly; Malay h1 two lines at 28 px. At 1440 the
+  hero is 136 to 696 and the nine tiles one row at 728 to 840, above the 900 px fold. No tile label
+  overflows at 320 px in either language.
+- **First-load JavaScript** (`scripts/qa/first-load-js.mjs .next-r15a3`, gzip): home 198.2 KB (212.1 after
+  A5: −13.9), journey 227.5 (236.3: −8.8), search 202.9, concierge 192.8, offline 178.7, 404 171.4, help
+  180.8 (+0.3), KLIA hub 213.1 (+0.3).
+- **Video**: at 390 no `<video>` and no request for a video file; at 1440 with motion allowed one clip
+  (`klia-rimba.webm`) attached after load, muted, Pause the hero's first control (top 160 px); at 1440 with
+  reduced motion, the Display setting, Save-Data or 2G, none and no Pause; at 768 the clip.
+- **Layout shift**: the home with KLIA chosen before load stays at or under 0.01 (CLS-T1, `round15-home`),
+  and at 4x CPU slowdown in both languages (`shell`'s VA6 test); the field's panel overlays and shifts
+  nothing.
+- **Screenshots** (deviceScaleFactor 1) in the scratch folder `a8/shots/`: `/en` and `/ms` first screens at
+  390 and 1440, and full pages of `/en`, `/ms`, `/en/search`, `/en/journey`, `/en/offline`, `/en/concierge`,
+  `/en/no-such-page` and the global 404 at both widths, compared with `home-phone.png` and
+  `home-desktop.png` (the only mockups of A's pages; the others against spec 3.20 to 3.23 and 3.34). The
+  home matches both mockups but for decision 1 (the departures heading no longer peeks above the phone
+  bar).
+
+### Tests run
+
+- `npx tsc --noEmit`: 0 errors besides `PageProps` / `LayoutProps` (Next's generated route types, present only with a
+  build's types in `tsconfig.json`, which is restored after every build). `npx eslint` on the 40 changed and new files:
+  0 problems. `npx vitest run`: 90 files, 1,240 passed and 1 timed out under load
+  (`engine.test.ts`'s property test, 5 s limit, load average 7.5 from other streams' runs); that file alone, 68 of 68.
+  New in this step: `home-hero.test.tsx` (5 tests); `i18n.test.ts` allows `homePages` only under `components/home/`.
+- e2e, all 20 owned specs (`shell`, `smoke`, `platform`, `handoffs`, `round14-alert`, `round14-type`,
+  `round14-motion`, `round14-proportion`, `round14-logos`, `motion-round11`, `logo-round11`, `speed-round5`,
+  `concierge`, `ask-round4`, `ask-round6`, `ask-round13`, `verify-round7`, `polish-round10`, `round15-shell`,
+  `round15-home`), both projects, port 3722, 2 workers, in runs against the last three builds:
+  - desktop, 13 specs from `ask-round13` to `round14-proportion` (312 tests before the runner's 30-minute limit
+    stopped it): 8 failed. 5 expected (below: `ask-round6:421`, `motion-round11:74`, `:198`, `platform:212`,
+    `round14-alert:99`); 3 fixed: A-T6 at 195 px in both languages (the home scrolled sideways: decision 11) and the
+    high-contrast border (the test read the text's ink; now the octagon's). The 3 proportion tests left: 3 passed.
+  - desktop, the other 8 specs: 217 passed, 5 failed, 2 skipped. `round14-alert:99` expected; `round14-type:378` x 2
+    (T-T5: the hero line computed 21 px without a type utility: now `type-lead`); `round15-shell:839` (NV-T6, the
+    remembered airport read "kul" after choosing Penang from `/en/kul/shop-dine`) and `shell:605` (home CLS at 4x CPU,
+    English, day: 0.017, on the concept banner and the hero's words before hydration, the A5 log's known case): both
+    passed 2 of 2 on repeat (and 4 of 4 for every CLS case), and 0 shift in 4 runs outside the runner.
+  - phone, all 20 specs: 329 passed, 5 failed, 158 skipped (desktop-only tests). 4 expected; `round14-alert:181`
+    (A-T3, Malay: the phone line itself begins "Amaran", which the no-severity-word check refused; the check now
+    looks for round 14's "Amaran Contoh sahaja:").
+  - last build, `round14-type`, `round14-alert` and `round15-home` in both projects: 183 passed, 3 failed, 26 skipped.
+    `round14-alert:99` expected; `round14-type:165` (the current menu's rule 1 unit off its ink while the colour
+    transition ran) and A-T9 on `/en/kul/shop-dine` (the page's main thread did not answer within 90 s at load
+    average 7.5): A-T9 then passed 38 of 38 (every page twice) and `round14-type:165`, NV-T6 and the four CLS cases
+    18 of 18 with `--repeat-each 2`.
+- Budget script and the scripts in the scratch folder `a8/` (`dep-pos.cjs`, `small-print.cjs`, `overflow195.cjs`,
+  `cls4x.cjs`, `concierge-probe.cjs`, `search-probe.cjs`) for the measurements above.
+
+### Test mapping (old assertion -> new assertion)
+
+| Old | Why | New |
+|---|---|---|
+| `smoke.spec.ts` "first screen holds search, modes, airport selector, notice and quick actions" | spec 3.2, 4.2 | "first screen holds the field, the airport button and the nine tiles" (1280 × 720) |
+| `smoke.spec.ts` "a journey mode switches the board direction and reorders the quick actions" | the mode tabs went | "the field lists departures, then arrivals, with no direction switch" |
+| `smoke.spec.ts` the home's "Departing now" and quick-action lists; axe after the mode tabs | 4.2 | the Explore list ("Explore" / "Teroka", 9 links); axe once Explore is attached |
+| `smoke.spec.ts` flight search results under the board banner | HO-2 | the search page's flights under one Demo tag with "Demonstration data" |
+| `shell.spec.ts` A-03 (a topic shows site results in the home panel) | one flight field | "a topic says no flight matches and links to all results; Enter opens the site search"; a flight number from the departures preview opens that flight |
+| `shell.spec.ts` A-04 "every phone preview row has a demo marker in view" | HO-2: one Demo line per surface | "the home preview and the search page's flights each carry exactly one demo label" |
+| `shell.spec.ts` A-05 (focus after a client navigation from a quick action) | the quick actions went | the same from the Shops and food tile to `/en/kul/shop-dine` |
+| `shell.spec.ts` A-07 "home tiles for Subang say so and lead to an honest state" | the network rule (2.2) | "home tiles with Subang chosen keep their network links for what Subang lacks" |
+| `shell.spec.ts` A-08 "a flight saved from the board appears above the journey modes" | 3.20, 4.2 | "a flight saved from the board appears on My journey, not on the home" |
+| `shell.spec.ts` A-09 "a journey mode tapped before hydration is kept"; the field before hydration | the modes went | "an Explore tile tapped before hydration goes to its page"; text typed before hydration gets results |
+| `shell.spec.ts` home CLS at 4x CPU (waits for "Departing now") | 4.2 | waits for the departures preview's rows |
+| `handoffs.spec.ts` B-01 (the home's saved-flight slot) | 4.2 | its absence on the home; the journey part unchanged |
+| `handoffs.spec.ts` D-13 "the home arrive-by step reads the sourced rule" | the sample timeline went | "the arrive-by rule reads on the Departing guide, and the home has no sample timeline" |
+| `handoffs.spec.ts` B-09 (the board preview's feed-failure retry) | one field | the field's panel says so with "Try again" (`FeedNotice`) |
+| `handoffs.spec.ts` C-05 "the home shop strip offers only filters the chosen airport can serve" | the strip went | "the home has no shop filters; the Shops and food tile leads to the directory" |
+| `concierge.spec.ts` "the title starts where the breadcrumbs start"; the page's privacy wording; the main breadcrumb | 3.1, 3.22 | "the title starts at the page's text edge" (h1 against the container and the conversation); "Nothing you type is stored."; no breadcrumb in `<main>` |
+| `ask-round4.spec.ts:167` "the home field's 'parking' suggestion leads with the parking page" | one flight field | "… leads, through All results, to the parking page first" (`/search?q=parking`, first row "Parking at KLIA…") |
+| `ask-round6.spec.ts:61` suggestions (check-in, Sentral, delay, Wi-Fi) | 3.22 | the page's four: Terminal 1 to 2, Sentral, delay, prayer room; the "suggestions follow the field" probe reads "What is the cheapest way" |
+| `platform.spec.ts` offline (install card, round-14 headings) | 3.23 | the h1 and line, "Works without a connection" / "Needs a connection", the four rows; no install card |
+| `polish-round10.spec.ts` PAGES `['/en', '/en/airports']` | the home's round-10 blocks went | `['/en/airports']` (the home's are `round15-home`'s) |
+| `round14-alert.spec.ts` every `/terms` use; the global 404's strip; A-T3's "Alert" word; A-T6 "at most two lines at 390"; the high-contrast label underline and colour | HO-6, D-1, SU-T2 | the build's mode read from `data-alert-pages` (`stripPath`, `stripExpected`); the global 404 has the strip only with `on`, and the banner always; no severity word; one line at 390; the 2 px border in the octagon's critical ink, no underline |
+| `round14-alert.spec.ts:429` A-T9 scroll loop (flaky) | the cause: the loop re-read `scrollHeight` while the seamless board grew the page under it | the height at the start, at most 40 steps, a frame or 100 ms |
+| `round14-motion.spec.ts` M-T7 and M-T14 (scroll 1.5 windows / half the page, then expect reveals still waiting) | the home is about 2,800 px | half a window down (the airport tiles still waiting) |
+| `round14-proportion.spec.ts` home `gateways`; `/journey` `journey-panels` (grid 19) | 3.2, 3.20 | home `home-airports` (the six tiles; also at 768 px); `/journey` has no listed grid |
+| `motion-round11.spec.ts` (every key page moves; the static HTML has a sourceless clip; phones play a 720 px file) | D-3, RT-6 | only `/en` and `/ms` move, from 48rem; no `<video>` in the static HTML; no phone page requests a video; every other key page is still (passes from integration, below) |
+
+### Expected failures in other streams' specs
+
+| Test | Why | Replacement | Passes |
+|---|---|---|---|
+| `e2e/access-round6.spec.ts:57` (B; the home's saved-flight "Try again") | the slot left the home (4.2) | `round15-home` "without JavaScript the home is complete"; `handoffs` B-09 (the field's retry); `access-round6`'s own journey test | when B or I2 removes the home part |
+| `e2e/platform.spec.ts:212`, `e2e/ask-round6.spec.ts:421`, `e2e/round14-alert.spec.ts:99` (A's) | S0's sitemap lists `/transit`, `/accessibility/statement` and `/{kul,pen,bki}/meeting`, built by B5 and C5 | none needed | from I1 |
+| `e2e/motion-round11.spec.ts:74` and `:198` (A's) | B's and C's heroes still move on this branch (RT-6 is theirs) | none needed | from I1 |
+
+### Requests for integration
+
+- **I1**: replace `HomeDeparturesStub` with B's `<DeparturesPreview follow heading="at" className="home-departures" />`
+  (`src/app/[lang]/page.tsx`, `TODO(I1)`), then delete `home-departures-stub.tsx` and the `homePages.departures`
+  keys. Keep `className="home-departures"`: it carries the phone gap of decision 1.
+- **S0 / lead (`round15-budgets.mjs`)**: BU-6a counts the bottom bar's five 12 px labels on every phone
+  page (spec 2.1 keeps the bar unchanged); exempt `[data-mobile-bar]` as the concept banner is, or decide
+  that the labels grow to 14 px (A's bar; "Penerbangan" then needs about 85 px in a 78 px cell at 390).
+  Also: treat the content of a closed `<details>` other than its `<summary>` as hidden (Chromium lays it out
+  for find-in-page; the script counts it as a choice and, on short pages, the folded footer's links too).
+- **S0 / I (`Tile`, `src/components/common/tile-grid.tsx`)**: one rule for Malay tile names. The
+  `aria-label` without soft hyphens fails axe `label-content-name-mismatch` on every Malay grid (B's hubs,
+  C's Help, the Sections panel); dropping it (name = visible label) passes axe, AX-T10 and screen readers.
+  A's two grids already do (decision 2).
+- **I2**: delete `src/components/flights/journey-empty.tsx` (B's; no importer since `/journey` was rebuilt),
+  `globals.css`'s `[data-saved-flight-slot]` rules, `EARLY_MODE_SCRIPT` if B's flight tools stop using the
+  modes, the `home`, `shell` and `platformPages.install` dictionary keys of the removed home blocks (mode
+  tabs, notice band, Departing now, journey, concierge and shop-and-dine sections) and of the install card,
+  once grep proves them unused, and `home/board-preview.tsx`, `journey-modes.tsx`, `mode-quick-actions.tsx`, `journey-actions.ts`
+  when B's `airport-flight-tools.tsx` stops importing them.
+- **B**: no clip on hub or national heroes (RT-6; `motion-round11` STILL_PAGES).
+- **C**: `/accessibility`'s "My needs" line links `/journey#my-needs`; the credits page group for the home is
+  `#for-home` (`CreditsSlot page="home"`).
+
+### Unfinished
+
+- **`/concierge` first screen**: 19 of 15 at 390 and 23 of 18 at 1440 (decision 5). To meet BU-2, move the
+  privacy line's switch and the consent form into "How answers are put together" (with the opt-in state and
+  the first-answer scroll), give the conversation the first window so the disclosure and the contact row
+  start below it, and update `concierge.spec.ts:80`, `:103`, `:131`, `:187`; the seven closed "More
+  questions" buttons still count one until the script change above.
+- **BU-6a on phones**: waits for the decision on the bar (request above).
