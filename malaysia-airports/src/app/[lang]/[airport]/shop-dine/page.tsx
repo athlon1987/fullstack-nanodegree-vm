@@ -1,21 +1,16 @@
-import { formatAsOf, terminalLabel } from '@/content';
+import { formatAsOf, resolveSources, terminalLabel } from '@/content';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { allAirportParams } from '@/components/shell/sections.server';
 import { getT, toLang } from '@/lib/i18n';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { airportName } from '@/lib/nav/site-tree';
 import { localAirport, airportSectionMetadata, loadAirportPage, sectionStaticParams, type AirportPageParams } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { LocaleLink } from '@/components/common/locale-link';
+import { SectionHead, SectionMain, sectionLabel } from '@/components/airport/section-frame';
+import { SourcesDisclosure } from '@/components/common/sources-disclosure';
 import { TranslationNotice } from '@/components/common/translation-notice';
-import { coverage } from '@/components/commerce/commerce-view';
-import { directoryLevels, directoryViews, floorPlanListings, listingAsOf, listingCategoryLabels, listingCount, needsTranslationNotice, officialDirectory } from '@/components/commerce/commerce-view.server';
-import { Coverage, ListingNote, PartialNote } from '@/components/commerce/directory-notes';
+import { directoryAreas, directoryLevels, directoryViews, listingAsOf, listingCategoryLabels, needsTranslationNotice } from '@/components/commerce/commerce-view.server';
 import { OutletDirectory } from '@/components/commerce/outlet-directory';
 import { sectionPath } from '@/components/shell/sections';
-import { Button } from '@/components/ui/button';
-import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
-import { servicePlace } from '@/components/facilities/service-place';
-import { GlancePanel } from '@/components/commerce/glance-panel';
-import { KIND_ICONS } from '@/components/commerce/kind-icons';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { PageType } from '@/components/common/page-type';
 
@@ -53,8 +48,6 @@ export default function ShopDinePage({ params }: PageProps<'/[lang]/[airport]/sh
   );
 }
 
-const OUTLET_KINDS = ['dine', 'shop', 'service'] as const;
-
 async function ShopDine({ params }: { params: AirportPageParams }) {
   const { lang: rawLang, airport: slug } = await params;
   if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="shop-dine" />;
@@ -63,54 +56,34 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
   // with the curated outlets merged into their listing records.
   const items = directoryViews(content, lang, t);
   const listedAsOf = listingAsOf(content);
-  const listedCount = listingCount(content);
   const terminals = airport.terminals.map((terminal) => ({ id: terminal.id, label: terminalLabel(airport, terminal.id, lang, { short: true }) }));
-  const terminalLabels = Object.fromEntries(terminals.map((terminal) => [terminal.id, terminal.label]));
   const translationMissing = needsTranslationNotice(
     content.outlets.flatMap((outlet) => [outlet.description, outlet.locationNote]),
     lang,
   );
   const loungesHref = sections.includes('lounges') ? sectionPath(airport.slug, 'lounges') : undefined;
 
+  // Sources and dates (HO-4): Malaysia Airports' listing (with how many places it gives and when it
+  // was read) and the sources of each curated outlet, by name.
+  const curated = new Set(content.outlets.map((outlet) => outlet.id));
+  const listed = items.filter((item) => !curated.has(item.id));
+  const listingIds = [...new Set(listed.flatMap((item) => item.sourceIds))];
+  const supports: Record<string, string[]> = {};
+  if (listedAsOf) {
+    const date = formatAsOf(listedAsOf, lang);
+    for (const id of listingIds) supports[id] = [t.count('commercePages.r15.listingSupports', listed.filter((item) => item.sourceIds.includes(id)).length, { date })];
+  }
+  for (const outlet of content.outlets) {
+    for (const id of outlet.sources) (supports[id] ??= []).push(t('commercePages.r15.curatedSupports', { name: outlet.name }));
+  }
+
   return (
     <>
       {/* Round 15 (spec 2.4 LN-1c): the directory's A to Z bar sticks under the local nav, so anchors
           land below both (`data-page-type`, globals.css). */}
       <PageType type="directory" />
-      {/* Redesign stage two: the service-page frame; the answer is what the directory holds, by
-          kind, each row opening the directory filtered to it, under the section's photograph. */}
-      <ServiceIntro
-        eyebrow={t('commercePages.frame.group')}
-        place={servicePlace(airport.slug, lang, 'shop-dine')}
-        title={t('nav.shopDine')}
-        summary={t('commercePages.lead')}
-        summaryClassName="max-sm:sr-only"
-        breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.shopDine') }]} />}
-        answer={
-          items.length > 0 ? (
-            <GlancePanel
-              title={t('commercePages.frame.atAGlance')}
-              rows={OUTLET_KINDS.flatMap((kind) => {
-                const count = items.filter((item) => item.kind === kind).length;
-                return count > 0 ? [{ key: kind, icon: KIND_ICONS[kind], label: t.count(`commercePages.frame.kindCount.${kind}`, count), href: `/${airport.slug}/shop-dine?kind=${kind}` }] : [];
-              })}
-              footer={
-                listedAsOf
-                  ? t.count('commercePages.frame.listed', listedCount, { date: formatAsOf(listedAsOf, lang) })
-                  : t.count('commercePages.frame.confirmed', items.length)
-              }
-            />
-          ) : undefined
-        }
-        actions={
-          loungesHref ? (
-            <Button asChild variant="secondary" iconStart="armchair">
-              <LocaleLink href={loungesHref}>{t('commercePages.loungesLink')}</LocaleLink>
-            </Button>
-          ) : undefined
-        }
-      />
-      <ServiceBody className="gap-12 sm:gap-16">
+      <SectionHead title={sectionLabel('shop-dine', t)} />
+      <SectionMain className="dir-main">
         {translationMissing ? <TranslationNotice /> : null}
         <OutletDirectory
           airport={airport.slug}
@@ -119,31 +92,16 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
           loungesHref={loungesHref}
           categoryLabels={listedAsOf ? listingCategoryLabels(lang) : undefined}
           levels={directoryLevels(content, lang)}
-          notice={
-            listedAsOf ? (
-              <ListingNote
-                lang={lang}
-                listed={listedCount}
-                curated={items.length - listedCount}
-                date={formatAsOf(listedAsOf, lang)}
-                links={officialDirectory(content)}
-                terminalLabels={terminalLabels}
-                floorPlans={floorPlanListings(content, lang)}
-              />
-            ) : (
-              <PartialNote
-                lang={lang}
-                airportName={airport.shortName}
-                count={items.length}
-                links={officialDirectory(content)}
-                terminalLabels={terminalLabels}
-                floorPlans={floorPlanListings(content, lang)}
-              />
-            )
-          }
+          areas={directoryAreas(items, content, lang, t)}
         />
-        <Coverage lang={lang} stats={coverage(items)} />
-      </ServiceBody>
+        <SourcesDisclosure
+          t={t}
+          airport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }}
+          groups={[{ sources: resolveSources([...listingIds, ...content.outlets.flatMap((outlet) => outlet.sources)]), supports }]}
+          id="shop-dine-sources"
+          className="sec-sources"
+        />
+      </SectionMain>
     </>
   );
 }

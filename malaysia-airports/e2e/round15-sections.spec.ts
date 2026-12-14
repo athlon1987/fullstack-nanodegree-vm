@@ -538,3 +538,192 @@ test.describe('AX-T1 (B4 pages): axe at the top of each page', () => {
     });
   }
 });
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15, stream B, steps B2 and B5 (spec 3.8 Shops and food, 3.9, 3.10; D-2, J4, J6, D-10).
+ * ---------------------------------------------------------------------------------------------- */
+
+const SHOPS = '/en/kul/shop-dine';
+/** Tiles drawn on screen (not inside the closed `hidden="until-found"` group). */
+const visibleTiles = (page: Page) =>
+  page.locator('[data-outlet-tile]').evaluateAll((tiles) => tiles.filter((tile) => tile.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })).length);
+
+test.describe('PG-T8: the shops directory (first 24, "Show all", Category beside Kind, Area)', () => {
+  test('h1 "Shops and food" (EN, MS), the answer on the first screen, one Sources disclosure, no glance panel, chip or coverage block', async ({ page }, info) => {
+    for (const [lang, label] of [['en', 'Shops and food'], ['ms', 'Kedai dan makanan']] as const) {
+      await page.goto(`/${lang}/kul/shop-dine`);
+      await settle(page);
+      const main = page.locator('main');
+      await expect(main.locator('h1')).toHaveText(label);
+      await expect(main.locator('.type-eyebrow')).toHaveCount(0);
+      const top = await main.locator('[data-answer]').first().evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+      expect(top).toBeLessThan(isPhone(info.project.name) ? 600 : 700);
+      await expect(main.locator('[data-sources]')).toHaveCount(1);
+      await expect(main.locator('#coverage-title, [data-listing-note]')).toHaveCount(0);
+      await expect(main.getByText(/^At a glance$/)).toHaveCount(0);
+      await expect(main.getByRole('link', { name: /Lounges and rest/ })).toHaveCount(0);
+    }
+  });
+
+  test('the first view shows 24 tiles; every one of the 214 tile links is in the server HTML', async ({ page, request }) => {
+    const html = await (await request.get(SHOPS)).text();
+    expect(html.match(/data-tile-link=""/g)?.length).toBe(214);
+    expect(html).toMatch(/<div[^>]*hidden="until-found"[^>]*>|<div[^>]*data-reveal-group=""[^>]*hidden="until-found"/i);
+    await page.goto(SHOPS);
+    await settle(page);
+    expect(await visibleTiles(page)).toBe(24);
+    await expect(page.locator('[data-reveal-button] button')).toHaveText(/Show all 214, A to Z/);
+  });
+
+  test('"Show all 214" reveals the rest with no shift above it, and focus moves to tile 25', async ({ page }) => {
+    // Reduced motion: the tiles' scroll reveal (a 24 px rise) would move what is measured.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(SHOPS);
+    await settle(page);
+    const button = page.locator('[data-reveal-button] button');
+    await button.scrollIntoViewIfNeeded();
+    const last = page.locator('[data-outlet-tile]').nth(23);
+    const before = await last.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+    await button.click();
+    await expect(page.locator('[data-reveal-group]')).not.toHaveAttribute('hidden', /.*/);
+    const after = await last.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+    expect(after).toBe(before);
+    expect(await visibleTiles(page)).toBe(214);
+    await expect(page.locator('[data-reveal-button]')).toHaveCount(0);
+    const focused = await page.evaluate(() => document.activeElement?.closest('[data-outlet-tile]')?.getAttribute('data-outlet-tile') ?? null);
+    const tile25 = await page.locator('[data-outlet-tile]').nth(24).getAttribute('data-outlet-tile');
+    expect(focused).toBe(tile25);
+  });
+
+  test('without JavaScript every tile is shown and the button is not', async ({ browser }, info) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: isPhone(info.project.name) ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(SHOPS);
+    expect(await visibleTiles(page)).toBe(214);
+    await expect(page.locator('[data-reveal-button]')).toBeHidden();
+    await context.close();
+  });
+
+  test('a letter in the jump bar, and a link to a letter, open the rest of the directory (Chromium)', async ({ page }) => {
+    await page.goto(SHOPS);
+    await settle(page);
+    await page.locator('[data-az-bar] a[href="#az-m"]').click();
+    await expect(page.locator('#az-m')).toBeVisible();
+    await expect(page.locator('[data-reveal-group]')).not.toHaveAttribute('hidden', /.*/);
+    await expect(page.locator('#az-m')).toBeInViewport();
+    await page.goto(`${SHOPS}#az-p`);
+    await expect(page.locator('#az-p')).toBeVisible();
+    await expect(page.locator('#az-p')).toBeInViewport();
+  });
+
+  test('Category sits beside Kind: chips from 64rem, one select below; a category keeps the first view of its own list', async ({ page }, info) => {
+    await page.goto(SHOPS);
+    await settle(page);
+    const chips = page.locator('[data-category-chips]');
+    const select = page.locator('select[data-category-select]');
+    if (isPhone(info.project.name)) {
+      await expect(select).toBeVisible();
+      await expect(chips).toBeHidden();
+      await select.selectOption('cafes');
+    } else {
+      await expect(chips).toBeVisible();
+      await expect(select).toBeHidden();
+      // On the same row as Kind.
+      const kind = await page.locator('.dir-kind').boundingBox();
+      const row = await chips.boundingBox();
+      expect(Math.abs((kind?.y ?? 0) - (row?.y ?? 0))).toBeLessThan(24);
+      await chips.getByText('Cafes', { exact: true }).click();
+    }
+    await expect(page).toHaveURL(/cat=cafes/);
+    await expect(page.locator('[data-reveal-button] button')).toHaveText(/Show all 37, A to Z/);
+    expect(await visibleTiles(page)).toBe(24);
+  });
+
+  test('Filters hold terminal, area, side of security, open now, halal and order; an area narrows the list and writes `in=`', async ({ page }) => {
+    await page.goto(SHOPS);
+    await settle(page);
+    await page.locator('[data-filters-button]').click();
+    const sheet = page.locator('dialog[open]');
+    await expect(sheet).toBeVisible();
+    const area = sheet.locator('[data-area-filter]');
+    await expect(area).toBeVisible();
+    await expect(area.getByText('T1 · Satellite Building, C gates')).toBeVisible();
+    await expect(area.getByText('T2 · Area not published')).toBeVisible();
+    await expect(sheet.getByText('Side of security')).toBeVisible();
+    await expect(sheet.getByRole('combobox', { name: 'Order' })).toBeVisible();
+    // Category is beside Kind now, not in Filters.
+    await expect(sheet.getByText('Category', { exact: true })).toHaveCount(0);
+    const option = area.locator('label', { hasText: 'T1 · Satellite Building, C gates' });
+    const count = Number(await option.locator('.type-data-sm').textContent());
+    expect(count).toBeGreaterThan(24);
+    await option.click();
+    await expect(page).toHaveURL(/in=T1-satellite/);
+    await sheet.getByRole('button', { name: /Show \d+ places/ }).click();
+    await expect(page.locator('[data-directory-count]')).toHaveText(new RegExp(`^${count} of 214 places`));
+    // Every match is shown (no first view while a filter narrows the list).
+    await expect(page.locator('[data-reveal-button]')).toHaveCount(0);
+    expect(await visibleTiles(page)).toBe(count);
+  });
+
+  test('AX-T1: axe on the first view and after "Show all 214"', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(SHOPS);
+    await settle(page);
+    await expectNoAxeViolations(page);
+    await page.locator('[data-reveal-button] button').click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectNoAxeViolations(page);
+  });
+});
+
+test.describe('Short transit pages (spec 3.9): Penang, Langkawi, Subang', () => {
+  for (const slug of ['pen', 'lgk', 'szb']) {
+    test(`/en/${slug}/transit: h1 Transit, one honest line, Connecting at KLIA, noindex`, async ({ page, request }) => {
+      const html = await (await request.get(`/en/${slug}/transit`)).text();
+      expect(html).toMatch(/<meta name="robots" content="noindex, follow"/);
+      await page.goto(`/en/${slug}/transit`);
+      await expect(page.locator('main h1')).toHaveText('Transit');
+      await expect(page.locator('main').getByText(/We have no verified transfer information for/)).toBeVisible();
+      await expect(page.locator('main a[href="/en/kul/transit"]')).toBeVisible();
+    });
+  }
+});
+
+test.describe('PG-T6, PG-9: Meeting someone', () => {
+  test('KLIA: "‹ Flights", h1 "Meeting someone", the rows in order with their tags; every row link answers 200', async ({ page, request }) => {
+    await page.goto('/en/kul/meeting');
+    await settle(page);
+    const main = page.locator('main');
+    await expect(main.locator('h1')).toHaveText('Meeting someone');
+    await expect(main.locator('a.sec-back')).toHaveAttribute('href', '/en/kul/flights');
+    const rows = main.locator('[data-answer] li');
+    await expect(rows).toHaveCount(7);
+    await expect(rows.nth(0)).toContainText('Is the flight in?');
+    await expect(rows.nth(1)).toContainText('KLIA Ekspres from KL Sentral, 28 min');
+    await expect(rows.nth(6)).toContainText('Help is booked through the airline');
+    for (const row of await rows.all()) expect(await row.locator('[data-tag]').count()).toBeLessThanOrEqual(1);
+    const hrefs = await main.locator('[data-answer] a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+    for (const href of new Set(hrefs)) expect((await request.get(href)).status(), href).toBe(200);
+    await expect(main.locator('[data-sources]')).toHaveCount(1);
+    await page.goto('/ms/kul/meeting');
+    await expect(page.locator('main h1')).toHaveText('Menjemput seseorang');
+  });
+
+  test('Penang and Kota Kinabalu have the page; Pangkor and Kuching answer the designed 404, linked from nowhere', async ({ request }) => {
+    for (const slug of ['pen', 'bki']) expect((await request.get(`/en/${slug}/meeting`)).status(), slug).toBe(200);
+    for (const slug of ['pkg', 'kch']) {
+      const response = await request.get(`/en/${slug}/meeting`);
+      expect(response.status(), slug).toBe(404);
+      expect(await response.text()).toMatch(/Page not found/);
+      const hub = await (await request.get(`/en/${slug}`)).text();
+      expect(hub).not.toContain(`/en/${slug}/meeting`);
+    }
+  });
+
+  test('AX-T1: axe on /en/kul/meeting', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en/kul/meeting');
+    await settle(page);
+    await expectNoAxeViolations(page);
+  });
+});

@@ -25,12 +25,12 @@ import { Switch } from '@/components/ui/switch';
 import {
   AZ_KEYS,
   EMPTY_OUTLET_FILTERS,
+  FIRST_VIEW_TILES,
   OUTLET_KINDS,
   PROXIMITY_KINDS,
   activeFilterCount,
   azId,
   categoryOptions,
-  compareLabels,
   effectiveSort,
   filterAvailability,
   filterOutlets,
@@ -40,9 +40,10 @@ import {
   groupAz,
   hasMachineHours,
   kindCounts,
-  levelValue,
+  narrowsBeyondKind,
   parseOutletFilters,
   sortOutlets,
+  splitGroups,
   withoutUnavailable,
   writeOutletFilters,
   type AzKey,
@@ -50,13 +51,11 @@ import {
   type OutletKind,
   type OutletSort,
   type OutletView,
-  type PriceBand,
   type UnavailableFilter,
 } from './commerce-view';
 import { PlainGroups, type Group, type GroupsProps } from './directory-groups';
 import { FilterSheet } from './filter-sheet';
 import { GatePanel } from './gate-panel';
-import { RailCue } from './rail-cue';
 
 /**
  * The glide (polish X2): its own chunk, fetched only when a result is small enough to glide. If the
@@ -75,12 +74,12 @@ export interface OutletDirectoryProps {
   terminals: { id: TerminalId; label: string }[];
   /** Link to the lounges page, when the airport has one (the "services" empty state points to it). */
   loungesHref?: string;
-  /** The honest note on where the directory comes from, rendered on the server (after the groups). */
-  notice?: ReactNode;
   /** Round 13: labels of the listing's category keys in the page language (`cafes`: "Cafes"). */
   categoryLabels?: Readonly<Record<string, string>>;
   /** Round 13: the floor-plan levels that hold places, per terminal, top level first. */
   levels?: readonly { value: string; terminal: TerminalId; label: string }[];
+  /** Round 15 (spec 3.8): the Area filter's options (`directoryAreas`), terminal by terminal. */
+  areas?: readonly { value: string; terminal: TerminalId; label: string; count: number }[];
 }
 
 /**
@@ -163,8 +162,6 @@ function useClockWhen(active: boolean): number | null {
   return useSyncExternalStore(active ? ticker.subscribe : NO_SUBSCRIBE, active ? ticker.getSnapshot : getServerNow, getServerNow);
 }
 
-const PRICE_BANDS: readonly PriceBand[] = [1, 2, 3, 4];
-
 /**
  * A value that follows `value` once the browser has painted the change that set it (a frame, then a
  * task), in a transition. The reader's tap shows at once (the pressed chip, the typed letter) and the
@@ -207,7 +204,7 @@ function useOwnSearchParams(): URLSearchParams {
   return away ? held : live;
 }
 
-function Directory({ airport, items, terminals, loungesHref, notice, categoryLabels = {}, levels = [] }: OutletDirectoryProps) {
+function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}, levels = [], areas = [] }: OutletDirectoryProps) {
   const t = useT();
   const lang = useLang();
   const params = useOwnSearchParams();
@@ -220,8 +217,9 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
       terminals: terminals.map((terminal) => terminal.id),
       gateIds: gateAreasFor(airport).map((area) => area.id),
       levels: levels.map((level) => level.value),
+      areas: areas.map((area) => area.value),
     }),
-    [items, terminals, airport, levels],
+    [items, terminals, airport, levels, areas],
   );
   const available = useMemo(() => filterAvailability(items), [items]);
   // Filters the data cannot serve are dropped and named, so a link never lands on "0 of 8" (C-05).
@@ -272,8 +270,7 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
     for (const key of options.categories) add({ categories: [key] });
     for (const cuisine of options.cuisines) add({ cuisines: [cuisine] });
     for (const zone of ['landside', 'airside'] as const) add({ zone });
-    for (const level of options.levels) add({ level });
-    for (const band of PRICE_BANDS) add({ prices: [band] });
+    for (const area of options.areas) add({ area });
     if (gate) add({ near: true });
     return result;
   }, [items, current, now, gate, options]);
@@ -383,19 +380,17 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
   // The rail's structure follows the list (`current`), so a tap changes only the control it tapped in
   // its first frame (S-T7: that frame's layout was a whole-document layout of about 70 ms at 4x CPU).
   const visibleCategories = categories.filter((category) => !current.kind || category.kinds.has(current.kind) || current.categories.includes(category.key));
-  const cuisines = useMemo(() => [...new Set(items.flatMap((item) => (item.cuisine ? [item.cuisine] : [])))].sort((a, b) => compareLabels(a, b, lang)), [items, lang]);
-  const levelTerminal = current.terminal ?? (multiTerminal ? undefined : terminals[0]?.id);
-  const visibleLevels = levels.filter((level) => level.terminal === levelTerminal && items.some((item) => levelValue(item) === level.value));
+  // Round 15: the areas of the chosen terminal, or of every terminal (named with it) when none is chosen.
+  const shownAreas = areas.filter((area) => !filters.terminal || area.terminal === filters.terminal);
   const zones = (['landside', 'airside'] as const).filter((zone) => available[zone]);
   const unavailable = (['openNow', 'halal', 'landside', 'airside'] as const).filter((key) => !available[key]);
   const unavailableText = (keys: readonly UnavailableFilter[]) => formatList(keys.map((key) => t(`commercePages.filters.unavailableNames.${key}`)), lang);
   const withHours = useMemo(() => items.filter((item) => hasMachineHours(item.hours)).length, [items]);
   const terminalLabels = useMemo(() => Object.fromEntries(terminals.map((terminal) => [terminal.id, terminal.label])), [terminals]);
-  const toggleList = <T,>(values: readonly T[], value: T, on: boolean): T[] => (on ? [...values, value] : values.filter((item) => item !== value));
   const nearCount = gate ? count({ near: true }) : 0;
   const active = activeFilterCount(filters);
-  // Kind and terminal sit above the tiles on every screen; the sheet holds the rest.
-  const sheetCount = active - (filters.kind ? 1 : 0) - (filters.terminal ? 1 : 0);
+  // Round 15: kind and category sit above the tiles on every screen; Filters holds the rest.
+  const sheetCount = active - (filters.kind ? 1 : 0) - filters.categories.length;
   const kindsOffered = OUTLET_KINDS.filter((kind) => filters.kind === kind || items.some((item) => item.kind === kind));
 
   // The visitor's own terminal (the airport chosen in the header, or the gate area): offered, never applied (spec 6.4).
@@ -411,45 +406,83 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
 
   const servicesEmpty = filters.kind === 'service' && !items.some((item) => item.kind === 'service');
 
+  /* ---- Round 15 (spec 3.8, D-2): the first view, and the rest in the static HTML ---- */
+  // Opened by "Show all", a letter link or find in page; kept for the visit (a filter and Clear all
+  // bring back every tile, not the first view).
+  const [revealed, setRevealed] = useState(false);
+  // The structure stays once revealed (the group only loses `hidden`), so focus can move into it.
+  const firstView = azMode && !narrowsBeyondKind(current) && shown.length > FIRST_VIEW_TILES;
+  const split = useMemo(() => (firstView ? splitGroups(groups, FIRST_VIEW_TILES) : null), [firstView, groups]);
+  const restRef = useRef<HTMLDivElement>(null);
+  // Find in page, a fragment link or a letter link opens the group (`beforematch`, where the browser
+  // supports `until-found`): the state follows, so the button goes and React keeps the group open.
+  useEffect(() => {
+    const element = restRef.current;
+    if (!element) return;
+    const open = () => setRevealed(true);
+    element.addEventListener('beforematch', open);
+    return () => element.removeEventListener('beforematch', open);
+  }, [split]);
+  const showAll = () => {
+    const element = restRef.current;
+    element?.removeAttribute('hidden');
+    setRevealed(true);
+    // The button goes with the reveal: focus moves to the first tile it showed (tile 25).
+    requestAnimationFrame(() => element?.querySelector<HTMLElement>('a[href]')?.focus({ preventScroll: true }));
+  };
+
   const renderFilters = (prefix: string) => (
     <div className="flex flex-col divide-y divide-line">
-      <fieldset className="min-w-0 pb-4">
-        <legend className="type-body-sm mb-2 font-semibold text-ink">{t('commercePages.filters.category')}</legend>
-        <ul className="-mx-1 flex flex-col">
-          {visibleCategories.map((category) => (
-            <li key={category.key}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-1 transition-colors duration-fast hover:bg-page-subtle lg:min-h-9">
-                <input
-                  type="checkbox"
-                  checked={filters.categories.includes(category.key)}
-                  onChange={(event) => update({ categories: toggleList(filters.categories, category.key, event.target.checked) })}
-                  className="size-[1.125rem] shrink-0 cursor-pointer accent-ink focus-visible:focus-ring"
-                />
-                <span className="type-body-sm min-w-0 flex-1 text-ink">{category.label}</span>
-                <span className="type-data-sm text-ink-2">{count({ categories: [category.key] })}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </fieldset>
+      {multiTerminal ? (
+        <div className="pb-4">
+          <SegmentedControl<TerminalId | 'both'>
+            label={t('commercePages.r15.terminal')}
+            showLabel
+            value={filters.terminal ?? 'both'}
+            onValueChange={(value) =>
+              update({ terminal: value === 'both' ? undefined : value, level: undefined, area: value !== 'both' && filters.area && !filters.area.startsWith(`${value}-`) ? undefined : filters.area })
+            }
+            options={[
+              // One line: Malay "Kedua-dua" broke at its hyphen in a narrow row.
+              { value: 'both', label: <span className="whitespace-nowrap">{t('commercePages.directory.bothTerminals')}</span> },
+              ...terminals.map((terminal) => ({
+                value: terminal.id,
+                // The visitor's own terminal is offered, never applied (spec 6.4): "Yours" under it.
+                label: <Counted label={terminal.id} labelText={terminal.label} count={yourTerminal === terminal.id ? t('commercePages.directory.yours') : undefined} />,
+              })),
+            ]}
+          />
+        </div>
+      ) : null}
 
-      {cuisines.length > 0 ? (
-        <FilterGroup id={`${prefix}outlet-cuisine`} label={t('commercePages.filters.cuisine')}>
-          {cuisines.map((cuisine) => (
-            <FilterChip
-              key={cuisine}
-              pressed={filters.cuisines.includes(cuisine)}
-              onPressedChange={(on) => update({ cuisines: toggleList(filters.cuisines, cuisine, on) })}
-              count={count({ cuisines: [cuisine] })}
-            >
-              {cuisine}
-            </FilterChip>
-          ))}
-        </FilterGroup>
+      {shownAreas.length > 0 ? (
+        <fieldset className="min-w-0 py-4" data-area-filter="">
+          <legend className="type-body-sm mb-2 font-semibold text-ink">{t('commercePages.r15.area')}</legend>
+          <ul className="-mx-1 flex flex-col">
+            {[{ value: '', label: t('commercePages.r15.allAreas'), count: undefined as number | undefined, terminal: undefined as TerminalId | undefined }, ...shownAreas].map((area) => (
+              <li key={area.value || 'all'}>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-1 transition-colors duration-fast hover:bg-page-subtle">
+                  <input
+                    type="radio"
+                    name={`${prefix}outlet-area`}
+                    value={area.value}
+                    checked={(filters.area ?? '') === area.value}
+                    onChange={() => update({ area: area.value || undefined })}
+                    className="size-[1.125rem] shrink-0 cursor-pointer accent-ink focus-visible:focus-ring"
+                  />
+                  <span className="type-body-sm min-w-0 flex-1 text-ink">
+                    {area.terminal && multiTerminal && !filters.terminal ? t('commercePages.r15.areaInTerminal', { terminal: area.terminal, area: area.label }) : area.label}
+                  </span>
+                  {area.value ? <span className="type-data-sm text-ink">{count({ area: area.value })}</span> : null}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
       ) : null}
 
       {zones.length > 0 ? (
-        <FilterGroup id={`${prefix}outlet-security`} label={t('commercePages.filters.security')}>
+        <FilterGroup id={`${prefix}outlet-security`} label={t('commercePages.r15.security')}>
           {zones.map((zone) => (
             <FilterChip
               key={zone}
@@ -490,41 +523,22 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
         </div>
       ) : null}
 
-      {levels.length > 0 ? (
-        <FilterGroup id={`${prefix}outlet-level`} label={t('commercePages.filters.level')}>
-          {visibleLevels.length > 0 ? (
-            visibleLevels.map((level) => (
-              <FilterChip
-                key={level.value}
-                icon="layers"
-                pressed={filters.level === level.value}
-                onPressedChange={(on) => update({ level: on ? level.value : undefined })}
-                count={count({ level: level.value })}
-                className="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left touch:min-h-11"
-              >
-                {level.label}
-              </FilterChip>
-            ))
-          ) : (
-            <p className="type-body-sm text-ink-2">{t('commercePages.filters.levelHint')}</p>
-          )}
-        </FilterGroup>
-      ) : null}
-
-      {available.price ? (
-        <FilterGroup id={`${prefix}outlet-price`} label={t('commercePages.filters.price')}>
-          {PRICE_BANDS.map((band) => (
-            <FilterChip key={band} pressed={filters.prices.includes(band)} onPressedChange={(on) => update({ prices: toggleList(filters.prices, band, on) })} count={count({ prices: [band] })}>
-              {t(`commercePages.filters.band${band}`)}
-            </FilterChip>
-          ))}
-        </FilterGroup>
-      ) : (
-        <div className="py-4">
-          <p className="type-body-sm font-semibold text-ink">{t('commercePages.filters.price')}</p>
-          <p className="type-body-sm mt-1 text-ink-2">{t('commercePages.filters.priceNone')}</p>
-        </div>
-      )}
+      <div className="py-4">
+        {/* The order (spec 6.3; round 15: inside Filters). */}
+        <NativeSelect
+          label={t('commercePages.r15.order')}
+          value={effectiveSort(filters, urgentGate !== undefined)}
+          onChange={(event) => update({ sort: event.target.value as OutletSort })}
+          iconStart="list-filter"
+          fieldClassName="max-w-72"
+        >
+          <option value="name">{t('commercePages.sort.name')}</option>
+          {multiTerminal ? <option value="terminal">{t('commercePages.sort.terminal')}</option> : null}
+          <option value="gate" disabled={!urgentGate}>
+            {t('commercePages.sort.gate')}
+          </option>
+        </NativeSelect>
+      </div>
 
       {unavailable.length > 0 ? (
         // Filters the data cannot serve are not offered; say which and why (C-05).
@@ -547,14 +561,19 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
     </div>
   );
 
+  const categoryValue = filters.categories.length === 1 ? filters.categories[0] : '';
+  const chipCategories = visibleCategories.slice(0, CATEGORY_CHIPS);
+  const moreCategories = visibleCategories.slice(CATEGORY_CHIPS);
+  const pickCategory = (key: string) => update({ categories: key ? [key] : [] });
+  const allCount = count({ categories: [] });
+
   return (
-    <section aria-labelledby={TITLE_ID} data-outlet-directory="" className="flex flex-col gap-5">
-      <h2 id={TITLE_ID} className="type-display-md text-ink">
+    <section aria-labelledby={TITLE_ID} data-outlet-directory="" data-answer="" className="dir flex flex-col gap-5">
+      <h2 id={TITLE_ID} className="sr-only">
         {t('commercePages.directory.title')}
       </h2>
 
-      <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        {/* Search: the top of the rail on desktops, the top of the directory on phones (spec 6.4). */}
+      <div className="dir-controls">
         <SearchField
           label={t('commercePages.search.label')}
           value={query}
@@ -566,13 +585,13 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
             setQuery('');
             commit({ ...filters, query: '' });
           }}
-          placeholder={t('commercePages.search.placeholder')}
-          placeholderShort={t('commercePages.search.placeholderShort')}
-          className="lg:self-end"
+          placeholder={t('commercePages.r15.searchPlaceholder', { count: items.length })}
+          placeholderShort={t('commercePages.r15.searchPlaceholderShort', { count: items.length })}
+          fieldClassName="dir-search"
         />
 
-        {/* Kind and terminal above the tiles on every screen (spec 6.4). */}
-        <div className="flex min-w-0 flex-wrap items-end gap-3">
+        {/* Kind, with Category beside it (spec 3.8): chips from 64rem, one select below. */}
+        <div className="dir-row">
           <SegmentedControl<OutletKind | 'all'>
             label={t('commercePages.directory.kindLegend')}
             value={filters.kind ?? 'all'}
@@ -583,118 +602,119 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
                 .filter((kind) => kindsOffered.includes(kind))
                 .map((kind) => ({ value: kind, label: <Counted label={t(`commercePages.directory.kinds.${kind}`)} count={count({ kind, categories: [] })} /> })),
             ]}
+            className="dir-kind shrink-0"
           />
-          {multiTerminal ? (
-            <SegmentedControl<TerminalId | 'both'>
-              label={t('commercePages.directory.terminalLegend')}
-              value={filters.terminal ?? 'both'}
-              onValueChange={(value) => update({ terminal: value === 'both' ? undefined : value, level: undefined })}
-              options={[
-                // One line: Malay "Kedua-dua" broke at its hyphen in a narrow row.
-                { value: 'both', label: <span className="whitespace-nowrap">{t('commercePages.directory.bothTerminals')}</span> },
-                ...terminals.map((terminal) => ({
-                  value: terminal.id,
-                  // The visitor's own terminal is offered, never applied (spec 6.4): "Yours" under it, inside
-                  // the segment's 44 px, so it appears after hydration without moving anything.
-                  label: <Counted label={terminal.id} labelText={terminal.label} count={yourTerminal === terminal.id ? t('commercePages.directory.yours') : undefined} />,
-                })),
-              ]}
-              className="shrink-0"
-            />
-          ) : null}
-          {/* The order (spec 6.3). Its label is read out only: the icon and "A to Z" say what it is. Beside the
-              terminal choice on phones when there is room, at the end of the row on desktops. */}
+
+          <fieldset className="dir-chips min-w-0 max-lg:hidden" data-category-chips="">
+            <legend className="sr-only">{t('commercePages.r15.category')}</legend>
+            <ul className="flex flex-wrap items-center gap-2">
+              {[{ key: '', label: t('commercePages.r15.allCategories'), total: allCount }, ...chipCategories.map((category) => ({ ...category, total: count({ categories: [category.key] }) }))].map((category) => (
+                <li key={category.key || 'all'}>
+                  <label className="dir-chip">
+                    <input type="radio" name="directory-category" value={category.key} checked={categoryValue === category.key} onChange={() => pickCategory(category.key)} className="sr-only" />
+                    <span>{category.label}</span>
+                    <span className="dir-chip-count tabular">{category.total}</span>
+                  </label>
+                </li>
+              ))}
+              {moreCategories.length > 0 ? (
+                <li>
+                  <NativeSelect
+                    label={t('commercePages.r15.moreCategories')}
+                    hideLabel
+                    value={moreCategories.some((category) => category.key === categoryValue) ? categoryValue : ''}
+                    onChange={(event) => pickCategory(event.target.value)}
+                    fieldClassName="w-52"
+                    className={cn('dir-more h-10 text-sm', moreCategories.some((category) => category.key === categoryValue) && 'dir-more-on')}
+                  >
+                    <option value="">{t('commercePages.r15.moreCategories')}</option>
+                    {moreCategories.map((category) => (
+                      <option key={category.key} value={category.key}>
+                        {category.label} ({count({ categories: [category.key] })})
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </li>
+              ) : null}
+            </ul>
+          </fieldset>
+
           <NativeSelect
-            label={t('commercePages.sort.label')}
+            label={t('commercePages.r15.category')}
             hideLabel
-            value={effectiveSort(filters, urgentGate !== undefined)}
-            onChange={(event) => update({ sort: event.target.value as OutletSort })}
-            iconStart="list-filter"
-            fieldClassName="w-48 lg:ml-auto"
+            value={categoryValue}
+            onChange={(event) => pickCategory(event.target.value)}
+            fieldClassName="dir-category-select lg:hidden"
+            data-category-select=""
           >
-            <option value="name">{t('commercePages.sort.name')}</option>
-            {multiTerminal ? <option value="terminal">{t('commercePages.sort.terminal')}</option> : null}
-            <option value="gate" disabled={!urgentGate}>
-              {t('commercePages.sort.gate')}
+            <option value="">
+              {t('commercePages.r15.allCategories')} ({allCount})
             </option>
+            {visibleCategories.map((category) => (
+              <option key={category.key} value={category.key}>
+                {category.label} ({count({ categories: [category.key] })})
+              </option>
+            ))}
           </NativeSelect>
-          {/* Phones and tablets: the other filters in a sheet. One row that never wraps (it scrolls sideways if it must). */}
-          <div className="flex w-full min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] lg:hidden">
-            <Button variant="secondary" iconStart="sliders-horizontal" className="shrink-0" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(true)}>
+
+          <div className="dir-filters">
+            <Button variant="secondary" iconStart="sliders-horizontal" className="shrink-0" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(true)} data-filters-button="">
               {t('commercePages.filters.toggle')}
               {sheetCount > 0 ? ` (${sheetCount})` : null}
             </Button>
-            <FilterSheet
-              open={sheetOpen}
-              onClose={() => setSheetOpen(false)}
-              title={t('commercePages.filters.title')}
-              footer={
-                <>
-                  {active > 0 ? (
-                    <Button variant="quiet" iconStart="x" onClick={clearAll}>
-                      {t('commercePages.filters.clear')}
-                    </Button>
-                  ) : null}
-                  <Button onClick={() => setSheetOpen(false)}>{t.count('commercePages.directory.showResults', shown.length)}</Button>
-                </>
-              }
-            >
-              {renderFilters('sheet-')}
-            </FilterSheet>
             {active > 0 ? (
               <Button variant="quiet" iconStart="x" onClick={clearAll} className="shrink-0">
                 {t('commercePages.filters.clear')}
               </Button>
             ) : null}
           </div>
+          <FilterSheet
+            open={sheetOpen}
+            onClose={() => setSheetOpen(false)}
+            title={t('commercePages.filters.title')}
+            footer={
+              <>
+                {active > 0 ? (
+                  <Button variant="quiet" iconStart="x" onClick={clearAll}>
+                    {t('commercePages.filters.clear')}
+                  </Button>
+                ) : null}
+                <Button onClick={() => setSheetOpen(false)}>{t.count('commercePages.directory.showResults', shown.length)}</Button>
+              </>
+            }
+          >
+            {renderFilters('sheet-')}
+          </FilterSheet>
         </div>
+      </div>
 
-        {/* The rail (desktops): sticky, scrolling on its own when taller than the window (WCAG 2.4.7, 2.4.11). */}
-        <aside
-          aria-labelledby="outlet-filters-title"
-          className="min-w-0 max-lg:hidden lg:sticky lg:top-[calc(var(--spacing-sticky)+1rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--spacing-sticky)-2rem)] lg:scroll-pb-14 lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:p-1"
-        >
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h3 id="outlet-filters-title" className="type-title-sm text-ink">
-              {t('commercePages.filters.title')}
-            </h3>
-            {/* Always laid out, hidden while there is nothing to clear: it appears without moving the rail. */}
-            <Button variant="quiet" size="sm" iconStart="x" onClick={clearAll} className={cn(active > 0 ? undefined : 'invisible')}>
-              {t('commercePages.filters.clear')}
-            </Button>
+      <div className="min-w-0">
+        {/* Polish F2: a link with filters holds the static list out of sight until it is filtered (see above). */}
+        <DirectoryFilterFlag />
+        <p data-directory-pending="" className="type-body-sm hidden py-1.5 text-ink-2">
+          {t('commercePages.directory.applying')}
+        </p>
+        <div data-directory-results="">
+          {dropped.length > 0 ? (
+            <p data-dropped-filters="" className="type-body-sm mb-4 flex gap-2 rounded-lg border border-line-strong bg-page-subtle p-3 text-ink">
+              <Icon name="info" size="sm" className="mt-0.5 shrink-0 text-ink-2" />
+              <span>{t('commercePages.filters.dropped', { list: unavailableText(dropped) })}</span>
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {/* Round 15: the unfiltered count is the Kind control's "All 214" (one total, spec 3.8); the
+                line shows once a search or filter narrows the list, and is always read out. */}
+            <p data-directory-count="" className={cn('type-body-sm tabular text-ink', shown.length === items.length && !deferredQuery.trim() && 'sr-only')}>
+              {countText}
+            </p>
+            {defaultProvenance ? <ProvenanceDefault provenance={defaultProvenance} /> : null}
           </div>
-          {renderFilters('rail-')}
-          {/* Polish X2: when the rail is taller than the window, its end fades and a chevron says more filters follow. */}
-          <RailCue />
-        </aside>
+          <p ref={statusRegion} role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
 
-        <div className="min-w-0">
-          {/* Polish F2: a link with filters holds the static list out of sight until it is filtered (see above). */}
-          <DirectoryFilterFlag />
-          <p data-directory-pending="" className="type-body-sm hidden py-1.5 text-ink-2">
-            {t('commercePages.directory.applying')}
-          </p>
-          <div data-directory-results="">
-            {dropped.length > 0 ? (
-              <p data-dropped-filters="" className="type-body-sm mb-4 flex gap-2 rounded-lg border border-line-strong bg-page-subtle p-3 text-ink">
-                <Icon name="info" size="sm" className="mt-0.5 shrink-0 text-ink-2" />
-                <span>{t('commercePages.filters.dropped', { list: unavailableText(dropped) })}</span>
-              </p>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <p data-directory-count="" className="type-body-sm tabular text-ink">
-                {countText}
-              </p>
-              {defaultProvenance ? <ProvenanceDefault provenance={defaultProvenance} /> : null}
-            </div>
-            <p ref={statusRegion} role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
-
-            {/* Polish X2 (W-T2): the jump bar's sticky container ends with the last group, so at the
-                page's end the bar scrolls away with the list and never rests over the listing note's
-                source links below it. */}
-            <div data-directory-list="">
-            {azMode ? <AzJumpBar present={present} /> : null}
+          {/* Polish X2 (W-T2): the jump bar's sticky container ends with the last group. */}
+          <div data-directory-list="">
+            {azMode ? <AzJumpBar present={present} onReveal={() => setRevealed(true)} /> : null}
 
             {shown.length === 0 ? (
               <div className="mt-6">
@@ -741,20 +761,51 @@ function Directory({ airport, items, terminals, loungesHref, notice, categoryLab
                   </EmptyState>
                 )}
               </div>
+            ) : split ? (
+              // The first view: 24 tiles A to Z, "Show all", and every other tile in the static HTML in one
+              // `hidden="until-found"` group (shown with scripting off by the shared rule in globals.css).
+              <div ref={groupsRef} data-directory-groups="" data-first-view="" className="relative mt-6 @container">
+                <PlainGroups groups={split.first} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
+                {revealed ? null : (
+                  <div className="dir-showall" data-reveal-button="">
+                    <Button variant="secondary" iconEnd="chevron-down" onClick={showAll} aria-controls={REST_ID} aria-expanded={false}>
+                      {t('commercePages.r15.showAll', { count: shown.length })}
+                    </Button>
+                  </div>
+                )}
+                <div id={REST_ID} ref={restRef} data-reveal-group="" className="dir-rest" {...(revealed ? {} : UNTIL_FOUND)}>
+                  <PlainGroups groups={split.rest} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
+                </div>
+              </div>
             ) : (
               <div ref={groupsRef} data-directory-groups="" className="relative mt-6 @container">
                 {tiles}
               </div>
             )}
-            </div>
-
-            {notice ? <div className="mt-12">{notice}</div> : null}
           </div>
         </div>
       </div>
     </section>
   );
 }
+
+/** The id of the group of tiles after the first view. */
+const REST_ID = 'directory-rest';
+
+/**
+ * `hidden="until-found"` on the server HTML and until revealed. React writes its `hidden` prop as a
+ * plain boolean attribute (React 19.3), which would make the group plain `hidden`: Tailwind's preflight
+ * then forces it out of sight even with scripting off, and find in page and fragment links could not
+ * open it. HTML attribute names are case-insensitive, so the upper-case name reaches the DOM as
+ * `hidden` with its value; React removes it when the prop goes.
+ */
+const UNTIL_FOUND = { HIDDEN: 'until-found' } as Record<string, string>;
+
+/**
+ * Category chips from 64rem: "All" and the three largest categories of the chosen kind, on one line
+ * beside Kind; the rest in "More categories" (21 chips at KLIA made three lines of controls).
+ */
+const CATEGORY_CHIPS = 3;
 
 /**
  * Runs `DIRECTORY_FILTER_FLAG_SCRIPT` while the HTML parses, before the list. Plain text on the
@@ -799,7 +850,7 @@ function Counted({ label, labelText, count }: { label: string; labelText?: strin
  * Phones: one row that scrolls sideways, 44 px targets. Static where `ScrollChrome` compacts the
  * chrome (short windows, large text), like the board's dividers.
  */
-function AzJumpBar({ present }: { present: ReadonlySet<AzKey> }) {
+function AzJumpBar({ present, onReveal }: { present: ReadonlySet<AzKey>; onReveal?: () => void }) {
   const t = useT();
   const bar = useRef<HTMLElement>(null);
   const jump = (key: AzKey) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -807,6 +858,13 @@ function AzJumpBar({ present }: { present: ReadonlySet<AzKey> }) {
     const element = bar.current;
     if (!heading || !element) return;
     event.preventDefault();
+    // Round 15 (D-2): a letter after the first view opens the rest of the directory first (one tap,
+    // BU-3), so its heading has a place to scroll to.
+    const group = heading.closest('[data-reveal-group]');
+    if (group?.hasAttribute('hidden')) {
+      group.removeAttribute('hidden');
+      onReveal?.();
+    }
     const style = getComputedStyle(element);
     const stuck = style.position === 'sticky' ? (Number.parseFloat(style.top) || 0) + element.offsetHeight : 0;
     const top = heading.getBoundingClientRect().top + window.scrollY - stuck - 12;

@@ -25,6 +25,13 @@ async function openDirectory(page: Page, path: string) {
   await page.goto(path);
   await expect(page.locator('main [data-outlet-tile]').first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.locator('main [data-tile-status="hours"]').count(), { timeout: 15_000 }).toBe(0);
+  // Round 15 (D-2): the directory opens on its first 24 tiles; these round-14 checks are about the
+  // whole list, so they open the rest first ("Show all 214"). The first view is PG-T8's.
+  const reveal = page.locator('main [data-reveal-button] button');
+  if (await reveal.count()) {
+    await reveal.click();
+    await expect(page.locator('main [data-reveal-group]')).not.toHaveAttribute('hidden');
+  }
 }
 
 const tiles = (page: Page) => page.locator('main [data-outlet-tile]');
@@ -119,6 +126,7 @@ function tileFacts(page: Page) {
         height: box.height,
         x: Math.round(box.left),
         statusText: status.textContent ?? '',
+        statusKind: status.getAttribute('data-tile-status') ?? '',
         statusLines: Math.round(text.getBoundingClientRect().height / line),
         statusCut: text.scrollWidth > text.clientWidth + 0.5,
         plate: plateEl.getAttribute('data-logo-plate') ?? '',
@@ -158,7 +166,10 @@ test.describe('S-T1, S-T10: every tile the same size; every status line one line
         expect(facts.length, path).toBe(214);
         expect(spread(facts.map((fact) => fact.width)), `${path} at ${width}: tile widths`).toBeLessThanOrEqual(1);
         expect(spread(facts.map((fact) => fact.height)), `${path} at ${width}: tile heights`).toBeLessThanOrEqual(1);
-        const wrapped = facts.filter((fact) => fact.statusLines !== 1 || fact.statusCut).map((fact) => `${fact.name}: ${fact.statusText}`);
+        // Round 15 (BU-6h): a tile whose hours are not published leaves its status line empty (its
+        // height is kept, so the tiles above stay equal); every other status is one line, never cut.
+        expect(facts.filter((fact) => fact.statusText.trim() === '' && fact.statusKind !== 'none').map((fact) => fact.name), `${path}: empty status lines`).toEqual([]);
+        const wrapped = facts.filter((fact) => fact.statusKind !== 'none' && (fact.statusLines !== 1 || fact.statusCut)).map((fact) => `${fact.name}: ${fact.statusText}`);
         expect(wrapped, `${path} at ${width}: status lines that wrap or are cut`).toEqual([]);
         // Polish F1: the category and the location fit their reserved lines and are never cut.
         for (const key of ['category', 'location'] as const) {
@@ -804,8 +815,10 @@ test.describe('Polish X2: the directory without JavaScript (M-T4, spec 7.5 rule 
       await page.goto(path);
       const visible = await page.locator('main [data-outlet-tile]').evaluateAll((elements) => elements.filter((element) => element.checkVisibility() && element.getBoundingClientRect().height > 0).length);
       expect(visible, path).toBeGreaterThan(200);
-      // Nothing of the list is held in a hidden segment for a script to move into place.
-      expect(await page.locator('div[hidden] [data-outlet-tile]').count(), path).toBe(0);
+      // Nothing of the list is held in a hidden segment for a script to move into place. Round 15
+      // (D-2): tiles 25 to 214 sit in the one `hidden="until-found"` group, which shows without scripts.
+      expect(await page.locator('div[hidden]:not([data-reveal-group]) [data-outlet-tile]').count(), path).toBe(0);
+      expect(await page.locator('[data-reveal-group]').getAttribute('hidden'), path).toBe('until-found');
       const list = await page.locator('main [data-directory-groups]').evaluate((element) => {
         const box = element.getBoundingClientRect();
         return { top: box.top + window.scrollY, bottom: box.bottom + window.scrollY };
@@ -1085,10 +1098,12 @@ test.describe('Polish X2: the filter rails and the jump bar at the end', () => {
         await openDirectory(page, path);
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         await page.waitForTimeout(1_500);
-        // The bar's sticky container ends with the list: the bar is above the listing note.
+        // The bar's sticky container ends with the list: the bar is above what follows it (round 15:
+        // the one Sources disclosure; round 14 had the listing note's links there).
         const overlap = await page.evaluate(() => {
           const bar = document.querySelector('[data-az-bar]')!.getBoundingClientRect();
-          return [...document.querySelectorAll('main [data-directory-results] > div:last-child a')].filter((link) => {
+          return [...document.querySelectorAll('main .sec-sources summary, main .sec-sources a')].filter((link) => {
+            if (!link.checkVisibility()) return false;
             const box = link.getBoundingClientRect();
             return box.bottom > bar.top && box.top < bar.bottom;
           }).length;

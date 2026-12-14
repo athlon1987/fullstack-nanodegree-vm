@@ -549,3 +549,256 @@ runs; B4 does not change that page beyond the plate line's first letter) and, un
 - **Facilities' first screen** has 24 choices at 390 (budget 18): every kind row counts.
 - **The fix-log's request 4** (deleting the round-14 components and CSS) and the old-assertion rewrites are for I2 and
   B6.
+
+## B2 + B5: the shops directory, the pickers, Transit, All 39 airports and Meeting someone
+
+14 December 2026. Working copy `/home/user/r15-b/malaysia-airports`, branch `r15-b` (on B4's commit).
+Build `NEXT_DIST_DIR=.next-r15b3 npx next build` (eight builds while iterating: build 5 is the one measured and
+tested in full below; builds 6 to 8 changed only the All 39 airports rows and badges (decision 9) and the round-14
+directory spec's helpers, and are named where used), served by `next start -p 3732` (`METRICS_STORE=memory
+TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`, `MA_DEMO_ALERT` unset). Scope: spec 3.8 Shops and food (PG-7), 3.9 short
+Transit (PG-8), 3.10 Meeting someone (PG-9), 3.11 coming soon (PG-10), 3.12 national pickers (PG-11), 3.13 All 39
+airports (PG-12), D-2, D-3 and D-9.
+
+### Files
+
+New (all stream B's under spec 7.2):
+
+| File | What |
+|---|---|
+| `src/components/coming-soon/section-picker.tsx` | The one national picker: `pickerMetadata` (noindex when only one airport offers the section) and `SectionPicker`: h1 = the section's label, "Choose an airport.", the offering airports as equal tiles (`[data-picker-airport]`: the airport's place name, one value, a chevron), one sentence for the rest ("Not yet at the other 36 airports."). Flights: the field first, the six main airports as tiles, the other 15 boards as rows under "More boards", "No board yet at 18 airports." |
+| `src/components/coming-soon/picker-values.server.ts` | `pickerValues(section, t)`: one honest value per tile from the records the section page shows (levels, places, ways, car parks, lounges, "Connection planner" or "3 notes on documents", the airport code for a board), with the record ids it counts. |
+| `src/components/coming-soon/picker-link.tsx` | A tile link that remembers the airport (the airport context) when chosen. |
+| `src/components/airport/meeting-rows.server.ts` | `meetingRows(slug, t)`: Meeting someone's rows from the site tree's `meetingRowFacts` (flight, getting there, short-stay parking, where to wait, facilities) plus assistance and food, each with its lead, its fact, its link, its tag and its sources. |
+| `src/app/[lang]/[airport]/meeting/page.tsx` | The Meeting someone route (static for `meetingAirports()`: KLIA, Penang, Kota Kinabalu); any other airport gets the designed 404 (`MissingPage`), so `/en/pkg/meeting` and `/en/kch/meeting` answer 404 and nothing links them. |
+| `src/app/[lang]/transit/page.tsx` | The new Transit picker (spec 3.12). |
+| `src/components/commerce/directory-first-view.test.ts` | 6 unit tests: the split at 24 (a group cut in two continues without its heading), `narrowsBeyondKind`, area coverage per terminal (80 % or more), area values and labels in EN and MS, counts that match the filter, `in=` in the URL. |
+| `src/components/coming-soon/picker-values.test.ts` | 5 unit tests (every offering airport has a value; values agree with the section pages' records; flights by code; transit's planner case). |
+| `src/components/airport/meeting-rows.test.ts` | 5 unit tests (rows agree with `hasMeetingPage` for all 39 airports; KLIA's rows and words; an unverified car-park rate is "Estimated", never "Official"). |
+
+Changed: `src/components/commerce/{outlet-directory,directory-groups,outlet-tile}.tsx`,
+`src/components/commerce/commerce-view.ts` and `commerce-view.server.ts` (area, first view, URL), `src/app/[lang]/[airport]/shop-dine/page.tsx`,
+`src/app/[lang]/{map,facilities,transport,parking,shop-dine,lounges,flights}/page.tsx` (each now the picker),
+`src/components/coming-soon/coming-soon-page.tsx` (the one coming-soon template), `src/components/airport/airport-directory.tsx`
+and `src/app/[lang]/airports/page.tsx` (All 39 airports), `src/components/flights/flight-search-box.tsx` (`compact`),
+`src/lib/i18n/features/{commerce,coming-soon}.ts` (EN and draft Malay), `src/app/styles/r15-b.css`, and the specs
+`e2e/round15-sections.spec.ts`, `e2e/round15-airport.spec.ts`, `e2e/round14-directory.spec.ts` (three helpers, see Tests run).
+
+### What the pages do now
+
+- **`/{lang}/kul/shop-dine`** (PageType directory): h1 "Shops and food"; the search ("Search 214 shops and restaurants",
+  "Search 214 places" on phones); one row with Kind (All 214 / Shops 120 / Dining 94), Category and Filters. Category
+  is three radio chips (the three largest: Cafes 37, Fashion, accessories and apparel 33, Restaurants 25) with "All
+  categories" and a "More categories" select from 64rem, one "All categories (214)" select under the row on phones.
+  Filters (both widths) holds Terminal, Area, Side of security, Open now, Halal and Order. The A to Z jump bar, then
+  the first 24 tiles in their letter groups, then **"Show all 214, A to Z"**; tiles 25 to 214 are in the server HTML
+  inside one `<div data-reveal-group hidden="until-found">`, so find-in-page, a letter in the jump bar and a link to a
+  letter open them, and without JavaScript every tile shows and the button does not (S0's `scripting: none` rule plus
+  `[data-reveal-button]{display:none}`). "Show all" removes `hidden`, keeps everything above where it was (0 px moved,
+  measured) and moves focus to tile 25. Any filter beyond Kind (a search, a category, terminal, area, side, open now,
+  halal, a non-name order) shows its whole list; Kind alone or a category with more than 24 places keeps the first
+  view of its own list. One Sources disclosure at the end ("108 shops and restaurants as listed, read 5 Dec 2026", the
+  curated outlets' sources); the glance panel, the listing and partial notes, the coverage block and the lounges chip
+  are gone (Lounges is in the Sections panel).
+- **Area** (spec 3.8 block 3): every place's area comes from its zone and building (main terminal building, pier,
+  satellite building, transport hub) and is named by its gates where the gates are published: "Contact Pier, A, B, G
+  and H gates", "Satellite Building, C gates", "Piers, J, K, L, P and Q gates", "Satellite Building, P and Q gates".
+  A place without one is "Area not published" (2 per terminal). Kept in the URL as `in=` (round 13's `area=` stays
+  the side of security).
+- **The pickers** (`/{lang}/{map,facilities,transport,parking,shop-dine,lounges,transit}`): h1, "Choose an airport.",
+  equal tiles (place name, one value, chevron) on the first screen, "Not yet at the other N airports."; no hero, no
+  network map, no hub chips (D-3). Shops and food (one airport) is `noindex, follow`. Values: Terminal map KLIA 12
+  levels, Penang 3; Facilities 91 / 14 / 1 places; Lounges 13 / 2 / 1; Transport 6 / 6 / 2 ways; Parking 4 / 2 / 1
+  car parks; Transit "Connection planner" (KLIA), "3 notes on documents" (Kota Kinabalu), "1 note on documents"
+  (Kuching); Shops and food "214 shops and restaurants".
+- **`/{lang}/flights`**: the flight field (FlightSearchBox `compact`: no scope sentence or examples) first, the six main
+  airports as tiles in the site tree's `MAIN_AIRPORTS` order (each with its code), the other 15 boards as rows,
+  "No board yet at 18 airports."
+- **The coming-soon template** (`/{lang}/{airport}/{section}` where the section is not offered, noindex, linked from
+  nowhere): h1 and one sentence; "Ready at: KLIA" (up to six airports, the main ones first, then "and 15 more" linking
+  the picker); "Where to check today" as rows (the official page, the group line, Ask the concierge). No photograph,
+  no promises, no "Ready now" block.
+- **`/{lang}/airports`** (the network map's only home): h1 "All 39 airports", the search with Filter (state, type) under
+  it; International airports 5 as photo tiles (KLIA one tile, "Terminals 1 and 2", D-9), Domestic airports 17 and the
+  STOLports (closed `<details>`, opened when a search matches one) as rows (the name and its badge on the first line,
+  the place on the second); one badge each (Flights and airport guide / Flights only / Directory only), in 14 px ink.
+  The map is closed on phones ("Show on a map") and open beside the lists from 64rem (sticky), lit codes only, no
+  links on markers.
+- **Short Transit** (Penang, Langkawi, Subang; B4's page): h1 "Transit", one honest line, "Connecting at KLIA? ›", noindex.
+- **`/{lang}/{kul,pen,bki}/meeting`**: "‹ Flights", h1 "Meeting someone", one line, then one card of rows: Is the flight
+  in? (Arrivals at KLIA), Getting there (KLIA Ekspres from KL Sentral, 28 min, Estimated), Short-stay parking
+  (Terminal 1 Car Park: at most RM 52 a day, Estimated), Where to wait (The arrival hall is on Level 3), Food while you
+  wait (Cafés and restaurants before security), Facilities (Prayer room (surau), Nursing and baby care room, ATM), If
+  they need assistance; one Sources disclosure (8).
+
+### Decisions taken (spec "should" items and gaps)
+
+1. **Category at 1440: three chips plus "More categories"**, not all 21 chips: every chip on one line wrapped to three
+   lines (≈ 120 px) and pushed the first tile below the first screen. The select holds the other 18 with counts.
+2. **Filters at both widths**, holding Terminal (moved in from the face), Area, Side of security, Open now, Halal and
+   Order. Cuisine, level and price are no longer offered: price is published for 0 of 214 places, halal for 1, and
+   the level is in each tile's line; the URL still reads round 13's `cuisine`, `level` and `price` so old links work.
+3. **Area derivation** as above; coverage 112 of 114 places in Terminal 1 (98.2 %) and 98 of 100 in Terminal 2 (98 %),
+   above the 80 % the spec asks per terminal. Area counts: T1 main 45, pier 16, satellite 51, not published 2; T2 main
+   39, pier 35, satellite 24, not published 2.
+4. **`hidden="until-found"`**: React 19.3 writes `hidden` as a boolean, so the group gets `{ HIDDEN: 'until-found' }`
+   (HTML attribute names are case-insensitive; the server HTML carries `hidden="until-found"`). A `beforematch`
+   listener keeps the button in step when find-in-page opens the group. Request 2 asks for a shared helper.
+5. **Tiles in ink**: the location line and the status line are ink (BU-6a: 24 tiles of 14 px muted text made every
+   screen small print); a tile whose hours are not published leaves its status line empty, height kept (BU-6h: it
+   names no one to ask), rather than "Hours not published" 7 times.
+6. **The count line** ("214 places") is visually hidden until a filter narrows the list (the Kind control already
+   shows 214); changes are still announced through the directory's separate polite status region.
+7. **Picker values carry no tag**: they are counts of what the section page shows (its own records carry the tags).
+   Flights shows the airport code, not a count of simulated flights.
+8. **Ready at** is capped at six airports with "and N more" (a flights page listed 21 names).
+9. **All 39 airports**: the tiles name the place ("Penang", not "Penang International Airport"), KLIA's full name on the
+   lead tile. The depth badge is the page's own 14 px ink pill rather than the shared 12 px `Chip` (BU-6a: 17 rows of
+   12 px badges and 14 px muted place lines made 23 and 17 runs of small print on one desktop screen; now 0), and a
+   row is a two-line grid (name and badge, then the place), so a long Malay badge ("Penerbangan sahaja") no longer
+   pushes each row to three lines (the Malay page was 4,895 px at 390, now 4,418). The map shows lit codes only and
+   its markers are not links (the lists are the links); a one-line inline script opens the map's `<details>` at 64rem
+   while the HTML parses (no shift). Without JavaScript the map stays
+   closed at every width with its "Show on a map" summary showing, so one tap opens it.
+10. **Meeting someone**: the food row is shown when the directory lists dine places before security at the airport,
+    but it is not one of S0's counted `meetingRowFacts` rows (S0's rule counts curated outlets only, so KLIA has none;
+    request 1). A car-park figure from an unverified rate is "Estimated", never "Official". Facilities names the first
+    three kinds from `facilityKinds` (prayer room, nursing room, ATM first).
+11. **`section-hub.tsx`** is no longer used by any page (the pickers replaced it); left in place because its test imports
+    `HUBS` (request 5 for I2).
+
+### Measurements
+
+`node scripts/qa/round15-budgets.mjs --base=http://localhost:3732` on build 5 with
+`--pages=/kul/shop-dine,/shop-dine,/map,/facilities,/transport,/parking,/lounges,/transit,/flights,/airports,/kul/meeting,/pen/meeting,/bki/meeting,/pen/shop-dine,/pkg/flights,/pen/transit,/lgk/transit,/szb/transit --langs=en,ms --widths=390,1440`
+(108 measurements), and again on build 8 for `/airports` and `/kul/shop-dine` after decision 9 (output kept in the
+scratch folder as `budgets-b5.txt` and `budgets-b8.txt`). As in B1 and B4, the header and footer are
+round 14's: 1,818 px (EN) and 1,889 px (MS) at 390. "Estimate" swaps the measured footer for its budget (700 / 760).
+The script exits 1 on every page because of round 14's footer and header (rows "foot", "sp12" from the footer's
+legal lines, 16 header choices at 1440).
+
+| Page (390) | EN measured | EN estimate / budget | MS measured | MS estimate / budget |
+|---|---|---|---|---|
+| Shops and food (KLIA), first view | 5,307 | **4,189 / 4,100, over by 89** | 5,675 | **4,546 / 4,400, over by 146** |
+| Each picker (Terminal map, Facilities, Transport, Parking, Shops and food, Lounges, Transit) | 2,413 | 1,295 / 1,500 pass | 2,485 | 1,356 / 1,600 pass |
+| Flights picker | 3,111 | 1,993 / 2,200 pass | 3,232 | 2,103 / 2,400 pass |
+| All 39 airports (build 8) | 4,145 | 3,027 / 3,100 pass | 4,418 | 3,289 / 3,350 pass |
+| All 39 airports (build 5, 12 px badges) | 4,182 | 3,064 / 3,100 pass | 4,895 | 3,766 / 3,350, over by 416 |
+| Meeting someone (KLIA) | 3,040 | 1,922 / 2,500 pass | 3,114 | 1,985 / 2,700 pass |
+| Meeting someone (Penang) | 2,886 | 1,768 / 2,500 pass | 3,006 | 1,877 / 2,700 pass |
+| Meeting someone (Kota Kinabalu) | 2,760 | 1,642 / 2,500 pass | 2,903 | 1,774 / 2,700 pass |
+| Coming soon (Penang, Shops and food) | 2,455 | 1,337 / 1,600 pass | 2,555 | 1,426 / 1,750 pass |
+| Coming soon (Pangkor, Flights) | 2,528 | 1,410 / 1,600 pass | 2,665 | 1,536 / 1,750 pass |
+| Short Transit (Penang, Langkawi, Subang) | 2,413 | 1,295 / 2,100 pass | 2,485 to 2,490 | 1,356 to 1,361 / 2,250 pass |
+
+- **Desktop heights** (1440, EN, round 14's footer included): Shops and food 2,617 (14,456 after "Show all"), pickers
+  1,285, Flights picker 1,751, All 39 airports 2,427 (build 8), Meeting someone 1,856, coming soon 1,320.
+- **The directory's first view** at 390: controls 172 px, the first tile at 555 px, 17 choices on the first screen
+  (budget 24), the answer at 214 px (limit 600); at 1440: 29 to 31 choices (34), the answer at 269 px (700).
+  After "Show all" the page is 29,772 px at 390 and 14,456 px at 1440; nothing above the button moves (0 px).
+- **Pickers**: 9 or 10 choices on the first screen at 390 (15); at 1440 25 to 28 against 18, of which 16 are round 14's
+  banner and header. `/en/flights`: 19 or 20 at 390 (15) and 37 at 1440 (18): the field, six tiles and the first rows.
+- **Meeting someone**: 14 or 15 choices at 390 (18), 23 to 26 at 1440 (24); one Sources disclosure; tags 1 per row.
+- **Small print**: the directory's 14 px muted runs are the group count ("8 places") and text inside the closed Sources
+  disclosure (B1's request 2: closed text counts); Meeting's are all inside the closed Sources. `/airports` had 23 runs
+  of 12 px (the badges) and 17 of 14 px muted (the place lines) on a 1440 screen on build 5; on build 8 it has 0 runs of
+  14 px muted text and its 12 px runs (7 at 1440, 5 to 7 at 390) are all round 14's footer and phone tab bar.
+- **Repeats**: the directory's "repeats in main" (`/en/kul/shop-dine` ×26 at 1440, ×9 at 390) are the jump bar's
+  in-page links (`#az-a` …), which the script counts as links to the page itself (request 3).
+
+### Tests run
+
+- `npx tsc --noEmit`: 0 errors. `npx eslint .`: 0 problems. `npx vitest run`: 88 files, **1,227 tests passed** (new:
+  `directory-first-view.test.ts` 6, `picker-values.test.ts` 5, `meeting-rows.test.ts` 5; `i18n.test.ts` checks the
+  Flights picker's scoped `home.*` keys and `sections.test.ts` the Malay "Tanya Kami").
+- `e2e/round15-sections.spec.ts` and `e2e/round15-airport.spec.ts` in full on build 5, both projects, 2 workers:
+  **271 passed, 5 skipped, 0 failed** (9.6 min). New cases: PG-T8 (8 tests: first view of 24 with all 214 links in the
+  HTML, "Show all" with 0 px shift and focus on tile 25, no-JS, a letter and a link to a letter opening the rest,
+  Category chips and select, Filters and `in=`, axe before and after), the short Transit pages (3), Meeting someone (3),
+  PG-11 (the 7 pickers, `/en/flights`, the remembered airport, Malay, axe), PG-10 (2), PG-12 (4).
+- After decision 9 (build 8): the same files filtered to PG-T8, PG-10, PG-11, PG-12, Meeting and Short transit, both
+  projects: **79 passed, 1 skipped**.
+- `e2e/round14-directory.spec.ts` (B's spec), desktop, build 8: 17 passed, 15 failed (listed below). This step
+  adapted three of its helpers to the round-15 directory, which turned 8 earlier failures into passes: `openDirectory`
+  opens the rest with "Show all 214" (the round-14 checks measure the whole list; PG-T8 owns the first view), S-T10
+  accepts an empty status line only for `data-tile-status="none"` (decision 5), and the no-JS test allows tiles only
+  inside the one `hidden="until-found"` group and checks that group's attribute.
+- Other specs on build 5, desktop (2 workers; the batch stopped at its 25-minute limit after 140 of 234 tests):
+  `access-round6`, `guides`, `handoffs`, `layout-round4`, `round14-directory`, `round14-logos` (6 passed),
+  `round14-proportion` (38 of its tests). Earlier, on build 3 (desktop, stopped at 142 of 1,036 to save time):
+  `commerce`, `map-round11`, `map`, `motion-round11`, `pages-round11`, `polish-round5`, `polish2-round10`.
+- On build 8, desktop: `round15-redirects`, `round15-completeness`, `smoke`, `trust`, `services-redesign2`: 44 passed,
+  23 failed. `round15-redirects` passes in full. Of the failures, this step's are `smoke:156`, `trust:184` and one
+  CM-T5 canary (below); CM-T8's 58 missing records are B4's facilities, lounges and Kota Kinabalu bus rows and C's
+  corporate office (none is a shops, picker, coming-soon or airports record); CM-T2, CM-T4, CM-T6 and CM-T7 are marked
+  in the spec as expected to pass from S0.4, C1 or I1; the rest are B1's and B4's listed rows.
+- Screenshots (deviceScaleFactor 1, reduced motion) on build 5 of `/en/kul/shop-dine` (first view, before and after
+  "Show all"), `/en/shop-dine`, `/en/transit`, `/en/airports`, `/en/kul/meeting`, `/en/pen/shop-dine` and `/en/flights`
+  at 390 and 1440, and of `/en/airports` and `/ms/airports` again on builds 6 to 8; looked at each. The shots are in
+  the scratch folder (`shots/`, `shots6/`).
+
+### Expected failures in other streams' specs (for integration)
+
+| Test | Asserts | Spec | Replaced by |
+|---|---|---|---|
+| `smoke.spec.ts:156` | `/airports` shows its photographs above the filter form | 3.13 (h1, then the search with Filter under it, then the lists) | `round15-airport` PG-12 ("h1 and the search under it") |
+| `round15-completeness.spec.ts:224` (CM-T5, one of its 15) | AP-SD5 "Filters can only work with what is published" on `/en/about-this-prototype` | 4 (AP-SD5 "What the sources tell us": Move to About's "Source coverage") | C5's About page (request 6) |
+| `handoffs.spec.ts:54` (line 61) | `/ms/airports` links "Lapangan Terbang Antarabangsa Pulau Pinang" | 3.13, D-9 (tiles name the place: "Pulau Pinang") | `round15-airport` PG-12 |
+| `motion-round11.spec.ts:75` (the `/en/flights` row), `:187` (the `/en/parking` row), `:292` (the `/en/flights` row) | the Flights picker's video hero and the Parking picker's drifting photograph with Pause | 3.12, D-3 (a picker has no hero) | `round15-airport` PG-11 (the other rows of these tests, and `:55`, `:128`, `:200`, `:265`, `:273`, are the home's and B1's hubs) |
+
+Seen on build 5 and not caused by this step's pages: `round14-proportion.spec.ts:229`, `:259`, `:274` on `/kul`,
+`/pen`, `/kul/parking`, `/kul/transit`, `/kul/transport`, `/kul/facilities` (B1's hubs and B4's sections),
+`handoffs.spec.ts:11`, `:27`, `:37`, `:47`, `:129` (B1's overview, B4's facilities, transit and section rows), and
+the rows B4 already lists in `guides`, `access-round6` and `layout-round4`.
+
+### Old assertions of stream B's own specs, to rewrite in B6
+
+| Tests | Asserts | Replaced by |
+|---|---|---|
+| `round14-directory.spec.ts:212` | the "Sort by" select on the face | Order in Filters (PG-T8 Filters test) |
+| `round14-directory.spec.ts:326`, `:407`, `:435`, `:538`, `:576`, `:640`, `:660`, `:983` | Terminal, Open now, side of security and the category checkboxes on the face or in round 14's filter sheet (the `choose()` helper's radios in `main`) | PG-T8: Kind and Category on the face; Terminal, Area, side, Open now, Halal and Order in Filters |
+| `round14-directory.spec.ts:1044` (2) | the filter rail's "more filters follow" cue | the rail is gone (Filters is a sheet at both widths) |
+| `round14-directory.spec.ts:1092` | axe at the very end of the page | see Unfinished (the jump bar under the sticky header) |
+| `commerce.spec.ts:66`, `:92`, `:125`, `:156`, `:188` | the directory's honest listing note, its filters on the face (halal, open now, near your gate), a tile past the first 24 | PG-T8 (the note's facts are in Sources; the filters in Filters) |
+| `map-round11.spec.ts:103`, `:126`, `:156`, `:175`, `:205`, `:226` | the network map as large as the directory, terminal chips lighting markers, every code shown, pointer links on markers | PG-12 (the map is the page's own, lit codes only, markers not links, no chips) |
+| `pages-round11.spec.ts:91`, `:98`, `:106` | the coming-soon page's "Ready now" panel and its promised kinds of connection (`:91` also reads B1's section bar) | PG-10 |
+| `trust.spec.ts:184` | the "What each airport has here" legend heading on `/airports` (its badges still pass) | 3.13 ("the legend shrinks to the badges"); PG-12 |
+| `polish2-round10.spec.ts:60` | the directory map names every domestic airport, with hover targets | PG-12 (lit codes only; the lists name every airport) |
+
+B4's rows for `round14-directory.spec.ts:695`, `:848`, `:924` (lounges) and `commerce.spec.ts:220` to `:337` stand.
+
+### Requests for integration
+
+1. **S0 (`meetingRowFacts`)**: count the food row from the directory (dine places before security) as well as curated
+   outlets; KLIA's directory lists dine places before security in both terminals but S0's rule finds none, so the
+   row is shown but not counted in `counts`.
+2. **S0 / I (shared parts)**: a small `untilFound()` helper (or a `RevealGroup` part) for `hidden="until-found"`, which
+   React 19.3 cannot write; the directory uses `{ HIDDEN: 'until-found' }`.
+3. **S0 (`round15-budgets.mjs`)**: in-page fragment links (`href="#…"`) are not repeats of the page's URL; text inside
+   `hidden="until-found"` and closed `<details>` is not shown text (as B1's request 2).
+4. **A (home)**: the hero's flight field can use `FlightSearchBox compact` (no scope sentence or examples), as the
+   Flights picker does.
+5. **I2**: delete what this step left unused: `src/components/coming-soon/section-hub.tsx` (`SectionHub`, with its test's
+   `HUBS` import moved), the coming-soon model's photo helpers, `src/components/commerce/{directory-notes,glance-panel,rail-cue}.tsx`
+   (`rail-cue` is now read only by the unused facilities directory), the dictionary keys `commercePages.frame`,
+   `commercePages.listing`, `commercePages.partial`, `commercePages.coverage`, `commercePages.filters.{cuisine,level,price}`,
+   `comingSoonPages.{plan,points,why,ready,elsewhere,hub}`, and the CSS only they read.
+6. **C5 (credits, About)**: a `/credits#for-airports` group for the five international photographs `PageCredits` names on
+   `/airports`; About's "Source coverage" can carry the directory's counts (214 places, 213 with a location, 207 with
+   hours, 1 with halal status, 0 with a price), which the page no longer shows.
+7. **Lead (D-2, spec 3.8)**: the shops directory's first view is about 90 px over its phone budget in English and 150 px
+   in Malay with A's footer (estimates in the table). The 24 tiles are what D-2 asks; the next step would be a shorter
+   tile anatomy (the category and location lines) or a budget of about 4,250 / 4,550.
+
+### Unfinished
+
+- **The shops directory's first view is over its phone budget**: estimates 4,189 / 4,100 in English and 4,546 / 4,400 in
+  Malay with A's footer (request 7). The tiles are D-2's 24; the controls take 172 px.
+- **`round14-directory.spec.ts:1092`**: axe's target-size rule flags the jump bar's letters at the very end of the page:
+  the page now ends about 70 px after the list, so the bar's sticky range ends while it sits under the sticky header.
+  The letters are not reachable by pointer there and keyboard focus scrolls them into view; hiding the bar once its
+  range ends (or a later end for its sticky container) is left for B6.
+- **The old assertions above** (B's own specs) are left for B6, not skipped; the expected failures in other streams'
+  specs are for integration.
+- **Not run on this build**: the phone project for the round-14 specs above, and the rest of `round14-proportion`.
+- **The facilities directory and section hub** that the pickers replaced are unused (request 5 for I2).

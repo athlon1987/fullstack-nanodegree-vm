@@ -129,7 +129,9 @@ export const OutletTile = memo(function OutletTile({ outlet, showTerminal, defau
         <p data-tile-category="" className="type-body-sm slot-2 font-medium text-ink">
           {category}
         </p>
-        <p data-tile-location="" className="type-body-sm slot-1 flex flex-col justify-end text-ink-2">
+        {/* Round 15 (BU-6a): in ink, not the secondary colour: 24 tiles of 14 px muted lines made every
+            screen of the directory small print. The category's weight keeps the order of the lines. */}
+        <p data-tile-location="" className="type-body-sm slot-1 flex flex-col justify-end text-ink">
           <span>
             {href ? (
               <>
@@ -193,14 +195,19 @@ export function StatusLine({ hours, size = 'sm', className }: { hours: HoursView
         ? t('commercePages.directory.status.closed', { time: status.opens })
         : status.kind === 'hours'
           ? t('commercePages.directory.status.hours', { open: status.open, close: status.close })
-          : t(`commercePages.directory.status.${status.kind}`);
+          : // Round 15 (BU-6h, PG-5f): a tile whose hours are not published says nothing rather than
+            // "Hours not published" (it names no one to ask); the line keeps its height.
+            status.kind === 'none' && size === 'sm'
+            ? ''
+            : t(`commercePages.directory.status.${status.kind}`);
   const open = status.kind === 'open' || status.kind === 'allDay';
   return (
     <p
       data-tile-status={status.kind}
       className={cn(
         size === 'body' ? 'type-body slot-1 flex items-center gap-1.5' : 'type-body-sm slot-1 mt-0.5 flex items-center gap-1',
-        open || status.kind === 'closed' ? 'text-ink' : 'text-ink-2',
+        // Round 15 (BU-6a): the tile's line is always in ink; the outlet page keeps the secondary colour for hours it cannot read.
+        open || status.kind === 'closed' || size === 'sm' ? 'text-ink' : 'text-ink-2',
         className,
       )}
     >

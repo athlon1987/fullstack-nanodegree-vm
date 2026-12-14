@@ -543,3 +543,179 @@ test.describe('AX-T1 (airport part): axe on the hubs and with the Sections panel
     await expect(page.getByRole('navigation', { name: 'KLIA sections' })).toHaveCount(1);
   });
 });
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15, stream B, step B5 (spec 3.11 to 3.13; J1, RT-7): the national pickers, the one
+ * coming-soon template and All 39 airports.
+ * ---------------------------------------------------------------------------------------------- */
+
+const PICKERS: Record<string, { label: string; airports: readonly string[]; rest: number }> = {
+  map: { label: 'Terminal map', airports: ['kul', 'pen'], rest: 37 },
+  facilities: { label: 'Facilities', airports: ['kul', 'pen', 'bki'], rest: 36 },
+  'shop-dine': { label: 'Shops and food', airports: ['kul'], rest: 38 },
+  lounges: { label: 'Lounges', airports: ['kul', 'pen', 'bki'], rest: 36 },
+  transit: { label: 'Transit', airports: ['kul', 'bki', 'kch'], rest: 36 },
+  transport: { label: 'Transport', airports: ['kul', 'pen', 'bki'], rest: 36 },
+  parking: { label: 'Parking', airports: ['kul', 'pen', 'bki'], rest: 36 },
+};
+
+test.describe('PG-11: the national pickers', () => {
+  for (const [section, expected] of Object.entries(PICKERS)) {
+    test(`/en/${section}: h1, "Choose an airport.", the offering airports as equal tiles on the first screen, one sentence for the rest`, async ({ page, request }) => {
+      await page.goto(`/en/${section}`);
+      await page.waitForLoadState('networkidle');
+      const main = page.locator('main');
+      await expect(main.locator('h1')).toHaveText(expected.label);
+      await expect(main.getByText('Choose an airport.', { exact: true })).toBeVisible();
+      const tiles = main.locator('[data-picker] a[data-picker-airport]');
+      expect(await tiles.evaluateAll((links) => links.map((link) => link.getAttribute('data-picker-airport')))).toEqual(expected.airports);
+      const viewport = page.viewportSize()!;
+      const sizes: { width: number; height: number }[] = [];
+      for (const tile of await tiles.all()) {
+        const box = (await tile.boundingBox())!;
+        expect(box.y + box.height, 'tile on the first screen').toBeLessThanOrEqual(viewport.height - (viewport.width < 768 ? 64 : 0));
+        await expect(tile.locator('[data-picker-value]')).toHaveText(/\S/);
+        await expect(tile.locator('[data-tag]')).toHaveCount(0);
+        sizes.push({ width: Math.round(box.width), height: Math.round(box.height) });
+      }
+      expect(new Set(sizes.map((size) => `${size.width}x${size.height}`)).size, 'equal tiles').toBe(1);
+      for (const slug of expected.airports) expect((await request.get(`/en/${slug}/${section}`)).status()).toBe(200);
+      await expect(main.locator('[data-picker-rest]')).toHaveText(`Not yet at the other ${expected.rest} airports.`);
+      await expect(page.locator('main video, main [aria-label*="Pause"], main img')).toHaveCount(0);
+      // A picker offered at one airport (Shops and food) is `noindex, follow`; the others keep the site's default.
+      const html = await (await request.get(`/en/${section}`)).text();
+      if (section === 'shop-dine') expect(html).toMatch(/<meta name="robots" content="noindex, follow"/);
+      else expect(html).not.toMatch(/<meta name="robots" content="noindex, follow"/);
+    });
+  }
+
+  test('/en/flights: the flight field first, the six main airports as tiles, 15 rows, "No board yet at 18 airports."', async ({ page }) => {
+    await page.goto('/en/flights');
+    await page.waitForLoadState('networkidle');
+    const main = page.locator('main');
+    await expect(main.locator('h1')).toHaveText('Flights');
+    await expect(main.locator('#flight-search input[type="search"]')).toBeVisible();
+    expect(await main.locator('[data-picker] a[data-picker-airport]').evaluateAll((links) => links.map((link) => link.getAttribute('data-picker-airport')))).toEqual(['kul', 'pen', 'bki', 'kch', 'lgk', 'szb']);
+    await expect(main.locator('.picker-rows a[data-picker-airport]')).toHaveCount(15);
+    await expect(main.locator('[data-picker-rest]')).toHaveText('No board yet at 18 airports.');
+    // The field alone: no scope sentence or example searches before the reader types.
+    await expect(main.locator('[data-flight-scope]')).toHaveCount(0);
+  });
+
+  test('choosing an airport on a picker remembers it and goes to that section there', async ({ page }) => {
+    await page.goto('/en/parking');
+    await page.locator('[data-picker] a[data-picker-airport="pen"]').click();
+    await expect(page).toHaveURL(/\/en\/pen\/parking$/);
+    const stored = await page.evaluate(() => Object.entries(localStorage).find(([key]) => /airport/i.test(key))?.[1] ?? '');
+    expect(stored).toContain('pen');
+  });
+
+  test('Malay: the h1 and the line', async ({ page }) => {
+    await page.goto('/ms/transit');
+    await expect(page.locator('main h1')).toHaveText('Transit');
+    await expect(page.locator('main').getByText('Pilih lapangan terbang.', { exact: true })).toBeVisible();
+    await expect(page.locator('main [data-picker-rest]')).toHaveText('Belum ada di 36 lapangan terbang yang lain.');
+  });
+
+  test('AX-T1: axe on /en/map and /en/flights', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const path of ['/en/map', '/en/flights']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await expectNoAxeViolations(page);
+    }
+  });
+});
+
+test.describe('PG-10: the one coming-soon template', () => {
+  test('/en/pen/shop-dine: h1 and one sentence, "Ready at: KLIA", where to check today; no photograph; noindex; not linked by the airport', async ({ page, request }) => {
+    const html = await (await request.get('/en/pen/shop-dine')).text();
+    expect(html).toMatch(/<meta name="robots" content="noindex, follow"/);
+    await page.goto('/en/pen/shop-dine');
+    const main = page.locator('main');
+    await expect(main.locator('h1')).toHaveText('Shops and food at Penang');
+    await expect(main.getByText('Not in this prototype yet.', { exact: true })).toBeVisible();
+    await expect(main.locator('[data-block="ready-at"] a[href="/en/kul/shop-dine"]')).toHaveText(/KLIA/);
+    const check = main.locator('[data-where-to-check] li');
+    await expect(check).toHaveCount(3);
+    await expect(check.last().locator('a')).toHaveAttribute('href', '/en/concierge');
+    await expect(main.locator('img, video, [data-coming-soon]')).toHaveCount(0);
+    await expect(page.locator('[data-local-nav]')).toHaveCount(1);
+    const hub = await (await request.get('/en/pen')).text();
+    expect(hub).not.toContain('href="/en/pen/shop-dine"');
+  });
+
+  test('a flights coming-soon page names the main airports first and the rest as one link to the picker', async ({ page }) => {
+    await page.goto('/en/pkg/flights');
+    const ready = page.locator('main [data-block="ready-at"]');
+    await expect(ready.locator('a').first()).toHaveText(/KLIA/);
+    await expect(ready.locator('a').last()).toHaveAttribute('href', '/en/flights');
+    await expect(ready.locator('a').last()).toHaveText(/and 15 more/);
+  });
+});
+
+test.describe('PG-12: All 39 airports', () => {
+  test('h1 and the search under it; Filter; 5 photo tiles (KLIA one airport), 17 rows with one badge each, the STOLports closed', async ({ page }) => {
+    await page.goto('/en/airports');
+    await page.waitForLoadState('networkidle');
+    const main = page.locator('main');
+    await expect(main.locator('h1')).toHaveText('All 39 airports');
+    const search = main.locator('[data-airports-search] input[type="search"]');
+    await expect(search).toBeVisible();
+    const h1Box = (await main.locator('h1').boundingBox())!;
+    const searchBox = (await search.boundingBox())!;
+    expect(searchBox.y - (h1Box.y + h1Box.height)).toBeLessThan(80);
+    const filter = main.locator('[data-airports-filter-button]');
+    await expect(filter).toHaveAttribute('aria-expanded', 'false');
+    await expect(main.locator('#airports-filter')).toBeHidden();
+    await filter.click();
+    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    await expect(main.locator('#airports-filter')).toBeVisible();
+    await expect(main.locator('#airports-filter select')).toBeVisible();
+
+    const international = main.locator('[data-block="airports-international"] li[data-airport]');
+    await expect(international).toHaveCount(5);
+    await expect(international.first()).toContainText('Terminals 1 and 2');
+    await expect(main.locator('[data-block="airports-international"]').getByText(/Terminal 1$|Terminal 2$/)).toHaveCount(0);
+    const domestic = main.locator('[data-block="airports-domestic"] li[data-airport]');
+    await expect(domestic).toHaveCount(17);
+    for (const row of await domestic.all()) await expect(row.locator('[data-depth]')).toHaveCount(1);
+    const stol = main.locator('details[data-block="airports-stolports"]');
+    await expect(stol).not.toHaveAttribute('open', /.*/);
+    await expect(stol.locator('li[data-airport]')).toHaveCount(17);
+    await expect(main.getByText(/^Start with$/)).toHaveCount(0);
+  });
+
+  test('the map is the page’s own: closed on phones ("Show on a map"), beside the lists on desktop', async ({ page }, info) => {
+    await page.goto('/en/airports');
+    await page.waitForLoadState('networkidle');
+    const map = page.locator('details[data-airports-map]');
+    if (info.project.name.includes('phone')) {
+      await expect(map).not.toHaveAttribute('open', /.*/);
+      await map.locator('summary').click();
+      await expect(map.locator('figure')).toBeVisible();
+    } else {
+      await expect(map).toHaveAttribute('open', '');
+      await expect(map.locator('summary')).toBeHidden();
+      const figure = (await map.locator('figure').boundingBox())!;
+      const lists = (await page.locator('.airports-lists').boundingBox())!;
+      expect(figure.x).toBeGreaterThan(lists.x + lists.width - 1);
+    }
+  });
+
+  test('a search narrows the lists and the STOLports open to show their matches', async ({ page }) => {
+    await page.goto('/en/airports');
+    await page.waitForLoadState('networkidle');
+    await page.locator('[data-airports-search] input[type="search"]').fill('Pangkor');
+    const stol = page.locator('details[data-block="airports-stolports"]');
+    await expect(stol).toHaveAttribute('open', '');
+    await expect(stol.locator('li[data-airport]')).toHaveCount(1);
+  });
+
+  test('AX-T1: axe on /en/airports', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en/airports');
+    await page.waitForLoadState('networkidle');
+    await expectNoAxeViolations(page);
+  });
+});

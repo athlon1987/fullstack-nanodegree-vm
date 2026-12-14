@@ -21,6 +21,8 @@ export interface Group {
   items: OutletView[];
   /** Gate proximity groups: a titled section with the "Estimated" tag (round 13). */
   estimated?: boolean;
+  /** Round 15 (D-2): the rest of a letter group cut by the first view, continuing without its heading. */
+  continued?: boolean;
 }
 
 export interface GroupsProps {
@@ -68,9 +70,9 @@ export const PlainGroups = memo(function PlainGroups({ groups, showTerminal, def
   return (
     <div className="flex flex-col gap-10">
       {groups.map((group) => (
-        <div key={group.id} data-directory-group={group.id} className="relative">
+        <div key={group.id} data-directory-group={group.id} data-continued={group.continued ? '' : undefined} className="relative">
           <GroupFrame group={group}>
-            <GroupHeading group={group} />
+            {group.continued ? null : <GroupHeading group={group} />}
             {/* Integration (round14-a.md, A6 request 2): the proportion spec reads every letter group. */}
             <Reveal as="ul" stagger data-proportion="directory" className={GRID_CLASS}>
               {group.items.map((item) => (

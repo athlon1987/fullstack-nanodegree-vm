@@ -5,49 +5,53 @@ import { AIRPORTS } from '@/content';
 import { getT } from '@/lib/i18n';
 import { AirportDirectory } from '@/components/airport/airport-directory';
 import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { PageHeader } from '@/components/common/page-header';
-import { Container } from '@/components/ui/container';
+import { SectionHead, SectionMain } from '@/components/airport/section-frame';
+import { PageCredits } from '@/components/common/page-credits';
 import { toMediaImage, type MediaImage } from '@/components/ui/media';
-import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES } from '@/content/images';
+import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES, type ImageId } from '@/content/images';
 import { toLang } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = getT(await routeLang());
-  return { alternates: languageAlternates(await routeLang(), '/airports'), title: t('airportsPage.title'), description: t('airportsPage.metaDescription') };
+  const lang = await routeLang();
+  const t = getT(lang);
+  return { alternates: languageAlternates(lang, '/airports'), title: t('siteNav.labels.airports', { count: AIRPORTS.length }), description: t('airportsPage.metaDescription') };
 }
 
 /**
- * The airport chooser and directory. It is also the "choose an airport first" step:
- * `/airports?then=parking` continues to that section once an airport is chosen. The parameter is
- * read on the client after hydration (`AirportDirectory`), so the page stays static and the
- * directory hydrates from its static HTML: the same directory without the continuation, which is
- * also what visitors without JavaScript get.
+ * All 39 airports (round 15, spec 3.13, PG-12): the h1 and the search directly under it, a Filter
+ * (state, type); the five international airports as photo tiles (KLIA one airport, "Terminals 1 and
+ * 2"); the domestic airports as rows with one badge each; the STOLports closed. The Malaysia map's
+ * one home on the site: closed on phones ("Show on a map"), beside the lists on desktop. "Start
+ * with" (a copy of the KLIA tile and the chooser), the eyebrow and the badge legend go.
+ *
+ * It is also the "choose an airport first" step: `/airports?then=parking` continues to that section
+ * once an airport is chosen (read on the client after hydration, `AirportDirectory`), so the page
+ * stays static and works without JavaScript.
  */
 export default async function AirportsPage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
-  // Redesign round one: photo-led cards for airports with their own photograph (never the
-  // Malaysia fallback: a directory card shows the airport itself). Decorative: the name is the link.
+  // Photo tiles for the international airports with their own photograph (never the Malaysia
+  // fallback); the domestic airports and STOLports are rows without one.
   const photos: Record<string, MediaImage> = {};
-  for (const airport of AIRPORTS) {
+  const photoIds: ImageId[] = [];
+  for (const airport of AIRPORTS.filter((item) => item.classification === 'international')) {
     const id = DIRECTORY_IMAGES[airport.slug] ?? AIRPORT_HERO_IMAGES[airport.slug]?.[0];
-    if (id !== undefined) photos[airport.slug] = toMediaImage(IMAGES[id], lang, { decorative: true });
+    if (id === undefined) continue;
+    photos[airport.slug] = toMediaImage(IMAGES[id], lang, { decorative: true });
+    photoIds.push(id);
   }
-  // Round 10: the map's Natural Earth coastlines, drawn here on the server (one element per panel,
-  // shared by the fallback and the directory), so the browser bundle never carries them.
+  // Round 10: the map's Natural Earth coastlines, drawn here on the server.
   const mapBackdrops = { peninsular: <NetworkMapBackdrop panel="peninsular" />, borneo: <NetworkMapBackdrop panel="borneo" /> };
+  const labels = { filter: t('comingSoonPages.r15.airports.filter'), showMap: t('comingSoonPages.r15.airports.showMap'), klia: t('comingSoonPages.r15.airports.klia') };
   return (
     <>
-      <PageHeader
-        eyebrow={t('airportsPage.eyebrow')}
-        title={t('airportsPage.title')}
-        lead={t('airportsPage.lead', { count: AIRPORTS.length })}
-        breadcrumbs={<Breadcrumbs items={[{ label: t('nav.airports') }]} />}
-      />
-      <Container className="pb-section">
-        <AirportDirectory photos={photos} mapBackdrops={mapBackdrops} />
-      </Container>
+      <SectionHead title={t('siteNav.labels.airports', { count: AIRPORTS.length })} />
+      <SectionMain>
+        <AirportDirectory photos={photos} mapBackdrops={mapBackdrops} labels={labels} />
+        {/* Every CC BY / BY-SA photograph on the page, credited at its end (HO-8): "Photo credits for this page ›". */}
+        <PageCredits lang={lang} ids={photoIds} page="airports" className="mt-10" />
+      </SectionMain>
     </>
   );
 }

@@ -1806,3 +1806,461 @@ a.sec-line .sec-row-chev,
 [data-plate-code]::first-letter {
   text-transform: uppercase;
 }
+
+/* ------------------------------------------------------------------------------------------
+ * B2: the shops directory (spec 3.8 Shops and food; D-2, J4). The h1 alone above it; search, then
+ * Kind with Category beside it (chips from 64rem, one select below), Filters at the end of the row;
+ * the round-14 logo wall, its first 24 tiles A to Z, "Show all" and the rest in the static HTML.
+ * --------------------------------------------------------------------------------------- */
+.dir-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.dir-search {
+  max-width: 40rem;
+}
+.dir-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+/* Phones: Kind and Filters share a row, the Category select takes the next one, full width. */
+.dir-category-select {
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.dir-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* From 64rem: search and Filters on the first row, Kind and the category chips (one line) on the next. */
+@media (width >= 64rem) {
+  .dir-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'search search filters' 'kind chips chips';
+    align-items: center;
+    gap: 1rem;
+  }
+  .dir-search {
+    grid-area: search;
+    width: 100%;
+  }
+  .dir-row {
+    display: contents;
+  }
+  .dir-kind {
+    grid-area: kind;
+  }
+  .dir-chips {
+    grid-area: chips;
+  }
+  .dir-filters {
+    grid-area: filters;
+  }
+}
+/* A category chip: a radio styled as the shared filter chip (one choice of many, one name). */
+.dir-chip {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs, 0 1px 2px rgb(11 18 48 / 0.05));
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.dir-chip:hover {
+  border-color: var(--color-line-control);
+  background-color: var(--color-page-subtle);
+}
+.dir-chip-count {
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.dir-chip:has(:checked) {
+  border-color: transparent;
+  background-color: var(--color-ink);
+  color: var(--color-page);
+}
+.dir-chip:has(:checked) .dir-chip-count {
+  color: inherit;
+}
+.dir-chip:has(:focus-visible) {
+  outline: 2px solid var(--color-focus, var(--color-ink));
+  outline-offset: 2px;
+}
+.dir-more {
+  min-height: 2.5rem;
+  border-radius: 999px;
+}
+.dir-more-on {
+  border-color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+@media (forced-colors: active) {
+  .dir-chip {
+    border-color: CanvasText;
+  }
+  .dir-chip:has(:checked) {
+    border-width: 3px;
+  }
+}
+
+/* "Show all": centred under the first view; gone once the rest is shown. With scripting off the
+   rest is simply shown (globals.css), so the button, which needs JavaScript, is not. */
+.dir-showall {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+/* The directory is long by nature: its one Sources disclosure follows the wall a little closer. */
+.dir-main > .sec-sources {
+  margin-top: 2rem;
+}
+@media (scripting: none) {
+  [data-reveal-button] {
+    display: none;
+  }
+}
+/* The rest: a cut letter group continues the grid above it at the grid's gap; the groups after it
+   keep the directory's 2.5rem between groups. */
+.dir-rest > div {
+  margin-top: 0.75rem;
+}
+.dir-rest:has(> div > [data-directory-group]:first-child:not([data-continued])) > div {
+  margin-top: 2.5rem;
+}
+@media (width >= 40rem) {
+  .dir-rest > div {
+    margin-top: 1rem;
+  }
+}
+[data-first-view]:has(.dir-rest:not([hidden])) .dir-showall {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B5: the national pickers (spec 3.12): equal airport tiles with a name and one value line, then
+ * one plain sentence. `/flights` adds the flight field first and rows for its other boards.
+ * --------------------------------------------------------------------------------------- */
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  /* Equal tiles across rows too (round-14 P-1): a short name's tile is as tall as a two-line one. */
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+  max-width: 60rem;
+}
+.picker-cell {
+  display: flex;
+  min-width: 0;
+}
+.picker-tile {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 6.5rem;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 1rem 2.25rem 1rem 1rem;
+  border-radius: 1rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  color: var(--color-ink);
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+.picker-tile:hover {
+  box-shadow: var(--shadow-md);
+}
+.picker-tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.picker-name {
+  font-size: var(--text-lg, 1.25rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title, -0.01em);
+}
+.picker-value {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--color-ink-2);
+}
+.picker-chevron {
+  position: absolute;
+  top: 1rem;
+  right: 0.875rem;
+  color: var(--color-ink-3);
+}
+.picker-tile:hover .picker-name {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.picker-field {
+  max-width: 48rem;
+}
+.picker-choose {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+.picker-more {
+  margin-top: 2.5rem;
+  max-width: 60rem;
+}
+.picker-more > h2 {
+  margin-bottom: 0.75rem;
+}
+/* The other boards: two columns of one-line rows on phones too, so the page stays one screen and a bit. */
+.picker-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem 0.5rem;
+}
+.picker-row {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.picker-row-name {
+  min-width: 0;
+}
+.picker-row-code {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+.picker-row .picker-chevron {
+  position: static;
+}
+.picker-row:hover .picker-row-name {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.picker-note {
+  margin-top: 1.5rem;
+}
+@media (width >= 48rem) {
+  .picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .picker-tile {
+    min-height: 8rem;
+    padding: 1.25rem 2.75rem 1.25rem 1.25rem;
+  }
+  .picker-name {
+    font-size: 1.5rem;
+  }
+  .picker-value {
+    font-size: 1.0625rem;
+  }
+  .picker-chevron {
+    top: 1.25rem;
+    right: 1.125rem;
+  }
+  .picker-rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+  }
+  .picker-note {
+    margin-top: 2rem;
+  }
+}
+@media (width >= 64rem) {
+  .picker-rows {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+[data-contrast='more'] :is(.picker-tile, .picker-row),
+[data-contrast='high'] :is(.picker-tile, .picker-row) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  :is(.picker-tile, .picker-row) {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B5: the one coming-soon template (spec 3.11): the h1, one sentence, "Ready at: …" and where to
+ * check today.
+ * --------------------------------------------------------------------------------------- */
+.soon-ready {
+  margin-top: 0.5rem;
+}
+.soon-ready .link-action {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+.soon-row {
+  display: flex;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.soon-row:hover .soon-row-label {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.soon-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+@media (width >= 48rem) {
+  .soon-row {
+    padding: 0.75rem 1.5rem;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * B5: All 39 airports (spec 3.13): the lists, and on desktop the map beside them; on phones the map
+ * is closed under "Show on a map".
+ * --------------------------------------------------------------------------------------- */
+.airports-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.airports-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.airports-photo {
+  min-height: 9.5rem;
+}
+.airports-photo-lead {
+  grid-column: span 2;
+  min-height: 12rem;
+}
+.airports-rows {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.airports-rows-inset {
+  margin: 0 0.5rem 0.75rem;
+  box-shadow: none;
+}
+.airports-stol {
+  margin-top: 0;
+}
+.airports-map {
+  min-width: 0;
+}
+.airports-map-summary {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-lg, 1rem);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  font-weight: 600;
+  color: var(--color-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.airports-map-summary::-webkit-details-marker {
+  display: none;
+}
+.airports-map-chevron {
+  margin-left: auto;
+  color: var(--color-ink-2);
+}
+.airports-map[open] .airports-map-chevron {
+  rotate: 180deg;
+}
+.airports-map[open] > figure {
+  margin-top: 0.75rem;
+}
+@media (width >= 40rem) {
+  .airports-photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .airports-photo-lead {
+    grid-column: span 3;
+  }
+  .airports-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.5rem;
+  }
+}
+@media (width >= 64rem) {
+  .airports-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    align-items: start;
+    gap: 2.5rem;
+  }
+  .airports-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .airports-photo-lead {
+    grid-column: span 2;
+  }
+  .airports-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Beside the lists, open (the inline script opens it while the page parses), its summary gone. */
+  .airports-map {
+    position: sticky;
+    top: calc(var(--sticky-stack) + 1rem);
+  }
+  .airports-map > summary {
+    display: none;
+  }
+  .airports-map[open] > figure {
+    margin-top: 0;
+  }
+}
+/* Without scripts the map cannot open itself on desktop: its summary stays, one tap opens it. */
+@media (scripting: none) and (width >= 64rem) {
+  .airports-map > summary {
+    display: flex;
+  }
+}
+@media (width >= 80rem) {
+  .airports-rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (forced-colors: active) {
+  :is(.airports-rows, .airports-map-summary) {
+    border: 1px solid CanvasText;
+  }
+}
