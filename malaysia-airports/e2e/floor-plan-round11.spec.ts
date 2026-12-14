@@ -253,12 +253,22 @@ test.describe('floor plans (round 11)', () => {
     }
   });
 
+  // Round 15 (spec 3.8 Terminal map block 5, AP-MP8), intended change: the 13 places Malaysia Airports
+  // lists without a position are rows inside one closed "Not on the plan (13)" (round 14: 13 open cards
+  // in a region of their own); each row still gives its location as published.
   test('published places without a position are listed with their published location', async ({ page }) => {
-    await page.goto('/en/kul/map');
-    const section = page.getByRole('main').getByRole('region', { name: 'Published, without a position on the plan' });
-    await expect(section.getByRole('listitem')).toHaveCount(13);
-    await expect(section.getByRole('listitem').first()).toContainText('Published location:');
-    await expect(page.getByRole('main').getByRole('heading', { name: 'How this plan is drawn' })).toBeVisible();
+    await page.goto('/en/kul/map', { waitUntil: 'networkidle' });
+    const main = page.getByRole('main');
+    await expect(main.getByRole('region', { name: 'Published, without a position on the plan' })).toHaveCount(0);
+    const group = main.locator('details[data-block="not-on-plan"]');
+    await expect(group).not.toHaveAttribute('open', '');
+    await expect(group.locator('summary')).toHaveText(/^Not on the plan\s*\(13\)$/);
+    await group.locator('summary').click();
+    const rows = group.getByRole('listitem');
+    await expect(rows).toHaveCount(13);
+    await expect(rows.first()).toBeVisible();
+    await expect(rows.first()).toContainText('Location as published:');
+    await expect(main.getByText('How this plan is drawn').first()).toBeVisible();
   });
 
   test('Penang has its floor plan', async ({ page }) => {

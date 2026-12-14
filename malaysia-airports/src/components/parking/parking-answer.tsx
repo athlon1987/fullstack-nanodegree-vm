@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { formatCurrency } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import { useLang, useT } from '@/lib/i18n/client';
@@ -13,7 +13,8 @@ import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { Icon } from '@/components/ui/icon';
 import { AvailabilityValue, walkText } from './car-park-values';
 import { MATRIX_DAYS, priceRow, type PriceCell } from './parking-logic';
-import { ParkingCalculator } from './parking-calculator';
+import { ParkingCalculator, type CalculatorInitial } from './parking-calculator';
+import { stampFromIso } from './parking-logic';
 import type { CarParkView, ParkingPageData } from './parking-types';
 
 const REFRESH_MS = 60_000;
@@ -36,13 +37,45 @@ const REFRESH_MS = 60_000;
  * maximums give), as round 14's matrix did; the two renderings show the same figures, and only one
  * of them is displayed at a width.
  */
+/**
+ * B6 (B-13, round 4): journey and flight pages link here with the dates of the trip
+ * (`?from=<ISO>&to=<ISO>`). Such a link opens "Other dates" with the dates filled in: during HTML
+ * parsing an inline script chooses the switch's fourth option (phones) or shows the form (desktop), so
+ * the form is in place from the first paint; once hydrated, the form reads the dates. The address is
+ * read with `useSyncExternalStore` (the server snapshot is empty), so the page stays static.
+ */
+const OTHER_DATES_SCRIPT = `(function(){try{if(!/[?&]from=/.test(location.search))return;var s=document.currentScript,w=s&&s.parentElement;if(!w)return;var i=w.querySelector('input[data-switch-option="4"]');if(i)i.checked=true;var d=w.querySelector('[data-other-dates]');if(d)d.removeAttribute('hidden');var b=w.querySelector('[data-other-dates-button]');if(b)b.setAttribute('aria-expanded','true')}catch(e){}})()`;
+
+/** Runs during HTML parsing; plain text after hydration, so React never adds a script element. */
+function InlineScript({ script }: { script: string }) {
+  return <script suppressHydrationWarning type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} dangerouslySetInnerHTML={{ __html: script }} />;
+}
+
+const noSubscription = () => () => {};
+
+/** The entry and exit a link carries, in airport time (as round 14's `ParkingCalculatorFromUrl`). */
+function linkDates(search: string, timeZone: string): CalculatorInitial {
+  const params = new URLSearchParams(search);
+  const entry = stampFromIso(params.get('from'), timeZone);
+  const exit = stampFromIso(params.get('to'), timeZone);
+  const initial: CalculatorInitial = {};
+  if (entry) initial.entry = entry;
+  if (entry && exit) initial.exit = exit;
+  return initial;
+}
+
 export function ParkingAnswer({ data }: { data: ParkingPageData }) {
   const t = useT();
   const lang = useLang();
   const id = useId();
   const now = useNow(REFRESH_MS);
-  const [other, setOther] = useState(false);
-  const [desktopOther, setDesktopOther] = useState(false);
+  const search = useSyncExternalStore(noSubscription, () => window.location.search, () => '');
+  const initial = useMemo(() => linkDates(search, data.timezone), [search, data.timezone]);
+  const fromLink = Boolean(initial.entry);
+  // A new link means new dates: remount the form rather than keep the dates typed for the last one.
+  const formKey = `${initial.entry?.date}${initial.entry?.time}${initial.exit?.date}${initial.exit?.time}`;
+  const [desktopChoice, setDesktopChoice] = useState<boolean | null>(null);
+  const desktopOther = desktopChoice ?? fromLink;
   const provider = useMemo(() => (now === null ? null : getParkingAvailabilityProvider(now)), [now]);
   const availability = useMemo(() => {
     if (!provider) return null;
@@ -70,12 +103,12 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
           <legend className="sr-only">{t('transportPages.r15.parking.stay')}</legend>
           {MATRIX_DAYS.map((count, index) => (
             <label key={count} className="park-switch-option">
-              <input type="radio" name={`${id}-stay`} data-switch-option={index + 1} defaultChecked={index === 0} onChange={() => setOther(false)} />
+              <input type="radio" name={`${id}-stay`} data-switch-option={index + 1} defaultChecked={index === 0} />
               <span>{days(count)}</span>
             </label>
           ))}
           <label className="park-switch-option park-switch-js">
-            <input type="radio" name={`${id}-stay`} data-switch-option={4} onChange={() => setOther(true)} />
+            <input type="radio" name={`${id}-stay`} data-switch-option={4} />
             <span>{t('transportPages.r15.parking.otherDates')}</span>
           </label>
         </fieldset>
@@ -117,8 +150,9 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
           ))}
         </ul>
         {/* "Other dates": the estimate form in place (it needs JavaScript; hidden with scripting off). */}
+        {/* Always in the page, shown by the switch's fourth option (CSS), so a link's dates show it at once. */}
         <div data-switch-show="4" className="park-other mt-3">
-          {other ? <ParkingCalculator data={data} /> : null}
+          <ParkingCalculator key={formKey} data={data} initial={initial} />
         </div>
       </section>
 
@@ -171,16 +205,17 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
             </tbody>
           </table>
           <div className="park-table-foot park-switch-js">
-            <button type="button" className="park-other-button" aria-expanded={desktopOther} aria-controls={`${id}-other`} onClick={() => setDesktopOther((open) => !open)}>
+            <button type="button" className="park-other-button" aria-expanded={desktopOther} aria-controls={`${id}-other`} onClick={() => setDesktopChoice(!desktopOther)} data-other-dates-button="">
               <Icon name="calendar-days" size="sm" />
               {t('transportPages.r15.parking.otherDates')}
             </button>
           </div>
         </div>
-        <div id={`${id}-other`} hidden={!desktopOther} className="mt-4">
-          {desktopOther ? <ParkingCalculator data={data} /> : null}
+        <div id={`${id}-other`} hidden={!desktopOther} className="mt-4" data-other-dates="">
+          <ParkingCalculator key={formKey} data={data} initial={initial} />
         </div>
       </section>
+      <InlineScript script={OTHER_DATES_SCRIPT} />
 
       <p className="sec-rule type-body-sm text-ink-2">
         <Icon name="info" size="sm" className="mt-0.5 shrink-0 text-ink-2" />

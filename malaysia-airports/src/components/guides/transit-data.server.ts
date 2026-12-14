@@ -164,7 +164,9 @@ export function transitData(content: AirportContent, lang: Lang, t: Translator, 
     checkIn,
     gates,
     rest,
-    late: ['missed-connection', 'flight-delay-care', 'flight-delay-refund'].map((id) => faqFact(getFaq(id), lang)).filter((fact): fact is FactView => Boolean(fact)),
+    // Round 15 (spec 3.8 Transit block 7): one card, the missed connection; delay care and refunds are
+    // behind "Your rights during delays ›" (/help/flights), so their answers are not repeated here.
+    late: ['missed-connection'].map((id) => faqFact(getFaq(id), lang)).filter((fact): fact is FactView => Boolean(fact)),
     methodSources: resolveSources(['prototype-method']),
     aerotrain: aerotrainNotices(content.airport.slug),
   };

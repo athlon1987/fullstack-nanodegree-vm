@@ -727,3 +727,120 @@ test.describe('PG-T6, PG-9: Meeting someone', () => {
     await expectNoAxeViolations(page);
   });
 });
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15, stream B, step B6: AX-T1 on every listed page of stream B (spec 8 "Listed pages"), at
+ * the project's width (390 phone, 1440 desktop), in the light and the dark theme, with reduced
+ * motion (the site setting and the media query), the page at the top and every overlay closed.
+ * ---------------------------------------------------------------------------------------------- */
+
+/** Stream B's listed pages (spec 8): the hubs, every section page, the pickers and /airports. */
+const B_LISTED_PAGES = [
+  '/en/kul', '/ms/kul', '/en/pen', '/en/bki', '/en/kch', '/en/pkg',
+  '/en/kul/flights', `/en${SAMPLE_FLIGHT}`, '/en/kul/map', '/en/pen/map', '/en/kul/facilities', '/en/kul/transport',
+  '/en/pen/transport', '/en/kul/parking', '/en/kul/shop-dine', '/ms/kul/shop-dine', `/en${SAMPLE_OUTLET}`,
+  '/en/kul/lounges', '/en/kul/transit', '/en/bki/transit', '/en/kch/transit', '/en/pen/transit', '/en/kul/meeting',
+  '/en/pkg/meeting', '/en/pen/shop-dine', '/en/map', '/en/transit', '/en/shop-dine', '/en/flights', '/en/airports',
+] as const;
+
+test.describe('AX-T1 (B6): every listed page of stream B, light and dark, reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  for (const path of B_LISTED_PAGES) {
+    test(path, async ({ page }) => {
+      test.setTimeout(90_000);
+      // The board and the flight page read the clock: the suite's busy morning, so the rows are stable.
+      if (path.includes('/flights')) await page.clock.setFixedTime(MORNING);
+      for (const theme of ['light', 'dark'] as const) {
+        await page.addInitScript((mode) => {
+          try {
+            localStorage.setItem('ma:preferences:v1', JSON.stringify({ theme: mode, textSize: 100, highContrast: false, reducedMotion: true }));
+          } catch {
+            // Storage blocked: the defaults apply.
+          }
+        }, theme);
+        await page.goto(path);
+        await settle(page);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expectNoAxeViolations(page);
+      }
+    });
+  }
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15, stream B, step B6: budget fixes (BU-1 Lounges, Transit) and the parking link's dates.
+ * ---------------------------------------------------------------------------------------------- */
+
+test.describe('B6: say it once on Lounges and Transit', () => {
+  test('a lounge tile does not repeat its kind under a name that already says it (P6)', async ({ page }) => {
+    await page.goto('/en/kul/lounges');
+    const tile = (id: string) => page.locator(`main [data-lounge-tile]#${id}`);
+    // "Plaza Premium Lounge" says Lounge: no second line. "Plaza Premium First" does not: it keeps "Lounge".
+    await expect(tile('kul-t1-plaza-premium-lounge').locator('.lounge-tile-head p')).toHaveCount(0);
+    await expect(tile('kul-t1-plaza-premium-first').locator('.lounge-tile-head p')).toHaveText('Lounge');
+  });
+
+  test('Transit: "Confirm the minimum connection time" in view, "How we estimate it" one closed row (spec 3.8 Transit block 3)', async ({ page }) => {
+    await page.goto('/en/kul/transit');
+    await settle(page);
+    await expect(page.locator('main').getByText(/^Confirm the minimum connection time with your airline/)).toBeVisible();
+    const estimate = page.locator('main details#transit-estimate');
+    await expect(estimate).not.toHaveAttribute('open', '');
+    await expect(estimate.locator('summary')).toContainText('How we estimate it');
+    await expect(estimate.locator('summary [data-tag]')).toHaveCount(1);
+    await estimate.locator('summary').click();
+    await expect(estimate.getByRole('table')).toBeVisible();
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15, stream B, step B6: replacement for ask-round4.spec.ts:63 (stream A's), which read the
+ * hand-off in round 14's price matrix (`[data-parking-matrix]`, gone in B4, spec 3.8 Parking).
+ * ---------------------------------------------------------------------------------------------- */
+
+test.describe('B6: the parking answer keeps the measured hand-off (6.1.9)', () => {
+  test('"Official parking information" in the answer is the parking-booking hand-off with its campaign', async ({ page, context }) => {
+    await context.route('https://airports.malaysiaairports.com.my/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
+    await page.goto('/en/kul/parking');
+    const link = page.locator('main [data-block="parking-answer"]').getByRole('link', { name: /Official parking information/ });
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute('data-handoff', 'parking-booking');
+    // The measurement starts once the page has hydrated; a click before then opens the plain link.
+    await expect(async () => {
+      const [popup] = await Promise.all([context.waitForEvent('page', { timeout: 5000 }), link.click({ timeout: 3000 })]);
+      const url = popup.url();
+      await popup.close();
+      expect(url).toContain('utm_campaign=parking-booking');
+    }).toPass({ timeout: 30_000 });
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15, stream B, step B6: replacement for ask-round4.spec.ts:33 (stream A's), which read the
+ * Long Term Car Park's rate line in round 14's price matrix and car-park card (both gone in B4). The
+ * rate line is now said once, in Parking's "What our sources say"; the concierge says the same.
+ * ---------------------------------------------------------------------------------------------- */
+
+test.describe('B6: one fact, one answer for the Long Term Car Park (6.1.3)', () => {
+  test('Parking\'s "What our sources say" and the concierge give the same not-verified rate line', async ({ page }) => {
+    await page.goto('/en/kul/parking');
+    const said = page.locator('main details[data-block="sources-say"]');
+    const ltcp = said.locator('[data-rate-line]').filter({ hasText: /daily maximum of RM\s32/ });
+    await expect(ltcp).toHaveCount(1);
+    const pageLine = (await ltcp.textContent())!.trim();
+    expect(pageLine).toMatch(/^Rates not verified: our sources give a daily maximum of RM\s32/);
+
+    await page.goto('/en/concierge');
+    const field = page.getByRole('textbox', { name: 'Your question' });
+    const question = 'How much does parking cost at KLIA?';
+    const log = page.getByRole('log', { name: /Conversation/ });
+    await expect(async () => {
+      await field.fill(question, { timeout: 3000 });
+      await page.getByRole('button', { name: 'Ask', exact: true }).click({ timeout: 3000 });
+      await expect(log.getByRole('heading', { level: 3, name: question })).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 45_000 });
+    const turn = log.locator('ol > li').filter({ has: page.getByRole('heading', { level: 3, name: question }) });
+    await expect(turn.locator('[data-rate-line]').first()).toHaveText(pageLine);
+  });
+});

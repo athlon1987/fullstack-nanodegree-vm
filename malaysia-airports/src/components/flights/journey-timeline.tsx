@@ -92,6 +92,26 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
   // step with a warning to act on (assistance booked too late, a document to prepare).
   const keepOpen = (index: number) => steps[index]?.id === 'delay' || Boolean(steps[index]?.warning);
   const folded = (index: number) => compact && !showAll && !keepOpen(index) && (index < focus || index > focus + 1);
+  // Round 5 (A-14, one Demo label per view): a run of simulated steps shares the label of its first
+  // step. Round 15: a folded step is one line, so on the flight page a simulated step a few folded
+  // lines under another Demo label (a step's, or the queue estimates' in an open step) is in the same
+  // view and shares that label too (at most three folded steps between them).
+  const sharesDemo: boolean[] = [];
+  steps.forEach((step, index) => {
+    let shares = step.provenance === 'demo' && index > 0 && steps[index - 1].provenance === 'demo';
+    if (!shares && compact && step.provenance === 'demo') {
+      for (let back = index - 1, skipped = 0; back >= 0 && skipped <= 3; back -= 1) {
+        const labelled = (steps[back].provenance === 'demo' && !sharesDemo[back]) || (Boolean(steps[back].queues) && !folded(back));
+        if (labelled) {
+          shares = true;
+          break;
+        }
+        if (!folded(back)) break;
+        skipped += 1;
+      }
+    }
+    sharesDemo[index] = shares;
+  });
   const untranslated = lang !== 'en' && steps.some((step) => step.notes.some((note) => !hasTranslation(note.body, lang) || !hasTranslation(note.title, lang)));
 
   const resolve = (ids: readonly string[] | undefined): Source[] => (ids ?? []).map((id) => sources[id]).filter((source): source is Source => Boolean(source));
@@ -130,7 +150,7 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
           const actions = step.actions.filter((action) => allowed(action.href));
           // Round 5 (A-14, one Demo label per view): a run of simulated steps (boarding, then
           // departure) shares the label of its first step, a few lines above in the same view.
-          const demoAbove = step.provenance === 'demo' && index > 0 && steps[index - 1].provenance === 'demo';
+          const demoAbove = sharesDemo[index];
           const leading = steps.slice(0, index + 1).every((item) => item.provenance === 'demo');
           const fold = folded(index);
           return (

@@ -26,6 +26,10 @@ export interface ParkedCarControlProps {
  * "Remember where I parked": car park (from the published list), level, zone or bay and a note,
  * saved on this device with `useSavedJourney` and shown on My journey. Shows the saved note with
  * Edit and Clear once there is one for this airport.
+ *
+ * Round 15 (B6): it lives in the "Where I parked" sheet (28rem at most), so it is one column at every
+ * width (round 14's two columns from `lg` squeezed the form to 0 px in the sheet on desktops), and its
+ * labels are body text, not eyebrows.
  */
 export function ParkedCarControl({ slug, timezone, carParks, premiumWarning }: ParkedCarControlProps) {
   const t = useT();
@@ -72,7 +76,7 @@ export function ParkedCarControl({ slug, timezone, carParks, premiumWarning }: P
   };
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="grid items-start gap-5">
       <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
         <h3 ref={heading} tabIndex={-1} className="type-title-md flex items-center gap-2.5 text-ink focus:outline-none focus-visible:focus-ring">
           <Icon name="car-front" />
@@ -159,25 +163,25 @@ export function ParkedCarControl({ slug, timezone, carParks, premiumWarning }: P
             <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
               {carPark ? (
                 <div className="col-span-2">
-                  <dt className="type-eyebrow text-ink-3">{t('transportPages.parked.carPark')}</dt>
+                  <dt className="type-body-sm font-semibold text-ink-2">{t('transportPages.parked.carPark')}</dt>
                   <dd className="type-body mt-1 font-semibold text-ink">{carPark.name}</dd>
                 </div>
               ) : null}
               {here.level ? (
                 <div>
-                  <dt className="type-eyebrow text-ink-3">{t('transportPages.parked.level')}</dt>
+                  <dt className="type-body-sm font-semibold text-ink-2">{t('transportPages.parked.level')}</dt>
                   <dd className="type-data-lg mt-1 break-words text-ink">{here.level}</dd>
                 </div>
               ) : null}
               {here.zone ? (
                 <div>
-                  <dt className="type-eyebrow text-ink-3">{t('transportPages.parked.zone')}</dt>
+                  <dt className="type-body-sm font-semibold text-ink-2">{t('transportPages.parked.zone')}</dt>
                   <dd className="type-data-lg mt-1 break-words text-ink">{here.zone}</dd>
                 </div>
               ) : null}
               {here.note ? (
                 <div className="col-span-2">
-                  <dt className="type-eyebrow text-ink-3">{t('transportPages.parked.note')}</dt>
+                  <dt className="type-body-sm font-semibold text-ink-2">{t('transportPages.parked.note')}</dt>
                   <dd className="type-body mt-1 break-words whitespace-pre-line text-ink">{here.note}</dd>
                 </div>
               ) : null}

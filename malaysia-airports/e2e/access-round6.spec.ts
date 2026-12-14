@@ -125,15 +125,25 @@ test.describe('item 2: a link to a part of the same page moves focus there', () 
     await ownClientAddress(page, testInfo);
   });
 
-  test('"My needs" on the flight page', async ({ page }) => {
+  // Round 15 (spec 3.7 block 6; PG-T10): the flight page's "My needs" link and its section became one
+  // closed "Personalise these steps" disclosure in the page's own flow (My needs itself lives on My
+  // journey). There is no same-page link to follow any more: the disclosure opens from the keyboard
+  // and the next Tab goes into the needs control.
+  test('"Personalise these steps" on the flight page opens from the keyboard, and Tab goes into the needs control', async ({ page }) => {
     await page.clock.setFixedTime(MORNING);
     await page.goto('/en/kul/flights/mh2626-20261118-d');
-    const link = page.getByRole('main').locator('[data-needs-link]');
-    await link.focus();
+    await expect(page.getByRole('main').locator('[data-needs-link]')).toHaveCount(0);
+    const personalise = page.locator('#needs-control[data-personalise]');
+    await expect(personalise).not.toHaveAttribute('open', '');
+    const summary = personalise.locator('summary');
+    await expect(summary).toHaveText('Personalise these steps');
+    await summary.focus();
     await page.keyboard.press('Enter');
-    await expect.poll(() => page.evaluate(() => document.activeElement?.closest('#needs-control') !== null)).toBe(true);
-    // Once the control has arrived, the next Tab goes into it.
-    await expect(page.locator('#needs-control').getByRole('button', { name: 'Wheelchair' })).toBeVisible();
+    await expect(personalise).toHaveAttribute('open', '');
+    const wheelchair = personalise.getByRole('button', { name: 'Wheelchair' });
+    await expect(wheelchair).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.closest('#needs-control') !== null && document.activeElement?.tagName !== 'SUMMARY')).toBe(true);
   });
 
   for (const [lang, name, id] of [
@@ -165,34 +175,57 @@ test.describe('item 3: hierarchy and density', () => {
     await page.clock.setFixedTime(MORNING);
   });
 
-  test('the overview puts flight search above the notices, on the first phone screen', async ({ page }) => {
+  // Round 15 (spec 3.3, 4.4; PG-T2, PG-T4): the hub has no flight search and no notices block any more
+  // (Find a flight is the Flights tile and picker; notices are the status line and Help). What item 3
+  // asked for, the way to flights first and on the first phone screen, is the tile grid: Flights is its
+  // first tile, above the departures preview, wholly on the first screen.
+  test('the hub puts the Flights tile first, on the first phone screen, with no search or notices block', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/en/kul');
-    const search = await page.locator('#airport-search-title').boundingBox();
-    const notices = await page.locator('#airport-notices-title').boundingBox();
-    expect(search && notices && search.y < notices.y).toBe(true);
-    expect(search && search.y + search.height).toBeLessThan(844);
+    await expect(page.locator('#airport-search-title')).toHaveCount(0);
+    await expect(page.locator('#airport-notices-title')).toHaveCount(0);
+    const grid = page.locator('main [data-block="hub-grid"]');
+    const first = grid.locator('a').first();
+    await expect(first).toHaveAttribute('href', '/en/kul/flights');
+    const tile = await first.boundingBox();
+    const preview = await page.locator('main [data-block="departures-preview"]').boundingBox();
+    expect(tile && preview && tile.y < preview.y).toBe(true);
+    expect(tile && tile.y + tile.height).toBeLessThan(844);
   });
 
   // Round 14 (spec 5.1, D-12; F-T14): the board is one list row per flight, so "five board rows
   // above a 900 px desktop fold" and "one Demo marker in every view of a filtered board" read the
   // round-13 table and moved to `round14-board.spec.ts` ("replacements for round-13 board tests").
 
-  test('the status filter strip shows that it scrolls on a phone', async ({ page }) => {
+  // Round 15 (spec 3.8 Board block 4): the status chips left the board's face for the one Filter
+  // button; on a phone it opens a sheet where the chips wrap, so there is no sideways strip whose
+  // overflow needs a cue. Every chip is inside the window, none needs a swipe.
+  test('on a phone the status filters sit in the Filter sheet and wrap: no sideways strip', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/en/kul/flights');
-    const strip = page.getByRole('group', { name: 'Status' });
-    await expect(strip.getByRole('button').first()).toBeVisible();
-    await expect(strip).toHaveAttribute('data-overflow-end', 'true');
-    await strip.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
-    await expect(strip).toHaveAttribute('data-overflow-start', 'true');
+    await expect(page.getByRole('main').getByRole('group', { name: 'Status' })).toHaveCount(0);
+    await page.locator('[data-board-filter]').click();
+    const strip = page.getByRole('dialog').getByRole('group', { name: 'Status' });
+    const chips = strip.getByRole('button');
+    await expect(chips.first()).toBeVisible();
+    expect(await chips.count()).toBeGreaterThan(2);
+    expect(await strip.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+    for (const box of await chips.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().toJSON() as DOMRect))) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(390);
+    }
   });
 
-  test('an international departure offers Fast Track in its summary, as a measured hand-off', async ({ page }) => {
+  // Round 15 (spec 3.7 block 7; PG-T10): Fast Track left the next-step summary for its own optional step
+  // in the timeline, still a measured hand-off to the booking site.
+  test('an international departure offers Fast Track as an optional step, as a measured hand-off', async ({ page }) => {
     await page.goto('/en/kul/flights/mh2626-20261118-d');
-    const line = page.locator('[data-summary-fast-track]');
-    await expect(line).toContainText('Optional: Fast Track');
-    await expect(line.locator('a[data-handoff="fast-track-booking"]')).toHaveAttribute('href', /myairportfasttrack\.com/);
+    await expect(page.locator('[data-summary-fast-track]')).toHaveCount(0);
+    const step = page.locator('[data-step="fast-track"]');
+    await expect(step).toBeAttached({ timeout: 20_000 });
+    await page.locator('[data-show-all-steps]').click();
+    await expect(step).toContainText('Optional');
+    await expect(step.locator('a[data-handoff="fast-track-booking"]')).toHaveAttribute('href', /myairportfasttrack\.com/);
   });
 
   test('on a phone the map brings a chosen route into view, and no route chip covers a label', async ({ page }) => {
@@ -215,21 +248,23 @@ test.describe('item 3: hierarchy and density', () => {
     await expect(page.locator('[data-map-disclaimer] ~ div button.absolute')).toHaveCount(0);
   });
 
-  test('long pages keep secondary detail behind disclosures on a phone, and show it on a desktop', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/en/kul/transport');
-    const more = page.locator('details[data-more-on-phones]').first();
-    await expect(more).not.toHaveAttribute('open', '');
-    // Round 14 (A5): the options list settles into place as it scrolls into view (`Reveal`); a click
-    // sent while the card still rises lands beside the summary. Click once the list has settled.
-    await more.locator('summary').scrollIntoViewIfNeeded();
-    await expect(page.locator('[data-reveal]').filter({ has: more })).toHaveAttribute('data-reveal', 'done');
-    await more.locator('summary').click();
-    await expect(more).toHaveAttribute('open', '');
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/en/kul/transport');
-    await expect(page.locator('details[data-more-on-phones]').first()).toHaveAttribute('open', '');
-    await expect(page.locator('details[data-more-on-phones] > summary').first()).toBeHidden();
+  // Round 15 (spec 1.2 BU-1, 3.8 Transport; PG-T11): every option is one row that opens (`<details>`),
+  // closed at both widths: a list closed on the phone is closed on the desktop (no page shows more on
+  // desktop). Round 14's phone-only "more" disclosures are gone with the cards.
+  test('long pages keep secondary detail behind disclosures, closed on a phone and on a desktop alike', async ({ page }) => {
+    for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+      await page.setViewportSize({ width, height });
+      // The rows are drawn again once the page reads its address (`?to=`, `?by=`): open one after that.
+      await page.goto('/en/kul/transport', { waitUntil: 'networkidle' });
+      await expect(page.locator('details[data-more-on-phones]')).toHaveCount(0);
+      const rows = page.locator('[data-block="transport-options"] details[data-row]');
+      expect(await rows.count()).toBeGreaterThan(3);
+      expect(await rows.evaluateAll((list) => list.filter((row) => (row as HTMLDetailsElement).open).length), `${width}`).toBe(0);
+      const row = page.locator('details#transport-kul-klia-ekspres');
+      await row.locator('summary').click();
+      await expect(row).toHaveAttribute('open', '');
+      await expect(row.locator('a[data-handoff]').first()).toBeVisible();
+    }
   });
 
   for (const width of [390, 1440]) {

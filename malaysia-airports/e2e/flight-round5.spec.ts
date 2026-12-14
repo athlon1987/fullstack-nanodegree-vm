@@ -226,18 +226,25 @@ test.describe('round 5: density on the flight page, My journey and the airport o
     [390, 844],
     [1440, 900],
   ] as const) {
-    test(`one Demo label per view and one source list for the timeline (${width} px)`, async ({ page }) => {
+    test(`one Demo label per view and one source list for the timeline, in the page's Sources on the flight page (${width} px)`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.clock.setFixedTime(MORNING);
       await page.addInitScript((journey) => localStorage.setItem('ma:journey:v1', JSON.stringify(journey)), saved);
       for (const path of [FLIGHT, '/en/journey']) {
         await page.goto(path);
         await expect(page.locator('[data-step="boarding"]').first()).toBeVisible({ timeout: 20_000 });
-        // My journey loads the airport's sources with its content, after the steps.
-        await expect(page.locator('section:has([data-step]) [data-section-sources]').first()).toBeVisible({ timeout: 20_000 });
+        if (path === FLIGHT) {
+          // Round 15 (spec 3.7 block 9, HO-5), intended change: the flight page lists the timeline's
+          // sources in its one closed Sources and dates disclosure, not under the steps.
+          await expect(page.locator('main [data-sources]')).toHaveCount(1);
+          await expect(page.locator('main [data-sources] a[href^="http"]').first()).toBeAttached({ timeout: 20_000 });
+        } else {
+          // My journey loads the airport's sources with its content, after the steps.
+          await expect(page.locator('section:has([data-step]) [data-section-sources]').first()).toBeVisible({ timeout: 20_000 });
+        }
         const counts = await density(page);
         expect(counts.maxDemo, `${path}: Demo labels in one view`).toBeLessThanOrEqual(1);
-        expect(counts.timelineSourceLists, `${path}: source lists in the timeline`).toBe(1);
+        expect(counts.timelineSourceLists, `${path}: source lists in the timeline`).toBe(path === FLIGHT ? 0 : 1);
         if (path === FLIGHT) expect(counts.sizes, `${path}: type sizes`).toBeLessThanOrEqual(8);
       }
     });

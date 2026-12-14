@@ -35,117 +35,140 @@ test.beforeEach(() => {
   test.setTimeout(120_000);
 });
 
+/**
+ * Round 15 (spec 3.8 Transport; PG-T11), intended change: the page answers first with one card ("To KL
+ * Sentral": KLIA Ekspres, 28 min, RM 55 until 31 Dec 2026, RM 65 from 1 Jan 2027), the scam rule once,
+ * then "All options" as one card of rows that open (`<details id="transport-{record id}">`), sorted
+ * by a select ("Going to", "Sort") kept in `?to=` and `?by=`; options that do not list the chosen
+ * place follow with where they go. Round 14's planner cards, its table view, its "Not listed for"
+ * region, the touting line in every taxi row and the "Not covered here yet" block are gone.
+ */
+const optionRows = (page: Page) => page.locator('main [data-block="transport-options"] details[data-row]');
+const row = (page: Page, id: string) => page.locator(`main details#transport-${id}`);
+async function openRow(page: Page, id: string) {
+  const details = row(page, id);
+  await details.locator('summary').click();
+  await expect(details).toHaveAttribute('open', '');
+  return details;
+}
+
 test.describe('transport planner', () => {
   test('ranks options for KL Sentral on today’s fare, shows the coming change, and passes axe', async ({ page }) => {
     await page.clock.setFixedTime(BEFORE_RISE);
-    await page.goto('/en/kul/transport');
+    await page.goto('/en/kul/transport', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'Transport to and from KLIA' })).toBeVisible();
-    await expect(main.getByRole('combobox', { name: /Going to or from/ })).toHaveValue('KL Sentral');
-    await expect(main.getByRole('radio', { name: 'Lowest price' })).toBeChecked();
+    await expect(main.getByRole('heading', { level: 1, name: 'Transport' })).toBeVisible();
+    await expect(main.getByRole('combobox', { name: 'Going to' })).toHaveValue('KL Sentral');
+    await expect(main.getByRole('combobox', { name: 'Sort the options' })).toHaveValue('price');
 
-    const results = main.getByRole('list', { name: /Ways to travel between KLIA and KL Sentral/ });
-    const first = results.getByRole('article').first();
-    await expect(first.getByRole('heading', { name: /KLIA Ekspres/ })).toBeVisible();
-    await expect(first).toContainText('RM 55');
-    await expect(first).toContainText('Applies today');
-    await expect(first).toContainText('Changes to RM 65 on 1 January 2027');
-    await expect(main.getByText('Options without a published fare come after those with one.')).toBeVisible();
-    // The coach has no published fare: it comes after the train and says so.
-    await expect(results.getByRole('article').nth(1)).toContainText('Not published');
+    // The answer: the train, its time and both dated fares.
+    const answer = main.locator('[data-block="transport-answer"]');
+    await expect(answer.getByRole('heading', { level: 2, name: 'To KL Sentral' })).toBeVisible();
+    await expect(answer).toContainText('KLIA Ekspres, non-stop train');
+    await expect(answer).toContainText('28 min');
+    await expect(answer).toContainText('Until 31 Dec 2026');
+    await expect(answer).toContainText('RM 55');
+    await expect(answer).toContainText('From 1 Jan 2027');
+    await expect(answer).toContainText('RM 65');
+
+    const list = main.getByRole('list', { name: /Ways to travel between KLIA and KL Sentral/ });
+    await expect(list.locator('details[data-row]').first()).toHaveAttribute('id', 'transport-kul-klia-ekspres');
+    await expect(list.locator('details[data-row]').first().locator('summary')).toContainText('RM 55');
+    // An option with no published fare says who sets it (BU-6h), never "Not published".
+    await expect(row(page, 'kul-t1-buses').locator('summary')).toContainText('Fare set by the operator');
+    await expect(main.getByText('Not published', { exact: true })).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
     await expectNoAxeViolations(page);
   });
 
   test('uses the new fare once it applies', async ({ page }) => {
     await page.clock.setFixedTime(AFTER_RISE);
-    await page.goto('/en/kul/transport');
-    const first = page.getByRole('main').getByRole('list', { name: /KL Sentral/ }).getByRole('article').first();
-    await expect(first).toContainText('RM 65');
-    await expect(first).toContainText('Applies today');
-    await expect(first).not.toContainText('Changes to');
+    await page.goto('/en/kul/transport', { waitUntil: 'networkidle' });
+    const first = optionRows(page).first();
+    await expect(first).toHaveAttribute('id', 'transport-kul-klia-ekspres');
+    await expect(first.locator('summary')).toContainText('RM 65');
+    await expect(first.locator('summary')).not.toContainText('RM 55');
   });
 
-  test('keeps choices in the URL, switches to the table and lists places an option does not serve', async ({ page }) => {
+  test('keeps choices in the URL and lists the options that do not serve a place after the others', async ({ page }) => {
     await page.clock.setFixedTime(BEFORE_RISE);
-    await page.goto('/en/kul/transport');
+    await page.goto('/en/kul/transport', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+    const status = main.locator('[data-block="transport-options"] [role="status"]');
+    await expect(status).toHaveText('4 options for KL Sentral, by lowest price.');
 
-    // The visible label covers each visually hidden radio, so check it without the pointer test.
-    await expect(async () => {
-      await main.getByRole('radio', { name: 'Least effort' }).check({ force: true });
-      await expect(page).toHaveURL(/by=convenience/, { timeout: 2_000 });
-    }).toPass();
-    await expect(main.getByText(/Sorted by our rule of thumb/)).toBeVisible();
+    await main.getByRole('combobox', { name: 'Sort the options' }).selectOption('convenience');
+    await expect(page).toHaveURL(/by=convenience/);
+    await expect(status).toHaveText('4 options for KL Sentral, by least effort.');
+    // Round 14's table view is gone with the cards: `?view=table` is dropped from the address.
+    await expect(main.getByRole('table')).toHaveCount(0);
 
-    await main.getByRole('radio', { name: 'Table' }).check({ force: true });
-    await expect(page).toHaveURL(/view=table/);
-    const table = main.getByRole('table', { name: /Ways to travel between KLIA and KL Sentral/ });
-    await expect(table).toBeVisible();
-    await expect(table.getByRole('rowheader', { name: /E-hailing/ })).toBeVisible();
-
-    await main.getByRole('combobox', { name: /Going to or from/ }).selectOption('Salak Tinggi');
+    await main.getByRole('combobox', { name: 'Going to' }).selectOption('Salak Tinggi');
     await expect(page).toHaveURL(/to=Salak\+Tinggi/);
-    await expect(main.getByRole('heading', { name: 'Not listed for Salak Tinggi' })).toBeVisible();
+    await expect(status).toHaveText('3 options for Salak Tinggi, by least effort.');
+    // The options that do not list Salak Tinggi follow the three that do, each saying where it goes.
+    const ids = await optionRows(page).evaluateAll((rows) => rows.map((element) => element.id));
+    expect(ids.indexOf('transport-kul-klia-ekspres')).toBeGreaterThanOrEqual(3);
+    await expect(row(page, 'kul-klia-ekspres').locator('summary')).toContainText('Goes to KL Sentral');
 
-    await page.reload();
-    await expect(main.getByRole('combobox', { name: /Going to or from/ })).toHaveValue('Salak Tinggi');
-    await expect(main.getByRole('radio', { name: 'Table' })).toBeChecked();
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(main.getByRole('combobox', { name: 'Going to' })).toHaveValue('Salak Tinggi');
+    await expect(main.getByRole('combobox', { name: 'Sort the options' })).toHaveValue('convenience');
     await expectNoAxeViolations(page);
   });
 
   test('explains changing terminals at KLIA: train fare, free shuttle stops, no airside link', async ({ page }) => {
-    await page.goto('/en/kul/transport');
+    await page.goto('/en/kul/transport', { waitUntil: 'networkidle' });
     const section = page.getByRole('region', { name: 'Between the terminals' });
-    await expect(section.getByRole('note').filter({ hasText: 'There is no airside link between Terminal 1 and Terminal 2' })).toBeVisible();
-    const train = section.getByRole('article', { name: 'Train between Terminal 1 and Terminal 2' });
-    await expect(train).toContainText('RM 2');
-    const shuttle = section.getByRole('article', { name: 'Free shuttle bus between the terminals' });
-    await expect(shuttle).toContainText('Free');
-    // Round 14 (spec 4.2.7, intended change): the cards are summarised and every card of the grid is
-    // the same size; where to board is in the section's "All details" disclosure below the cards.
-    const details = section.getByRole('group').filter({ has: page.getByText(/^All details: description, hours, where to board/) });
-    await details.getByText(/^All details: description, hours, where to board/).click();
-    const stops = details.getByRole('region', { name: 'Free shuttle bus between the terminals' });
-    await expect(stops).toContainText('Bay A10, Level 1, Transportation Hub');
-    await expect(stops).toContainText('Door 4, Level 1, Main Terminal Building');
+    // The one warning line, closed; it opens to the record's words.
+    const warning = section.locator(':scope > details').first();
+    await expect(warning.locator('summary')).toContainText('Changing terminals means leaving the secure area');
+    await warning.locator('summary').click();
+    await expect(warning).toContainText('There is no airside link between Terminal 1 and Terminal 2');
+    await expect(row(page, 'kul-inter-terminal-train').locator('summary')).toContainText('RM 2');
+    await expect(row(page, 'kul-inter-terminal-shuttle').locator('summary')).toContainText('Free');
+    const shuttle = await openRow(page, 'kul-inter-terminal-shuttle');
+    await expect(shuttle).toContainText('Bay A10, Level 1, Transportation Hub');
+    await expect(shuttle).toContainText('Door 4, Level 1, Main Terminal Building');
+    await expect(row(page, 'kul-t1-aerotrain').locator('summary')).toContainText('Inside Terminal 1: Aerotrain');
   });
 
   test('renders in Bahasa Malaysia', async ({ page }) => {
     await page.goto('/ms/kul/transport');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ms');
-    await expect(page.getByRole('heading', { level: 1, name: 'Pengangkutan ke dan dari KLIA' })).toBeVisible();
-    // C-02: the anti-touting advice is at the top in Malay too, with the Help answer.
-    const warning = page.getByRole('main').getByRole('note').filter({ hasText: 'Tempah teksi hanya di kaunter kupon; abaikan sesiapa yang menawarkan tumpangan' });
-    await expect(warning).toBeVisible();
-    await expect(warning.getByRole('link', { name: /Amaran penipuan/ })).toHaveAttribute('href', '/ms/help/scams#scam-touts');
+    await expect(page.getByRole('heading', { level: 1, name: 'Pengangkutan' })).toBeVisible();
+    // C-02: the anti-touting rule is at the top in Malay too, with the Help answer.
+    const rule = page.locator('main [data-block="scam-rule"]');
+    await expect(rule).toContainText('Tempah teksi hanya di kaunter kupon');
+    await expect(rule.getByRole('link', { name: /Amaran penipuan/ })).toHaveAttribute('href', '/ms/help/scams#scam-touts');
   });
 
-  test('warns against touts at the top and beside taxis and e-hailing, lists the coupon taxi for KL Sentral and links to official tickets (C-02)', async ({ page }) => {
+  // C-02: the touting rule is said once, before the options (round 15, PG-T11: "the taxi scam rule appears
+  // once on Transport"; round 14 also repeated it in the taxi and e-hailing cards).
+  test('warns against touts once, before the options, lists the coupon taxi for KL Sentral and links to official tickets (C-02)', async ({ page }) => {
     await page.clock.setFixedTime(BEFORE_RISE);
-    await page.goto('/en/kul/transport');
+    await page.goto('/en/kul/transport', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
-    const warning = main.getByRole('note').filter({ hasText: 'Book taxis only at the coupon counters; ignore anyone offering a ride' });
-    await expect(warning).toBeVisible();
-    await expect(warning).toContainText('Road Transport Department');
-    await expect(warning.getByRole('link', { name: 'Scam alerts: what to do' })).toHaveAttribute('href', '/en/help/scams#scam-touts');
-    // It comes before the comparison.
-    const warningBox = await warning.boundingBox();
-    const plannerBox = await main.getByRole('heading', { name: 'Compare your options' }).boundingBox();
-    expect(warningBox!.y).toBeLessThan(plannerBox!.y);
+    const rule = main.locator('[data-block="scam-rule"]');
+    await expect(rule).toContainText('Book taxis only at the coupon counters.');
+    await expect(rule.getByRole('link', { name: /Scam alerts/ })).toHaveAttribute('href', '/en/help/scams#scam-touts');
+    await expect(main.getByText(/Book taxis only at the coupon counters/)).toHaveCount(1);
+    const ruleBox = await rule.boundingBox();
+    const optionsBox = await main.getByRole('heading', { name: 'All options' }).boundingBox();
+    expect(ruleBox!.y).toBeLessThan(optionsBox!.y);
 
-    const results = main.getByRole('list', { name: /Ways to travel between KLIA and KL Sentral/ });
-    const taxi = results.getByRole('article', { name: 'Airport taxi (prepaid coupon)' });
-    await expect(taxi).toBeVisible();
-    await expect(taxi).toContainText('Book taxis only at the coupon counters; ignore anyone offering a ride.');
+    const taxi = await openRow(page, 'kul-coupon-taxi');
+    await expect(taxi.locator('summary')).toContainText('Airport taxi');
+    await expect(taxi.locator('summary')).toContainText('Fare at the coupon counter');
     await expect(taxi).toContainText('Coupon counters: International Arrival Hall');
-    await expect(results.getByRole('article', { name: /E-hailing/ })).toContainText('Book in the app and meet your driver at the pick-up point; ignore anyone offering a ride.');
-    await expect(main.getByRole('heading', { name: 'Not listed for KL Sentral' })).toBeVisible();
-    await expect(main.getByRole('region', { name: 'Not listed for KL Sentral' }).getByText('Airport taxi (prepaid coupon)')).toHaveCount(0);
+    const hailing = await openRow(page, 'kul-e-hailing');
+    await expect(hailing).toContainText('meet your driver at the e-hailing pick-up area');
+    // KLIA Transit does not stop at KL Sentral: it follows the others and says so.
+    await expect(row(page, 'kul-klia-transit').locator('summary')).toContainText('Does not list KL Sentral');
 
-    const ekspres = results.getByRole('article', { name: /KLIA Ekspres/ });
+    const ekspres = await openRow(page, 'kul-klia-ekspres');
     await expect(ekspres.getByRole('link', { name: /Tickets on the operator’s website/ })).toHaveAttribute('href', 'https://kliaekspres.com/');
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);
   });
 
@@ -156,107 +179,124 @@ test.describe('transport planner', () => {
     const levels = await main.locator('h1, h2, h3, h4').evaluateAll((nodes) => nodes.filter((node) => (node as HTMLElement).offsetParent !== null).map((node) => Number(node.tagName.slice(1))));
     // No heading skips a level on the way down (an h3 right after an h1 would).
     for (let index = 1; index < levels.length; index += 1) expect(levels[index] - levels[index - 1], `heading ${index}`).toBeLessThanOrEqual(1);
-    const missing = main.getByRole('region', { name: 'Not covered here yet' });
-    const order = await missing.locator('h2, h3').evaluateAll((nodes) => nodes.map((node) => node.tagName));
-    expect(order[0]).toBe('H2');
+    // Round 15: the three visible blocks, each an h2 under the h1 (BU-6i; "Not covered here yet" went).
+    expect(levels).toEqual([1, 2, 2, 2]);
+    await expect(main.getByRole('region', { name: 'Not covered here yet' })).toHaveCount(0);
   });
 });
 
+/**
+ * Round 15 (spec 3.8 Parking; PG-T7), intended change: the answer is a 1 / 3 / 7 days / Other dates
+ * switch with one row per car park on phones, and one table on desktops (round 14: "Prices at a
+ * glance", the "Estimate your stay" calculator always open, four car-park cards and the inline "Where I
+ * parked" form). The rate lines moved into the closed "What our sources say"; "Other dates" opens the
+ * same estimate form in place (a journey link opens it with its dates); "Where I parked" is a sheet.
+ */
+const isPhone = (name: string) => name === 'phone';
+
 test.describe('parking', () => {
-  // Intended behaviour changed in the fix round (C-01): the Preferred Parking warning moved from a
-  // callout at the top into its row of the price matrix, and the "rates are not verified" callout
-  // into the matrix lead. The calculator still estimates only a ceiling.
-  test('leads with the price matrix, keeps the warning in its row, estimates only a ceiling, and passes axe', async ({ page }) => {
+  test('leads with the prices for 1, 3 and 7 days, keeps the warning in its row, estimates only a ceiling, and passes axe', async ({ page }, info) => {
     await page.clock.setFixedTime(BEFORE_RISE);
-    await page.goto('/en/kul/parking');
+    await page.goto('/en/kul/parking', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'Parking at KLIA' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 1, name: 'Parking' })).toBeVisible();
+    const answer = main.locator('[data-block="parking-answer"]');
+    if (isPhone(info.project.name)) {
+      // Long Term Car Park: published daily maximum, so "at most" RM 32, 96 and 224, one length at a time.
+      const ltcp = answer.locator('details#car-park-kul-long-term-car-park > summary');
+      await expect(ltcp).toContainText('RM 32');
+      await answer.locator('label', { hasText: /^3 days$/ }).click();
+      await expect(ltcp).toContainText('RM 96');
+      await answer.locator('label', { hasText: /^7 days$/ }).click();
+      await expect(ltcp).toContainText('RM 224');
+      // Preferred Parking: its warning in its own row.
+      await expect(answer.locator('details#car-park-kul-t1-preferred-parking > summary')).toContainText('Staying more than a day? Use the Long Term Car Park');
+      // Each row opens to "Space now" with its Demo label.
+      const row = answer.locator('details#car-park-kul-long-term-car-park');
+      await row.locator('summary').click();
+      await expect(row.locator('[data-demo-marker]')).toBeVisible();
+    } else {
+      const table = answer.getByRole('table', { name: /Car parks at KLIA: the most 1, 3 and 7 days can cost/ });
+      await expect(table.getByRole('columnheader', { name: '7 days' })).toBeVisible();
+      const ltcp = table.locator('tr[data-car-park="kul-long-term-car-park"]');
+      await expect(ltcp).toContainText('RM 32');
+      await expect(ltcp).toContainText('RM 96');
+      await expect(ltcp).toContainText('RM 224');
+      // Preferred Parking: no price, and its warning in its own row (D-06 states it as a rule).
+      const preferred = table.locator('tr[data-car-park="kul-t1-preferred-parking"]');
+      await expect(preferred).toContainText('No price published');
+      await expect(preferred).toContainText('Staying more than a day? Use the Long Term Car Park');
+      // Simulated space: one Demo label, in the "Space now" header.
+      await expect(table.getByRole('columnheader', { name: /Space now/ }).locator('[data-demo-marker]')).toBeVisible();
+    }
+    // One line under the answer, with Malaysia Airports' parking page (round 13 item 5: not a booking page).
+    await expect(main.getByText('Rates not verified: check the official page before you park.')).toBeVisible();
+    await expect(main.getByRole('link', { name: /Official parking information/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
+    // Round 4 (6.1.3): every car park's rate status in the sentence the concierge and help FAQ use, now
+    // in the closed "What our sources say".
+    const said = main.locator('details[data-block="sources-say"]');
+    await expect(said).not.toHaveAttribute('open', '');
+    await expect(said).toContainText('Rates not verified: klia.info (undated) gives RM 52 a day.');
+    await expect(said).toContainText('Rates not verified: our sources give a daily maximum of RM 32; the hourly rates are not confirmed.');
 
-    const matrix = main.getByRole('region', { name: 'Prices at a glance' });
-    await expect(matrix).toContainText('Not the fee');
-    const table = matrix.getByRole('table', { name: 'What parking at KLIA can cost for 1, 3 or 7 days' });
-    await expect(table.getByRole('columnheader', { name: '7 days' })).toBeVisible();
-    // Long Term Car Park: published daily maximum, so "at most" RM 32, 96 and 224. Anchored: the
-    // Preferred Parking warning row now names the Long Term Car Park too (D-06).
-    const ltcp = table.getByRole('row', { name: /^Long Term Car Park/ });
-    await expect(ltcp).toContainText('RM 32');
-    await expect(ltcp).toContainText('RM 96');
-    await expect(ltcp).toContainText('RM 224');
-    // Round 4 (6.1.3), intended change: every row states its rate status in the sentence the
-    // concierge and the help FAQ use, and the Long Term Car Park's figures are marked "not
-    // verified" like the others. Terminal 1 Car Park: the source's own figure, attributed and
-    // marked undated (its retrieval date is in the source note), with a link out.
-    await expect(table).toContainText('Rates not verified: klia.info (undated) gives RM 52 a day.');
-    await expect(table).toContainText('Rates not verified: our sources give a daily maximum of RM 32; the hourly rates are not confirmed.');
-    await expect(table.getByRole('link', { name: /Check the official rates/ }).first()).toHaveAttribute('href', /malaysiaairports\.com\.my/);
-    // Preferred Parking: no price, and its warning in its own row.
-    await expect(table.getByRole('row', { name: /^Preferred Parking/ })).toContainText('No price published');
-    // D-06 states the warning as a rule (verification round: was "Parking for more than a day? Avoid Preferred Parking").
-    await expect(table).toContainText('Staying more than a day? Use the Long Term Car Park');
-    // Round 13 (item 5): the target is Malaysia Airports' parking page, not a booking page; the label says so and where it goes.
-    await expect(matrix.getByRole('link', { name: /Official parking information \(airports\.malaysiaairports\.com\.my\)/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
-
-    // Long Term Car Park: rates not verified, daily maximum RM 32 published, so only "at most".
+    // "Other dates": the estimate form, which estimates only a ceiling.
+    if (isPhone(info.project.name)) await answer.locator('label', { hasText: /^Other dates$/ }).click();
+    else await answer.getByRole('button', { name: 'Other dates' }).click();
     await expect(main.getByRole('combobox', { name: 'Car park' }).first()).toHaveValue('kul-long-term-car-park');
     await expect(main.getByRole('status').filter({ hasText: 'At most RM 32' })).toBeVisible();
     await main.getByRole('button', { name: '3 days' }).click();
     await expect(main.getByRole('status').filter({ hasText: 'At most RM 96' })).toBeVisible();
-    // The official site takes no dates in its link, so the dates are shown beside it.
-    await expect(main.getByRole('link', { name: /Official information for Long Term Car Park \(LTCP\) \(airports\.malaysiaairports\.com\.my\)/ })).toBeVisible();
-    await expect(main.getByText(/^Your dates: .+ to .+\. Enter them on the official site/)).toBeVisible();
-
+    await expect(main.getByText(/^Your dates: .+ to .+\. Enter them on the official site/).filter({ visible: true })).toBeVisible();
     // A car park without a daily maximum gets no figure at all.
     await main.getByRole('combobox', { name: 'Car park' }).first().selectOption('kul-t1-car-park');
     await expect(main.getByRole('status').filter({ hasText: 'No estimate: rates not verified' })).toBeVisible();
-
-    // Simulated space is labelled: the list's banner, and each card's label in words (round 5, A-14:
-    // the per-card "Demo" tag became the label "Simulated space"; the banner is the one Demo marker).
-    await expect(main.getByRole('note', { name: 'Demonstration data' }).first()).toBeVisible();
-    await expect(main.getByRole('article', { name: 'Preferred Parking' })).toContainText('Simulated space');
     await expectNoHorizontalOverflow(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);
   });
 
-  test('shows the price matrix in the first phone screen, before the calculator (C-01)', async ({ page }) => {
+  test('shows the prices in the first phone screen; the estimate form waits for "Other dates" (C-01)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/en/kul/parking');
-    const matrix = page.getByRole('main').getByRole('region', { name: 'Prices at a glance' });
-    await expect(matrix).toBeVisible();
-    const box = await matrix.boundingBox();
-    expect(box, 'matrix box').not.toBeNull();
-    // It starts inside the first screen, under the page header (with the current airport chrome).
-    expect(box!.y).toBeLessThan(844 - 120);
-    const calculator = await page.getByRole('heading', { name: 'Estimate your stay' }).boundingBox();
-    expect(calculator!.y).toBeGreaterThan(box!.y + box!.height - 1);
+    await page.goto('/en/kul/parking', { waitUntil: 'networkidle' });
+    const answer = page.getByRole('main').locator('[data-block="parking-answer"]');
+    const first = answer.locator('details#car-park-kul-t1-car-park > summary');
+    await expect(first).toBeVisible();
+    const box = await first.boundingBox();
+    // It starts inside the first screen, above the phone bar.
+    expect(box!.y + box!.height).toBeLessThan(844 - 60);
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Estimate your stay' })).toBeHidden();
     await expectNoHorizontalOverflow(page);
   });
 
-  test('fills the calculator with the dates a journey link carries (B-13, C-01)', async ({ page }) => {
+  test('opens "Other dates" with the dates a journey link carries (B-13, C-01)', async ({ page }) => {
     await page.clock.setFixedTime(BEFORE_RISE);
     await page.goto('/en/kul/parking?t=T1&from=2026-11-20T08%3A00%3A00%2B08%3A00&to=2026-11-23T08%3A00%3A00%2B08%3A00');
     const main = page.getByRole('main');
-    await expect(main.getByText('Dates filled in from your flight. Change them if your plans differ.')).toBeVisible();
-    await expect(main.getByLabel('Entry date')).toHaveValue('2026-11-20');
-    await expect(main.getByLabel('Exit date')).toHaveValue('2026-11-23');
+    // One estimate form is drawn at each width (the phone switch's, or the desktop table's).
+    await expect(main.getByText('Dates filled in from your flight. Change them if your plans differ.').filter({ visible: true })).toBeVisible();
+    await expect(main.getByLabel('Entry date').filter({ visible: true })).toHaveValue('2026-11-20');
+    await expect(main.getByLabel('Exit date').filter({ visible: true })).toHaveValue('2026-11-23');
     await expect(main.getByRole('status').filter({ hasText: 'At most RM 96' })).toBeVisible();
   });
 
   test('remembers where I parked and shows it on My journey', async ({ page }) => {
-    await page.goto('/en/kul/parking');
+    await page.goto('/en/kul/parking', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
-    const form = main.getByRole('form', { name: 'Where I parked' });
+    const chip = main.locator('[data-where-parked]');
+    await chip.click();
+    const form = page.getByRole('form', { name: 'Where I parked' });
     await expect(form).toBeVisible();
     await expect(async () => {
       await form.getByRole('combobox', { name: 'Car park' }).selectOption('kul-long-term-car-park');
       await form.getByRole('textbox', { name: /^Level/ }).fill('2');
       await form.getByRole('textbox', { name: /^Zone or bay/ }).fill('B-114');
       await form.getByRole('button', { name: 'Save where I parked' }).click();
-      await expect(main.getByText('Saved on this device. You will find it in My journey.')).toBeVisible({ timeout: 2_000 });
+      await expect(page.getByText('Saved on this device. You will find it in My journey.')).toBeVisible({ timeout: 2_000 });
     }).toPass();
-    await expect(main.getByRole('heading', { name: 'Your saved note' })).toBeVisible();
-    await expect(main.getByText('B-114')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your saved note' })).toBeVisible();
+    await expect(page.getByText('B-114')).toBeVisible();
 
-    await main.getByRole('link', { name: 'Open My journey' }).click();
+    await page.getByRole('link', { name: 'Open My journey' }).click();
     await expect(page).toHaveURL(/\/en\/journey/);
     // Next.js keeps the parking page mounted but hidden; role queries skip it.
     await expect(page.getByRole('main').getByRole('definition').filter({ hasText: 'B-114' })).toBeVisible();

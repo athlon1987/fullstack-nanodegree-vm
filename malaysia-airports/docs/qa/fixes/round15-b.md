@@ -802,3 +802,378 @@ B4's rows for `round14-directory.spec.ts:695`, `:848`, `:924` (lounges) and `com
   specs are for integration.
 - **Not run on this build**: the phone project for the round-14 specs above, and the rest of `round14-proportion`.
 - **The facilities directory and section hub** that the pickers replaced are unused (request 5 for I2).
+
+## B6: stream B's own specs, the round-14 flake, budgets and axe
+
+14 December 2026. Working copy `/home/user/r15-b/malaysia-airports`, branch `r15-b` (on B2 + B5's commit). Builds
+`NEXT_DIST_DIR=.next-r15b4 npx next build` (five builds while iterating; build 4 is the one tested in full below, build 5 adds the two directory changes and the specs that read them were run again on it),
+served by `next start -p 3733` (`METRICS_STORE=memory TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`, `MA_DEMO_ALERT` unset).
+Scope: every spec stream B owns under spec 7.2, rewritten to the round-15 design, the round-14 flake at
+`services-redesign2.spec.ts:27`, the 1.2 budgets on B's pages, axe on B's listed pages at 390 and 1440, and the
+lists stream A and integration need.
+
+### Files
+
+Specs (all stream B's under spec 7.2): `e2e/{access-round6,commerce,flights,flight-round5,floor-plan-round11,
+layout-round4,map-round11,map,pages-round11,polish-round5,polish2-round10,round14-board,round14-directory,
+services-redesign2,transport,trust,verify-round6,round15-sections}.spec.ts`. `screens-round13.spec.ts` and
+`round15-airport.spec.ts` needed no change.
+
+Product fixes the rewritten tests found (all stream B's files):
+
+| File | Fix |
+|---|---|
+| `src/components/flights/journey-timeline.tsx` | The flight page showed 2 Demo labels in one phone view (flight-round5:229, "at most one per view"): in the compact timeline a demo step now shares the Demo label of the labelled demo step, or of an open step with queues, up to 3 folded steps above it (`sharesDemo`). |
+| `src/components/parking/parking-answer.tsx` | B4 had lost a journey link's dates (B-13, C-01): `/kul/parking?from=…&to=…` opened the switch on "1 day" with an empty form. The page now opens "Other dates" with the link's dates: an inline script (runs while the HTML parses, so nothing moves: CLS 0 measured) picks the "Other dates" choice on phones and opens the desktop panel; the estimate form is always rendered in both places, keyed by the link's dates (`linkDates`, read with `useSyncExternalStore`, server snapshot empty). |
+| `src/components/parking/parked-car-control.tsx` | "Where I parked" was 0 px wide in the desktop sheet (its `lg:` two-column grid inside a 28rem sheet): one column at every width; the eyebrow label became a plain semibold line (A2: no eyebrows). |
+| `src/components/parking/parking-calculator.tsx` | Each estimate form carried its own "4 sources" toggle (BU-6c, 2 per page once the form is in both places): removed; the page's one Sources disclosure and "What our sources say" hold the rates. |
+| `src/app/[lang]/[airport]/lounges/page.tsx`, `src/app/styles/r15-b.css` | Lounges over its phone budget: a tile's kind line ("Lounge") is left out when the name already says it (`kindInName`), and the tiles, their gaps and the groups are tighter on phones (5,648 to 5,331 px measured at 390). |
+| `src/components/guides/transit-planner.tsx`, `src/components/guides/transit-data.server.ts` | Transit over its phone budget and spec 3.8 Transit blocks 3 and 7: "Confirm the minimum connection time" stays in view and "How we estimate it" is one closed row (its tag inside the summary, wrapping under a long Malay word at 360 px and 125 % text); the case ("You stay in the secure area") and the steps share one card; the steps' shared Estimated tag is said once beside "Your steps" (an Official step keeps its own); "If your first flight is late" is one card (the missed connection) and "Your rights during delays ›". |
+| `src/components/commerce/outlet-directory.tsx` | Two findings of the phone and 4x CPU runs (build 5): (a) a link with filters (`?kind=dine`) showed "Clear all" beside Filters only after hydration, and on a phone it took a line of its own and moved the list down (CLS 0.149 at 390, `round14-directory` "a link with filters", which had not been run on phones since B2): the face's "Clear all" shows from 640 px; a phone clears from the sheet's footer, Kind's "All" or Category's "All". (b) The Filters button and its sheet keep their open state in a part of their own (`FiltersControl`), so opening or closing the sheet no longer renders the whole directory again. |
+| `src/components/commerce/outlet-directory.tsx`, `src/app/styles/r15-b.css` | B2's unfinished `round14-directory` jump-bar item: past the end of the list the A to Z bar slid up under the sticky local nav, half covered, and axe failed its letters (target-size). It is now hidden (`data-az-ended`, `visibility: hidden`) once the list's end passes its resting line, shown again when the list comes back, and kept while a letter has focus. Without scripts nothing hides. |
+
+### The round-14 flake: `services-redesign2.spec.ts:27`
+
+**Cause.** In round 14 the Facilities page wrapped its result cards in `Reveal stagger` (700 ms, 60 ms apart). The
+test clicked a quick find, which navigated to `?cat=…#facility-results`; the cards then faded in while axe ran, and
+axe's colour-contrast rule read their text at part opacity, so the result depended on how far the fade had got
+(an intermittent failure in round 14). **Fix at the cause**: round 15's Facilities page has no `Reveal` at
+all (one list of kinds, spec 3.8), and the rewritten test asserts that (`[data-reveal]` count 0) and waits until no
+animation is running (`atRest`: every `document.getAnimations()` entry finished, or an infinite live ring) before
+axe. 40 of 40 passed with `--repeat-each 20` in both projects. The same cause showed up once more in this step:
+`commerce.spec.ts:67` failed axe on two logo plates' lot codes after "Show all", because the revealed letter groups
+rise in with `Reveal`; commerce's axe helper now waits for rest the same way.
+
+### Old assertion to new assertion
+
+Every old assertion that the round-15 spec changed, and the test that now asserts the new behaviour. Line numbers
+are round 14's (B1, B4 and B2 + B5 listed them as left for B6).
+
+| Old (file:line, round 14) | Asserted | New (file, title) |
+|---|---|---|
+| access-round6:128 | "My needs" link on flight page moves focus into the needs section | access-round6 '"Personalise these steps" on the flight page opens from the keyboard, and Tab goes into the needs control' (+ no [data-needs-link]) |
+| access-round6:168 | hub: flight search above notices on first phone screen | access-round6 'the hub puts the Flights tile first, on the first phone screen, with no search or notices block' |
+| access-round6:181 | status strip overflow cue on phone | access-round6 'on a phone the status filters sit in the Filter sheet and wrap: no sideways strip' |
+| access-round6:191 | Fast Track in the flight summary | access-round6 'an international departure offers Fast Track as an optional step, as a measured hand-off' |
+| access-round6:218 | transport "more" disclosures closed on phone, open on desktop | access-round6 'long pages keep secondary detail behind disclosures, closed on a phone and on a desktop alike' |
+| commerce:31 helpers `filterScope`/`closeFilters` | the rail on desktop, the sheet on phones | the one Filters sheet at both widths |
+| commerce:66 | every tile shown, listing note aside, legend "What the sources tell us", breadcrumb | commerce 'discovery lists every place A to Z: the first 24, then "Show all 214"; the listing is in Sources' |
+| commerce:92 (kind part) | PAUL visible after Dining | same test: Kind keeps the first view ("Show all 94"), PAUL in the list |
+| commerce:156 | "Sort by" select on the face set to gate | same test: "Order" in Filters set to gate |
+| commerce:188 | the glance panel's "Terminal 1: 110 shops and restaurants" link | same test: that link is absent; PAUL reached after "Show all" |
+| commerce:220 | outlet: breadcrumb, intro, 3:2 plate beside the h1, six facts, Sources heading, "More in Cafes" four tiles | commerce 'shows the meta line, the plate in its card, Where and Hours, sources and more in its category, and saves to my journey' |
+| commerce:293 | 7-Eleven: four "Not published" fact rows, level row | commerce 'says where the place is not confirmed, and points to the plan when the place is not drawn' |
+| commerce:311 | Malay outlet: six fact labels, price "Tidak diterbitkan", directory link text | same test: Lokasi and Waktu, the one "Tidak diterbitkan" in Hours, "‹ Kedai dan makanan" |
+| commerce:328 | price "Not published" in every lounge card | commerce 'says once, above the list, that access and prices are set by each lounge (C-11)' |
+| commerce:337 | h2 per terminal, "Rest airside or landside?" here, ?t=T2 filter | commerce 'lists lounges by terminal and side of security, and links the transit explainer' |
+| flights:71 | status chips on the board's face, "Clear filters" there | same test: chips inside Filter (count on the button, "Clear filters" and "Show flights" in the panel) |
+| flights:97 | the "Showing KLIA Terminal 2 only" chip | flights 'the KLIA terminal filter in the URL narrows the board' (Filter (1), Terminal 2 checked, All terminals clears it) |
+| flights:123 | "If your flight is delayed or cancelled" heading, "Flights and disruption" link | same test: no such heading; the disruption line and its "What to do" link to /help/flights |
+| flights:145 | Add to calendar on the page's face | same test: under More |
+| flights:441 | Wheelchair button on the face; assistance step body visible | same test: inside "Personalise these steps"; "Show all steps" before the step body |
+| flight-round5:229 (390, 1440) | one Demo label per view, one source list inside the flight page's timeline | same test: the flight page's timeline has no source list, the page has one `[data-sources]` with the sources; My journey keeps its one list; ≤1 Demo label per view still checked (found 2, fixed in `journey-timeline.tsx`) |
+| floor-plan-round11:256 | 13 open cards in "Published, without a position on the plan" | same test: one closed "Not on the plan (13)" with 13 rows, "Location as published" |
+| layout-round4:24 | the glance's fare above the touting note (`[data-transport-glance]`) | same test: the answer card's fare above the one scam line, on the first phone screen, EN and MS |
+| layout-round4:42 | the sticky verdict summary above the form | layout-round4 'transit: the verdict follows the form and changes with the layover on a phone' |
+| layout-round4:164 | one source list per section (facilities, transport, transit), "For:" lines in a lounge section | layout-round4 'one Sources disclosure per page, each entry naming what it supports, and at most 8 type sizes' |
+| map-round11:60 MAPS (`/en/airports`, `/en/parking`, `/en`, `/ms/flights`) | the map on the network pages and the home | MAPS = `/en/airports`, `/ms/airports` (its one home); the phone tests open "Show on a map" first |
+| map-round11:86 | ≥30 domestic and STOLport codes drawn on phones | 'the phone map draws the lit codes, and every airport is a titled dot' (the 5 lit codes; 39 hit discs) |
+| map-round11:103 (4) | the network page's map as large as the directory's at 1024, 1440 | 'the map is open beside the lists, Borneo the larger panel, with the lit codes' (1024, 1440, EN, MS) |
+| map-round11:114 | the home map as large as the directory's | not B's page (the home is A's); B checks absence on its pages: 'the map has one home' (7 pages) |
+| map-round11:126 (3) | a hub chip and the marker it lights share one screen | 'the map has one home': no map, no hub chips, no Pause on the pickers, hubs and a coming-soon page |
+| map-round11:156 (6) | no code faded on `/parking`, `/transport`, `/flights`; dashed "not ready" outlines | 'no code on the map is faded' on `/en/airports`, `/ms/airports` (dark, light) |
+| map-round11:175 | no two pointer links on the directory map overlap | 'no marker on the map is a link: the lists are the links' |
+| map-round11:205 (2) | marker title targets on `/en`, `/en/parking` | the same check on `/en/airports`, `/ms/airports` |
+| map-round11:226 (4) | axe on the map figure of `/en/parking`, `/ms/flights`, `/en`, `/ms/airports` | the same scan on `/en/airports`, `/ms/airports` |
+| map.spec:195 | facilities directory: "22 facilities", Lounge and airside filter chips, Clear filters, Calm Room card link | map.spec 'a row per kind with its count, the side switch narrows the places, and a place links to the map' |
+| map.spec:235 | C-07: "Not published yet" region, quick find to `#places-nursing-room` | map.spec 'a parent reaches the nursing-room answer in one interaction (C-07)' |
+| services-redesign2:27 (the round-14 flake) | "Most looked for" quick finds; axe after the filtered cards' fade-in | services-redesign2 'facilities: the most-looked-for kinds lead the list and open to their places; axe reads them at rest' (no `Reveal` on the page; `atRest` before axe) |
+| services-redesign2:44 | the place band's Terminal 1 photograph, the train photo on the KLIA Ekspres card | services-redesign2 'transport: no photo band and no photograph, the answer is the card of figures' |
+| services-redesign2:60 (second half) | the band's nasi lemak and canopy photographs, "At a glance" without images | same test: no band, no "At a glance", no photograph but logo plates on shops, KLIA and Penang lounges |
+| transport:39 | h1 "Transport to and from KLIA", planner radios, result cards with "Applies today" / "Changes to RM 65", coach "Not published" | same test: h1 "Transport", the "Going to" and "Sort" selects, the answer card's dated fares, the first row KLIA Ekspres RM 55, "Fare set by the operator" (no "Not published") |
+| transport:60 | the first card shows RM 65 and "Applies today" after the rise | same test: the first row shows RM 65, not RM 55 |
+| transport:69 | "Least effort" radio, the table view, "Not listed for Salak Tinggi" region, reload | 'keeps choices in the URL and lists the options that do not serve a place after the others' (sort select, status line, no table, unlisted rows after the 3 that serve, reload keeps both) |
+| transport:98 | the note "no airside link", train and shuttle cards, the section's "All details" disclosure | same test: the closed warning row with the record's words, the train RM 2 and shuttle Free rows, the shuttle row's stops, the Aerotrain row |
+| transport:115 | Malay h1 "Pengangkutan ke dan dari KLIA" and the touting note | same test: h1 "Pengangkutan", the scam rule and its link |
+| transport:125 | touting note at the top and in the taxi and e-hailing cards, "Not listed for KL Sentral" region | 'warns against touts once, before the options, …' (the rule once; taxi, e-hailing and KLIA Transit rows; tickets link) |
+| transport:152 | heading order and the "Not covered here yet" region | same test: levels [1, 2, 2, 2]; no "Not covered here yet" |
+| transport:169 | the price matrix region, rate lines in the table, the calculator always open, "Simulated space" on cards | 'leads with the prices for 1, 3 and 7 days, keeps the warning in its row, estimates only a ceiling, and passes axe' (switch on phones, table on desktop, rate lines in "What our sources say", "Other dates" opens the form) |
+| transport:220 | the matrix on the first phone screen before the calculator | 'shows the prices in the first phone screen; the estimate form waits for "Other dates" (C-01)' |
+| transport:234 | the calculator filled from a journey link | 'opens "Other dates" with the dates a journey link carries (B-13, C-01)' (fixed in `parking-answer.tsx`: B4 had lost the link's dates) |
+| transport:244 | the inline "Where I parked" form | same test: the form in the "Where I parked" sheet (fixed in `parked-car-control.tsx`: 0 px wide in the desktop sheet) |
+| polish-round5:78 | the car-park cards: one source list in the list, one Demo banner, "Simulated space" and a rate line per card | 'one Sources disclosure, one Demo marker in an opened car-park row, no feature chips, and each rate line said once' |
+| polish-round5:134 | Malay cards say "Ruang simulasi" | 'Malay: a car-park row opens to "Ruang kini" with its one Demo marker' |
+| polish-round5:170 | the glance's fare row lines with and without JavaScript | 'the answer has one line per dated fare before and after the date is known' |
+| polish-round5:189 (2), :205 | the glance's RM 55 above the touting note at 125 % | same tests on the answer card and the scam rule |
+| pages-round11:74 | the glance's fares figure "from RM 55" / "Today, until" | same test on the answer card (identical with and without JavaScript; both dated fares) |
+| pages-round11:91 | Kuching's Transit in the section bar and the "Ready now" panel | 'Kuching lists Transit as offered in its Sections panel and on its hub (item 4)' |
+| pages-round11:98 | the coming-soon page promising "To and from the island" | 'island and remote airports promise nothing; they say where to check today (item 3)' |
+| pages-round11:106 | the composed "Ready now" panel beside the ready cards | 'a directory-only airport's coming-soon page says where the section is ready, in one line (item 5)' |
+| pages-round11:156 (A's request) | footer rows covered by the offline notice, counting rows of closed `<details>` | same test, counting only drawn rows (`checkVisibility`) |
+| polish2-round10:16 (12) | round 14's section tab strip fits at 1280 to 1920 | 'the local nav fits without scrolling or cutting a label' (same 12 cases) |
+| polish2-round10:31 | the header chip names the airport without scripts | 'the local nav names the airport of the page without scripts' (fails: see Unfinished) |
+| polish2-round10:45 | a hub chip lights its marker on `/parking` | 'the parking picker offers its airports as tiles, with no map and no hub chips' |
+| polish2-round10:60 | the directory map names every domestic airport; hover targets | 'the directory map draws the lit codes and names every airport by its dot' |
+| trust:32 | the hub's "Services now" region: notices date, "Status not available" rows, "Official contacts" link | 'the KLIA hub never shows a checked time or "Status not available"; its status line appears only for a notice in effect' |
+| trust:49 (its `/ms/kul` half) | "Status tidak tersedia" rows on the Malay hub | same test: no such rows, no "Disemak hh:mm" (the home half is stream A's page) |
+| trust:148 | Follow and the "My needs" link in the first two phone screens | 'on a phone, Follow and "Personalise these steps" are within the first two screens of the flight page' |
+| trust:168 | Lawas: the airlines line and the "own phone number: Not published" card | 'Lawas has no empty journey-mode switcher, and says what it has and where to check today' |
+| trust:184 | the legend heading "What each airport has here" on `/airports` | same test: badges as before, the heading absent on purpose |
+| verify-round6:64 | every facility filter in the window when focused (1280 × 720) | 'every facilities control is in the window, below the sticky bars, when it has focus (1280 x 720)' |
+| verify-round6:105 (en, ms) | the hub's link to its contact cards moves focus there | 'the hub's About opens from the keyboard and holds the airport's contacts' (en, ms) |
+| round14-board:653 (F-T12) | a status chip on the board's face | same test: the chip inside Filter (open, then press; both interactions within INP 200 ms) |
+| round14-directory:212 | the "Sort by" select on the face set to name, Terminal "Both", "Yours" under Terminal 2 | same test: "Order" in the Filters sheet, "Both" and the unchecked "Terminal 2 Yours" there |
+| round14-directory:326 (S-T4) | open now, terminal, category checkboxes, side of security and halal on the face (the rail) | same test: open now, terminal, side and halal in the Filters sheet (`inSheet`); the category as the chip beside Kind |
+| round14-directory:407, :435 (S-T6) | the phone sheet's Cafes checkbox | same tests: the phone's category select beside Kind (`cat=cafes`), After security in the sheet |
+| round14-directory:470 (S-T7) | the Cafes checkbox and Before security on the face | same test: the category chip, then Before security in the sheet; "All" is Kind's (not "All categories") |
+| round14-directory:538, :576, :640, :660 (motion) | the terminal radios on the face | same tests: the sheet opened before the terminal is chosen, so each glide is measured from the choice |
+| round14-directory:695, :835 (lounges) | `[data-lounge-card]` of one height in every grid, "All details" below the grid | 'every lounge tile in a grid is the same size where tiles sit side by side, each with its own Details' (`[data-lounge-tile]`, `ul.lounge-grid`; heights compared from 48rem) |
+| round14-directory:848 (no JS) | the outlet page's four "More in" tiles | same test: the outlet card's plate, its facts and the one "More in Cafes" link |
+| round14-directory:924 (T-T5) | the lounge cards' plate sizes | same test on `[data-lounge-tile]` |
+| round14-directory:983 (plays once) | the Cafes checkbox, the terminal on the face, away by the directory's lounges chip; frames read `all\|T2` | same test: the category chip, the terminal in the sheet (the address keeps `t=T2` before and after Back), away by the local nav's Flights pill; frames read the directory's own radios |
+| round14-directory:1044 (2) | a filter rail taller than the window says more filters follow | 'the Filters sheet fits the window and its last control is reachable' (1440 × 900, 1280 × 720; EN "Filters", MS "Penapis") |
+| round14-directory:1092 | axe at the page end with the jump bar over no source link | same test, plus: once the list's end passes the bar's resting line the bar is hidden (the product fix above), so axe's target-size finds nothing |
+| (new) | | round15-sections 'AX-T1 (B6): every listed page of stream B, light and dark, reduced motion' (30 pages, the project's width: 390 phone, 1440 desktop) |
+| (new) | | round15-sections 'a lounge tile does not repeat its kind under a name that already says it (P6)' |
+| (new) | | round15-sections 'Transit: "Confirm the minimum connection time" in view, "How we estimate it" one closed row (spec 3.8 Transit block 3)' |
+| ask-round4:63 (stream A's) | the parking hand-off in `[data-parking-matrix]` | round15-sections '"Official parking information" in the answer is the parking-booking hand-off with its campaign' (2 passed, both projects, build 5) |
+
+
+### Decisions taken
+
+1. **A test that read round-14 structure now reads the round-15 one, and says why in a comment** ("Round 15 (spec …),
+   intended change: …") above the changed lines, so integration can see which assertion moved and to where. No test
+   was skipped, quarantined or deleted; where the spec removed a behaviour (the section bar, the glance, the price
+   matrix, the facility quick finds, the lounge cards, the map on the pickers, the filter rails), the test asserts
+   its absence and the new behaviour in its place.
+2. **Hidden duplicates are read through their visible copy.** The estimate form is now in the DOM twice on Parking
+   (the phone switch and the desktop panel, so a journey link fills both without a shift); the tests use
+   `.filter({ visible: true })`. Links inside closed disclosures or the `until-found` group are read with
+   `includeHidden: true`.
+3. **Transport rows open after hydration.** Before hydration a tapped row is closed again when the Suspense fallback
+   is swapped for the hydrated list; `access-round6.spec.ts:218` waits for `networkidle` before opening one. This is
+   a product gap (see Unfinished), not hidden by the test: the test still opens the row and checks it.
+4. **The two places that read the flake's class of cause now wait for rest**, not for a fixed time: Facilities
+   (`services-redesign2`) and the shops directory after "Show all" (`commerce`).
+5. **Transit**: the spec's block 7 says "one card"; the page had all three of the help page's delay answers. The
+   two that are not about a missed connection stay on `/help/flights`, which "Your rights during delays ›" opens.
+6. **The jump bar hides rather than slides** past the end of the list: covering half of it with the local nav is the
+   behaviour axe failed, and a bar whose letters are under the nav cannot be tapped anyway.
+
+### Budgets (spec 1.2)
+
+`node scripts/qa/round15-budgets.mjs --base=http://localhost:3733` on build 4 with
+`--pages=/airports,/bki/meeting,/bki/transit,/bki,/facilities,/flights,/kch/transit,/kch,/kul/facilities,/kul/flights/mh2626-20261118-d,/kul/flights,/kul/lounges,/kul/map,/kul/meeting,/kul/parking,/kul/shop-dine/eraman-duty-free-mall-terminal-1,/kul/shop-dine,/kul/transit,/kul/transport,/kul,/lgk,/lounges,/map,/parking,/pen/map,/pen/meeting,/pen/shop-dine,/pen/transit,/pen/transport,/pen,/pkg/meeting,/pkg,/shop-dine,/szb,/transit,/transport --langs=en,ms --widths=390,1440`
+(216 measurements; every page stream B owns that spec 8 lists). Output in the scratch folder as
+`budgets-build4.json` and `budgets-build4.txt` (the start of the step: `budgets-build2.json`). The header and
+footer on this branch are still round 14's (1,818 px EN and 1,889 px MS at 390; 652 and 708 at 1440), so the script
+exits 1 on every page. The **estimate** below swaps the measured footer for A's real footer from A8's log (650 EN,
+666 MS at 390).
+
+Phone height (BU-1) at 390, the pages over budget and the ones this step changed (every other B page is within its
+budget: `/kul` 2,554 / 2,800, `/pen` 2,420, `/bki` 2,463, `/pkg` 1,387 / 1,500, `/kul/transport` 2,935 / 3,500,
+`/pen/transport` 2,032, `/kul/parking` 1,672 / 2,800, `/kul/facilities` 2,359 / 3,500, `/kul/map` 2,082 / 3,100,
+`/pen/map` 2,118, the flight page 1,762 / 3,600, the meeting pages 1,592 to 1,872 / 2,500, the outlet page 1,912 /
+2,650, the pickers 1,245 / 1,500, `/flights` 1,943 / 2,200, `/airports` 2,977 / 3,100, the short transit pages 1,245 /
+2,100, BKI and KCH transit 1,502 and 1,334 / 2,100; Malay likewise within its own budgets):
+
+| Page (390) | EN estimate / budget | MS estimate / budget | Start of B6 (EN / MS) | What changed |
+|---|---|---|---|---|
+| KLIA Transit | **4,758 / 4,400 (+358)** | **5,152 / 4,700 (+452)** | 5,093 / 5,604 | estimate row closed, case and steps one card, one shared tag, one late card (−335 / −452 px measured) |
+| KLIA Lounges | **4,163 / 4,100 (+63)** | **4,445 / 4,400 (+45)** | 4,328 / 4,478 | kind line once, tighter tiles and groups (−165 / −33) |
+| KLIA Shops and food, first view | **4,139 / 4,100 (+39)** | **4,452 / 4,400 (+52)** | 4,139 / 4,452 | none (B2's request 7 stands) |
+| Short hubs (Kuching, Langkawi, Subang) | **1,951 / 1,800 (+151)** | **2,021 to 2,041 / 1,950 (+71 to +91)** | the same | none (B1's request 3 stands) |
+| KLIA departures board | 4,068 / 5,000 | 4,125 / 5,400 | 4,104 / 4,161 | (the clock) |
+
+The other checks on B's pages, read against what a reader sees (a script for the visible state is in the scratch
+folder, `scripts/vis-tags.cjs`):
+
+- **Script artifacts (S0's script counts closed or hidden content; B1's request 2 and B2's request 3):**
+  - `/kul/facilities` "tags on the first screen" 10 (390) and 17 (1440), and "Not published" 32: 0 tags and 0
+    "Not published" are visible; all are inside the closed kind rows.
+  - `/pen/map` "Not published" 20: none visible; all are inside the closed "Not on the plan (13)" group.
+  - `/kul/flights` Pause 2: 1 visible; the other is the hidden layout's copy.
+  - `/kul/parking` tags on the first screen 5: 1 visible (the phone switch's Estimated); the others are in the
+    closed rows and the hidden layout.
+  - "Repeats in main": the jump bar's `#az-…` letters on `/kul/shop-dine` (×9 at 390, ×26 at 1440); the About
+    links on `/pkg`, `/bki/transit` and `/kch/transit` (one shown, "What we have so far ›", B1's request 4; the
+    others inside the closed Sources); the map links on `/kul/facilities` (all inside closed kind rows).
+  - Small 14 px muted runs: About's row labels and the Sources entries, all inside closed disclosures.
+- **Shell (stream A's header and footer, not merged here):** BU-1f footer, BU-4 header menus, BU-6a 12 px runs (the
+  footer's legal lines and the phone tab bar), BU-6d About links (the footer's), and BU-2 at 1440 (the round-14
+  header alone is 11 choices; without it every B page is at or under its first-screen budget at 1440).
+- **Real, left for the lead:**
+  - **Transport tags on the first screen**: `/kul/transport` 6 at 1440, `/pen/transport` 4 at 390 and 6 at 1440,
+    against BU-6b's 3. Spec 3.8 Transport block 5 gives every option row its tag ("mode, fare, time, tag"), and a
+    desktop first screen shows 6 rows; the two rules cannot both hold (request 4).
+  - **`/flights` at 390**: 20 choices on the first screen (budget 15) and 5 groups (4): the field, the six tiles and
+    the first "More boards" rows are what spec 3.12 places there.
+  - **`/kul/facilities` at 390**: 24 choices (18): every kind row is a choice (B4's unfinished item).
+  - **`/kul/lounges` at 1440**: one repeat in main: the three Malaysia Airlines Golden Lounges each link the same
+    "Operator's page". Each lounge keeps its own operator link (a tile without one would read as unknown); the
+    alternative is one operator line for the group.
+  - **Groups** (BU-2a) of 5 to 7 on the short transit pages (BKI, KCH) and the outlet page at 1440: each is the
+    spec's own block list (facts, the late link, the basics, Sources).
+
+**CLS at 4× CPU** (the scratch folder's `scripts/cls.cjs`, Chromium's layout-shift entries over load and 3 s): 0 on
+`/kul/parking` (with and without a journey link's dates), `/kul/lounges` and `/kul/transit`; the flight page 0.0087
+(390) and 0.0031 (1440) on the suite's clock.
+
+### axe on B's listed pages, 390 and 1440
+
+`round15-sections.spec.ts` "AX-T1 (B6)" (new) runs axe with the suite's tags on all 30 of B's listed pages (the hubs
+KLIA in both languages, Penang, Kota Kinabalu, Kuching, Pangkor; the board and the flight page; both maps; Facilities;
+both Transport pages; Parking; the shops directory in both languages and an outlet; Lounges; the four Transit pages;
+two Meeting pages; Penang's coming-soon Shops and food; the Terminal map, Transit, Shops and food and Flights pickers;
+All 39 airports) in the light and the dark theme with reduced motion, at the project's width: 390 (phone) and 1440
+(desktop). Result on build 4: **all 60 pass** (30 pages × 2 projects, each in both themes: 120 axe scans, 0 violations).
+
+### Tests run
+
+- `npx tsc --noEmit` (with the build's route types): 0 errors. `npx eslint src e2e`: 0 problems. `npx vitest run`:
+  88 files, **1,227 tests passed**.
+- **All of stream B's specs plus `round15-airport` and `round15-sections`, both projects, 2 workers, build 4**
+  (`round14-board`, `round14-directory`, `flights`, `flight-round5`, `commerce`, `map`, `floor-plan-round11`,
+  `map-round11`, `transport`, `services-redesign2`, `polish-round5`, `polish2-round10`, `pages-round11`,
+  `verify-round6`, `trust`, `access-round6`, `layout-round4`, `screens-round13`, `round15-airport`,
+  `round15-sections`): **896 passed, 92 skipped, 4 failed** of 992 (42.4 min). Skips are the specs' own project
+  rules (desktop-only or phone-only cases, CDP throttling on the desktop project only). The four:
+  1. `polish2-round10.spec.ts:42` (desktop): the local nav without scripts (request 1); fails by design.
+  2. `round14-board.spec.ts:653` (F-T12, desktop, 4x CPU): long tasks of 90 and 111 ms while a page is added, and
+     opening the Filter popover took 416 ms ("Show 30 more" 40 ms, the Delayed chip 128 ms).
+  3. `round14-directory.spec.ts:479` (S-T7, desktop, 4x CPU): the filter changes took 144, 72, 56 and 112 ms
+     (within 200), opening the Filters sheet 576 ms.
+  4. `round14-directory.spec.ts:774` (phone): CLS 0.149 for a link with filters ("Clear all" wrapping, fixed in
+     build 5).
+- **Build 5, re-run** (`round14-directory`, `commerce` in full, both projects, plus the failures):
+  **67 passed, 24 skipped, 3 failed**; `:774` now passes in both projects (CLS 0 at 390 for `?kind=dine` and
+  `?t=T1&open=1`, measured with `scripts/cls.cjs` at 4x CPU). The three are the three above.
+- **The two 4x CPU tests alone** (one worker, build 5; load average 2.7 to 3.2 from the other agent's work on the
+  shared four CPUs): F-T12 long tasks of 51 to 185 ms while paging and 400 ms to open Filter; S-T7 the filter
+  changes 64 to 208 ms, opening the sheet 992 ms. Opening a native modal `<dialog>` on the directory (2,686
+  elements) costs 195 to 256 ms at 4x CPU on its own (`showModal()` and the first style read, measured in the page),
+  so most of the sheet's open is the browser's work, not React's; and the board's popover costs 224 to 280 ms with
+  30 rows. Both are left for a quiet machine at integration and for the lead (Unfinished).
+- **The round-14 flake**: `services-redesign2.spec.ts` with `--repeat-each 20`, both projects: 40 of 40 passed.
+- **Other streams' specs that read this step's pages** (desktop, build 5, for the expected-failure list):
+  `platform`, `round14-motion`, `round14-type`, `round15-completeness`, `ask-round4`, `guides`, `round14-proportion`:
+  258 tests, **194 passed, 64 failed**. Not listed before this step and now in the tables below: `ask-round4:33`
+  and `:63` (B4's price matrix), `round14-motion` M-T2, M-T6 and M-T8 on the hubs and sections (B1, B4),
+  `round14-type:246` (the hub's quick actions, B1) and `:320` (Pangkor's "Coming soon" badge, B5), and
+  `round14-proportion` on `/kul/map`, `/kul/lounges`, `/pen/parking`, `/pen/facilities` and `/bki/transit`. The
+  rest are rows B1, B4 and B2 + B5 already list (`round14-proportion` on the hubs and sections, `guides:65`, `:96`,
+  `:204`, `round15-completeness` CM-T2, CM-T4 to CM-T7 marked in that spec for S0.4, C1 or I1, CM-T8's 58 records,
+  the same 58 as at B4) and pages of other streams that are not on this branch (`platform:212`
+  `/en/accessibility/statement`, `round14-type:337` the corporate tabs, CM-T7's guide and notices anchors).
+- **Seen on build 3 and fixed before build 4**: `access-round6.spec.ts:294` (the Transit estimate row widened the
+  Malay page by 32 px at 360 px and 125 % text), `commerce.spec.ts:67` (axe during the "Show all" fade), and in
+  `round14-directory` the Malay sheet's name ("Penapis"), Kind's "All" against Category's "All categories", the
+  terminal read from the closed sheet, and the jump bar at the page end.
+
+### Expected failures in other streams' specs (for integration)
+
+B1's, B4's and B2 + B5's tables above stand (shell, smoke, round14-proportion, round14-alert, guides, handoffs,
+motion-round11, round15-completeness). This step adds:
+
+| Test | Asserts | Spec | Replaced by |
+|---|---|---|---|
+| `speed-round5.spec.ts:213` (stream A's) | the flight page's "My needs" link (`[data-needs-link]`) lands where its control will be when the lazy chunks fail | 3.7 (the flight page: "Personalise these steps" is a closed disclosure; no "My needs" link) | `access-round6` '"Personalise these steps" on the flight page opens from the keyboard, and Tab goes into the needs control'; `round15-sections` PG-T10 (`[data-needs-link]` count 0) |
+| `ask-round4.spec.ts:63` (stream A's) | the "Official parking information" hand-off inside the price matrix (`[data-parking-matrix]`) | 3.8 Parking (B4: the matrix became the answer's switch and table) | `round15-sections` '"Official parking information" in the answer is the parking-booking hand-off with its campaign' |
+| `ask-round4.spec.ts:33` (stream A's) | the Long Term Car Park's rate line in the price matrix and its car-park card | 3.8 Parking (B4) | `round15-sections` '…"What our sources say" and the concierge give the same not-verified rate line' (2 passed) |
+| `round14-motion.spec.ts:320` (M-T2 on `/en/kul`, `/en/pen`, `/en/kul/lounges`, `/en/kul/facilities`, `/en/kul/parking`, `/en/kul/transit`), `:414` (M-T6 on `/en/kul`), `:474` (M-T8 on `/en/kul`) (stream A's) | that these pages have `Reveal` blocks (the contact grid on the hub, the section grids) | 3.3 and 3.8: the hubs and sections are rows and closed disclosures with no grid below the fold (B1, B4); nothing on a first screen starts hidden, which M-T2's own first check still passes | `services-redesign2` (`[data-reveal]` count 0 on Facilities); the test's `STREAM_B_PAGES` should take the hubs and section pages |
+| `platform.spec.ts:212` (stream A's) | every sitemap URL answers 200: `/en/accessibility/statement` is 404 on this branch | C5's new route, not on stream B's branch | none needed: passes once C5 is merged |
+| `round14-type.spec.ts:246` (stream A's) | the hub's quick-action titles (`ul[data-proportion="quick-actions"]`) | 3.3 (the quick actions leave the hub, B1) | `round15-airport` LG-T3 (tile labels not cut at 320, 390, 1440) |
+| `round14-type.spec.ts:320` (stream A's) | a "Coming soon" badge on `/en/pkg` | 3.11 (the coming-soon template has no badge, B5) | `round15-sections` PG-10 |
+| `round14-proportion.spec.ts:229`, `:259`, `:274` on `/kul/map`, `/kul/lounges`, `/pen/parking`, `/pen/facilities`, `/bki/transit` (stream A's) | round 14's grids on those sections | 3.8, 3.9 (rows, tiles in groups) | `round15-sections` PG-T5 and the per-section tests |
+| `round14-proportion.spec.ts:46` row `/kul/transit` (grids `transit-late` among them) | the late block's grid of three cards | 3.8 Transit block 7 (one card) | `round15-sections` PG-T5 on `/kul/transit` |
+| `guides.spec.ts:65` (already listed by B4) | also its "You stay in the secure area" case in a card of its own; the heading itself stays | 3.8 Transit block 3 | the heading is unchanged inside the steps' card |
+
+Tests in stream B's own files that read other streams' pages pass on this branch (it still has round 14's home,
+notices and leadership pages) and should be run first at integration, when A's and C's pages land:
+`access-round6.spec.ts:57` (the home's saved-flight "Try again", A6's home), `screens-round13.spec.ts:150` (the
+leadership grid, C's corporate pages) and `:224` (the notices' "Coming up", C3's notices).
+
+### Old tests in other streams' files to rewrite (all steps of stream B together)
+
+| File (owner) | Tests | Why | B's replacement |
+|---|---|---|---|
+| `shell.spec.ts` (A) | `:49` (3 sizes), `:70`, `:90`, `:175` (en, ms) | round 14's airport bar and banner; the hub's flight search | `round15-airport` LN-T1, LN-T3; the Flights picker |
+| `smoke.spec.ts` (A) | `:139`, `:156` | the header names the visited airport; `/airports`' photographs | A4's NV-T6; `round15-airport` PG-12 |
+| `speed-round5.spec.ts` (A) | `:213` | "My needs" link | see above |
+| `round14-proportion.spec.ts` (A) | `:229`, `:259`, `:274` on `/kul`, `/pen`, `/kul/parking`, `/kul/transit`, `/kul/transport`, `/kul/facilities`; `:292` | round 14's grids on the hubs and sections | `round15-airport` LG-T3; `round15-sections` PG-T5 |
+| `motion-round11.spec.ts` (A) | `:75` and `:292` (`/en/flights` rows), `:187` (`/en/parking` row) | the pickers' video hero and drifting photograph | `round15-airport` PG-11 |
+| `handoffs.spec.ts` (A) | `:11`, `:27`, `:37`, `:47`, `:54`, `:129` | the round-14 overview, facilities, transit and section rows; "Lapangan Terbang Antarabangsa Pulau Pinang" | `round15-airport` PG-12, `round15-sections` |
+| `guides.spec.ts` (C) | `:65`, `:96`, `:204` | Transit's old h1 and blocks; Penang's planner link; a "Fast Track" heading on Facilities | `round15-sections` PG-T5, the short Transit pages, PG-T9 |
+| `round15-completeness.spec.ts` (S0) | `:224` (one CM-T5 canary) | AP-SD5 on About | C5's About |
+| `round14-alert.spec.ts` (A) | as listed in S0's log | | |
+
+### For stream A: B's public exports and their import paths
+
+| Export | Import | What A passes |
+|---|---|---|
+| `SectionsSheet` (client) | `import { SectionsSheet } from '@/components/airport/sections-sheet';` | `airport`, `currentPath` (the path without the locale), `open`, `onClose(options?)`, `id` (for the trigger's `aria-controls`), `triggerRef`; optional `terminal`, `onChangeAirport`, `className`. Needs a `NavDataProvider` above it, inside a positioned bar marked `data-site-header` (B1's request 5) |
+| `DeparturesPreview` (client) | `import { DeparturesPreview } from '@/components/flights/departures-preview';` | `follow` on the home (KLIA in the server HTML, the remembered airport after hydration), `heading: 'next' \| 'at'`, `headingLevel: 2 \| 3`, `rows` (5), `airport` on a hub, `className`. Needs a `NavDataProvider` |
+| `hubFacts` | `import { hubFacts } from '@/components/airport/hub-facts';` | `hubFacts(slug, t): HubFact[]` (at most `HUB_FACTS_MAX` = 3; also exports `HubFact`, `HubFactRecord`, `HubFactSpec`, `HUB_FACT_SPECS`) |
+| `meetingRows` (server) | `import { meetingRows } from '@/components/airport/meeting-rows.server';` | `meetingRows(slug, t): MeetingRow[]` (also `MeetingRecord`, `MeetingRow`) |
+| `pickerValues` (server) | `import { pickerValues } from '@/components/coming-soon/picker-values.server';` | `pickerValues(section, t): PickerValue[]` (also `PickerValue`, `PickerRecordKind`, `PickerSection`) |
+
+### What stream B no longer uses (for I2)
+
+**Files** with no importer left outside each other (`src/components/…`): `airport/{airport-header,airport-bar,
+section-nav,airport-title,airport-flight-tools,airport-flight-tools-lazy,airport-flight-search,ops-line}`,
+`transport/{transport-glance,transport-planner,transport-planner-url,transport-option-card,terminal-transfers,
+touts-warning,transfer-card,transport-table}`, `parking/{parking-price-matrix,car-park-list,car-park-list-url,
+car-park-card,parking-calculator-url}`, `facilities/{facilities-directory,facility-card,facility-quick-finds,
+place-listing}`, `commerce/{lounge-card,rest-explainer,terminal-sections,directory-notes,glance-panel,rail-cue}`,
+`flights/airline-facts`, `coming-soon/section-hub` (its test's `HUBS` import moves first).
+
+**Main-dictionary keys** (`src/lib/i18n/en.ts`, `ms.ts`; S0's, frozen) read only by those files:
+`airportPage.opsLine.{basis,basisDated,checking,services,servicesNone,servicesNotice,servicesPlanned}`,
+`airportPage.{quickTitle,searchTitle,sectionsLabel,terminalFilter}`, `demo.availabilityNote`,
+`shellExtras.airportBar.{overviewSuffix,sections,time}`, `shellExtras.comingSoon.badge`, `transport.stepFree`; and,
+in A's feature file, `heroMotion.videoNote`. In B's own feature files (B deletes them with the files at I2):
+`comingSoonPages.hub.*` (22 keys), 29 `commercePages` keys (`lounges.*`, `listing.*`, `partial.*`, `coverage.*`,
+`frame`, `filters.{cuisine,level,price}`), `flightPages.airline.*` (4), `mapPages.facilities.*` and `mapPages.frame.*`
+(25), and about 80 `transportPages` keys (`glance`, `matrix`, `fields`, `parking.*`, `planner.*`).
+
+**CSS**: in `globals.css` (S0's), the rules keyed on `[data-airport-chrome]` (line 2928 and its pair) and
+`[data-airport-tabs]` (line 2792): nothing renders either attribute now. `r15-b.css` has no unused class.
+
+### Requests for integration
+
+1. **I (no-JS local nav, stream B's own layout; for the integrator to schedule)**: without JavaScript the local
+   nav is its empty frame on every airport page. The layout keeps the nav in a Suspense boundary (flight detail
+   pages are rendered on request), and React's server renderer outlines a large completed boundary (the nav with
+   its Sections panel) into a hidden segment at the end of the document that only the inline `$RC` script moves
+   into place: the same cause B2 found in the directory. `polish2-round10.spec.ts:31` ("the local nav names the
+   airport of the page without scripts") fails for this reason and is left failing on purpose. The fix is B's (a
+   small boundary: the nav and its trigger in the shell, the panel's lists rendered when it opens), but it touches
+   every airport page's chrome and was not attempted at the end of this step.
+2. **S0 (`round15-budgets.mjs`)**: as B1's request 2 and B2's request 3, plus: tags, Pause buttons and "Not
+   published" inside closed `<details>` or a hidden layout's copy are not on the screen (Facilities, Penang's map,
+   the board, Parking above).
+3. **Lead (BU-1)**: KLIA Transit is still 358 px over in English and 452 in Malay after this step's cuts. What is
+   left is the spec's own blocks: the planner (725 px), the verdict, the case with three steps, the long-layover
+   block and "Rest airside or landside?" (597 px, spec block 6). Either the budget becomes about 4,800 / 5,200, or
+   "Rest airside or landside?" becomes a closed row (it is secondary for most connections). Lounges (+63 / +45) and
+   the shops directory (+39 / +52) are within 2 % of their budgets; the short hubs (+151) are B1's request 3.
+4. **Lead (BU-6b vs spec 3.8 Transport block 5)**: a tag on every option row puts 4 to 6 tags on a Transport first
+   screen; BU-6b allows 3. Suggest the row tag only where it differs from the list's "Official unless marked"
+   default, or a per-page exception.
+5. **I2**: delete the files, keys and CSS listed above.
+6. **I (quiet machine)**: run F-T12 and S-T7 again with no other build or suite running, before deciding on the
+   sheet and popover changes in Unfinished.
+
+### Unfinished
+
+- **The overruns in request 3 and 4** are measured and left for the lead.
+- **The local nav without JavaScript** (request 1): `polish2-round10.spec.ts:31` fails until it is fixed.
+- **Transport rows lose a tap before hydration** (decision 3): the list is client-rendered inside a Suspense
+  boundary; a row opened before hydration closes when the hydrated list replaces the fallback.
+- **4x CPU interaction budgets** (`round14-board.spec.ts:653` F-T12 and `round14-directory.spec.ts:479` S-T7): the
+  filter changes themselves are within 200 ms, but opening the directory's Filters sheet (native modal `<dialog>`,
+  450 to 1,000 ms) and the board's Filter popover (224 to 416 ms) are not, and the board's paging had long tasks of
+  51 to 185 ms, all measured on a machine shared with another agent (load average 2 to 3). The sheet's
+  `showModal()` alone is 195 to 256 ms on the 2,686-element directory; the next steps are a non-modal sheet with
+  its own focus handling, or a smaller document (`content-visibility` on the letter groups), each a change to
+  test on a quiet machine first (request 6).

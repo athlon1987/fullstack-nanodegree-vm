@@ -71,50 +71,68 @@ test.describe('page defects (round 11)', () => {
     expect((await request.get('/en/kul', { maxRedirects: 0 })).status()).toBe(200);
   });
 
+  // Round 15 (spec 3.8 Transport block 2), intended change: the fares figure is the answer card ("To KL
+  // Sentral"), which prints each dated fare once; it still reads the same in the server HTML and after
+  // hydration (round 11 item 6: it changed from "from RM 55" to "Today, until …").
   test('the KLIA fares figure reads the same in the server HTML and after hydration (item 6)', async ({ browser }) => {
     const texts: string[] = [];
     for (const javaScriptEnabled of [false, true]) {
       const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 1440, height: 900 } });
       const page = await context.newPage();
       if (javaScriptEnabled) await page.clock.install({ time: MORNING });
-      await page.goto('/en/kul/transport');
-      const figure = page.locator('[data-glance-figure]').first();
+      await page.goto('/en/kul/transport', { waitUntil: javaScriptEnabled ? 'networkidle' : 'load' });
+      const figure = page.locator('[data-block="transport-answer"]');
       await expect(figure).toContainText('RM 55');
-      if (javaScriptEnabled) await expect(page.locator('[data-transport-glance]')).toContainText('Today, until');
       texts.push((await figure.innerText()).replace(/\s+/g, ' ').trim());
       await context.close();
     }
     expect(texts[1]).toBe(texts[0]);
-    expect(texts[0]).toContain('from RM 55');
+    expect(texts[0]).toContain('Until 31 Dec 2026 RM 55');
+    expect(texts[0]).toContain('From 1 Jan 2027 RM 65');
   });
 
-  test('Kuching lists Transit as ready in the section bar and under "Ready now" (item 4)', async ({ page }) => {
+  // Round 15 (spec 2.5, LN-T2), intended change: the section bar and the "Ready now" panel are gone; the
+  // airport's own surfaces list what it offers. Kuching offers Flights and Transit: its Sections panel
+  // (here on its coming-soon parking page) and its hub's tiles link Transit, never marked coming soon.
+  test('Kuching lists Transit as offered in its Sections panel and on its hub (item 4)', async ({ page }) => {
     await page.goto('/en/kch/parking');
-    const transit = page.locator('a[href$="/kch/transit"]').filter({ hasText: 'Transit' });
-    await expect(page.locator('#ready-now').getByRole('link', { name: 'Transit' })).toBeVisible();
-    for (const link of await transit.all()) expect(await link.getAttribute('data-coming-soon'), 'Transit is not marked coming soon').toBeNull();
+    await expect(page.locator('#ready-now')).toHaveCount(0);
+    const panel = page.locator('[data-sections-panel]');
+    await expect(panel.locator('a[href="/en/kch/transit"]')).toHaveCount(1);
+    await expect(panel.locator('a[href="/en/kch/transit"]')).toHaveAttribute('data-section', 'transit');
+    await page.goto('/en/kch');
+    const tile = page.locator('main [data-block="hub-grid"] a[href="/en/kch/transit"]');
+    await expect(tile).toBeVisible();
+    await expect(tile).toContainText('Transit');
+    for (const link of await page.locator('a[href$="/kch/transit"]').all()) expect(await link.getAttribute('data-coming-soon'), 'Transit is not marked coming soon').toBeNull();
   });
 
-  test('island and remote airports promise the right kinds of connection (item 3)', async ({ page }) => {
+  // Round 15 (spec 3.11, PG-10), intended change: a coming-soon page makes no promises (round 11 named the
+  // kinds of connection to come, "To and from the island"); it says it is not in the prototype yet, where
+  // it is ready, and where to check today.
+  test('island and remote airports promise nothing; they say where to check today (item 3)', async ({ page }) => {
     await page.goto('/en/lbu/transport');
-    await expect(page.getByRole('heading', { name: 'To and from the island' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Transport at Labuan' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'To and from the island' })).toHaveCount(0);
     await expect(page.getByRole('main')).not.toContainText('Bus, taxi, e-hailing');
+    await expect(page.locator('main [data-block="ready-at"] a[href="/en/kul/transport"]')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Where to check today' })).toBeVisible();
     await page.goto('/ms/mzv/transport');
-    await expect(page.getByRole('heading', { name: 'Melalui udara, sungai dan jalan raya' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Melalui udara, sungai dan jalan raya' })).toHaveCount(0);
+    await expect(page.locator('main [data-where-to-check]')).toBeVisible();
   });
 
-  test('"Ready now" for an overview-only airport is a composed panel, beside the ready cards on desktop (item 5)', async ({ page }, testInfo) => {
+  // Round 15 (spec 3.11), intended change: the "Ready now" panel beside the ready cards became one "Ready
+  // at:" line (up to six airports) above "Where to check today".
+  test('a directory-only airport\'s coming-soon page says where the section is ready, in one line (item 5)', async ({ page }) => {
     await page.goto('/en/bbn/parking');
-    const ready = page.locator('#ready-now');
-    await ready.scrollIntoViewIfNeeded();
-    const background = await ready.evaluate((element) => getComputedStyle(element).backgroundColor);
-    expect(background).not.toBe('rgba(0, 0, 0, 0)');
-    if (testInfo.project.name === 'desktop') {
-      const elsewhere = page.locator('section[aria-labelledby="coming-soon-elsewhere"]');
-      const [a, b] = [(await ready.boundingBox())!, (await elsewhere.boundingBox())!];
-      expect(a.x + a.width, 'side by side').toBeLessThanOrEqual(b.x);
-      expect(Math.abs(a.y - b.y), 'tops aligned').toBeLessThan(40);
-    }
+    await expect(page.locator('#ready-now')).toHaveCount(0);
+    const ready = page.locator('main [data-block="ready-at"]');
+    await expect(ready).toContainText('Ready at:');
+    await expect(ready.getByRole('link')).toHaveText(['KLIA', 'Penang', 'Kota Kinabalu']);
+    const check = (await page.locator('main [data-block="where-to-check"]').boundingBox())!;
+    const line = (await ready.boundingBox())!;
+    expect(check.y, 'where to check follows the line').toBeGreaterThan(line.y);
   });
 
   test('a focused skip link keeps its padding (item 11)', async ({ page }) => {
@@ -164,9 +182,11 @@ test.describe('page defects (round 11)', () => {
     const covered = await page.evaluate(() => {
       const toast = [...document.querySelectorAll('[role="status"]')].find((node) => node.textContent?.includes('You are offline:'))!.firstElementChild!.getBoundingClientRect();
       const footer = document.querySelector('[data-site-footer]')!;
+      // Only what is drawn: the rows of a closed footer <details> are laid out for find-in-page but hidden
+      // (round 15's folded footer; stream A's request), so `checkVisibility()` leaves them out.
       const texts = [...footer.querySelectorAll('a, p, li')].filter((node) => {
         const rect = node.getBoundingClientRect();
-        return rect.height > 0 && rect.bottom > toast.top && rect.top < toast.bottom && rect.right > toast.left && rect.left < toast.right;
+        return node.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }) && rect.height > 0 && rect.bottom > toast.top && rect.top < toast.bottom && rect.right > toast.left && rect.left < toast.right;
       });
       return texts.map((node) => node.textContent?.trim());
     });

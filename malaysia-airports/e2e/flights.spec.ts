@@ -74,13 +74,22 @@ test.describe('flight board', () => {
     // Hour groups: one heading over each group's list (round 14: one list for every width, no table).
     await expect(main.getByRole('heading', { level: 3, name: /^From \d\d:00/ }).first()).toBeVisible();
     await expect(main.getByRole('table')).toHaveCount(0);
-    const statuses = main.getByRole('group', { name: 'Status' });
+    // Round 15 (spec 3.8 Board block 4), intended change: the status chips are inside the one Filter
+    // button (a popover on desktops, a sheet on phones), not on the board's face.
+    await expect(main.getByRole('group', { name: 'Status' })).toHaveCount(0);
+    const filter = main.locator('[data-board-filter]');
+    await filter.click();
+    const panel = page.locator('[data-board-filter-panel]');
+    const statuses = panel.getByRole('group', { name: 'Status' });
     const delayed = statuses.getByRole('button', { name: /^Delayed/ });
     await delayed.click();
     await expect(delayed).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/s=delayed/);
-    await statuses.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(filter).toContainText('1');
+    await panel.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page).not.toHaveURL(/s=/);
+    await panel.getByRole('button', { name: 'Show flights' }).click();
+    await expect(panel).toHaveCount(0);
 
     // Round 14 (spec 5.5, intended change): no three-hour window; the list runs from its anchored
     // start to the end of the day, and "Show earlier flights today" (a toggle) starts it at midnight.
@@ -94,11 +103,19 @@ test.describe('flight board', () => {
     await expect(subtitle).toHaveText('From 00:00 to the end of the day');
   });
 
+  // Round 15 (spec 3.8 Board block 4), intended change: the terminal lives in Filter (round 14 showed a
+  // "Showing KLIA Terminal 2 only" chip on the face); the Filter button counts it and All terminals clears it.
   test('the KLIA terminal filter in the URL narrows the board', async ({ page }) => {
     await page.goto('/en/kul/flights?dir=d&t=T2');
     const main = page.getByRole('main');
     await expect(main.getByText(/^KLIA Terminal 2, from \d\d:\d\d to the end of the day$/)).toBeVisible();
-    await main.getByRole('button', { name: /Showing KLIA Terminal 2 only/ }).click();
+    await expect(main.getByRole('button', { name: /Showing KLIA Terminal 2 only/ })).toHaveCount(0);
+    const filter = main.locator('[data-board-filter]');
+    await expect(filter.getByLabel('Filter (1)')).toBeVisible();
+    await filter.click();
+    const panel = page.locator('[data-board-filter-panel]');
+    await expect(panel.getByRole('radio', { name: 'Terminal 2' })).toBeChecked();
+    await panel.locator('label').filter({ hasText: 'All terminals' }).click();
     await expect(page).not.toHaveURL(/t=T2/);
   });
 
@@ -127,8 +144,11 @@ test.describe('flight page', () => {
     await expect(main.getByRole('heading', { name: 'Flight status' })).toBeVisible();
     await expect(main.getByRole('note', { name: 'Demonstration data' }).first()).toBeVisible();
     await expect(main.getByRole('heading', { level: 2, name: 'Your journey, step by step' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'If your flight is delayed or cancelled' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Flights and disruption' })).toHaveAttribute('href', '/en/help/flights');
+    // Round 15 (spec 3.7 block 8; PG-T10), intended change: help with a delay is one line, not a headed
+    // block: "Delayed or cancelled? Contact Malaysia Airlines. What to do ›" (the Help topic).
+    await expect(main.getByRole('heading', { name: 'If your flight is delayed or cancelled' })).toHaveCount(0);
+    await expect(main.locator('[data-disruption-line]')).toContainText('Delayed or cancelled? Contact Malaysia Airlines.');
+    await expect(main.locator('[data-disruption-line]').getByRole('link', { name: 'What to do' })).toHaveAttribute('href', '/en/help/flights');
     await expectNoAxeViolations(page);
 
     const save = main.getByRole('button', { name: 'Save flight' });
@@ -145,6 +165,9 @@ test.describe('flight page', () => {
   test('adds the flight to a calendar as a demonstration event', async ({ page, isMobile }) => {
     test.skip(isMobile, 'downloads are checked on desktop');
     await page.goto(FLIGHT);
+    // Round 15 (spec 3.7 block 5), intended change: Share and Add to calendar are under "More".
+    await expect(page.getByRole('main').getByRole('button', { name: 'Add to calendar' })).toBeHidden();
+    await page.getByRole('main').locator('[data-more-actions]').click();
     const download = page.waitForEvent('download');
     await page.getByRole('main').getByRole('button', { name: 'Add to calendar' }).click();
     const file = await download;
@@ -442,9 +465,17 @@ test.describe('fix round B: flight page', () => {
     await page.goto(FLIGHT);
     const main = page.getByRole('main');
     await expect(main.locator('[data-step="assistance"]')).toHaveCount(0);
+    // Round 15 (spec 3.7 block 6), intended change: the needs are inside "Personalise these steps", closed.
+    await main.locator('[data-personalise] > summary').click();
     await main.getByRole('button', { name: 'Wheelchair' }).click();
     await expect(main.getByRole('heading', { level: 3, name: 'Arrange assistance with Malaysia Airlines' })).toBeVisible();
-    await expect(main.locator('[data-step="assistance"]').getByText(/48 hours/)).toBeVisible();
+    // Round 15 (spec 3.7 block 7): the steps after the next two are one line until "Show all steps", and
+    // a step's notes (the airline's 48 hours among them) are in its closed "Good to know".
+    await main.locator('[data-show-all-steps]').click();
+    const assistance = main.locator('[data-step="assistance"]');
+    await expect(assistance.getByText(/48 hours/)).toBeHidden();
+    await assistance.locator('summary', { hasText: /^Good to know/ }).click();
+    await expect(assistance.getByText(/48 hours/)).toBeVisible();
     const mapLinks = main.locator('section[aria-labelledby="flight-journey-title"] a[href*="/kul/map"]');
     expect(await mapLinks.count()).toBeGreaterThan(0);
     for (const href of await mapLinks.evaluateAll((links) => links.map((link) => link.getAttribute('href')))) expect(href).toContain('sf=1');

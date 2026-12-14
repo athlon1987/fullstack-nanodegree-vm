@@ -128,15 +128,20 @@ async function Lounges({ params }: { params: AirportPageParams }) {
   );
 }
 
-/** A lounge as an equal tile: plate, name, kind, location, hours, its links, and a "Details" disclosure. */
+/**
+ * A lounge as an equal tile: plate, name, kind, location, hours, its links, and a "Details" disclosure.
+ * B6 (say it once, P6; BU-1 Lounges): the kind is not repeated under a name that already says it
+ * ("Plaza Premium Lounge" was followed by "Lounge"); "Plaza Premium First" still says "Lounge".
+ */
 function LoungeTile({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
+  const kindInName = entry.name.toLocaleLowerCase(lang).includes(entry.kind.toLocaleLowerCase(lang));
   return (
     <li id={entry.id} className="lounge-tile" data-lounge-tile="">
       <div className="lounge-tile-head">
         <LogoPlate box="tile" size="badge" name={entry.operator ?? entry.name} className="lounge-plate bg-page" />
         <div className="min-w-0">
           <h3 className="type-title-sm text-ink">{entry.name}</h3>
-          <p className="type-body-sm mt-0.5 text-ink-2">{entry.kind}</p>
+          {kindInName ? null : <p className="type-body-sm mt-0.5 text-ink-2">{entry.kind}</p>}
         </div>
       </div>
       <LoungeFacts entry={entry} lang={lang} />

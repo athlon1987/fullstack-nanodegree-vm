@@ -21,37 +21,49 @@ async function textSize(page: Page, size: 100 | 112 | 125) {
 }
 
 test.describe('answer first and placement (6.1.6)', () => {
+  // Round 15 (spec 3.8 Transport blocks 2 and 3; PG-T11): the answer card ("To KL Sentral": KLIA Ekspres,
+  // its time and fares) replaces round 14's glance, and the touting warning is one line under it ("Book
+  // taxis only at the coupon counters. Scam alerts ›"). Still: the fare first, on the first phone screen.
   test('transport: the KLIA Ekspres fare is on the first phone screen, above the touting warning', async ({ page }) => {
     await page.setViewportSize(phone);
     for (const lang of ['en', 'ms']) {
       await page.goto(`/${lang}/kul/transport`);
-      const glance = page.locator('[data-transport-glance]');
-      await expect(glance).toContainText('KLIA Ekspres');
-      const fare = glance.getByText('RM 55', { exact: true }).first();
-      const warning = page.getByRole('main').getByRole('note').filter({ hasText: lang === 'en' ? 'Book taxis only at the coupon counters' : 'Tempah teksi hanya di kaunter kupon' }).first();
+      await expect(page.locator('[data-transport-glance]')).toHaveCount(0);
+      const answer = page.locator('main [data-block="transport-answer"]');
+      await expect(answer).toHaveAttribute('data-answer', '');
+      await expect(answer).toContainText('KLIA Ekspres');
+      const fare = answer.getByText('RM 55', { exact: true }).first();
+      const warning = page.locator('main [data-block="scam-rule"]');
+      await expect(warning).toContainText(lang === 'en' ? 'Book taxis only at the coupon counters' : 'Tempah teksi hanya di kaunter kupon');
       await expect(fare).toBeVisible();
       await expect(warning).toBeVisible();
       // Measured after hydration (the fare row settles on today's fare once the clock is read).
       await expect.poll(async () => ((await fare.boundingBox())?.y ?? Infinity) < ((await warning.boundingBox())?.y ?? -Infinity), { message: 'fare above the warning' }).toBe(true);
       const fareBox = await fare.boundingBox();
-      // Was 1,658 px (English) and 1,846 px (Malay); now inside the first 844 px screen.
+      // Was 1,658 px (English) and 1,846 px (Malay) before round 4; inside the first 844 px screen.
       expect(fareBox!.y + fareBox!.height).toBeLessThan(phone.height);
     }
   });
 
-  test('transit: the verdict summary stays in view while the layover is changed on a phone', async ({ page }) => {
+  // Round 15 (spec 3.8 Transit block 2), intended change: the verdict summary above the form went; the
+  // result follows the form. Changing the layover still changes the verdict at once, and on a phone the
+  // verdict sits right under the form's last field.
+  test('transit: the verdict follows the form and changes with the layover on a phone', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.goto('/en/kul/transit');
-    const summary = page.locator('[data-verdict-summary]');
-    await expect(summary).toBeVisible();
+    await page.goto('/en/kul/transit', { waitUntil: 'networkidle' });
+    await expect(page.locator('[data-verdict-summary]')).toHaveCount(0);
+    const verdict = page.locator('main [data-transit-verdict]');
+    await expect(verdict).toBeVisible();
     const layover = page.getByRole('combobox', { name: 'Time between flights' });
     await expect(async () => {
       await layover.selectOption({ index: 0 });
-      await expect(summary).toHaveAttribute('data-verdict-summary', 'very-tight', { timeout: 2000 });
+      await expect(verdict).toHaveAttribute('data-transit-verdict', 'very-tight', { timeout: 2000 });
     }).toPass({ timeout: 20_000 });
-    await expect(summary).toBeInViewport();
-    await expect(summary).toContainText('Very tight');
-    await expect(summary.getByRole('link', { name: 'See the plan' })).toHaveAttribute('href', '#transit-verdict-title');
+    await expect(verdict.locator('#transit-verdict-title')).toContainText('Very tight');
+    const field = (await layover.boundingBox())!;
+    const result = (await verdict.boundingBox())!;
+    expect(result.y).toBeGreaterThan(field.y);
+    expect(result.y - (field.y + field.height)).toBeLessThan(200);
   });
 
   // Intended change (critique-redesign2 item 4, polish round): on a phone the drawing now comes
@@ -161,17 +173,22 @@ test.describe('density (6.1.7, A-14)', () => {
   const count = (page: Page, selector: string) =>
     page.evaluate((query) => [...document.querySelectorAll(`main ${query}`)].filter((element) => element.getBoundingClientRect().width > 0).length, selector);
 
-  test('one source list per section, each naming what it supports, and at most 8 type sizes', async ({ page }) => {
+  // Round 15 (spec 3.6 block 7, HO-5, BU-6c), intended change: one closed Sources and dates disclosure per
+  // page (round 4: one source list per section); each of its entries still names what it supports.
+  test('one Sources disclosure per page, each entry naming what it supports, and at most 8 type sizes', async ({ page }) => {
     await page.setViewportSize(phone);
-    // Before round 4: facilities 21 source toggles, transport 9, transit 16.
-    for (const [path, max] of [
-      ['/en/kul/facilities', 12],
-      ['/en/kul/transport', 5],
-      ['/en/kul/transit', 8],
+    for (const [path, supports] of [
+      ['/en/kul/facilities', 'Prayer room (surau)'],
+      ['/en/kul/transport', 'KLIA Ekspres (non-stop train to KL Sentral)'],
+      ['/en/kul/transit', 'Plan your connection'],
     ] as const) {
       await page.goto(path);
-      await expect(page.locator('[data-section-sources]').first()).toBeAttached();
-      expect(await count(page, 'summary[data-source-marker]'), path).toBeLessThanOrEqual(max);
+      const sources = page.locator('main [data-sources]');
+      await expect(sources, path).toHaveCount(1);
+      await expect(sources).not.toHaveAttribute('open', '');
+      await expect(page.locator('main [data-section-sources]'), path).toHaveCount(0);
+      expect(await count(page, 'summary[data-source-marker]'), path).toBe(0);
+      await expect(sources, path).toContainText(supports);
       const sizes = await page.evaluate(() => {
         const found = new Set<string>();
         for (const element of document.querySelectorAll('main *')) {
@@ -183,10 +200,6 @@ test.describe('density (6.1.7, A-14)', () => {
       });
       expect(sizes.length, `${path}: ${sizes.join(', ')}`).toBeLessThanOrEqual(8);
     }
-    await page.goto('/en/kul/facilities');
-    const lounges = page.getByRole('region', { name: /^Lounge/ });
-    await lounges.locator('[data-section-sources] summary').click();
-    await expect(lounges.locator('[data-source-cited-by]').first()).toContainText('For: ');
   });
 
   test('the map list states each level’s shared tag once instead of a tag per place', async ({ page, isMobile }) => {

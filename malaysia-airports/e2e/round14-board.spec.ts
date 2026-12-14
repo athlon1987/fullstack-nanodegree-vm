@@ -698,10 +698,12 @@ test.describe('F-T12: performance at 4x CPU', () => {
     const buttonEnd = await now();
     const paging = await read();
     const pagingLong = paging.long.filter((task) => (task.at >= scrollMark && task.at < scrollEnd) || (task.at >= buttonMark && task.at < buttonEnd));
-    // A status chip.
+    // A status chip. Round 15 (spec 3.8 Board block 4): the chips are inside the one Filter button (a
+    // popover here); opening it and pressing a chip are both interactions INP counts.
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);
-    await page.getByRole('main').getByRole('group', { name: 'Status' }).getByRole('button', { name: /^Delayed/ }).click();
+    await page.getByRole('main').locator('[data-board-filter]').click();
+    await page.locator('[data-board-filter-panel]').getByRole('group', { name: 'Status' }).getByRole('button', { name: /^Delayed/ }).click();
     await expect(page).toHaveURL(/s=delayed/);
     await page.waitForTimeout(1_000);
     const all = await read();

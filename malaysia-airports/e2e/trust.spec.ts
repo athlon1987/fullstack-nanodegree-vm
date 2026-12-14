@@ -29,20 +29,19 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('6.1.1 status lines from notices', () => {
-  test('the KLIA overview shows the notices date, never a checked time, and "Status not available" without a notice', async ({ page }) => {
-    await page.goto('/en/kul');
-    const status = page.getByRole('main').getByRole('region', { name: 'Services now' });
-    await expect(status.locator('[data-ops-service="aerotrain"]')).toBeVisible();
-    await expect(status).toContainText('From notices published up to 7 Oct 2026. No live operations feed is connected yet.');
-    await expect(status).not.toContainText(/Checked \d\d:\d\d/);
-    await expect(status).not.toContainText(/No disruption/i);
-    const unknown = status.locator('[data-ops-state="unknown"]').first();
-    await expect(unknown).toContainText('Status not available');
-    // Where to check, once under the lines, with the airport's official contacts.
-    await expect(status.locator('[data-ops-where]')).toContainText('Check the signs at the airport or ask at an information counter.');
-    await expect(status.locator('[data-ops-where]').getByRole('link', { name: 'Official contacts' })).toHaveAttribute('href', '/en/kul#airport-contacts');
-    // The Aerotrain notice carries its own date.
-    await expect(status.locator('[data-ops-service="aerotrain"]')).toContainText('Notice dated 7 Oct 2026');
+  // Round 15 (spec 3.3 block 1, 4.4 AP-KH1 and "Services now"; PG-T2), intended change: the hub has no
+  // services-status region. Its title carries one sentence only while an advisory or warning of the
+  // airport is in effect, and never a "Checked hh:mm" or a row of "Status not available"; with no such
+  // notice (as on this morning) there is no line at all, rather than a line saying nothing is wrong.
+  test('the KLIA hub never shows a checked time or "Status not available"; its status line appears only for a notice in effect', async ({ page }) => {
+    await page.goto('/en/kul', { waitUntil: 'networkidle' });
+    const main = page.getByRole('main');
+    await expect(main.getByRole('region', { name: 'Services now' })).toHaveCount(0);
+    await expect(main).not.toContainText(/Checked \d\d:\d\d/);
+    await expect(main).not.toContainText(/No disruption/i);
+    await expect(main.getByText('Status not available')).toHaveCount(0);
+    await expect(main.locator('[data-ops-state="unknown"]')).toHaveCount(0);
+    await expect(main.locator('[data-hub-status]')).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
 
@@ -58,8 +57,10 @@ test.describe('6.1.1 status lines from notices', () => {
     await expect(page.getByRole('main').locator('[data-ops-state="unknown"]').first()).toContainText('Status not available');
     await expect(page.getByRole('main')).toContainText('From notices published up to 7 Oct 2026; no live feed.');
 
+    // Round 15 (spec 3.3; PG-T2): the Malay hub has no status rows either, and never a checked time.
     await page.goto('/ms/kul');
-    await expect(page.getByRole('main').locator('[data-ops-state="unknown"]').first()).toContainText('Status tidak tersedia');
+    await expect(page.getByRole('main').locator('[data-ops-state="unknown"]')).toHaveCount(0);
+    await expect(page.getByRole('main').getByText('Status tidak tersedia')).toHaveCount(0);
     await expect(page.getByRole('main')).not.toContainText(/Disemak \d\d:\d\d/);
   });
 });
@@ -145,35 +146,45 @@ test.describe('6.1.6 placement', () => {
     }
   });
 
-  test('on a phone, Follow and My needs are within the first two screens of the flight page', async ({ page }) => {
+  // Round 15 (spec 3.7 block 6), intended change: "My needs" is the closed "Personalise these steps" in the
+  // page's own flow (its same-page link is gone). Follow and it are still within the first two screens.
+  test('on a phone, Follow and "Personalise these steps" are within the first two screens of the flight page', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/en/kul/flights/mh2626-20261118-d');
     const follow = page.getByRole('main').getByRole('button', { name: /^Follow/ });
-    const needs = page.getByRole('main').locator('[data-needs-link]');
+    const needs = page.locator('#needs-control[data-personalise] > summary');
     await expect(follow).toBeVisible();
-    await expect(needs).toHaveText('My needs');
+    await expect(needs).toHaveText('Personalise these steps');
     for (const [name, locator] of [
       ['Follow', follow],
-      ['My needs', needs],
+      ['Personalise these steps', needs],
     ] as const) {
       const top = await locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
       expect(top, name).toBeLessThan(2 * 844);
     }
     await needs.click();
-    await expect(page.locator('#needs-control')).toBeInViewport();
+    await expect(page.locator('#needs-control').getByRole('button', { name: 'Wheelchair' })).toBeInViewport();
   });
 });
 
 test.describe('6.1.8 thin and directory-only airports', () => {
-  test('Lawas has no empty journey-mode switcher, and says what is not published', async ({ page }) => {
+  // Round 15 (spec 3.5; PG-T4 directory-only; BU-6h), intended change: a directory-only hub says what it
+  // has in one honest sentence, with "What we have so far ›", where to check today and the full guides;
+  // the "own phone number: Not published" card and the airlines line are gone ("Not published" only beside
+  // who to ask).
+  test('Lawas has no empty journey-mode switcher, and says what it has and where to check today', async ({ page }) => {
     await page.goto('/en/lwy');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1 })).toContainText('Lawas Airport');
     await expect(main.getByRole('radio')).toHaveCount(0);
     await expect(main.getByText('What are you doing today?')).toHaveCount(0);
-    await expect(main.getByText('Our sources do not say which airlines fly here.', { exact: false })).toBeVisible();
-    await expect(main.locator('[data-own-contact="missing"]')).toContainText("This airport's own phone number");
-    await expect(main.locator('[data-own-contact="missing"]')).toContainText('Not published');
+    const only = main.locator('[data-block="directory-only"]');
+    await expect(only).toContainText('This prototype has this airport’s name, code and location only.');
+    await expect(only.getByRole('link', { name: /What we have so far/ })).toHaveAttribute('href', /\/en\/about-this-prototype#gaps/);
+    await expect(only.locator('[data-where-to-check]')).toContainText('Malaysia Airports website');
+    await expect(only.locator('[data-full-guides]')).toContainText('KLIA');
+    await expect(main.locator('[data-own-contact="missing"]')).toHaveCount(0);
+    await expect(main.getByText('Not published', { exact: true })).toHaveCount(0);
   });
 
   test('KLIA lists the airlines its content publishes', async ({ page }) => {
@@ -187,7 +198,8 @@ test.describe('6.1.8 thin and directory-only airports', () => {
     await expect(card('kul')).toHaveText('Flights and airport guide');
     await expect(card('kch')).toHaveText('Flights only');
     await expect(card('lwy')).toHaveText('Directory only');
-    await expect(page.getByRole('heading', { name: 'What each airport has here' })).toBeVisible();
+    // Round 15 (spec 3.13; BU-6c): the legend heading went; the badges are the legend.
+    await expect(page.getByRole('heading', { name: 'What each airport has here' })).toHaveCount(0);
     await expectNoAxeViolations(page);
     await page.goto('/ms/airports');
     await expect(card('lwy')).toHaveText('Direktori sahaja');

@@ -402,8 +402,6 @@ function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}
     commit({ ...EMPTY_OUTLET_FILTERS, gate: filters.gate, sort: filters.sort });
   };
 
-  const [sheetOpen, setSheetOpen] = useState(false);
-
   const servicesEmpty = filters.kind === 'service' && !items.some((item) => item.kind === 'service');
 
   /* ---- Round 15 (spec 3.8, D-2): the first view, and the rest in the static HTML ---- */
@@ -657,34 +655,33 @@ function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}
             ))}
           </NativeSelect>
 
-          <div className="dir-filters">
-            <Button variant="secondary" iconStart="sliders-horizontal" className="shrink-0" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(true)} data-filters-button="">
-              {t('commercePages.filters.toggle')}
-              {sheetCount > 0 ? ` (${sheetCount})` : null}
-            </Button>
-            {active > 0 ? (
-              <Button variant="quiet" iconStart="x" onClick={clearAll} className="shrink-0">
-                {t('commercePages.filters.clear')}
-              </Button>
-            ) : null}
-          </div>
-          <FilterSheet
-            open={sheetOpen}
-            onClose={() => setSheetOpen(false)}
+          <FiltersControl
+            label={t('commercePages.filters.toggle')}
+            count={sheetCount}
             title={t('commercePages.filters.title')}
-            footer={
+            clear={
+              // From 640 px only: on a phone "Clear all" took a line of its own beside Filters once a link's
+              // filters applied after hydration, moving the list down (CLS 0.149 at 390, round14-directory
+              // F2); a phone clears from the sheet's footer, or with Kind's "All" and Category's "All".
+              active > 0 ? (
+                <Button variant="quiet" iconStart="x" onClick={clearAll} className="shrink-0 max-sm:hidden">
+                  {t('commercePages.filters.clear')}
+                </Button>
+              ) : null
+            }
+            footer={(close) => (
               <>
                 {active > 0 ? (
                   <Button variant="quiet" iconStart="x" onClick={clearAll}>
                     {t('commercePages.filters.clear')}
                   </Button>
                 ) : null}
-                <Button onClick={() => setSheetOpen(false)}>{t.count('commercePages.directory.showResults', shown.length)}</Button>
+                <Button onClick={close}>{t.count('commercePages.directory.showResults', shown.length)}</Button>
               </>
-            }
+            )}
           >
             {renderFilters('sheet-')}
-          </FilterSheet>
+          </FiltersControl>
         </div>
       </div>
 
@@ -872,6 +869,39 @@ function AzJumpBar({ present, onReveal }: { present: ReadonlySet<AzKey>; onRevea
     heading.focus({ preventScroll: true });
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${azId(key)}`);
   };
+  /*
+   * Round 15 (B6): the bar's sticky range ends with the list. Past that end it used to slide up under
+   * the sticky local nav, half covered, its letters smaller than 24 px targets (axe target-size, WCAG
+   * 2.5.8) wherever the page's tail is taller than the window. Once the list's end passes the bar's
+   * resting line, the bar is hidden (`data-az-ended`, `visibility: hidden`) and comes back as soon as
+   * the list returns; a letter that has focus keeps the bar shown. Without scripts nothing hides.
+   */
+  useEffect(() => {
+    const element = bar.current;
+    const range = element?.parentElement;
+    if (!element || !range) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const style = getComputedStyle(element);
+      const resting = style.position === 'sticky' ? (Number.parseFloat(style.top) || 0) + element.offsetHeight : -Infinity;
+      const ended = range.getBoundingClientRect().bottom < resting - 0.5 && !element.contains(document.activeElement);
+      if (ended !== element.hasAttribute('data-az-ended')) element.toggleAttribute('data-az-ended', ended);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    element.addEventListener('focusout', schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      element.removeEventListener('focusout', schedule);
+    };
+  }, []);
   return (
     <nav
       ref={bar}
@@ -899,6 +929,32 @@ function AzJumpBar({ present, onReveal }: { present: ReadonlySet<AzKey>; onRevea
         )}
       </ol>
     </nav>
+  );
+}
+
+/**
+ * The Filters button and its sheet, with the sheet's open state of their own (round 15, B6). Round 15
+ * put every filter but Kind and Category in the sheet at both widths, and with the state in the
+ * directory, opening or closing the sheet rendered the whole directory again: 500 to 670 ms from the
+ * click to the next frame at 4x CPU with 114 tiles (S-T7, measured). Now only this part renders; the
+ * sheet's controls still call the directory's own `update`, so a change renders what it changes.
+ */
+function FiltersControl({ label, count, title, clear, footer, children }: { label: string; count: number; title: string; clear: ReactNode; footer: (close: () => void) => ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <div className="dir-filters">
+        <Button variant="secondary" iconStart="sliders-horizontal" className="shrink-0" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} data-filters-button="">
+          {label}
+          {count > 0 ? ` (${count})` : null}
+        </Button>
+        {clear}
+      </div>
+      <FilterSheet open={open} onClose={close} title={title} footer={footer(close)}>
+        {children}
+      </FilterSheet>
+    </>
   );
 }
 

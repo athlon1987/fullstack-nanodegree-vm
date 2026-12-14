@@ -74,69 +74,70 @@ test.describe('search index (round 5)', () => {
   });
 });
 
+/**
+ * Round 15 (spec 3.8 Parking; HO-5, BU-6b, BU-6c), intended change: the car-park cards (each with its
+ * source toggle, "Simulated space" and rate line) became one row per car park in the phone switch;
+ * a row opens to "To the terminal" and "Space now" with its one Demo label; the rate lines are in the
+ * closed "What our sources say"; the page has one Sources and dates disclosure.
+ */
 test.describe('parking density (A-14, 6.1.7, round 5)', () => {
-  test('one source list per section, one Demo marker in the car-park view, no feature or status chips on cards', async ({ page }) => {
+  test('one Sources disclosure, one Demo marker in an opened car-park row, no feature chips, and each rate line said once', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.goto('/en/kul/parking');
+    await page.goto('/en/kul/parking', { waitUntil: 'networkidle' });
     const main = page.getByRole('main');
-    const list = main.locator('section[aria-labelledby="car-parks-title"]');
-    await expect(list.locator('#car-park-kul-long-term-car-park')).toHaveCount(1);
+    const answer = main.locator('[data-block="parking-answer"]');
+    const row = answer.locator('details#car-park-kul-long-term-car-park');
+    await expect(row).toHaveCount(1);
+    await row.locator('summary').click();
     // Wait for the simulated space (read after the clock).
-    await expect(list.locator('#car-park-kul-long-term-car-park')).toContainText(/bays? free|% full/);
+    await expect(row).toContainText(/bays? free|% full/);
 
     const counts = await main.evaluate((root) => {
       const shown = (element: Element) => element.getBoundingClientRect().height > 0;
       const count = (selector: string, within: Element = root) => [...within.querySelectorAll(selector)].filter(shown).length;
-      const list = root.querySelector('section[aria-labelledby="car-parks-title"]')!;
+      const row = root.querySelector('#car-park-kul-long-term-car-park')!;
       const sizes = new Set(
         [...root.querySelectorAll('*')].filter((element) => shown(element) && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim())).map((element) => getComputedStyle(element).fontSize),
       );
       return {
         sourceToggles: count('[data-source-marker]'),
-        listToggles: count('[data-source-marker]', list),
         sectionLists: count('[data-section-sources]'),
-        demoMarkersInList: count('[data-demo-marker]', list),
-        demoBannersInList: count('[data-demo-banner]', list),
-        cardChips: [...list.querySelectorAll('article span.min-h-chip')].filter(shown).map((chip) => chip.textContent!.trim()),
+        sources: root.querySelectorAll('[data-sources]').length,
+        demoMarkersInRow: count('[data-demo-marker]', row),
+        chips: [...root.querySelectorAll('[data-parking-answer-r15] span.min-h-chip')].filter(shown).map((chip) => chip.textContent!.trim()),
         provenanceTags: count('[data-provenance]'),
         typeSizes: sizes.size,
       };
     });
     // Round four: 8 source toggles (one per card and per price row), 4 "Demo" tags beside the space, 13 chips on the cards.
-    expect(counts.listToggles).toBe(1);
-    expect(counts.sectionLists).toBe(2);
-    expect(counts.sourceToggles).toBeLessThanOrEqual(3);
-    expect(counts.demoMarkersInList).toBe(1);
-    expect(counts.demoBannersInList).toBe(1);
-    // Only the simulated space is a chip now.
-    expect(counts.cardChips.every((text) => /bays? free|% full/.test(text)), counts.cardChips.join(' | ')).toBe(true);
+    expect(counts.sourceToggles).toBe(0);
+    expect(counts.sectionLists).toBe(0);
+    expect(counts.sources).toBe(1);
+    expect(counts.demoMarkersInRow).toBe(1);
+    // Only the simulated space is a chip (in the row that is open; the phone page draws no table).
+    expect(counts.chips.every((text) => /bays? free|% full/.test(text)), counts.chips.join(' | ')).toBe(true);
     expect(counts.provenanceTags).toBeLessThanOrEqual(4);
     expect(counts.typeSizes).toBeLessThanOrEqual(8);
 
-    // Every card still says, in words, that its space is simulated, and keeps its one rate line (6.1.3).
-    const cards = list.getByRole('article');
-    const total = await cards.count();
-    expect(total).toBeGreaterThanOrEqual(4);
-    for (let index = 0; index < total; index += 1) {
-      await expect(cards.nth(index)).toContainText('Simulated space');
-      await expect(cards.nth(index).locator('[data-rate-line]')).toHaveCount(1);
-    }
-    // The section's sources name the car parks they support.
-    const sources = list.locator('[data-section-sources] summary');
-    await sources.click();
-    await expect(list.locator('[data-section-sources]')).toContainText('Long Term Car Park');
-    // Round 14: opening the sources jumps past the car-park cards, which then settle into place (A5's
-    // `Reveal`, about a second); axe reads text mid-fade at a lower contrast, so check once they have.
-    await expect(list.locator('[data-reveal]:not([data-reveal="done"])')).toHaveCount(0);
+    // Every car park keeps its one rate line (6.1.3), once, in "What our sources say".
+    const said = main.locator('details[data-block="sources-say"]');
+    await said.locator('summary').click();
+    await expect(said.locator('[data-rate-line]')).toHaveCount(4);
+    // The page's sources name the car parks they support.
+    const sources = main.locator('[data-sources]');
+    await sources.locator('summary').click();
+    await expect(sources).toContainText('Long Term Car Park');
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);
   });
 
-  test('Malay: the car-park cards say "Ruang simulasi" and the list has one Demo marker', async ({ page }) => {
+  test('Malay: a car-park row opens to "Ruang kini" with its one Demo marker', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.goto('/ms/kul/parking');
-    const list = page.getByRole('main').locator('section[aria-labelledby="car-parks-title"]');
-    await expect(list.getByRole('article').first()).toContainText('Ruang simulasi');
-    await expect(list.locator('[data-demo-marker]:visible')).toHaveCount(1);
+    await page.goto('/ms/kul/parking', { waitUntil: 'networkidle' });
+    const row = page.getByRole('main').locator('[data-block="parking-answer"] details[data-row]').first();
+    await row.locator('summary').click();
+    await expect(row).toContainText('Ruang kini');
+    await expect(row.locator('[data-demo-marker]:visible')).toHaveCount(1);
   });
 });
 
@@ -167,22 +168,23 @@ test.describe('transport fare row (round 5)', () => {
     }
   });
 
-  test('the row has one line per dated fare before and after the date is known', async ({ browser }) => {
-    const counts: number[] = [];
+  // Round 15 (spec 3.8 Transport block 2), intended change: the answer card (round 14: the glance's fare
+  // row) prints each dated fare once, the same before and after the date is read: "Until 31 Dec 2026 RM 55"
+  // and "From 1 Jan 2027 RM 65", with and without JavaScript.
+  test('the answer has one line per dated fare before and after the date is known', async ({ browser }) => {
+    const lines: string[][] = [];
     for (const javaScriptEnabled of [false, true]) {
       const context = await browser.newContext({ javaScriptEnabled, viewport: desktop });
       const page = await context.newPage();
       if (javaScriptEnabled) await page.clock.setFixedTime(NOVEMBER);
       await page.goto('/en/kul/transport');
-      const glance = page.locator('[data-transport-glance]');
-      await expect(glance).toContainText('KLIA Ekspres');
-      if (javaScriptEnabled) await expect(glance).toContainText('Today, until');
-      else await expect(glance).toContainText('from RM 55');
-      counts.push(await glance.locator('[data-glance-periods] > li').count());
+      const answer = page.locator('[data-block="transport-answer"]');
+      await expect(answer).toContainText('KLIA Ekspres');
+      lines.push((await answer.locator('dt').allInnerTexts()).filter((text) => /^(Until|From) /.test(text)));
       await context.close();
     }
-    expect(counts[0]).toBeGreaterThanOrEqual(2);
-    expect(counts[1]).toBe(counts[0]);
+    expect(lines[0]).toEqual(['Until 31 Dec 2026', 'From 1 Jan 2027']);
+    expect(lines[1]).toEqual(lines[0]);
   });
 
   for (const lang of ['en', 'ms'] as const) {
@@ -191,10 +193,10 @@ test.describe('transport fare row (round 5)', () => {
       await page.clock.setFixedTime(NOVEMBER);
       await page.setViewportSize(phone);
       await page.goto(`/${lang}/kul/transport`);
-      const glance = page.locator('[data-transport-glance]');
-      const fare = glance.getByText('RM 55', { exact: true }).first();
+      const fare = page.locator('[data-block="transport-answer"]').getByText('RM 55', { exact: true }).first();
       await expect(fare).toBeVisible();
-      const warning = page.getByRole('main').getByRole('note').filter({ hasText: lang === 'en' ? 'Book taxis only at the coupon counters' : 'Tempah teksi hanya di kaunter kupon' }).first();
+      const warning = page.locator('main [data-block="scam-rule"]');
+      await expect(warning).toContainText(lang === 'en' ? 'Book taxis only at the coupon counters' : 'Tempah teksi hanya di kaunter kupon');
       await expect.poll(async () => ((await fare.boundingBox())?.y ?? Infinity) < ((await warning.boundingBox())?.y ?? -Infinity)).toBe(true);
       const box = (await fare.boundingBox())!;
       // Malay was at 881 px (round four), under the 844 px screen.
@@ -208,7 +210,7 @@ test.describe('transport fare row (round 5)', () => {
     await page.setViewportSize(desktop);
     for (const lang of ['en', 'ms']) {
       await page.goto(`/${lang}/kul/transport`);
-      const fare = page.locator('[data-transport-glance]').getByText('RM 55', { exact: true }).first();
+      const fare = page.locator('[data-block="transport-answer"]').getByText('RM 55', { exact: true }).first();
       await expect(fare).toBeVisible();
       const box = (await fare.boundingBox())!;
       expect(box.y + box.height, lang).toBeLessThan(desktop.height);
