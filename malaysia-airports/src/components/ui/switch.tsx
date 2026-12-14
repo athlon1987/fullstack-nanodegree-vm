@@ -27,7 +27,8 @@ export function Switch({ label, hint, className, id, ...rest }: SwitchProps) {
       <label htmlFor={switchId} className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center py-1">
         <span className="type-body font-semibold text-ink">{label}</span>
         {hint ? (
-          <span id={`${switchId}-hint`} className="type-caption text-ink-2">
+          // Round 15 (I1, stream C's request; BU-6a): the hint in 14 px ink, not 12 px small print.
+          <span id={`${switchId}-hint`} className="type-body-sm text-ink">
             {hint}
           </span>
         ) : null}

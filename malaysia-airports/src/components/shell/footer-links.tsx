@@ -4,8 +4,11 @@ import { usePathname } from 'next/navigation';
 import { useMemo, type MouseEvent as ReactMouseEvent } from 'react';
 import { cn } from '@/lib/cn';
 import { useAirportContext } from '@/lib/hooks';
-import { useT } from '@/lib/i18n/client';
-import { stripLocale } from '@/lib/locale';
+import { getAirport } from '@/content/airports';
+import { useLang, useT } from '@/lib/i18n/client';
+import { localeHref, stripLocale } from '@/lib/locale';
+import { JsonLd } from '@/lib/seo/json-ld';
+import { absoluteUrl } from '@/lib/seo/site';
 import { useNavData } from '@/lib/nav/nav-data-context';
 import { resolveItems, sectionLinkHref, type SectionId } from '@/lib/nav/site-tree';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -102,11 +105,26 @@ export function DisplaySettingsLink({ href, label, className }: { href: string; 
  */
 export function FooterBreadcrumb() {
   const t = useT();
+  const lang = useLang();
   const pathname = usePathname();
-  const trail = useMemo(() => footerTrail(stripLocale(pathname ?? '/'), t), [pathname, t]);
+  const path = stripLocale(pathname ?? '/');
+  const trail = useMemo(() => footerTrail(path, t), [path, t]);
   if (trail.length === 0) return null;
+  // The airport pages (hub, sections, Meeting, a flight, an outlet) lost their content-area breadcrumb
+  // and its BreadcrumbList with it (spec 3.1); the trail's own JSON-LD keeps it in the page for them
+  // (spec 2.7: "breadcrumb JSON-LD stays in the page", A-30; I2). The network pages emit their own.
+  const airportPage = Boolean(getAirport(path.split('/').filter(Boolean)[0] ?? ''));
+  const structured = airportPage
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        // The current page, last, is listed without a link of its own (as `Breadcrumbs` did).
+        itemListElement: trail.map((step, index) => ({ '@type': 'ListItem', position: index + 1, name: step.label, ...(step.current ? {} : { item: absoluteUrl(localeHref(lang, step.href)) }) })),
+      }
+    : null;
   return (
     <nav aria-label={t('nav.breadcrumbLabel')} data-footer-breadcrumb="" className="mb-6 border-b border-[rgb(255_255_255/0.14)] pb-4 max-md:hidden">
+      {structured ? <JsonLd data={structured} /> : null}
       <ol className="type-body-sm flex flex-wrap items-center gap-x-1.5 gap-y-1 text-ink-2">
         {trail.map((step, index) => (
           <li key={step.href} className="flex min-h-6 items-center gap-1.5">

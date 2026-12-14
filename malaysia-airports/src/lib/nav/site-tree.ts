@@ -115,7 +115,7 @@ export const SITE_NODES = {
   map: section('map', 'siteNav.labels.map'),
   facilities: section('facilities', 'siteNav.labels.facilities', 'siteNav.tiles.facilities'),
   'shop-dine': section('shop-dine', 'siteNav.labels.shopDine'),
-  lounges: section('lounges', 'siteNav.labels.lounges'),
+  lounges: section('lounges', 'siteNav.labels.lounges', 'siteNav.tiles.lounges'),
   transit: section('transit', 'siteNav.labels.transit'),
   transport: section('transport', 'siteNav.labels.transport', 'siteNav.tiles.transport'),
   parking: section('parking', 'siteNav.labels.parking'),
@@ -129,7 +129,7 @@ export const SITE_NODES = {
   airports: page('/airports', 'siteNav.labels.airports', { icon: 'tower-control' }),
 
   // Travel guides (D-5, D-18).
-  guides: page('/guides', 'siteNav.labels.guides', { menuLabelKey: 'siteNav.labels.allGuides', icon: 'route' }),
+  guides: page('/guides', 'siteNav.labels.guides', { menuLabelKey: 'siteNav.labels.allGuides', tileLabelKey: 'siteNav.tiles.guides', icon: 'route' }),
   'guide.first-time': page('/guides/first-time', 'siteNav.labels.guide.firstTime'),
   'guide.departing': page('/guides/departing', 'siteNav.labels.guide.departing'),
   'guide.check-in': page('/guides/check-in', 'siteNav.labels.guide.checkIn'),

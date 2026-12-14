@@ -101,7 +101,8 @@ export function SegmentedControl<T extends string = string>({
               <span>{option.label}</span>
               {/* Round 14 (integration; round14-b.md, B6 request 2): the hint is text, so it keeps the
                   segment's full colour; at 80 % opacity axe measured it below 4.5:1. */}
-              {option.hint ? <span className="type-caption mt-0.5 font-medium">{option.hint}</span> : null}
+              {/* Round 15 (I1, BU-6a): 14 px, not 12 px small print. */}
+              {option.hint ? <span className="type-body-sm mt-0.5 font-medium">{option.hint}</span> : null}
             </span>
           </label>
         ))}

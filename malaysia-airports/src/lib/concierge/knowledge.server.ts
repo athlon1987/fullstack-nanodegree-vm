@@ -42,9 +42,13 @@ const EXTRA_ALIASES: Readonly<Record<string, readonly string[]>> = {
   kch: ['kuching airport'],
 };
 
-/** A guide section's address: the guide page and the section heading's id (`section-{id}`, as the guide page renders it). */
+/**
+ * A guide section's address: the guide page and the section heading's id. Round 15 (C4, I1): the
+ * guide template gives each section heading the bare content id (`before-you-leave`), unique per
+ * guide; round 14's `section-{id}` form is gone.
+ */
 export function guideSectionHref(slug: string, sectionId: string): string {
-  return `/guides/${slug}#section-${sectionId}`;
+  return `/guides/${slug}#${sectionId}`;
 }
 
 function aliasesFor(airport: (typeof AIRPORTS)[number]): string[] {

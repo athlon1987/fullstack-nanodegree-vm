@@ -91,7 +91,10 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
                   prerendered and the strip's height is in the first paint. */}
               <AlertStrip lang={lang} />
               <SiteHeader lang={lang} />
-              <main id="main" tabIndex={-1} className="flex min-h-[60dvh] flex-1 flex-col">
+              {/* I1 (streams A and C): `<main>` is at least the window below the concept banner and the
+                  header, so on a short page the footer starts below the first screen instead of
+                  filling it with its links (BU-2 counts the first screen's choices). */}
+              <main id="main" tabIndex={-1} className="flex min-h-[calc(100svh-var(--header-h)-2rem)] flex-1 flex-col">
                 {children}
               </main>
               <SiteFooter lang={lang} />

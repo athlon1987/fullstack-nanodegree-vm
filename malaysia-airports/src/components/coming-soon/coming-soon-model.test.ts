@@ -5,7 +5,8 @@ import { ms } from '@/lib/i18n/ms';
 import { AIRPORT_SECTION_IDS, sectionPath } from '@/components/shell/sections';
 import { airportSections } from '@/components/shell/sections.server';
 import { NEAR_KM, SECTION_COPY_KEY, SECTION_POINTS, airportAccess, airportsReadyFor, comingSoonImage, isRegionalPhoto, nearbyPhotos, officialLinkFor, promiseKey, readyItemsFor, stolLeadKey, type PageSection } from './coming-soon-model';
-import { HUBS, hubAirports, type HubId } from './section-hub';
+import { SECTION_DISPLAY_ORDER } from '@/lib/nav/site-tree';
+import { airportsOffering } from '@/components/shell/sections.server';
 
 const PAGE_SECTIONS = AIRPORT_SECTION_IDS.filter((section): section is PageSection => section !== 'overview');
 const lookup = (dictionary: object, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], dictionary);
@@ -136,21 +137,23 @@ describe('coming-soon pages (round 10, client request 4)', () => {
   });
 });
 
-describe('network pages of sections (round 10)', () => {
-  it('put every airport either in "ready" or in "coming soon", by content', () => {
-    for (const hub of Object.keys(HUBS) as HubId[]) {
-      const { ready, soon } = hubAirports(hub);
-      expect(ready.length + soon.length, hub).toBe(AIRPORTS.length);
-      for (const entry of ready) expect(entry.sections.every((section) => airportSections(entry.airport.slug).includes(section)), hub).toBe(true);
-      for (const airport of soon) expect(HUBS[hub].sections.some((section) => airportSections(airport.slug).includes(section)), `${hub} ${airport.slug}`).toBe(false);
+// Round 15 (I2): the round-10 network pages (`section-hub.tsx`, its `HUBS` and copy) gave way to the
+// national pickers (spec 3.12, B5): each lists the airports that offer its section, and says one
+// sentence for the rest. `picker-values.test.ts` checks each tile's value.
+describe('national pickers (round 15, replacing the round-10 network pages)', () => {
+  it('list every airport either as offering the section or among "the other N airports", by content', () => {
+    for (const section of SECTION_DISPLAY_ORDER) {
+      const offering = airportsOffering(section);
+      expect(offering.length, section).toBeGreaterThan(0);
+      for (const slug of offering) expect(airportSections(slug), `${section} ${slug}`).toContain(section);
+      const rest = AIRPORTS.filter((airport) => !offering.includes(airport.slug));
+      expect(offering.length + rest.length, section).toBe(AIRPORTS.length);
     }
   });
 
   it('have their copy in both languages', () => {
     for (const dictionary of [en, ms]) {
-      for (const hub of Object.values(HUBS)) {
-        for (const field of ['title', 'lead', 'metaDescription']) expect(lookup(dictionary, `comingSoonPages.hub.${hub.copy}.${field}`), `${hub.copy}.${field}`).toEqual(expect.any(String));
-      }
+      for (const field of ['choose', 'notYet.one', 'notYet.other']) expect(lookup(dictionary, `comingSoonPages.r15.picker.${field}`), field).toEqual(expect.any(String));
     }
   });
 });

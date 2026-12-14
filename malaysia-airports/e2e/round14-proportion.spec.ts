@@ -34,42 +34,37 @@ interface Listed {
   prepare?: (page: Page) => Promise<void>;
 }
 
-/** Open every group of Malaysia Airports' place listing (closed `<details>` by default). */
-const openPlaceGroups = async (page: Page) => {
-  await page.evaluate(() => {
-    for (const details of document.querySelectorAll<HTMLDetailsElement>('[data-place-listing] details')) details.open = true;
-  });
-};
 
+/**
+ * Round 15 (I2, spec 4 and 3.x): most round-14 listed grids left their pages with the calm redesign:
+ * car-park, transit, transfer and facility cards became one card of rows (PG-T7, PG-T9, Transit,
+ * PG-T11 in `round15-sections`), the help centre's, Company overview's, hubs' and Sections' grids are
+ * S0's equal `TileGrid` (PG-T3, LG-T3 and the text-spacing tests of `round15-airport`, `round15-content`),
+ * the guides' and corporate cards are tiles and rows (`round15-content` "C1/C2 text spacing"), and the
+ * lounges are tiles checked for equal heights in `round14-directory`. The grids that remain listed:
+ */
 const LISTED: Listed[] = [
-  { path: '/kul/parking', grids: ['car-parks'], specGrids: '1' },
-  { path: '/kul/transit', grids: ['transit-between', 'transit-layover', 'transit-leaving', 'transit-late'], specGrids: '2, 3, 4, 5' },
-  { path: '/kul/transport', grids: ['terminal-transfers', 'inside-terminal'], specGrids: '6' },
-  { path: '/kul/facilities', grids: ['place-list', 'facility-cards', 'facility-placeholders'], specGrids: '9, 10', prepare: openPlaceGroups },
-  { path: '/help', grids: ['help-topics', 'help-contacts'], specGrids: '11, 12' },
-  // Polish X3: the airport's quick actions (spec 4.4 "quick actions at 1440" were uniform, phones were not).
-  { path: '/kul', grids: ['glance', 'airport-contacts', 'quick-actions'], specGrids: '12, 13 and the quick actions' },
-  { path: '/pen', grids: ['quick-actions'], specGrids: 'the quick actions, Penang' },
   // Round 15 (spec 3.2): the gateways left the home; its grid of six equal airport tiles ("Choose your
   // airport") is listed instead. The nine tiles are the shared TileGrid (round15-home, PG-T1).
   { path: '', grids: ['home-airports'], specGrids: 'the home airport tiles' },
-  { path: '/corporate/leadership', grids: ['leadership-board', 'leadership-committees', 'leadership-management'], specGrids: '14' },
-  { path: '/guides', grids: ['guides-hub', 'guides-next'], specGrids: '15' },
-  { path: '/guides/baggage', grids: ['guide-related', 'guide-airport-notes'], specGrids: '15' },
-  { path: '/corporate/news', grids: ['news'], specGrids: '16' },
-  // The corporate home's section index was "already uniform" in English (spec 4.4) but not in Malay (210 to 230 px).
-  { path: '/corporate', grids: ['corporate-sections', 'news-teasers', 'corporate-facts'], specGrids: '16, 17 and the section index' },
-  { path: '/corporate/about', grids: ['corporate-facts'], specGrids: '17' },
-  { path: '/kul/map', grids: ['map-unplaced'], specGrids: '18' },
-  // Integration (round 14, A7): Stream B's grids 7 and 8, each letter group of the directory a grid.
-  { path: '/kul/lounges', grids: ['lounges'], specGrids: '7' },
+  // Round 15 (C2): the Board and Management grids stay; the committees became rows in the biographies.
+  // The two grids are the panels of one Board / Management switch (I2), so each is measured with its
+  // option chosen. Grid 18 (the map's "Not on the plan" cards) left: spec 3.8 Terminal map block 5 makes
+  // it a closed group of rows ("Location as published").
+  { path: '/corporate/leadership', grids: ['leadership-board'], specGrids: '14 (Board)' },
+  {
+    path: '/corporate/leadership',
+    grids: ['leadership-management'],
+    specGrids: '14 (Management)',
+    prepare: async (page) => {
+      // The switch option's label, as a visitor chooses it (a DOM click: the sticky corporate local nav
+      // can sit over the label once the page has scrolled).
+      await page.locator('label.corp-switch-option', { has: page.locator('input[name="leaders"][data-switch-option="2"]') }).evaluate((label: HTMLElement) => label.click());
+      await expect(page.locator('[data-proportion="leadership-management"]')).toBeVisible();
+    },
+  },
+  // Integration (round 14, A7): Stream B's grid 8, each letter group of the directory a grid.
   { path: '/kul/shop-dine', grids: ['directory'], specGrids: '8' },
-  // The same components with other airports' content: reservations are measured on these too.
-  { path: '/pen/parking', grids: ['car-parks'], specGrids: '1, Penang' },
-  { path: '/pen/facilities', grids: ['place-list', 'facility-cards', 'facility-placeholders'], specGrids: '9, 10, Penang', prepare: openPlaceGroups },
-  { path: '/bki/transit', grids: ['transit-notes', 'transit-late'], specGrids: '4, 5, Kota Kinabalu' },
-  // Round 15 (spec 3.20): /journey is one column (find a flight, saved flights, parked car, My needs,
-  // saved places); the two-panel grid 19 is gone, so the page has no listed grid.
 ];
 
 const LANGS = ['en', 'ms'] as const;
@@ -239,7 +234,7 @@ test.describe('round 14 proportion (spec 4, 10.3)', () => {
       }
     });
 
-    test(`P-T2 and P-T7 at 125 % text on ${item.path}`, async ({ page }) => {
+    test(`P-T2 and P-T7 at 125 % text on ${item.path} (grids ${item.specGrids})`, async ({ page }) => {
       for (const lang of LANGS) {
         for (const width of [390, 1440]) {
           await open(page, lang, item, width, { textSize: 125 });
@@ -254,7 +249,7 @@ test.describe('round 14 proportion (spec 4, 10.3)', () => {
       }
     });
 
-    test(`P-T5 text spacing (WCAG 1.4.12) on ${item.path}`, async ({ page }) => {
+    test(`P-T5 text spacing (WCAG 1.4.12) on ${item.path} (grids ${item.specGrids})`, async ({ page }) => {
       for (const lang of LANGS) {
         for (const width of [390, 1440]) {
           await open(page, lang, item, width, { spacing: true });
@@ -272,9 +267,11 @@ test.describe('round 14 proportion (spec 4, 10.3)', () => {
     });
   }
 
-  test('polish X3: the home airport tiles and the airport quick actions are equal at 768 px too (en, ms)', async ({ page }) => {
+  // Round 15 (I2): the airport quick actions left the hub (spec 4.4); its tiles are S0's TileGrid,
+  // equal at every width in round15-airport LG-T3.
+  test('polish X3: the home airport tiles are equal at 768 px too (en, ms)', async ({ page }) => {
     for (const lang of LANGS) {
-      for (const [path, grid] of [['', 'home-airports'], ['/kul', 'quick-actions']] as const) {
+      for (const [path, grid] of [['', 'home-airports']] as const) {
         await open(page, lang, { path, grids: [grid], specGrids: '' }, 768);
         const report = (await measureGrids(page)).find((item) => item.grid === grid)!;
         const where = `/${lang}${path} at 768 px, ${grid}`;

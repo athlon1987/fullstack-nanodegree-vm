@@ -61,7 +61,8 @@ export function PreferencesControls({ compact = false, className }: { compact?: 
         />
       </div>
       <div className={cn('flex flex-wrap items-center justify-between gap-3', !compact && 'border-t border-line pt-5')}>
-        <p className="type-caption text-ink-2">{t('preferences.savedLocally')}</p>
+        {/* Round 15 (I1, BU-6a): 14 px ink, not 12 px small print. */}
+        <p className="type-body-sm text-ink">{t('preferences.savedLocally')}</p>
         <Button variant="secondary" size="sm" onClick={() => reset()}>
           {t('preferences.reset')}
         </Button>

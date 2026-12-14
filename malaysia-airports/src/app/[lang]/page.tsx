@@ -8,9 +8,9 @@ import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { PageType } from '@/components/common/page-type';
 import { Container } from '@/components/ui/container';
 import { HomeAirports, HomeHero, homeMediaIds } from '@/components/home/home-sections';
-import { HomeDeparturesStub } from '@/components/home/home-departures-stub';
 import { HomeExplore } from '@/components/home/home-explore';
 import { CreditsSlot } from '@/components/shell/credits-slot';
+import { DeparturesPreview } from '@/components/flights/departures-preview';
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = toLang(await routeLang());
@@ -40,8 +40,9 @@ export default async function HomePage() {
         <HomeHero lang={lang} />
         <Container>
           <HomeExplore tiles={homeGridModel({ t, nav: navData() })} heading={t('siteNav.home.explore')} />
-          {/* TODO(I1): B's `<DeparturesPreview follow heading="at" />` replaces the stub (spec 7.3). */}
-          <HomeDeparturesStub className="home-departures" />
+          {/* Stream B's preview (spec 3.2 block 3): KLIA in the server HTML, the remembered airport's
+              board after hydration. `home-departures` carries the phone gap above it (A6 decision 1). */}
+          <DeparturesPreview follow heading="at" className="home-departures" />
           <HomeAirports lang={lang} />
         </Container>
         <CreditsSlot lang={lang} ids={homeMediaIds()} page="home" />

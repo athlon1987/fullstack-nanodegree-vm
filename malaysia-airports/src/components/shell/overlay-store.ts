@@ -13,8 +13,11 @@
 import { useSyncExternalStore } from 'react';
 import type { AirportSectionId } from './sections';
 
-/** The overlays the shell owns. */
-export type OverlayName = 'search' | 'concierge' | 'preferences' | 'airport' | 'menu';
+/**
+ * The overlays the shell owns. `sections`: the chosen airport's Sections sheet, opened from the
+ * header's airport button off airport pages (and the phone Menu's airport row), round 15 spec 2.3.
+ */
+export type OverlayName = 'search' | 'concierge' | 'preferences' | 'airport' | 'menu' | 'sections';
 
 /** Optional data for the overlay being opened. */
 export interface OverlayPayload {
@@ -134,5 +137,7 @@ export const overlays = {
   openPreferences: () => openOverlay('preferences'),
   openAirportSwitcher: (then?: AirportSectionId, thenQuery?: string) => openOverlay('airport', then ? { then, ...(thenQuery ? { thenQuery } : {}) } : {}),
   openMenu: () => openOverlay('menu'),
+  /** The chosen airport's Sections sheet, hanging from the site header (off airport pages only). */
+  openSections: () => openOverlay('sections'),
   close: () => closeOverlay(),
 };

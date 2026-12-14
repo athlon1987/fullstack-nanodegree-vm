@@ -1,5 +1,6 @@
 import { UNDATED_LABEL, formatAsOf, pick, sourcePublisher, sourcePublisherIsForeign, sourceTitle, sourceTitleIsForeign } from '@/content/values';
 import type { Source } from '@/content/types';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { formatList } from '@/lib/format';
 import type { Translator } from '@/lib/i18n/translate';
@@ -40,6 +41,12 @@ export interface SourcesGroup {
 export interface SourcesDisclosureProps {
   t: Translator;
   groups: readonly SourcesGroup[];
+  /**
+   * Words the sources say that the page does not show elsewhere (Parking: each car park's own
+   * description and rate line, spec 3.8 Parking block 2), under a heading, before the sources.
+   * I1, stream B's request: the free-text slot, so they sit inside the one disclosure.
+   */
+  notes?: { heading: string; content: ReactNode; id?: string };
   /** Airport pages: the place name and where its gaps are listed. */
   airport?: { name: string; gapsHref: string };
   /** Other pages with gaps (About this prototype `#gaps`): "What we have not checked ›". */
@@ -69,7 +76,7 @@ export function listedGroups(groups: readonly SourcesGroup[]): (SourcesGroup & {
   return out;
 }
 
-export function SourcesDisclosure({ t, groups, airport, gapsHref, id, className }: SourcesDisclosureProps) {
+export function SourcesDisclosure({ t, groups, airport, gapsHref, notes, id, className }: SourcesDisclosureProps) {
   const count = countSources(groups);
   if (count === 0) return null;
   return (
@@ -96,6 +103,14 @@ export function SourcesDisclosure({ t, groups, airport, gapsHref, id, className 
             </li>
           ) : null}
         </ul>
+        {notes ? (
+          <div className="mt-4" data-sources-notes="">
+            <p id={notes.id} className="type-body-sm font-semibold text-ink">
+              {notes.heading}
+            </p>
+            {notes.content}
+          </div>
+        ) : null}
         {listedGroups(groups).map((group) => {
           const headingId = id ? `${id}-group-${group.index}` : undefined;
           return (

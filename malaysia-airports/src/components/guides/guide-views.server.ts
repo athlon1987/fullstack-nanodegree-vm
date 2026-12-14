@@ -16,7 +16,7 @@ import {
   type Provenance,
   type Source,
 } from '@/content';
-import { GUIDE_GROUPS, GUIDE_IMAGES, GUIDE_INDEX_GROUPS, GUIDE_NOTE_DIRECTION, GUIDE_NOTE_EXCLUDE, GUIDE_NOTE_TOPICS, guideIcon, type GuideGroupId, type GuideIndexGroupId } from './guide-meta';
+import { GUIDE_IMAGES, GUIDE_INDEX_GROUPS, GUIDE_NOTE_DIRECTION, GUIDE_NOTE_EXCLUDE, GUIDE_NOTE_TOPICS, guideIcon, type GuideIndexGroupId } from './guide-meta';
 import { airportName, MAIN_AIRPORTS, nodeLabel, siteNode, type NodeId, type SiteNodeSpec } from '@/lib/nav/site-tree';
 import { navData } from '@/lib/nav/site-tree.server';
 import type { Translator } from '@/lib/i18n/translate';
@@ -140,16 +140,6 @@ export function guideStepView(guide: Guide | undefined, stepId: string, lang: La
     if (step) return step;
   }
   return undefined;
-}
-
-/** Hub groups with their guide cards, in display order. */
-export function guideGroups(lang: Lang): { id: GuideGroupId; cards: GuideCardView[] }[] {
-  const placed = new Set(GUIDE_GROUPS.flatMap((group) => group.slugs));
-  return GUIDE_GROUPS.map((group, index) => {
-    const listed = group.slugs.map((slug) => GUIDES.find((guide) => guide.slug === slug)).filter((guide): guide is Guide => Boolean(guide));
-    const extra = index === GUIDE_GROUPS.length - 1 ? GUIDES.filter((guide) => !placed.has(guide.slug)) : [];
-    return { id: group.id, cards: [...listed, ...extra].map((guide) => toGuideCard(guide, lang)) };
-  });
 }
 
 export function toNoteView(note: GuideNote, lang: Lang): AirportNoteView {

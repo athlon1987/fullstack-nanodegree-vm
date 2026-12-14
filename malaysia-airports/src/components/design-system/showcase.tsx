@@ -22,7 +22,6 @@ import { toStripView } from '@/components/alerts/alert-data.server';
 import { LocaleLink } from '@/components/common/locale-link';
 import { NotPublished } from '@/components/common/not-published';
 import { NoticeCard } from '@/components/common/notice-card';
-import { ProvenanceLegend } from '@/components/common/provenance-legend';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { QuickAction } from '@/components/common/quick-action';
 import { SectionHeading } from '@/components/common/section-heading';
@@ -492,9 +491,7 @@ export function StatusShowcase({ t, lang }: ShowcaseProps) {
             </div>
             <SourceNote sources={resolveSources(kul.sources)} defaultOpen className="mt-5" />
           </Demo>
-          <Demo name="ProvenanceLegend" className="block">
-            <ProvenanceLegend headingLevel={4} />
-          </Demo>
+          {/* Round 15 (spec 1.2 BU-6c, I2): no legend anywhere; the tags explain themselves on About this prototype. */}
         </DemoGrid>
       </DsGroup>
       <DsGroup title={t('designSystem.groups.demoData')}>

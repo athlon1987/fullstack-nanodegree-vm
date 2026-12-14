@@ -3,15 +3,15 @@ import { AIRPORTS } from '@/content';
 import { en } from '@/lib/i18n/en';
 import { ms } from '@/lib/i18n/ms';
 import { DEMO_AIRPORT_SLUGS } from '@/lib/providers/demo-routes';
-import { JOURNEY_ACTIONS } from '@/components/home/journey-actions';
+import { getT } from '@/lib/i18n';
+import { SECTION_DISPLAY_ORDER, homeGridModel, menuModel, networkSectionHref, sectionLinkHref, stripSoftHyphens } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
 import {
   AIRPORT_SECTIONS,
   AIRPORT_SECTION_IDS,
-  PRIMARY_NAV,
   hasSection,
   notPublishedPath,
   notPublishedRedirectPath,
-  primaryNavHref,
   sameSectionPath,
   sectionHref,
   sectionPath,
@@ -20,6 +20,7 @@ import { offeredSectionMap, sectionAvailability } from './sections.server';
 
 const availability = sectionAvailability();
 const offered = offeredSectionMap();
+const nav = navData();
 
 describe('sectionHref (A-07): a link named after a section never lands on the overview', () => {
   it('covers every airport and every section', () => {
@@ -47,9 +48,9 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
     expect(sectionHref('flights', null, availability)).toBe('/flights');
     // Round 15 (spec 2.3, J1): Transit has its own national picker; before, links named Transit landed on Facilities.
     expect(sectionHref('transit', null, availability)).toBe('/transit');
-    for (const item of PRIMARY_NAV) {
-      if (item.section) expect(primaryNavHref(item, null, availability), item.id).not.toMatch(/^\/airports/);
-    }
+    // Round 15 (I2, PRIMARY_NAV retired): the site tree's network links (menus, footer, tiles with no
+    // airport chosen) never send a section to All airports.
+    for (const section of SECTION_DISPLAY_ORDER) expect(networkSectionHref(section, nav), section).not.toMatch(/^\/airports/);
   });
 
   it('redirects the retired "not published" notice to the real URL (round 10)', () => {
@@ -59,11 +60,13 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
     expect(notPublishedRedirectPath(null, null)).toBe('/airports');
   });
 
-  it('keeps the primary navigation honest at every airport', () => {
+  it('keeps the navigation honest at every airport: a section link goes into the airport where it is offered, else to its network link, never to the hub', () => {
+    // Round 15 (I2, PRIMARY_NAV retired; spec 2.2 network rule): the site tree's section links.
     for (const airport of AIRPORTS) {
-      for (const item of PRIMARY_NAV) {
-        const href = primaryNavHref(item, { airport: airport.slug }, availability);
-        if (item.section) expect(href, `${airport.slug} ${item.id}`).not.toBe(`/${airport.slug}`);
+      for (const section of SECTION_DISPLAY_ORDER) {
+        const href = sectionLinkHref(section, { nav, selection: { airport: airport.slug } });
+        expect(href, `${airport.slug} ${section}`).not.toBe(`/${airport.slug}`);
+        expect(href, `${airport.slug} ${section}`).toBe((nav.offered[airport.slug] ?? []).includes(section) ? sectionPath(airport.slug, section) : networkSectionHref(section, nav));
       }
     }
   });
@@ -83,20 +86,24 @@ describe('sectionHref (A-07): a link named after a section never lands on the ov
 });
 
 describe('section glossary (A-21): one noun per section', () => {
-  it('uses the same label in the section tabs, the primary navigation and the home tiles', () => {
-    for (const dictionary of [en, ms]) {
-      const label = (key: string): string => key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], dictionary) as string;
-      const tabs = Object.fromEntries(AIRPORT_SECTIONS.map((section) => [section.id, label(section.labelKey)]));
-      // Tiles: every quick action is titled with its section's tab label.
-      for (const actions of Object.values(JOURNEY_ACTIONS)) {
-        for (const action of actions) {
-          expect(label(`home.actions.${action.copy}.title`), `${dictionary === en ? 'en' : 'ms'} ${action.copy}`).toBe(tabs[action.section]);
-        }
+  it('uses one label per section in the home tiles and the menus', () => {
+    // Round 15 (I2: the round-14 quick actions and PRIMARY_NAV are gone): the home grid's section
+    // tiles and the At the airport and Flights menus name each section with one label (P11; tiles may
+    // carry Malay soft hyphens).
+    for (const lang of ['en', 'ms'] as const) {
+      const t = getT(lang);
+      const tiles = homeGridModel({ t, nav }).filter((tile) => tile.section);
+      expect(tiles.length, lang).toBeGreaterThanOrEqual(7);
+      const items = ['at-airport', 'flights'].flatMap((id) => menuModel(id as 'at-airport' | 'flights', { t, nav }).columns.flatMap((column) => column.items));
+      let compared = 0;
+      for (const tile of tiles) {
+        const item = items.find((entry) => entry.section === tile.section && !entry.key.startsWith('board:'));
+        if (!item) continue;
+        compared += 1;
+        expect(stripSoftHyphens(tile.label), `${lang} ${tile.section}`).toBe(stripSoftHyphens(item.label));
       }
-      // Primary navigation items that stand for one section use that section's label.
-      for (const item of PRIMARY_NAV) {
-        if (item.section && !item.fallbacks) expect(label(item.labelKey), item.id).toBe(tabs[item.section]);
-      }
+      // Map, Facilities, Shops and food, Lounges, Transport, Parking at least (Flights' menu form differs, P11).
+      expect(compared, lang).toBeGreaterThanOrEqual(6);
     }
   });
 

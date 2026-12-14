@@ -134,9 +134,13 @@ test.describe('airport context', () => {
     await page.reload();
     await expect(current).toBeVisible();
 
-    // The remembered choice is marked in the chooser next time.
+    // Off airport pages the button opens Penang's Sections sheet (I1, spec 2.3), which ends with
+    // "Change airport"; the remembered choice is marked in the chooser it opens.
     await current.click();
-    await expect(page.getByRole('dialog').getByRole('button', { name: /^PEN Penang/ })).toHaveAttribute('aria-current', 'true');
+    const sheet = page.getByRole('banner').locator('[data-sections-panel]');
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('link', { name: 'Change airport' }).click();
+    await expect(page.getByRole('dialog', { name: 'Go to an airport' }).getByRole('button', { name: /^PEN Penang/ })).toHaveAttribute('aria-current', 'true');
   });
 
   test('choosing from an airport page keeps the section', async ({ page }) => {
@@ -157,7 +161,9 @@ test.describe('airport context', () => {
 
   // Redesign 1c: the directory's first screen is the airports' photographs, above the search and
   // the filters, and the search still narrows every group, that one included.
-  test('the directory opens with photographs above the filters, and the search still narrows them', async ({ page }) => {
+  // Round 15 (spec 3.13, PG-12, I2): the h1, then the search with Filter right under it, then the
+  // lists; the international airports' photo tiles still start on the first screen.
+  test('the directory opens with the search under the h1, photographs on the first screen, and the search narrows them', async ({ page }) => {
     await page.goto('/en/airports');
     const height = page.viewportSize()?.height ?? 0;
     const group = page.getByRole('main').getByRole('region', { name: /^International airports/ });
@@ -167,10 +173,12 @@ test.describe('airport context', () => {
     await expect(filters).toBeVisible();
     // Measured once the directory has hydrated (its tree is replaced once, so retry the reading).
     await expect(async () => {
+      const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())?.y ?? Infinity;
       const photo = (await firstPhoto.boundingBox())?.y ?? Infinity;
-      const form = (await filters.boundingBox())?.y ?? -Infinity;
+      const form = (await filters.boundingBox())?.y ?? Infinity;
       expect(photo, 'a photograph in the first screen').toBeLessThan(height);
-      expect(photo, 'the photographs come before the filters').toBeLessThan(form);
+      expect(form, 'the search follows the h1').toBeGreaterThan(h1);
+      expect(form, 'the search comes before the photographs').toBeLessThan(photo);
     }).toPass();
     await expect(group.locator('[data-airport]')).toHaveCount(5);
     const search = page.getByRole('search', { name: 'Filter airports' }).getByRole('searchbox');

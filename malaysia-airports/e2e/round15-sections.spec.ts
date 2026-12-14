@@ -825,7 +825,8 @@ test.describe('B6: the parking answer keeps the measured hand-off (6.1.9)', () =
 test.describe('B6: one fact, one answer for the Long Term Car Park (6.1.3)', () => {
   test('Parking\'s "What our sources say" and the concierge give the same not-verified rate line', async ({ page }) => {
     await page.goto('/en/kul/parking');
-    const said = page.locator('main details[data-block="sources-say"]');
+    // "What our sources say" is inside Sources and dates since integration (spec 3.8 Parking block 2).
+    const said = page.locator('main [data-sources] [data-sources-say]');
     const ltcp = said.locator('[data-rate-line]').filter({ hasText: /daily maximum of RM\s32/ });
     await expect(ltcp).toHaveCount(1);
     const pageLine = (await ltcp.textContent())!.trim();

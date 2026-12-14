@@ -8,13 +8,15 @@ import { expectNoAxeViolations } from './support/axe';
  */
 
 test.describe('round 2 hand-offs', () => {
-  test('B-01: the KLIA overview and the home strip show the service status lines', async ({ page }) => {
+  // Round 15 (spec 4.4, 3.3; I2): the hub's "Services now" block went; a notice in effect shows on the
+  // hub's one status line, and the service lines stay where they act: the transit planner's gate step
+  // (D-08 below) and the flight page's security step (queue estimates, round15-sections PG-T10).
+  test('B-01: the KLIA hub and the home show no service status block; the service lines stay in the steps', async ({ page }) => {
     await page.goto('/en/kul');
     const main = page.getByRole('main');
-    const status = main.getByRole('region', { name: 'Services now' });
-    await expect(status.getByRole('heading', { name: 'Services now' })).toBeVisible();
-    await expect(status.locator('[data-ops-service="aerotrain"]')).toBeVisible();
-    await expect(status.locator('[data-ops-service="immigration"]')).toContainText('Queue estimates');
+    await expect(main.getByRole('region', { name: 'Services now' })).toHaveCount(0);
+    await expect(main.locator('[data-ops-service]')).toHaveCount(0);
+    await expect(main.getByText('Status not available', { exact: false })).toHaveCount(0);
 
     await expectNoAxeViolations(page);
     // Round 15 (spec 4.2 SH-H2d): the home's "Services at KLIA now" row said nothing a passenger could
@@ -25,47 +27,65 @@ test.describe('round 2 hand-offs', () => {
     await expect(page.getByRole('main').locator('[data-ops-service]')).toHaveCount(0);
   });
 
-  test('D-02: the KLIA overview lists Fast Track per terminal with its details and booking site', async ({ page }) => {
+  // Round 15 (spec 3.8 Facilities, 4.4; I2): "Services you can book" left the hub; Fast Track is a row
+  // of Facilities with one place per terminal (the ids the old links used) and its booking site.
+  test('D-02: Facilities lists Fast Track per terminal with its booking site, and the hub has no booking block', async ({ page }) => {
     await page.goto('/en/kul');
-    const services = page.getByRole('main').getByRole('region', { name: 'Services you can book' });
-    await expect(services.getByRole('heading', { level: 3, name: /Fast Track/ })).toHaveCount(2);
-    await expect(services.getByRole('link', { name: 'Fast Track details' }).first()).toHaveAttribute('href', '/en/kul/facilities#kul-t1-fast-track');
-    await expect(services.getByRole('link', { name: 'Fast Track details' }).last()).toHaveAttribute('href', '/en/kul/facilities#kul-t2-fast-track');
-    await expect(services.getByRole('link', { name: /Booking site/ }).first()).toHaveAttribute('href', 'https://www.myairportfasttrack.com/');
-    await expect(services).toContainText('Not published in our sources: price, hours');
+    await expect(page.getByRole('main').getByRole('region', { name: 'Services you can book' })).toHaveCount(0);
+    await page.goto('/en/kul/facilities#kul-t1-fast-track');
+    const main = page.getByRole('main');
+    for (const id of ['kul-t1-fast-track', 'kul-t2-fast-track']) {
+      const place = main.locator(`[id="${id}"]`);
+      await expect(place, id).toHaveCount(1);
+      await expect(place.locator('a[href="https://www.myairportfasttrack.com/"]'), id).toHaveCount(1);
+    }
+    await expect(main.locator('#kul-t1-fast-track')).toBeVisible();
   });
 
-  test('D-05: parking, facilities and transport point to the single list of gaps in one line', async ({ page }) => {
+  // Round 15 (spec HO-4, HO-T5; I2): the one line became the Sources and dates disclosure's second link,
+  // "What we have not checked at KLIA ›", to the same single list.
+  test('D-05: parking, facilities and transport point to the single list of gaps from their one Sources disclosure', async ({ page }) => {
     for (const section of ['parking', 'facilities', 'transport']) {
       await page.goto(`/en/kul/${section}`);
       const main = page.getByRole('main');
-      await expect(main.getByRole('link', { name: 'See the gaps at KLIA' })).toHaveAttribute('href', '/en/about-this-prototype#gaps-kul');
+      await expect(main.locator('[data-sources]')).toHaveCount(1);
+      await expect(main.locator('[data-sources] a[href="/en/about-this-prototype#gaps-kul"]')).toHaveCount(1);
+      await expect(main.locator('[data-sources] a[href="/en/about-this-prototype#gaps-kul"]')).toHaveText(/What we have not checked at KLIA/);
       // The long note itself lives only on About this prototype.
       await expect(main.getByText('What this prototype has not verified at KLIA', { exact: true })).toHaveCount(0);
     }
   });
 
-  test('D-08: the transit gate step for Terminal 1 reads the Aerotrain notices', async ({ page }) => {
+  // Round 15 (spec 3.8 Transit block 3, AP-TS4; I2): "Your plan" keeps its steps and drops the status
+  // box, so the gate step no longer carries a live Aerotrain service line; the step itself still says how
+  // to reach the C gates and what to do when the Aerotrain is closed.
+  test('D-08: the transit gate step for Terminal 1 tells the Aerotrain route, with no status box', async ({ page }) => {
     await page.goto('/en/kul/transit?from=T2&to=T1&ticket=protected&arr=intl&dep=intl&layover=180');
-    const step = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Go to your gate' }) }).first();
-    await expect(step.locator('[data-ops-service="aerotrain"]')).toBeVisible();
-    await expect(step.locator('[data-ops-service="aerotrain"]')).toContainText(/Aerotrain to the C gates/);
+    const main = page.getByRole('main');
+    const step = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Go to your gate' }) }).first();
+    await expect(step).toContainText(/Take the Aerotrain from the Main Terminal Building to the Satellite Building/);
+    await expect(step).toContainText(/If the Aerotrain is closed, follow the signs to the bus/);
+    await expect(main.locator('[data-ops-service]')).toHaveCount(0);
   });
 
   test('D-09: Malay pages name the airport in Malay', async ({ page }) => {
     await page.goto('/ms/pen');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Lapangan Terbang Antarabangsa Pulau Pinang');
     await expect(page).toHaveTitle(/Lapangan Terbang Antarabangsa Pulau Pinang/);
+    // Round 15 (spec 2.4): the local nav names the place in Malay.
+    await expect(page.locator('[data-local-nav]').getByRole('link', { name: 'Pulau Pinang', exact: true })).toBeVisible();
     await page.goto('/ms/pen/transport');
     await expect(page).toHaveTitle(/Pulau Pinang/);
+    // Round 15 (spec 3.13, D-9; I2): All 39 airports' tiles name the place, in Malay.
     await page.goto('/ms/airports');
-    await expect(page.getByRole('main').getByRole('link', { name: 'Lapangan Terbang Antarabangsa Pulau Pinang' })).toBeVisible();
-    // Verification round two: the overview's board preview named the airport in English on /ms
-    // (its subtitle line). Cited English source titles may still contain the English name.
+    await expect(page.getByRole('main').getByRole('link', { name: /^Pulau Pinang/ }).first()).toBeVisible();
+    // Verification round two: the board preview named the airport in English on /ms. Round 15: the
+    // hub's departures preview (B1) names it in Malay; cited English source titles may still contain
+    // the English name.
     await page.goto('/ms/pen');
-    const board = page.getByRole('main').locator('.surface-board');
-    await expect(board.locator('p').filter({ hasText: /^Lapangan Terbang Antarabangsa Pulau Pinang$/ })).toBeVisible();
-    await expect(board.locator('p').filter({ hasText: /^Penang International Airport$/ })).toHaveCount(0);
+    const preview = page.getByRole('main').locator('[data-block="departures-preview"]');
+    await expect(preview.getByRole('link', { name: /Pulau Pinang/ }).first()).toBeVisible();
+    await expect(preview.getByText('Penang International Airport', { exact: false })).toHaveCount(0);
   });
 
   // Round 15 (spec 4.2 SH-H5): the home's sample timeline is gone (the real one is on every flight
@@ -134,14 +154,15 @@ test.describe('round 2 hand-offs', () => {
     await expect(page.locator('[data-block="explore"]').getByRole('link', { name: 'Shops and food' })).toHaveAttribute('href', '/en/kul/shop-dine');
   });
 
-  test('A-14: facilities say the shared provenance once, and only the other items carry a tag', async ({ page }) => {
+  // Round 15 (spec HO-3, HO-4, D-14; I2): "Official unless marked otherwise" lines went with round 2's
+  // density pass; every fact keeps its own tag, at most one per row (BU-6b).
+  test('A-14: facilities give every place exactly one tag, and no "unless marked otherwise" line', async ({ page }) => {
     await page.goto('/en/kul/facilities');
     const main = page.getByRole('main');
-    await expect(main.locator('[data-provenance-default="official"]')).toContainText('unless marked otherwise');
-    const cards = await main.locator('article[id^="kul-"]').count();
-    const tags = await main.locator('article [data-provenance]').count();
-    expect(tags).toBeLessThan(cards / 2);
-    await expect(main.locator('article [data-provenance="official"]')).toHaveCount(0);
+    await expect(main.getByText('unless marked otherwise', { exact: false })).toHaveCount(0);
+    const counts = await main.locator('[data-entry]').evaluateAll((entries) => entries.map((entry) => entry.querySelectorAll('[data-tag]').length));
+    expect(counts.length).toBeGreaterThan(20);
+    expect(counts.every((count) => count === 1), counts.join(',')).toBe(true);
   });
 
   test('E-17: the privacy page describes the measurement and the switch turns it off', async ({ page }) => {

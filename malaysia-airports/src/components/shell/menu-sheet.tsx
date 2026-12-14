@@ -1,17 +1,18 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { getAirport, localizeAirport } from '@/content/airports';
-import { pick } from '@/content/values';
 import { cn } from '@/lib/cn';
 import { useAirportContext } from '@/lib/hooks';
+import { useUrlPathname } from '@/lib/hooks/use-url';
 import { useT } from '@/lib/i18n/client';
+import { stripLocale } from '@/lib/locale';
 import { useNavData } from '@/lib/nav/nav-data-context';
-import { SITE_MENUS, phoneMenuModel, siteNode, type NavLink, type PhoneGroupModel } from '@/lib/nav/site-tree';
+import { SITE_MENUS, airportName, phoneMenuModel, siteNode, type NavLink, type PhoneGroupModel } from '@/lib/nav/site-tree';
 import { MahbLogo } from '@/components/art/mahb-logo';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { isAirportPath } from './airport-switcher';
 import { LanguageSwitch } from './language-switch';
 import { closeOverlay, currentOverlay, overlays, restoreOverlayFocus, useOverlayOpen } from './overlay-store';
 import { useShellData } from './shell-context';
@@ -114,19 +115,27 @@ function LevelRow({ link, icon, gapBefore, yourAirport, onNavigate }: { link: Na
 }
 
 /** The airport row of level 1: "Choose airport" (gold edge) until an airport is chosen, then that airport. Opens the chooser. */
-function AirportRow({ onChoose }: { onChoose: () => void }) {
+function AirportRow({ onChoose, onSections }: { onChoose: () => void; onSections: () => void }) {
   const t = useT();
   const { choice, selection, hydrated } = useAirportContext();
-  const airport = choice ? getAirport(choice.airport) : undefined;
-  const label = choice ? (selection?.terminal || !airport ? pick(choice.label, t.lang) : localizeAirport(airport, t.lang).shortName) : t('siteNav.airportButton.choose');
-  const unset = hydrated && !choice;
+  const pathname = useUrlPathname();
+  const onAirportPage = pathname !== null && isAirportPath(stripLocale(pathname));
+  // The header button's three states (spec 2.3, 2.6): "Choose airport" (the chooser); with an airport
+  // chosen, off airport pages, "KLIA · Sections" (its Sections sheet, which ends with "Change
+  // airport"); on a page under `/[airport]`, whose local nav carries Sections, "Change airport".
+  const state: 'choose' | 'change' | 'sections' = onAirportPage ? 'change' : choice ? 'sections' : 'choose';
+  const place = choice ? airportName(choice.airport, t.lang) : '';
+  const placeLabel = selection?.terminal ? t('siteNav.airportButton.withTerminal', { airport: place, terminal: selection.terminal }) : place;
+  const label = state === 'sections' ? t('siteNav.phoneMenu.airportSections', { airport: placeLabel }) : state === 'change' ? t('siteNav.airportButton.changeName') : t('siteNav.airportButton.choose');
+  const unset = hydrated && !choice && state === 'choose';
   return (
     <button
       type="button"
-      // No aria-expanded: the Menu closes as the chooser opens, so this row never shows an open state.
+      // No aria-expanded: the Menu closes as the chooser or the Sections sheet opens, so this row
+      // never shows an open state.
       aria-haspopup="dialog"
-      data-menu-airport=""
-      onClick={onChoose}
+      data-menu-airport={state}
+      onClick={state === 'sections' ? onSections : onChoose}
       className={cn(
         'mt-1 flex h-12 w-full shrink-0 items-center gap-2 rounded-pill border pr-3.5 pl-3 text-left text-sm font-semibold transition-colors duration-fast',
         unset ? 'border-[1.5px] border-gold bg-gold-soft text-ink hover:border-gold-ink' : 'border-line-strong bg-surface text-ink hover:border-line-control',
@@ -216,10 +225,12 @@ export function MenuSheet() {
   const onChooseAirport = () => {
     // Close first, so the chooser's focus trap does not start inside an inert page.
     closeSheet();
-    // TODO(I1): with an airport chosen, the row reads "KLIA · Sections" (`siteNav.phoneMenu.airportSections`)
-    // and opens B's `SectionsSheet` (spec 2.6, 2.3). Until B1 merges it names the airport and opens the
-    // chooser, as the header's airport button does off airport pages.
     overlays.openAirportSwitcher();
+  };
+  // "KLIA · Sections" (spec 2.6): the header button's Sections sheet, hanging from the header.
+  const onSections = () => {
+    closeSheet();
+    overlays.openSections();
   };
 
   // Tab and Shift+Tab cycle inside the visible level (the page behind is inert anyway).
@@ -261,7 +272,7 @@ export function MenuSheet() {
           <MahbLogo plate="dark" lazy className="h-[1.875rem]" plateClassName="-ml-1.5 p-1.5 dark:ml-0" />
           <CloseButton label={closeLabel} onClose={closeSheet} />
         </div>
-        <AirportRow onChoose={onChooseAirport} />
+        <AirportRow onChoose={onChooseAirport} onSections={onSections} />
         <ul className="mt-3">
           {menuGroups.map((group) => (
             <li key={group.id}>

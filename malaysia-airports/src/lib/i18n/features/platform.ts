@@ -11,7 +11,6 @@
 export const platformPagesEn = {
   title: 'Offline access',
   metaDescription: 'What this site keeps on your device, so the guidance you need stays with you when the signal drops.',
-  lead: 'Pages you open are kept on this device, so the guidance you need stays with you when the signal drops at the gate, in the lift or on the train.',
   status: {
     heading: 'Your connection',
     checking: 'Checking your connection and what is saved.',
@@ -19,7 +18,6 @@ export const platformPagesEn = {
     offline: 'You are offline',
     savingOn: 'Pages you open are saved on this device for offline use.',
     savingStarting: 'Offline saving is getting ready. Pages you open from now on will be kept.',
-    savingOff: 'Offline saving is not switched on in this version of the site. Everything works while you are online.',
     unsupported: 'This browser cannot save pages for offline use. Everything works while you are online.',
   },
   notSaved: {
@@ -38,38 +36,18 @@ export const platformPagesEn = {
     privacy: 'Saved pages stay in this browser only. Nothing about them is sent to anyone.',
   },
   prepare: {
-    heading: 'Before you lose signal',
-    lead: 'Open the pages you will need while you still have a connection, and they will be kept for later.',
     journey: 'Your journey',
-    journeyHint: 'Saved flights and your parked-car note',
     airports: 'Your airport',
-    airportsHint: 'Getting there, parking and facilities',
-    guides: 'Plan your journey',
-    guidesHint: 'Check-in, security, immigration and baggage',
-    help: 'Help and contacts',
-    helpHint: 'Lost property, disruption and official contacts',
   },
   works: {
-    heading: 'What works without a connection',
     journey: 'Your saved flights, places and parked-car note: they live on this device.',
     pages: 'Guidance you have opened: airport pages, getting there, parking, guides and help.',
     settings: 'Your display settings: theme, text size, contrast and motion.',
   },
   needs: {
-    heading: 'What needs a connection',
     flights: 'Flight times and gate changes. The flight boards in this prototype show demonstration data.',
     search: 'Search and the concierge.',
     newPages: 'Pages you have not opened before.',
-  },
-  install: {
-    heading: 'Keep it on your home screen',
-    lead: 'Install the site like an app: it opens full screen, starts faster and keeps your saved pages.',
-    button: 'Install on this device',
-    installed: 'You are using the installed version.',
-    done: 'Installed. Open it from your home screen or app list.',
-    ios: 'iPhone or iPad: tap Share, then Add to Home Screen.',
-    android: 'Android: open the browser menu, then Install app or Add to Home screen.',
-    desktop: 'Computer: use the install button in the address bar of Chrome or Edge.',
   },
   indicator: {
     offline: 'You are offline: showing saved information',
@@ -112,7 +90,6 @@ export const platformPagesEn = {
 export const platformPagesMs: typeof platformPagesEn = {
   title: 'Akses luar talian',
   metaDescription: 'Apa yang disimpan oleh laman ini pada peranti anda, supaya panduan yang anda perlukan kekal bersama anda apabila isyarat hilang.',
-  lead: 'Halaman yang anda buka disimpan pada peranti ini, supaya panduan yang anda perlukan kekal bersama anda apabila isyarat hilang di pintu berlepas, di dalam lif atau di dalam kereta api.',
   status: {
     heading: 'Sambungan anda',
     checking: 'Menyemak sambungan anda dan apa yang disimpan.',
@@ -120,7 +97,6 @@ export const platformPagesMs: typeof platformPagesEn = {
     offline: 'Anda di luar talian',
     savingOn: 'Halaman yang anda buka disimpan pada peranti ini untuk kegunaan luar talian.',
     savingStarting: 'Simpanan luar talian sedang disediakan. Halaman yang anda buka selepas ini akan disimpan.',
-    savingOff: 'Simpanan luar talian tidak dihidupkan dalam versi laman ini. Semuanya berfungsi semasa anda dalam talian.',
     unsupported: 'Pelayar ini tidak dapat menyimpan halaman untuk kegunaan luar talian. Semuanya berfungsi semasa anda dalam talian.',
   },
   notSaved: {
@@ -139,38 +115,18 @@ export const platformPagesMs: typeof platformPagesEn = {
     privacy: 'Halaman yang disimpan kekal dalam pelayar ini sahaja. Tiada maklumat tentangnya dihantar kepada sesiapa.',
   },
   prepare: {
-    heading: 'Sebelum isyarat hilang',
-    lead: 'Buka halaman yang anda perlukan semasa masih ada sambungan, dan halaman itu akan disimpan untuk kemudian.',
     journey: 'Perjalanan anda',
-    journeyHint: 'Penerbangan yang disimpan dan nota letak kereta anda',
     airports: 'Lapangan terbang anda',
-    airportsHint: 'Cara ke sana, tempat letak kereta dan kemudahan',
-    guides: 'Rancang perjalanan anda',
-    guidesHint: 'Daftar masuk, keselamatan, imigresen dan bagasi',
-    help: 'Bantuan dan hubungan',
-    helpHint: 'Barang hilang, gangguan dan hubungan rasmi',
   },
   works: {
-    heading: 'Apa yang berfungsi tanpa sambungan',
     journey: 'Penerbangan, tempat dan nota letak kereta yang anda simpan: semuanya disimpan pada peranti ini.',
     pages: 'Panduan yang telah anda buka: halaman lapangan terbang, cara ke sana, tempat letak kereta, panduan dan bantuan.',
     settings: 'Tetapan paparan anda: tema, saiz teks, kontras dan gerakan.',
   },
   needs: {
-    heading: 'Apa yang memerlukan sambungan',
     flights: 'Waktu penerbangan dan perubahan pintu. Papan penerbangan dalam prototaip ini memaparkan data demonstrasi.',
     search: 'Carian dan Tanya Kami.',
     newPages: 'Halaman yang belum pernah anda buka.',
-  },
-  install: {
-    heading: 'Simpan di skrin utama anda',
-    lead: 'Pasang laman ini seperti aplikasi: ia dibuka dalam skrin penuh, bermula lebih pantas dan menyimpan halaman anda.',
-    button: 'Pasang pada peranti ini',
-    installed: 'Anda sedang menggunakan versi yang dipasang.',
-    done: 'Telah dipasang. Bukanya dari skrin utama atau senarai aplikasi anda.',
-    ios: 'iPhone atau iPad: ketik Kongsi, kemudian Tambah ke Skrin Utama.',
-    android: 'Android: buka menu pelayar, kemudian Pasang aplikasi atau Tambah ke skrin utama.',
-    desktop: 'Komputer: gunakan butang pasang di bar alamat Chrome atau Edge.',
   },
   indicator: {
     offline: 'Anda di luar talian: memaparkan maklumat yang disimpan',

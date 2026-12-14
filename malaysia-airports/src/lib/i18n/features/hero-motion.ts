@@ -16,8 +16,6 @@ export const heroMotionEn = {
   playMotion: 'Play the background motion',
   motionPaused: 'Background motion paused',
   motionPlaying: 'Background motion playing',
-  /** Under a network page's hero, as `comingSoonPages.photoNote` is for a photograph. */
-  videoNote: 'Illustrative video: {alt}',
 };
 
 export const heroMotionMs: typeof heroMotionEn = {
@@ -29,5 +27,4 @@ export const heroMotionMs: typeof heroMotionEn = {
   playMotion: 'Mainkan gerakan latar',
   motionPaused: 'Gerakan latar dijeda',
   motionPlaying: 'Gerakan latar dimainkan',
-  videoNote: 'Video hiasan: {alt}',
 };

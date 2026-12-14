@@ -557,3 +557,13 @@ html[data-saved-flight] [data-journey-saved] {
     --tile-cols: 2;
   }
 }
+
+/* ------------------------------------------------------------------------------------------
+ * I1: the header's Sections sheet (spec 2.3: an airport chosen, a page outside `/[airport]`). B's
+ * `SectionsSheet` hangs from the sticky header across its width; while it is open the header is
+ * lifted above the phone bar (both z-40), as the airport local nav lifts itself (`r15-b.css`), so
+ * the sheet's dim covers the page and the bar alike.
+ * --------------------------------------------------------------------------------------- */
+[data-site-header]:has(> * [data-sections-panel]:not([hidden])) {
+  z-index: 45;
+}

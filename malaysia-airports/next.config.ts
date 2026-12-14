@@ -6,7 +6,7 @@ import { shortcutRedirects } from './src/lib/seo/shortcut-redirects';
 import { round15Redirects } from './src/lib/seo/round15-redirects';
 import { alternateLinkRules } from './src/lib/seo/link-headers';
 import { API_HEADERS, NOINDEX_HEADERS, ROUTE_SECURITY_OVERRIDES, overrideHeaders, securityHeaders } from './src/lib/seo/security-headers';
-import { EARLY_MODE_SCRIPT, EARLY_TAP_SCRIPT, SAVED_FLIGHT_FLAG_SCRIPT } from './src/lib/inline-scripts';
+import { AIRPORTS_MAP_OPEN_SCRIPT, EARLY_TAP_SCRIPT, MAP_DIRECTIONS_OPEN_SCRIPT, PARKING_OTHER_DATES_SCRIPT, SAVED_FLIGHT_FLAG_SCRIPT } from './src/lib/inline-scripts';
 import { DIRECTORY_FILTER_FLAG_SCRIPT } from './src/lib/inline-scripts-directory';
 import { MAP_ROUTE_NAMES_SCRIPT, MAP_ROUTE_STRIP_SCRIPT } from './src/lib/inline-scripts-map';
 import { PREFERENCES_INIT_SCRIPT } from './src/lib/preferences';
@@ -39,7 +39,7 @@ const buildTime = new Date().toISOString();
 const headerOptions = {
   dev: isDev,
   https: siteUrl.startsWith('https://'),
-  scriptHashes: [PREFERENCES_INIT_SCRIPT, EARLY_TAP_SCRIPT, EARLY_MODE_SCRIPT, SAVED_FLIGHT_FLAG_SCRIPT, DIRECTORY_FILTER_FLAG_SCRIPT, MAP_ROUTE_NAMES_SCRIPT, MAP_ROUTE_STRIP_SCRIPT].map((script) => createHash('sha256').update(script).digest('base64')),
+  scriptHashes: [PREFERENCES_INIT_SCRIPT, EARLY_TAP_SCRIPT, SAVED_FLIGHT_FLAG_SCRIPT, DIRECTORY_FILTER_FLAG_SCRIPT, MAP_ROUTE_NAMES_SCRIPT, MAP_ROUTE_STRIP_SCRIPT, PARKING_OTHER_DATES_SCRIPT, MAP_DIRECTIONS_OPEN_SCRIPT, AIRPORTS_MAP_OPEN_SCRIPT].map((script) => createHash('sha256').update(script).digest('base64')),
 };
 
 const nextConfig: NextConfig = {

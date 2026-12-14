@@ -8,93 +8,21 @@
  */
 
 /* ------------------------------------------------------------------------------------------
- * B1: the airport local nav (spec 2.4 LN-1; mockups kul-*, transport-sections-*)
- *
- * 48 px on phones, 52 px from 48rem (`--local-nav-h`), border included. A frosted white bar: the
- * fill and blur sit on a pseudo-element, so the bar itself has no `backdrop-filter` and stays a
- * normal containing block for the panel that hangs from it. Sticky position and z-index are the
- * shared rule (`[data-local-nav]`, globals.css); while its panel is open the bar is lifted above
- * the site header and the phone bar, which the panel's dim covers.
+ * B1: the airport local nav (spec 2.4 LN-1; mockups kul-*, transport-sections-*). The bar, the
+ * name, Sections and the panel's frame are the shared local-nav rules in globals.css (merged with
+ * the corporate local nav at I1); here only what is the airport's own: the terminal and the pill.
  * --------------------------------------------------------------------------------------- */
-.local-nav {
-  isolation: isolate;
-  height: var(--local-nav-h);
-  border-bottom: 1px solid var(--color-line);
-  color: var(--color-ink);
-}
-.local-nav::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  backdrop-filter: blur(20px) saturate(1.5);
-}
-[data-local-nav][data-open] {
-  z-index: 45;
-}
-.local-nav-bar {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  gap: 1.25rem;
-}
 .local-nav-place {
   display: flex;
   min-width: 0;
   align-items: baseline;
   gap: 0.5rem;
 }
-/* The airport's name: the place (P11), a link to its hub that reads as one on hover and focus. */
-.local-nav-name {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  font-size: 1.1875rem;
-  line-height: 1.26;
-  font-weight: 600;
-  letter-spacing: var(--tracking-title-md);
-  color: var(--color-ink);
-  white-space: nowrap;
-  text-decoration: none;
-}
-.local-nav-name:hover,
-.local-nav-name:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-}
 .local-nav-terminal {
   font-size: var(--text-sm);
   line-height: 1.43;
   font-weight: 600;
   color: var(--color-ink-2);
-}
-.local-nav-actions {
-  display: flex;
-  margin-left: auto;
-  align-items: center;
-  gap: 1.25rem;
-}
-.local-nav-sections {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0 0.25rem;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  line-height: 1.43;
-  font-weight: 600;
-  letter-spacing: var(--tracking-body-sm);
-  color: var(--color-ink);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.local-nav-sections:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 /* The desktop Flights pill: an outlined pill, filled on the board itself. Phones have Flights in
    the bottom bar, so the pill is not shown there (BU-4: two items on a phone). */
@@ -122,13 +50,6 @@
   color: var(--color-page);
 }
 @media (width >= 48rem) {
-  /* The name keeps its 19 px size on desktop: a 21 px step was the hub's seventh type size (BU-8, at most 6 on hubs). */
-  .local-nav-name {
-    min-height: 2.25rem;
-  }
-  .local-nav-sections {
-    min-height: 2.25rem;
-  }
   .local-nav-pill {
     display: inline-flex;
   }
@@ -148,26 +69,6 @@
  * page is inert). From 48rem: a flat flyout; the overview, Meeting and Change airport links share
  * the top row and the tiles form one row below them.
  * --------------------------------------------------------------------------------------- */
-.sections-panel {
-  position: absolute;
-  inset-inline: 0;
-  top: 100%;
-}
-.sections-panel-surface {
-  position: relative;
-  z-index: 1;
-  max-height: var(--sections-max-h, 80dvh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.875rem 0 1.125rem;
-  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
-  background-color: var(--color-page);
-  box-shadow: 0 24px 48px -16px rgb(7 12 34 / 0.45);
-}
-.sections-panel-grid {
-  display: flex;
-  flex-direction: column;
-}
 .sections-panel-overview {
   display: inline-flex;
   min-height: 2.75rem;
@@ -209,22 +110,7 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-/* The page below, dimmed and blurred (the menus' backdrop), down to the bottom of the window. */
-.sections-panel-dim {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: calc(100dvh - var(--sticky-stack));
-  background-color: var(--menu-panel-backdrop);
-  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
-  backdrop-filter: blur(var(--menu-panel-blur));
-}
 @media (width >= 48rem) {
-  .sections-panel-surface {
-    padding: 1.5rem 0 2rem;
-    border-radius: 0;
-    box-shadow: 0 24px 48px -24px rgb(7 12 34 / 0.4);
-  }
   .sections-panel-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -263,11 +149,6 @@
     grid-area: chg;
     min-height: 2rem;
     margin: 0 0 1rem;
-  }
-}
-@media (forced-colors: active) {
-  .sections-panel-surface {
-    border-bottom: 1px solid CanvasText;
   }
 }
 
@@ -334,14 +215,6 @@
 /* Under either reduced-motion source nothing in the local nav or its panel transitions (RM-T1): the
    global reduced rule shortens every transition to 0.01 ms but leaves the initial `transition-property:
    all`, so the Sections chevron's turn and a tile's shadow still started a (very short) transition. */
-@media (prefers-reduced-motion: reduce) {
-  [data-local-nav] * {
-    transition-property: none;
-  }
-}
-html:where([data-motion='reduce'], [data-motion='reduced']) [data-local-nav] * {
-  transition-property: none;
-}
 
 /* ------------------------------------------------------------------------------------------
  * B4: the section page template (spec 3.6 PG-5; mockups transport-*): the h1, the answer card,

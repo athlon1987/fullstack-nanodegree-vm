@@ -16,6 +16,7 @@ import { MATRIX_DAYS, priceRow, type PriceCell } from './parking-logic';
 import { ParkingCalculator, type CalculatorInitial } from './parking-calculator';
 import { stampFromIso } from './parking-logic';
 import type { CarParkView, ParkingPageData } from './parking-types';
+import { PARKING_OTHER_DATES_SCRIPT } from '@/lib/inline-scripts';
 
 const REFRESH_MS = 60_000;
 
@@ -44,7 +45,7 @@ const REFRESH_MS = 60_000;
  * the form is in place from the first paint; once hydrated, the form reads the dates. The address is
  * read with `useSyncExternalStore` (the server snapshot is empty), so the page stays static.
  */
-const OTHER_DATES_SCRIPT = `(function(){try{if(!/[?&]from=/.test(location.search))return;var s=document.currentScript,w=s&&s.parentElement;if(!w)return;var i=w.querySelector('input[data-switch-option="4"]');if(i)i.checked=true;var d=w.querySelector('[data-other-dates]');if(d)d.removeAttribute('hidden');var b=w.querySelector('[data-other-dates-button]');if(b)b.setAttribute('aria-expanded','true')}catch(e){}})()`;
+const OTHER_DATES_SCRIPT = PARKING_OTHER_DATES_SCRIPT;
 
 /** Runs during HTML parsing; plain text after hydration, so React never adds a script element. */
 function InlineScript({ script }: { script: string }) {

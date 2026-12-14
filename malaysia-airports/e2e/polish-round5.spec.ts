@@ -78,7 +78,7 @@ test.describe('search index (round 5)', () => {
  * Round 15 (spec 3.8 Parking; HO-5, BU-6b, BU-6c), intended change: the car-park cards (each with its
  * source toggle, "Simulated space" and rate line) became one row per car park in the phone switch;
  * a row opens to "To the terminal" and "Space now" with its one Demo label; the rate lines are in the
- * closed "What our sources say"; the page has one Sources and dates disclosure.
+ * "What our sources say", inside the page's one Sources and dates disclosure.
  */
 test.describe('parking density (A-14, 6.1.7, round 5)', () => {
   test('one Sources disclosure, one Demo marker in an opened car-park row, no feature chips, and each rate line said once', async ({ page }) => {
@@ -119,13 +119,16 @@ test.describe('parking density (A-14, 6.1.7, round 5)', () => {
     expect(counts.provenanceTags).toBeLessThanOrEqual(4);
     expect(counts.typeSizes).toBeLessThanOrEqual(8);
 
-    // Every car park keeps its one rate line (6.1.3), once, in "What our sources say".
-    const said = main.locator('details[data-block="sources-say"]');
-    await said.locator('summary').click();
-    await expect(said.locator('[data-rate-line]')).toHaveCount(4);
-    // The page's sources name the car parks they support.
+    // Every car park keeps its one rate line (6.1.3), once, in "What our sources say", which is inside
+    // the page's one Sources and dates since integration (spec 3.8 Parking block 2).
     const sources = main.locator('[data-sources]');
     await sources.locator('summary').click();
+    const said = sources.locator('[data-sources-say]');
+    await expect(said.locator('[data-rate-line]')).toHaveCount(4);
+    // Shown once: the "Other dates" estimate (phone and desktop copies) repeats the chosen car park's line
+    // only when that form is opened, so the two closed copies do not count (I2).
+    await expect(main.locator('[data-rate-line]').filter({ visible: true })).toHaveCount(4);
+    // The page's sources name the car parks they support.
     await expect(sources).toContainText('Long Term Car Park');
     await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);

@@ -294,7 +294,8 @@ describe('home grid (spec 3.2, D-12, PG-T1)', () => {
 
   it('carries soft hyphens in the long Malay tile words only, and the same words as the labels', () => {
     const tiles = homeGridModel({ t: ms, nav });
-    expect(tiles.filter((tile) => tile.label.includes('\u00AD')).map((tile) => tile.label)).toEqual(['Pener\u00ADbangan', 'Kemu\u00ADdahan', 'Peng\u00ADangkutan']);
+    // I2: "Ruang menunggu" and "Panduan perjalanan" hyphenate too (a 360 px tile at 125 % text split them).
+    expect(tiles.filter((tile) => tile.label.includes('\u00AD')).map((tile) => tile.label)).toEqual(['Pener\u00ADbangan', 'Kemu\u00ADdahan', 'Ruang menung\u00ADgu', 'Peng\u00ADangkutan', 'Panduan perja\u00ADlanan']);
     for (const tile of [...tiles, ...homeGridModel({ t: en, nav })]) expect(stripSoftHyphens(tile.label)).toBe(tile.name);
     expect(homeGridModel({ t: en, nav }).some((tile) => tile.label.includes('\u00AD'))).toBe(false);
   });

@@ -30,7 +30,6 @@ export const helpPagesEn = {
     handledBy: 'Who handles it:',
     questionsTitle: 'Questions and answers',
     related: 'Related:',
-    official: '{label} (official site)',
     stillNeed: 'Still need help?',
   },
   contact: {
@@ -65,7 +64,6 @@ export const helpPagesMs: typeof helpPagesEn = {
     handledBy: 'Siapa yang mengendalikannya:',
     questionsTitle: 'Soalan dan jawapan',
     related: 'Berkaitan:',
-    official: '{label} (laman rasmi)',
     stillNeed: 'Masih perlukan bantuan?',
   },
   contact: {

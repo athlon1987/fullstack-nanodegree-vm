@@ -54,38 +54,22 @@ test.describe('item 1: a script that cannot be fetched, with a saved flight (P8)
     const retry = lang === 'en' ? 'Try again' : 'Cuba lagi';
     const broken = lang === 'en' ? 'Something went wrong' : 'Ada sesuatu yang tidak kena';
 
-    test(`the home keeps its content, and "Try again" brings the saved flight (${lang})`, async ({ page }) => {
-      const chunks = await failLazyChunks(page, `/${lang}`);
+    // Round 15 (spec 4.2, I2): the saved-flight card and its "Try again" left the home; a saved flight
+    // shows on My journey (the next test, with its own retry). What stays for the home: with every
+    // script that is not in the page failing, it keeps all its content and says nothing broke.
+    test(`the home keeps its content with its lazy scripts failing, and has no saved-flight card (${lang})`, async ({ page }) => {
+      await failLazyChunks(page, `/${lang}`);
       await page.goto(`/${lang}`, { waitUntil: 'load' });
-      const slot = page.locator('[data-saved-flight-slot]');
-      // The card's place says what is happening, with its own "Try again"; the page stays.
-      await expect(slot.getByRole('button', { name: retry })).toBeVisible({ timeout: 20_000 });
-      expect(chunks.failed).toBeGreaterThan(0);
-      await expect(page.getByRole('main').getByText(broken)).toHaveCount(0);
-      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-      expect((await page.getByRole('main').innerText()).length).toBeGreaterThan(2000);
-      // The connection comes back with the click: "Try again" fetches the card afresh (not the
-      // failed import). The part also tries again by itself, on a timer (5 s, then 10 s and 20 s:
-      // src/lib/retrying-import.ts). With the connection restored before the click, a timer that
-      // fired in between loaded the card first and took the button away under the click (the
-      // load-dependent failure seen since round 13: 3 of 24 runs at three workers in round 14's I2).
-      // Now the chunks keep failing until the page has seen the click on "Try again": a capture
-      // listener marks it before React's handler starts the import, and the route lets chunks
-      // through once the page is marked.
-      await page.evaluate(() => {
-        document.addEventListener(
-          'click',
-          (event) => {
-            if ((event.target as Element | null)?.closest('[data-saved-flight-slot] [data-part-message] button')) (window as Window & { __e2eBackOnline?: boolean }).__e2eBackOnline = true;
-          },
-          { capture: true },
-        );
-      });
-      chunks.backOn = () => page.evaluate(() => (window as Window & { __e2eBackOnline?: boolean }).__e2eBackOnline === true).catch(() => false);
-      await slot.getByRole('button', { name: retry }).click();
-      await expect(slot.locator('#saved-flight-title')).toBeVisible({ timeout: 20_000 });
-      await expect(slot).toContainText('MH 2626');
-      await expect(page.getByRole('main').getByText(broken)).toHaveCount(0);
+      const main = page.getByRole('main');
+      await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('[data-saved-flight-slot]')).toHaveCount(0);
+      await expect(main.locator('[data-block="departures-preview"]')).toBeAttached();
+      // The nine section tiles and the departures preview are server-rendered: all there.
+      expect(await main.locator('[data-tile-grid] a[href]').count()).toBeGreaterThanOrEqual(9);
+      await page.waitForTimeout(1500);
+      await expect(main.getByText(broken)).toHaveCount(0);
+      await expect(main.getByRole('button', { name: retry })).toHaveCount(0);
+      expect((await main.innerText()).length).toBeGreaterThan(500);
     });
 
     test(`My journey keeps its content, and its clear control arrives when the connection returns (${lang})`, async ({ page, context }) => {
@@ -146,26 +130,32 @@ test.describe('item 2: a link to a part of the same page moves focus there', () 
     await expect.poll(() => page.evaluate(() => document.activeElement?.closest('#needs-control') !== null && document.activeElement?.tagName !== 'SUMMARY')).toBe(true);
   });
 
-  for (const [lang, name, id] of [
-    ['en', 'Accessibility statement', 'statement'],
-    ['ms', 'Penyata kebolehcapaian', 'statement'],
-    ['en', 'Not published yet', 'not-published'],
-  ] as const) {
-    test(`the accessibility hub's contents: ${name}`, async ({ page }) => {
+  // Round 15 (spec 3.27, 3.28; HC-AC5; I2): the statement has its own page and "Not published yet" went,
+  // so the hub's "On this page" chips are its four sections (round15-content checks all four in both
+  // languages). Item 2's rule still holds: a chip moves focus to its section.
+  for (const lang of ['en', 'ms'] as const) {
+    test(`the accessibility hub's contents move focus to their section (${lang})`, async ({ page }) => {
       await page.goto(`/${lang}/accessibility`);
-      await page.getByRole('navigation', { name: lang === 'en' ? 'On this page' : 'Di halaman ini' }).getByRole('link', { name }).click();
+      const chips = page.getByRole('navigation', { name: lang === 'en' ? 'On this page' : 'Di halaman ini' }).getByRole('link');
+      await expect(chips).toHaveCount(4);
+      await expect(page.locator('#not-published')).toHaveCount(0);
+      // `#statement` is now the row linking to the statement's own page.
+      await expect(page.locator('#statement a')).toHaveAttribute('href', `/${lang}/accessibility/statement`);
+      const last = chips.last();
+      const id = ((await last.getAttribute('href')) ?? '').split('#')[1];
+      expect(id).toBeTruthy();
+      await last.click();
       await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe(id);
-      await expect(page.locator(`#${id}`)).toBeInViewport();
+      await expect(page.locator(`[id="${id}"]`)).toBeInViewport();
     });
   }
 
-  test('the statement says so, dated after round six, in both languages', async ({ page }) => {
-    await page.goto('/en/accessibility');
-    await expect(page.locator('#statement')).toContainText('A link to another part of the same page');
-    // Round 13: re-checked and re-dated against the build after round thirteen (intended change).
-    await expect(page.locator('#statement')).toContainText('Last reviewed 6 December 2026');
-    await page.goto('/ms/accessibility');
-    await expect(page.locator('#statement')).toContainText('Pautan ke bahagian lain dalam halaman yang sama');
+  test('the statement says so on its own page, in both languages', async ({ page }) => {
+    // Round 15 (spec 3.28, I2): moved from /accessibility#statement to /accessibility/statement.
+    await page.goto('/en/accessibility/statement');
+    await expect(page.getByRole('main')).toContainText('A link to another part of the same page');
+    await page.goto('/ms/accessibility/statement');
+    await expect(page.getByRole('main')).toContainText('Pautan ke bahagian lain dalam halaman yang sama');
   });
 });
 
@@ -272,7 +262,10 @@ test.describe('item 3: hierarchy and density', () => {
       await withSavedFlight(page);
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
       await page.goto('/en');
-      await expect(page.locator('#saved-flight-title')).toBeVisible();
+      // Round 15 (spec 4.2, I2): the saved-flight card left the home; with a flight saved the home is
+      // the hero, the tiles, the departures preview and the airports, still at most 8 sizes.
+      await expect(page.locator('#saved-flight-title')).toHaveCount(0);
+      await expect(page.locator('main [data-block="departures-preview"]')).toBeVisible();
       const sizes = await page.evaluate(() => {
         const main = document.querySelector('main')!;
         const shown = (e: Element) => {

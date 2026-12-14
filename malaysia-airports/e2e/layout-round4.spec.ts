@@ -79,8 +79,12 @@ test.describe('answer first and placement (6.1.6)', () => {
     await page.goto('/en/kul/map');
     const plan = (await page.getByRole('main').locator('[data-map-surface]').boundingBox())!;
     const phoneBar = await page.evaluate(() => [...document.querySelectorAll('nav')].find((nav) => getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().top > innerHeight / 2)?.getBoundingClientRect().top ?? innerHeight);
-    expect(plan.y).toBeLessThanOrEqual(300);
-    expect(Math.min(plan.y + plan.height, phoneBar) - plan.y).toBeGreaterThanOrEqual(0.6 * phone.height);
+    // Round 15 (spec 2.4 LN-1a, 3.8 Terminal map blocks 1 to 3; I2): the 48 px local nav now sits above
+    // the h1, and the viewer bar (the "Level ▾" select on phones, search, Key) above the drawing, so
+    // round 12's y 300 becomes 300 + 48, and the drawing fills at least half the first screen above the
+    // phone bar (60 % before the local nav).
+    expect(plan.y).toBeLessThanOrEqual(300 + 48);
+    expect(Math.min(plan.y + plan.height, phoneBar) - plan.y).toBeGreaterThanOrEqual(0.5 * phone.height);
     await page.goto('/en/kul/map?from=l5-kerb&to=g-gates-c');
     const main = page.getByRole('main');
     const from = main.getByRole('combobox', { name: 'From' });
@@ -95,7 +99,7 @@ test.describe('answer first and placement (6.1.6)', () => {
     expect(discBox!.y).toBeGreaterThanOrEqual(drawingBox!.y);
     expect(discBox!.x).toBeGreaterThanOrEqual(drawingBox!.x);
     expect(discBox!.y + discBox!.height).toBeLessThanOrEqual(drawingBox!.y + 80);
-    expect(drawingBox!.y).toBeLessThanOrEqual(300);
+    expect(drawingBox!.y).toBeLessThanOrEqual(300 + 48); // round 15: the local nav above (as above)
     expect(drawingBox!.y).toBeLessThan(fromBox!.y);
     await expect(main.getByRole('region', { name: 'Your route' })).toBeVisible();
     // Nothing on the drawing (no place, no button) lies under the chip.
@@ -253,8 +257,12 @@ test.describe('measurement hand-offs (6.1.9, E-17)', () => {
 
 test.describe('accessibility statement (6.1.10)', () => {
   test('describes focus, the test scope, the review date and the contact, in both languages', async ({ page }) => {
-    await page.goto('/en/accessibility#statement');
-    const statement = page.locator('#statement');
+    // Round 15 (spec 3.28, C5; I2): the statement has its own page, /accessibility/statement; the hub's
+    // `#statement` is now the row that links to it.
+    await page.goto('/en/accessibility');
+    await expect(page.locator('#statement a')).toHaveAttribute('href', '/en/accessibility/statement');
+    await page.goto('/en/accessibility/statement');
+    const statement = page.getByRole('main');
     // Round 13: re-checked and re-dated after the thirteenth round of fixes (the date is the intended
     // change), and it now covers the moving headings' Pause button and the terminal plans.
     await expect(statement).toContainText('Last reviewed 6 December 2026, against this build after the thirteenth round of fixes');
@@ -268,10 +276,10 @@ test.describe('accessibility statement (6.1.10)', () => {
     await expect(statement).toContainText('Safari on iPhone and iPad (WebKit) has not been tested');
     await expect(statement.locator('[data-accessibility-contact]')).toContainText('does not publish an accessibility contact or a response time');
     await expect(statement.getByRole('link', { name: 'info@malaysiaairports.com.my' })).toHaveAttribute('href', /^mailto:/);
-    await expectNoAxeViolations(page, { include: '#statement' });
+    await expectNoAxeViolations(page, { include: 'main' });
 
-    await page.goto('/ms/accessibility#statement');
-    const ms = page.locator('#statement');
+    await page.goto('/ms/accessibility/statement');
+    const ms = page.getByRole('main');
     await expect(ms).toContainText('6 Disember 2026, berdasarkan binaan ini selepas pusingan pembaikan ketiga belas');
     await expect(ms).toContainText('butang Jeda yang kelihatan');
     await expect(ms).toContainText('memindahkan fokus ke bahagian itu');

@@ -221,14 +221,20 @@ test.describe('a script that cannot be fetched does not take the page down', () 
     await expect(page.getByRole('heading', { level: 1, name: 'MH 2626 to Singapore' })).toBeVisible();
     await expect(page.getByText('This page couldn’t load')).toHaveCount(0);
     await expect(page.getByText('Something went wrong')).toHaveCount(0);
-    // "My needs" before its control has arrived lands where the control will be (6.1.6).
-    await page.getByRole('main').locator('[data-needs-link]').click();
-    await expect(page.locator('#needs-control')).toBeInViewport();
+    // Round 15 (spec 3.7 block 6, I2): the "My needs" link went. While the lower part's scripts fail,
+    // its placeholder keeps `#needs-control` (so no layout jump and no dead anchor); once they arrive,
+    // the needs control is the closed "Personalise these steps" disclosure in the page's flow.
+    await expect(page.getByRole('main').locator('[data-needs-link]')).toHaveCount(0);
+    await expect(page.locator('#needs-control')).toHaveCount(1);
     chunks.failing = false;
     await context.setOffline(true);
     await context.setOffline(false);
     await expect(page.locator('[data-step="boarding"]').first()).toBeAttached({ timeout: 20_000 });
+    const personalise = page.locator('details#needs-control[data-personalise]');
     await expect(page.locator('#needs-control')).toHaveCount(1);
-    await expect(page.locator('#needs-control')).toBeInViewport();
+    await expect(personalise).not.toHaveAttribute('open', '');
+    await expect(personalise.locator('summary')).toHaveText('Personalise these steps');
+    await personalise.locator('summary').click();
+    await expect(personalise).toHaveAttribute('open', '');
   });
 });

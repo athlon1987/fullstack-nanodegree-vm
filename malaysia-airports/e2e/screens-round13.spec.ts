@@ -147,13 +147,14 @@ test.describe('larger text (review five, inclusion D)', () => {
     expect(await splitWords(page, 'main h1')).toEqual([]);
   });
 
-  test('100 % text: the leadership grid keeps its columns (2 on a phone, 6 at 1440)', async ({ page }) => {
+  // Round 15 (spec 3.20, C1 decision 6; I2): the Board grid is 4 columns at 1280 and wider, not 6.
+  test('100 % text: the leadership grid keeps its columns (2 on a phone, 4 at 1440)', async ({ page }) => {
     const size = page.viewportSize()!;
     await page.goto('/en/corporate/leadership');
     const cards = page.locator('#board article');
     await expect(cards.first()).toBeVisible();
     const lefts = new Set(await cards.evaluateAll((articles) => articles.map((article) => Math.round(article.getBoundingClientRect().left))));
-    expect(lefts.size).toBe(size.width < 768 ? 2 : size.width >= 1280 ? 6 : lefts.size);
+    expect(lefts.size).toBe(size.width < 768 ? 2 : size.width >= 1280 ? 4 : lefts.size);
   });
 
   for (const lang of ['en', 'ms'] as const) {
@@ -221,13 +222,15 @@ test.describe('floor plan small items (review five, ux and inclusion lifts)', ()
   });
 });
 
-test('notices: the announced 2027 fare counts under "Coming up", not "In effect now"', async ({ page }) => {
+// Round 15 (spec 3.17 HC-NO2, I2): the status card and its "Coming up" count are gone; the fare's own
+// row says it is announced, not in effect (round15-content checks the same row's state attribute).
+test('notices: the announced 2027 fare reads as coming up on its row, not "In effect now"', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-22T06:40:00+08:00'));
   await page.goto('/en/notices');
-  const status = page.locator('[data-notices-status]');
-  const comingUp = status.locator('div').filter({ has: page.locator('dt', { hasText: /^Coming up$/ }) }).locator('dd');
-  await expect(comingUp).not.toHaveText('', { timeout: 30_000 });
-  expect(Number(await comingUp.textContent())).toBeGreaterThanOrEqual(1);
+  await expect(page.locator('[data-notices-status]')).toHaveCount(0);
+  const row = page.locator('li[data-notice-id="kul-klia-ekspres-fare-rise-2027"]');
+  await expect(row.locator('[data-notice-state]')).toHaveAttribute('data-notice-state', 'announced', { timeout: 30_000 });
+  await expect(row).not.toContainText('In effect now');
 });
 
 test.describe('axe on the pages changed in round 13, light and dark', () => {

@@ -40,18 +40,6 @@ export const GUIDE_IMAGES: Readonly<Partial<Record<string, ImageId>>> = {
   arriving: 'klia-ekspres',
 };
 
-/** The guides hub's header photograph: the timber-lined roof over the C gates at KLIA Terminal 1. */
-export const GUIDES_HUB_IMAGE: ImageId = 'klia-t1-canopy';
-
-export type GuideGroupId = 'before' | 'borders' | 'care';
-
-/** Hub groups in display order. Guides not listed land in the last group. */
-export const GUIDE_GROUPS: readonly { id: GuideGroupId; slugs: readonly string[] }[] = [
-  { id: 'before', slugs: ['first-time', 'departing', 'check-in', 'security', 'baggage'] },
-  { id: 'borders', slugs: ['immigration-customs', 'arriving'] },
-  { id: 'care', slugs: ['families', 'reduced-mobility', 'neurodivergent', 'older-travellers'] },
-];
-
 /**
  * Round 15 (spec 3.18): the Travel guides index, 12 equal tiles under 4 small headings, in the
  * Travel guides menu's order and with its column titles (one label per destination). The 12th tile
@@ -74,9 +62,6 @@ export const GUIDE_INDEX_GROUPS: readonly { id: GuideIndexGroupId; titleKey: TKe
 export const GUIDE_NOTE_EXCLUDE: Readonly<Record<string, readonly string[]>> = {
   departing: ['kul-t1-check-in-level', 'kul-t1-gates-c-satellite', 'kul-t1-gates-g-h-contact-pier', 'kul-t1-gates-a-b-domestic', 'kul-ltcp-shuttle-note', 'pen-premium-parking-link-bridge'],
 };
-
-/** The guide flagged "Start here" on the hub. */
-export const START_HERE_GUIDE = 'first-time';
 
 /** Airport guide-note topics shown under "At specific airports" on each guide. */
 export const GUIDE_NOTE_TOPICS: Readonly<Record<string, readonly GuideNoteTopic[]>> = {

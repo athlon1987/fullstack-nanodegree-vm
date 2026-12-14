@@ -106,15 +106,10 @@ export const en = {
     },
   },
   nav: {
-    mainLabel: 'Main navigation',
     home: 'Home',
     flights: 'Flights',
-    plan: 'Plan your journey',
-    atAirport: 'At the airport',
     shopDine: 'Shops and food',
-    transport: 'Transport and parking',
     help: 'Help',
-    corporate: 'Corporate',
     airports: 'All airports',
     map: 'Terminal map',
     facilities: 'Facilities',
@@ -122,10 +117,8 @@ export const en = {
     groundTransport: 'Transport',
     lounges: 'Lounges',
     transit: 'Transit',
-    accessibility: 'Assistance and accessibility',
     notices: 'Travel notices',
     search: 'Search',
-    myJourney: 'My journey',
     breadcrumbLabel: 'Breadcrumb',
     languageLabel: 'Language',
     switchToEnglish: 'English',
@@ -297,7 +290,6 @@ export const en = {
     bannerBody:
       'Flight times, gates and status on this page are simulated for this prototype. They are not live. Check with your airline for real information.',
     waitTimesNote: 'Wait times are simulated for this prototype.',
-    availabilityNote: 'Availability is simulated for this prototype.',
     mapNote: 'This is a schematic demonstration map, not a floor plan.',
     learnMore: 'About this prototype',
     doNotPlan: 'Do not use this data to plan travel.',
@@ -334,7 +326,6 @@ export const en = {
     noResultsHint: 'Check the spelling, try a simpler word, or ask the concierge.',
     recent: 'Recent searches',
     clearRecent: 'Clear recent searches',
-    seeAllResults: 'See all results',
     everywhere: 'All airports',
     types: {
       flight: 'Flights',
@@ -358,7 +349,6 @@ export const en = {
     quickLinks: 'Quick links',
     flightsDemo: 'Flights are demonstration data',
     pageLead: 'Flights, airports, facilities, transport, guides and help in one search.',
-    pagePrompt: 'Type a word, a place or a flight number to begin.',
     scopeLabel: 'Search in',
     openFullResults: 'See all results for "{query}"',
     moreOfType: { one: '{count} more in {type}', other: '{count} more in {type}' },
@@ -366,8 +356,6 @@ export const en = {
   concierge: {
     title: 'Concierge',
     open: 'Ask the concierge',
-    intro: 'Ask about flights, facilities, transport or parking. Answers come from our sourced content and cite their sources.',
-    suggestionsTitle: 'Try asking',
     limits: 'The concierge is a prototype. It cannot see live airport systems.',
   },
   preferences: {
@@ -395,8 +383,6 @@ export const en = {
     from: 'From {date}',
     until: 'Until {date}',
     untilFurtherNotice: 'Until further notice',
-    // Round 6 (third review 9.1 item 6): there is no live feed, so "right now" overclaimed.
-    none: 'No notices in our sources for this airport.',
     viewAll: 'All travel notices',
     // Round 6: a change announced ahead of its date ("RM65 from 1 January 2027") is not "In effect now".
     announced: 'Announced; applies from {date}',
@@ -413,8 +399,6 @@ export const en = {
     priorityConvenience: 'Least effort',
     priorityAccessibility: 'Step-free',
     fareNotPublished: 'Fare not published',
-    stepFree: 'Step-free',
-    none: 'We have not verified transport details for this airport yet.',
   },
   parking: {
     title: 'Parking',
@@ -429,17 +413,10 @@ export const en = {
     resetView: 'Reset view',
   },
   footer: {
-    about: 'About this prototype',
     disclaimer:
       'An independent concept prototype. Not an official Malaysia Airports website and not connected to airport systems.',
-    privacy: 'Privacy',
-    terms: 'Terms',
-    accessibility: 'Accessibility statement',
     designSystem: 'Design system',
     officialSite: 'Official Malaysia Airports website',
-    passengers: 'Passengers',
-    company: 'Company',
-    rights: 'Malaysia Airports names and marks belong to their owner.',
     // Round 10: the client asked for MAHB's own logo; say whose it is and where it came from.
     trademark: 'The Malaysia Airports name and logo are trademarks of Malaysia Airports Holdings Berhad, used in this private concept presentation. The logo is traced from the file on malaysiaairports.com.my.',
     // Round 14 (spec 8.3): the airline and shop logos on the board and in the shop directory.
@@ -569,7 +546,6 @@ export const en = {
   shell: {
     prototypeMarker: 'Concept prototype, not an official Malaysia Airports website',
     prototypeMarkerShort: 'Concept prototype, not official',
-    corporateSite: 'Corporate site',
     homeLabel: '{name} home',
     langShort: { en: 'EN', ms: 'BM' },
     languageSwitch: 'Switch to {language}',
@@ -579,12 +555,9 @@ export const en = {
     },
     switcher: {
       eyebrow: 'Airport or terminal',
-      description: 'Search all {count} airports by name, city, state or code.',
       searchLabel: 'Search airports',
-      lastUsed: 'Your last choice',
       matches: { one: '{count} airport matches', other: '{count} airports match' },
       continueTo: 'You will continue to {section} at the airport you choose.',
-      viewAll: 'See all {count} airports',
       selected: 'Selected',
     },
     bottomBar: {
@@ -594,26 +567,15 @@ export const en = {
       journeyCount: { one: 'Journey: {count} saved item', other: 'Journey: {count} saved items' },
       menu: 'Menu',
     },
-    menu: { title: 'Menu', explore: 'Explore', more: 'More', },
     footer: {
-      statementTitle: 'What this prototype is',
-      statementBody:
-        'A design and engineering concept for one passenger website across the airports Malaysia Airports operates. Flight information is simulated, and every published fact traces to a cited source. For real travel decisions, use the official channels.',
-      transparency: 'Transparency and legal',
       contactsTitle: 'Official contacts',
-      contactsNote: 'Group contacts published by Malaysia Airports. They are not lines to a specific airport.',
       backToTop: 'Back to top',
-      helpCentre: 'Help centre',
-      // Visual redesign, round one: the credits page for the site's photographs.
-      photoCredits: 'Photo credits',
     },
   },
   home: {
     metaTitle: 'Flights, airports and journey planning',
     metaDescription:
       'Search flights, choose your airport and plan your journey across the airports operated by Malaysia Airports. A concept prototype with demonstration flight data.',
-    greeting: 'Selamat datang',
-    eyebrow: '{count} airports, one connected journey',
     // Round 4 (trust package, re-review 6.1.10): the home h1 reads these. Round 13 (review five,
     // ui lift): English is task-based too, matching the Malay; the concept line stays in
     // `headlineLead`/`headlineAccent` and the tagline should the client prefer it (OOS-14).
@@ -624,128 +586,20 @@ export const en = {
     /** Placeholders sized so they never clip in the flight search field, in either language. */
     searchPlaceholder: 'Flight number, destination, airline or route',
     searchPlaceholderShort: 'Flight, city or airline',
-    modes: {
-      sub: { departing: 'Door to gate', arriving: 'Gate to door', transiting: 'Gate to gate', meeting: 'Arrivals hall' },
-      guidance: {
-        departing: 'Check your flight first, then plan the trip to the terminal.',
-        arriving: 'Follow your flight in, then choose how to travel onward.',
-        transiting: 'Find your next gate, then see what to do between flights.',
-        meeting: 'Track their flight, then sort out parking and the way to arrivals.',
-      },
-      announce: '{mode} selected. Showing {direction}. {first} is now the first quick action.',
-    },
     actions: {
-      label: 'Quick actions',
-      startHere: 'Start here',
-      track: { title: 'Flights', hint: 'Track a flight: gate, time and status' },
-      trackArrival: { title: 'Flights', hint: 'Follow your flight in: landing time and belt' },
-      trackOnward: { title: 'Flights', hint: 'Your onward flight: gate and boarding time' },
-      trackTheirs: { title: 'Flights', hint: 'Track their flight: landing time and status' },
-      gettingThere: { title: 'Transport', hint: 'Get to the airport by rail, bus, taxi or car' },
-      leaving: { title: 'Transport', hint: 'Leave the airport after you land' },
-      connections: { title: 'Transit', hint: 'Change flights or terminals' },
-      parking: { title: 'Parking', hint: 'Car parks and how to pay' },
-      parkingPickUp: { title: 'Parking', hint: 'Where to park while you wait' },
-      maps: { title: 'Terminal map', hint: 'Find check-in, security and gates' },
-      mapsArrival: { title: 'Terminal map', hint: 'Find immigration, baggage and exits' },
-      mapsTransit: { title: 'Terminal map', hint: 'Find your next gate' },
-      mapsMeeting: { title: 'Terminal map', hint: 'Find the arrivals hall and meeting points' },
-      lounges: { title: 'Lounges', hint: 'Find a quiet seat before you fly' },
-      rest: { title: 'Lounges', hint: 'Rest or freshen up after your flight' },
-      loungesTransit: { title: 'Lounges', hint: 'Rest somewhere calm between flights' },
-      food: { title: 'Shops and food', hint: 'Eat and browse before boarding' },
-      foodArrival: { title: 'Shops and food', hint: 'Get something to eat before you head on' },
-      foodWaiting: { title: 'Shops and food', hint: 'Have a coffee while you wait' },
-      facilities: { title: 'Facilities', hint: 'Find prayer rooms, baby care and more' },
-    },
-    notice: {
-      label: 'Operational notice',
-      details: 'Details',
-      network: 'All airports',
-      detailsFor: 'Details: {title}',
-    },
-    strip: {
-      label: 'Getting there and terminal guidance',
-      anyAirport: 'the airport',
-      departing: { title: 'Getting to {airport}', body: 'Compare rail, road and parking options.' },
-      arriving: { title: 'Leaving {airport}', body: 'Onward transport after you land.' },
-      transiting: { title: 'Connections at {airport}', body: 'Changing flights or terminals.' },
-      meeting: { title: 'Meeting someone at {airport}', body: 'Parking and the way to arrivals.' },
-      terminalTitle: 'Terminal guidance',
-      terminalKlia: 'KLIA has two terminals. Check your booking, or search your flight.',
-      terminalAirport: 'Maps, facilities and what to expect at {airport}.',
-      // Round 2 (B-01 hand-off): the KLIA status row under the strip.
-      opsTitle: 'Services at KLIA now:',
-      opsClear: 'no disruption reported in our sources',
-      opsAffected: { one: '{count} service has a notice', other: '{count} services have a notice' },
-    },
-    board: {
-      eyebrow: 'Flight board',
-      networkSubtitle: 'Next flights across the main airports',
-      preview: 'A preview of the next {count} flights.',
-      fullBoard: 'Open the full board',
-      chooseAirport: 'Choose an airport for its full board',
+      parking: { title: 'Parking', },
+      rest: { title: 'Lounges', },
+      facilities: { title: 'Facilities', },
     },
     journey: {
-      eyebrow: 'Your journey',
       lead: 'Save a flight and we build a timeline around it: what to do, when to do it, and how sure we are about each step.',
-      sample: 'Sample flight',
-      sampleNote: 'A demonstration flight, used here to show how a journey is built.',
-      arriveBy: 'Be at the airport by {time}',
-      arriveGeneric: 'Be at the airport in good time',
-      officialFallbackTitle: 'Help on the day',
-      officialFallbackBody: 'Malaysia Airports customer support: {value}.',
-      suggestionTitle: 'Eat and rest near your gate',
-      suggestionBody: 'Once you know your gate, look for food and a seat close to it, not at the first outlets you pass.',
-      save: 'Save for later',
       saved: 'Saved to My journey',
-      saveHint: 'Saves this sample flight on this device.',
-      open: 'Open My journey',
-    },
-    network: {
-      eyebrow: 'The network',
-      title: 'One network, {count} airports',
-      airportHome: 'Airport home',
-      bandLead: 'International gateways, domestic airports and STOLports, in one directory.',
-      browse: 'Browse the directory and map',
-    },
-    shop: {
-      eyebrow: 'Shop and dine',
-      title: 'Find something good, wherever you are in the terminal',
-      lead: 'Filter by what matters right now. We list only outlets that a named source confirms.',
-      filtersLabel: 'Filter food and shops',
-      halal: 'Halal',
-      browseAt: 'Browse food and shops at {airport}',
-      chooseAirport: 'Choose an airport to browse',
-      published: { one: '{count} outlet published for {airport}', other: '{count} outlets published for {airport}' },
-      nonePublished: 'No outlets are published for {airport} yet.',
     },
     concierge: {
-      eyebrow: 'Concierge',
       title: 'Ask in your own words',
-      q1: 'Where can I pray at KLIA Terminal 1?',
-      q2: 'How do I get from Terminal 1 to Terminal 2?',
-      q3: 'Is the Aerotrain running?',
-      preview: 'Preview',
-      previewNote: 'An example answer, built from the same sourced content the concierge uses.',
-      sampleQuestion: 'Where are the C gates at KLIA Terminal 1?',
-    },
-    // Visual redesign, round one (home): the board intro and the destinations rail.
-    v2: {
-      boardTitle: 'The next flights, at a glance',
-      // Redesign round one (critique item 5): the glance panel on the home hero.
-      departingNow: 'Departing now',
-      arrivingNow: 'Arriving now',
-      boardLead: 'Times, gates and status for the next flights. The board follows your airport and what you are doing today.',
-      discoverTitle: 'Discover Malaysia',
-      discoverLead: 'Islands, rainforest and mountain air: each airport opens a different Malaysia. Choose one and the whole site follows.',
-      gatewaysTitle: 'Gateways to Kuala Lumpur',
     },
   },
   airportsPage: {
-    title: 'Choose an airport',
-    eyebrow: 'The network',
-    lead: 'All {count} airports that Malaysia Airports operates in Malaysia, grouped the way the operator classifies them.',
     metaDescription: 'A directory and schematic map of the airports operated by Malaysia Airports: international, domestic and STOLports.',
     thenBanner: 'Choose an airport to continue to {section}.',
     filtersLabel: 'Filter airports',
@@ -760,46 +614,10 @@ export const en = {
       // Round 10: real coastlines (Natural Earth) and the hub lines.
       captionSources: 'Coastlines: Natural Earth, public domain. Airport positions are rounded, and the lines only join KUL to the other international airports on this drawing: they are not flight routes. Not for navigation.',
       altMap: 'Map of Malaysia with the {count} airports. Lines join KUL to the other international airports.',
-      routesKey: 'Line from the KUL hub',
     },
   },
   airportPage: {
-    sectionsLabel: '{airport} sections',
     overview: 'Overview',
-    terminalFilter: 'Terminal',
-    searchTitle: 'Find a flight at {airport}',
-    quickTitle: 'What do you need at {airport}?',
-    noticesTitle: 'Notices for {airport}',
-    // Round 13 ("Places", item 4): the operational line on the overview's first screen.
-    opsLine: {
-      services: 'Services:',
-      servicesNotice: 'a notice is in effect for {list}.',
-      servicesPlanned: 'work is planned soon for {list}.',
-      servicesNone: 'no notice in effect in our sources.',
-      notice: 'Newest notice in effect:',
-      // Review six: "no notice in effect" is said once, by `servicesNone`.
-      comingUp: 'Coming up:',
-      checking: 'checking the notices…',
-      basisDated: 'From notices published up to {date}; no live feed',
-      basis: 'From published notices; no live feed',
-    },
-    factsTitle: 'Key facts',
-    factsLead: 'What we can source about this airport, and where it comes from.',
-    facts: {
-      iata: 'IATA code',
-      icao: 'ICAO code',
-      classification: 'Classification',
-      location: 'Location',
-      icaoUnverified: 'Not confirmed by our research.',
-      icaoMissing: 'No ICAO code is published in our sources.',
-    },
-    exploreTitle: 'Explore {airport}',
-    exploreLead: 'Only sections with our sourced content are shown.',
-    // Round 2 (D-02 hand-off): bookable services on the KLIA overview.
-    servicesTitle: 'Services you can book',
-    servicesLead: 'Optional services listed by Malaysia Airports. You can travel without them.',
-    fastTrackSummary: 'Booked on a separate website, myairportfasttrack.com. Not published in our sources: price, hours, which checkpoints it covers and the seller.',
-    fastTrackDetails: 'Fast Track details',
     fastTrackBook: 'Booking site',
     sections: {
       flights: 'Departures and arrivals, with search and filters.',
@@ -811,17 +629,9 @@ export const en = {
       lounges: 'Lounges, hotels and places to rest.',
       transit: 'Changing flights or terminals.',
     },
-    limited: {
-      title: 'Limited information in this prototype',
-      listing: 'We have confirmed this airport in the network directory, with its name, code and location. We have not verified flights, facilities or transport for it, so none are shown.',
-      noContent: 'Detailed guidance for this airport has not been verified yet. What you see on this page is everything we can source today.',
-      pointer: 'For anything else, use the official channels below.',
-    },
-    contactsTitle: 'Official contacts',
     metaDescription: 'Flights, notices and key facts for {airport}, with sources. Flight information is demonstration data.',
   },
   noticesPage: {
-    lead: 'Advisories and operational notices from our sourced content, each with its source.',
     metaDescription: 'Travel advisories and operational notices for the airports operated by Malaysia Airports, with sources.',
     filtersLabel: 'Filter notices',
     network: 'Whole network',
@@ -830,8 +640,6 @@ export const en = {
     shown: { one: '{count} notice shown', other: '{count} notices shown' },
     none: 'No notices match these filters.',
     period: '{from} to {to}',
-    // Polish (critique-redesign2 item 3): the status card in the header's right column.
-    statusTitle: 'Notice status',
     // Round 14 (spec 3.8): a critical notice carries the alert strip's octagon and word, and when it was last changed.
     alert: 'Alert',
     updated: 'Updated {time}',
@@ -863,15 +671,13 @@ export const en = {
   },
   /** Shell, home and search copy added in the fix round (package A, 18 November 2026). */
   shellExtras: {
-    switcher: { changeSuffix: ', change airport (currently {airport})' },
     // Round 14 (integration): the bottom bar's own "Flights" label. In Malay it carries a soft
     // hyphen, so at 112 and 125 % text (two-line labels in a 72 px item) "Penerbangan" breaks as
     // "Pener-" / "bangan" instead of running out of its item (screens-round13.spec.ts). Accessible
     // names drop the soft hyphen.
     bottomBar: { home: 'Home', flights: 'Flights' },
     demo: { notLive: 'Simulated, not live.', about: 'About' },
-    nav: { assistance: 'Assistance', callLabel: 'Call Malaysia Airports' },
-    airportBar: { sections: 'Sections', time: 'Time', overviewSuffix: ', airport overview' },
+    nav: { assistance: 'Assistance', },
     // Round 10 (client request 4): the "Coming soon" mark of a section without content yet, in
     // the section tabs, the primary navigation and the home tiles (Client Components).
     comingSoon: {
@@ -899,18 +705,6 @@ export const en = {
       noFlights: 'No flights match "{query}".',
       tryThese: 'These pages might help:',
     },
-    savedFlight: {
-      title: 'Your saved flight',
-      journey: 'My journey',
-      more: { one: '{count} more saved', other: '{count} more saved' },
-      to: 'to {place}',
-      from: 'from {place}',
-      gate: 'Gate',
-      belt: 'Belt',
-      notAssigned: 'not assigned yet',
-      next: 'Next',
-    },
-    arriving: { guide: 'Read the arriving guide' },
     sources: { english: 'EN', inEnglish: 'in English', count: { one: '{count} source', other: '{count} sources' } },
     searchGaps: {
       accessibleParking: {
@@ -951,7 +745,6 @@ export const en = {
     searchPages: {
       parking: { title: 'Parking at {airport}: prices and car parks', summary: 'Compare the car parks and what 1, 3 or 7 days can cost, with where each figure comes from.' },
     },
-    directory: { pinnedTitle: 'Start with', lastUsed: 'Your last choice' },
     // Round 4 (A-14, package layout): one source list per section; each source names what it supports.
     sourceLists: { citedBy: 'For: {items}', section: 'Sources for this section' },
   },
@@ -1056,7 +849,7 @@ export const en = {
       designSystem: 'Design system',
     },
     // Tile text: the same words as `labels`, with soft hyphens (U+00AD) where the Malay word needs one.
-    tiles: { flights: 'Flights', facilities: 'Facilities', transport: 'Transport' },
+    tiles: { flights: 'Flights', facilities: 'Facilities', transport: 'Transport', lounges: 'Lounges', guides: 'Travel guides' },
     home: { explore: 'Explore' },
     phoneMenu: {
       label: 'Menu',
@@ -1086,7 +879,6 @@ export const en = {
     },
     airportButton: {
       choose: 'Choose airport',
-      chooseName: 'Choose an airport',
       change: 'Change',
       changeName: 'Change airport',
       sectionsName: '{airport}: sections and change airport',
@@ -1106,7 +898,6 @@ export const en = {
       labelsMeaning: 'What the labels mean',
       notChecked: 'What we have not checked at {airport}',
       notCheckedNetwork: 'What we have not checked',
-      backTo: 'Back to {parent}',
       credits: {
         photo: 'Photograph: {list}',
         photos: 'Photographs: {list}',

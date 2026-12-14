@@ -28,6 +28,7 @@ import { FEATURED_AIRPORT_SLUGS } from '@/content/airports';
 import { LEADERS } from '@/content/leadership';
 import { getT } from '@/lib/i18n';
 import { faqHref } from '@/lib/nav/faq-href';
+import { SITE_NOTICE_IDS } from '@/components/airport/notice-views.server';
 import { nodeLabel } from '@/lib/nav/site-tree';
 import { REDIRECT_SOURCES } from '@/lib/seo/round15-redirects';
 import { CORPORATE_SECTIONS } from '@/components/corporate/corporate-sections';
@@ -427,7 +428,9 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
       type: 'notice',
       title: pick(notice.title, lang),
       summary: clip(pick(notice.body, lang)),
-      href: `/notices#${notice.id}`,
+      // Round 15 (C3, I1): the site-wide disclaimer is no longer a row of the notices page; its words
+      // are on About this prototype's Known limitations, so its search result goes there.
+      href: SITE_NOTICE_IDS.includes(notice.id) ? '/about-this-prototype#limits' : `/notices#${notice.id}`,
       keywords: ['notice', 'advisory', 'notis', notice.severity],
     };
     if (notice.airport) document.airport = notice.airport;

@@ -18,14 +18,24 @@ import { check, storageKey, validator, type Infer } from './storage';
 export const THEMES = ['system', 'light', 'dark'] as const;
 export const TEXT_SIZES = [100, 112, 125] as const;
 
-/** Validates stored preferences (hand-written checks: no zod in the browser shell). */
-export const PreferencesSchema = validator(
-  check.object({
-    theme: check.oneOf(THEMES),
-    textSize: check.oneOf(TEXT_SIZES),
-    highContrast: check.boolean(),
-    reducedMotion: check.boolean(),
-  }),
+/** The defaults, before the type exists (`DEFAULT_PREFERENCES` below is the typed copy). */
+const PREFERENCE_DEFAULTS = { theme: 'system', textSize: 100, highContrast: false, reducedMotion: false } as const;
+
+const preferencesRule = check.object({
+  theme: check.oneOf(THEMES),
+  textSize: check.oneOf(TEXT_SIZES),
+  highContrast: check.boolean(),
+  reducedMotion: check.boolean(),
+});
+
+/**
+ * Validates stored preferences (hand-written checks: no zod in the browser shell). A record missing
+ * some keys keeps the ones it has and takes the defaults for the rest, as the first-paint script
+ * does (round 15, I1: a partial `{ textSize: 125 }` used to be replaced by the defaults when the
+ * display settings mounted, undoing the size the script had applied). A present key must be valid.
+ */
+export const PreferencesSchema = validator((input: unknown) =>
+  preferencesRule(typeof input === 'object' && input !== null && !Array.isArray(input) ? { ...PREFERENCE_DEFAULTS, ...input } : input),
 );
 
 /** The user's display and accessibility choices. */
@@ -34,7 +44,7 @@ export type ThemeChoice = Preferences['theme'];
 export type TextSize = Preferences['textSize'];
 
 /** What a first-time visitor gets, and the server snapshot. */
-export const DEFAULT_PREFERENCES: Preferences = { theme: 'system', textSize: 100, highContrast: false, reducedMotion: false };
+export const DEFAULT_PREFERENCES: Preferences = { ...PREFERENCE_DEFAULTS };
 
 export const PREFERENCES_STORE_NAME = 'preferences';
 export const PREFERENCES_STORE_VERSION = 1;

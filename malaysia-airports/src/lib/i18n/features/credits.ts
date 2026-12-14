@@ -10,10 +10,7 @@
  * The Malay copy is a draft pending review by a native-speaking editor.
  */
 export const creditsPagesEn = {
-  title: 'Photo credits',
   metaDescription: 'Who took the photographs on this site, the licence each one is used under, and where to find the original.',
-  lead: 'The photographs on this concept site come from Wikimedia Commons and are used under free licences. Each one is listed here with its photographer, licence and source.',
-  notOfficial: 'These are not Malaysia Airports’ own photographs, and their photographers have no link with this prototype. A production site would use photography licensed by Malaysia Airports.',
   count: { one: '{count} photograph', other: '{count} photographs' },
   empty: 'This site does not show any photographs yet. When it does, each one will be listed here with its photographer, licence and source.',
   author: 'Photographer',
@@ -113,10 +110,7 @@ export const creditsPagesEn = {
 };
 
 export const creditsPagesMs: typeof creditsPagesEn = {
-  title: 'Kredit foto',
   metaDescription: 'Siapa yang mengambil gambar di laman ini, lesen bagi setiap gambar, dan tempat untuk melihat gambar asal.',
-  lead: 'Gambar di laman konsep ini diambil dari Wikimedia Commons dan digunakan di bawah lesen bebas. Setiap gambar disenaraikan di sini bersama jurugambar, lesen dan sumbernya.',
-  notOfficial: 'Gambar ini bukan milik Malaysia Airports, dan jurugambarnya tiada kaitan dengan prototaip ini. Laman sebenar akan menggunakan gambar yang dilesenkan oleh Malaysia Airports.',
   count: { one: '{count} gambar', other: '{count} gambar' },
   empty: 'Laman ini belum memaparkan sebarang gambar. Apabila ada, setiap gambar akan disenaraikan di sini bersama jurugambar, lesen dan sumbernya.',
   author: 'Jurugambar',

@@ -1,7 +1,7 @@
 import { FEATURED_AIRPORT_SLUGS, getAirport, localizeAirport } from '@/content/airports';
-import { IMAGES, objectPosition, type ImageId, type SiteImage } from '@/content/images';
+import { objectPosition } from '@/content/images';
 import type { Lang } from '@/content/types';
-import { heroMotionFor, type VideoId } from '@/content/videos';
+import { heroMotionFor } from '@/content/videos';
 import { getT } from '@/lib/i18n';
 import { Reveal } from '@/lib/motion';
 import { nodeLabel } from '@/lib/nav/site-tree';
@@ -20,7 +20,7 @@ import { PLACE_GROUNDS, placePhoto } from './place-photo';
  * Round 15 home (spec 3.2, PG-1; mockups `home-phone.png`, `home-desktop.png`): four blocks and
  * nothing else. 1 the hero (a still photograph on phones, the clip with Pause from 48rem, D-3) with
  * the h1 and one flight field; 2 Explore, the nine equal tiles (`home-explore.tsx`); 3 the departures
- * preview (`home-departures-stub.tsx` until integration); 4 Choose your airport (six photo tiles and
+ * preview (stream B's `DeparturesPreview`); 4 Choose your airport (six photo tiles and
  * "All 39 airports"). Then the credits line and the footer. Everything round 14 had besides (the mode
  * tabs, the notice band, "Departing now", the journey, concierge and shop-and-dine sections, Discover
  * Malaysia) is gone or lives where spec 4.2 says.
@@ -144,17 +144,5 @@ export function HomeAirports({ lang }: { lang: Lang }) {
 
 /* ---- Credits ----------------------------------------------------------------------------------- */
 
-/**
- * Every photograph and video the home renders, by manifest id, for the end-of-page credits line
- * (HO-8, D-4): the hero's clip (which brings the rainforest photograph it cross-fades into) and the
- * six airport tiles' photographs. With more than two credited assets the line reads "Photo credits
- * for this page ›" (`/credits#for-home`).
- */
-export function homeMediaIds(): (ImageId | VideoId)[] {
-  const video = homeVideo();
-  const photos = FEATURED_AIRPORT_SLUGS.flatMap((slug) => {
-    const photo: SiteImage | undefined = placePhoto(slug);
-    return photo && Object.prototype.hasOwnProperty.call(IMAGES, photo.id) ? [photo.id as ImageId] : [];
-  });
-  return [...(video ? [video.id as VideoId] : []), ...photos];
-}
+/** The home's credited media, also read by `/credits` for its `#for-home` group (one rule, I1). */
+export { homeMediaIds } from './home-media';

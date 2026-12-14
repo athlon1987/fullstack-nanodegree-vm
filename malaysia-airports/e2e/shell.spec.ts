@@ -58,8 +58,10 @@ test.describe('A-01 airport chrome on a phone', () => {
           await expect(h1).toBeVisible();
           const top = await h1.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
           expect(top, `${lang}/${section} h1`).toBeLessThanOrEqual(200);
-          const chrome = await page.locator('[data-airport-chrome="compact"] > div').first().evaluate((element) => element.getBoundingClientRect().height);
-          expect(chrome, `${lang}/${section} airport bar`).toBeLessThanOrEqual(56);
+          // Round 15 (spec 2.4 LN-1, I2): round 14's compact airport bar gave way to the one local nav,
+          // 48 px on phones (`--local-nav-h`).
+          const chrome = await page.locator('nav[data-local-nav]').evaluate((element) => element.getBoundingClientRect().height);
+          expect(chrome, `${lang}/${section} local nav`).toBeLessThanOrEqual(48);
         }
       }
     });
@@ -82,18 +84,22 @@ test.describe('A-01 airport chrome on a phone', () => {
         const h1 = page.locator('main h1').first();
         await expect(h1).toBeVisible();
         const top = await h1.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
-        expect(top, `${lang} flight page h1 at ${width}x${height}`).toBeLessThanOrEqual(200);
+        // Round 15 (spec 3.7 blocks 1 and 2, 2.4 LN-1a; I2): the page gains the 48 px local nav above
+        // "‹ Flights" and the title line, so round 14's 200 px becomes 200 + 48.
+        expect(top, `${lang} flight page h1 at ${width}x${height}`).toBeLessThanOrEqual(200 + 48);
       }
     }
   });
 
-  test('the full airport banner stays on the overview only', async ({ page }) => {
-    await page.goto('/en/kul');
-    await expect(page.locator('[data-airport-chrome="full"]')).toBeVisible();
-    await page.goto('/en/kul/parking');
-    await expect(page.locator('[data-airport-chrome="full"]')).toHaveCount(0);
-    // `:visible`: while a page streams in development, React keeps a hidden copy until the swap.
-    await expect(page.locator('[data-airport-chrome="compact"]:visible')).toBeVisible();
+  // Round 15 (spec 2.4 LN-1a, I2): round 14's full banner (overview) and compact bar (sections) gave
+  // way to one local nav on every airport page, the hub included; no band, no tab strip.
+  test('one local nav on the overview and on every section, and no round-14 band', async ({ page }) => {
+    for (const path of ['/en/kul', '/en/kul/parking']) {
+      await page.goto(path);
+      await expect(page.locator('[data-local-nav]:visible'), path).toHaveCount(1);
+      await expect(page.locator('[data-local-nav]').getByRole('link', { name: 'KLIA', exact: true }), path).toHaveAttribute('href', '/en/kul');
+      await expect(page.locator('[data-airport-chrome], [data-airport-tabs]'), path).toHaveCount(0);
+    }
   });
 
   // The first board row also depends on the board's own toolbar and banner (package B, B-03 and
@@ -253,7 +259,8 @@ test.describe('A-05 focus after a client-side navigation', () => {
     // Round 15 (spec 2.2, 3.2): with no airport chosen, a section offered at one airport only (Shops and
     // food, KLIA) leads straight to it.
     ['/en', /Shops and food/, /\/en\/kul\/shop-dine$/],
-    ['/en/guides', /My journey|Journey/, /\/en\/journey/],
+    // Round 15 (spec 3.18, I2): the index is 12 guide tiles ("Your own timeline" card went).
+    ['/en/guides', /^Departing/, /\/en\/guides\/departing$/],
   ] as const) {
     test(`focus lands on the new heading after ${from}`, async ({ page }) => {
       await page.goto(from);
@@ -364,15 +371,19 @@ test.describe('A-11 fixed chrome at large text', () => {
 });
 
 test.describe('A-13 section tabs and the bottom bar', () => {
-  test('all section tabs fit at 1280 and 1440 in both languages', async ({ page, isMobile }) => {
+  // Round 15 (spec 2.4 LN-1, I2): the section tab row gave way to the one local nav (the airport's name,
+  // "Sections" and the Flights pill); it is one row that fits at 1280 and 1440 in both languages.
+  test('the local nav fits on one row at 1280 and 1440 in both languages', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Desktop widths');
     for (const width of [1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of ['/en/kul', '/ms/kul', '/en/kul/flights', '/ms/kul/shop-dine']) {
         await page.goto(path);
-        const list = page.getByRole('navigation', { name: /KLIA (sections|bahagian)|Bahagian KLIA|sections/i }).locator('ul').first();
-        const [scrollWidth, clientWidth] = await list.evaluate((element) => [element.scrollWidth, element.clientWidth]);
+        const nav = page.getByRole('navigation', { name: /KLIA (sections|bahagian)|Bahagian KLIA|sections/i });
+        await expect(nav).toHaveCount(1);
+        const [scrollWidth, clientWidth, height] = await nav.evaluate((element) => [element.scrollWidth, element.clientWidth, element.getBoundingClientRect().height]);
         expect(scrollWidth, `${path} at ${width}`).toBeLessThanOrEqual(clientWidth + 1);
+        expect(height, `${path} at ${width}: one row`).toBeLessThanOrEqual(52);
       }
     }
   });
@@ -468,14 +479,16 @@ test.describe('A-01 airport chrome at 125% text', () => {
 test.describe('A-24 English citations on Malay pages', () => {
   test('every source title and publisher on /ms/kul/parking is marked lang="en"', async ({ page }) => {
     await page.goto('/ms/kul/parking');
-    const notes = page.locator('main details:has([data-source-marker])');
+    // Round 15 (spec HO-4, BU-6c; I2): no per-card source notes; every citation is in the page's one
+    // Sources and dates disclosure.
+    const notes = page.locator('main [data-sources]');
     // `count()` does not wait; under parallel load it once read 0 (verification round).
     await expect(notes.first()).toBeAttached();
     expect(await notes.count()).toBeGreaterThan(0);
     const unmarked = await notes.evaluateAll((elements) =>
       elements.flatMap((details) =>
         [...details.querySelectorAll('li')].flatMap((item) => {
-          const title = item.querySelector('a');
+          const title = item.querySelector('a[href^="http"]');
           return title && !title.closest('[lang="en"]') && !title.querySelector('[lang="en"]')
             ? [{ href: (title.getAttribute('href') ?? '').replace(/^\/ms(?=\/|$)/, '/en'), text: title.querySelector('span')?.textContent?.trim() ?? '' }]
             : [];
@@ -486,7 +499,7 @@ test.describe('A-24 English citations on Malay pages', () => {
     // A title that reads the same as on the English page is English, so it must be marked.
     await page.goto('/en/kul/parking');
     const englishTitles = new Map(
-      await page.locator('main details:has([data-source-marker]) li a').evaluateAll((links) =>
+      await page.locator('main [data-sources] li a[href^="http"]').evaluateAll((links) =>
         links.map((link) => [link.getAttribute('href') ?? '', link.querySelector('span')?.textContent?.trim() ?? ''] as [string, string]),
       ),
     );

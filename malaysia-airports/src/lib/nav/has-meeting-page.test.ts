@@ -18,7 +18,8 @@ describe('hasMeetingPage', () => {
     expect(MEETING_ROW_IDS).toHaveLength(7);
     expect(MEETING_MIN_ROWS).toBe(4);
     const rows = (slug: string) => meetingRowFacts(getAirportContent(slug)!, offeredSections(slug));
-    expect(rows('kul').length).toBeGreaterThanOrEqual(6);
+    // KLIA: all 7, the food row from the directory's places before security (I1).
+    expect(rows('kul')).toEqual([...MEETING_ROW_IDS]);
     expect(rows('pen')).toEqual(['flight', 'getting-there', 'short-stay-parking', 'where-to-wait', 'facilities']);
     expect(rows('bki')).toEqual(['flight', 'getting-there', 'short-stay-parking', 'facilities']);
     expect(rows('kch')).toEqual(['flight']);

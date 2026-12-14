@@ -850,7 +850,7 @@ test.describe('round 15 shell: footer, chooser, search palette and concierge pan
     });
   }
 
-  test('AX-T10: the airport button is "Choose airport", "Change airport" on airport pages (quiet, opens the chooser), "KLIA: sections and change airport" elsewhere with KLIA chosen', async ({ browser }) => {
+  test('AX-T10: the airport button is "Choose airport", "Change airport" on airport pages (quiet, opens the chooser), "KLIA: sections and change airport" elsewhere with KLIA chosen (opens the Sections sheet)', async ({ browser }) => {
     {
       const { context, page } = await newPage(browser, 1440, { airport: 'kul' });
       await page.goto('/en/kul/transport');
@@ -874,10 +874,52 @@ test.describe('round 15 shell: footer, chooser, search palette and concierge pan
       await expect(airportButton(page)).toHaveAccessibleName('KLIA: sections and change airport');
       await expect(airportButton(page)).toHaveAttribute('aria-expanded', 'false');
       expect(await airportButton(page).evaluate((element) => [...element.querySelectorAll('span')].filter((span) => span.getClientRects().length).map((span) => span.textContent))).toEqual(['KLIA']);
-      // TODO(I1): this opens B's Sections sheet (ending with "Change airport"); until B1 merges, the chooser.
+      // I1 (spec 2.3, NV-T6): off airport pages, with an airport chosen, the button opens B's Sections
+      // sheet for that airport, hanging from the header, which ends with "Change airport" (the chooser).
       await airportButton(page).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      const sheet = header(page).locator('[data-sections-panel]');
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toHaveAccessibleName('KLIA sections');
       await expect(airportButton(page)).toHaveAttribute('aria-expanded', 'true');
+      await expect(airportButton(page)).toHaveAttribute('aria-controls', (await sheet.getAttribute('id'))!);
+      expect(await sheet.locator('[data-section]').evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('href')))).toEqual(['/en/kul/flights', '/en/kul/map', '/en/kul/facilities', '/en/kul/shop-dine', '/en/kul/lounges', '/en/kul/transit', '/en/kul/transport', '/en/kul/parking']);
+      await expect(sheet.getByRole('link').last()).toHaveText('Change airport');
+      // Escape closes it and returns focus to the button.
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await expect(airportButton(page)).toBeFocused();
+      await expect(airportButton(page)).toHaveAttribute('aria-expanded', 'false');
+      // "Change airport" closes the sheet and opens the chooser ("Go to an airport" off airport pages).
+      await airportButton(page).click();
+      await sheet.getByRole('link', { name: 'Change airport' }).click();
+      await expect(sheet).toBeHidden();
+      await expect(page.getByRole('dialog', { name: 'Go to an airport' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await airportButton(page).click();
+      await expect(sheet).toBeVisible();
+      await expectNoAxeViolations(page);
+      await context.close();
+    }
+    {
+      // The phone Menu's airport row reads "KLIA · Sections" there and opens the same sheet (spec 2.6).
+      const { context, page } = await newPage(browser, 390, { airport: 'kul' });
+      await page.goto('/en/help');
+      await hydrated(airportButton(page));
+      await page.locator('[data-mobile-bar] button').last().click();
+      const row = page.locator('[data-menu-airport]');
+      await expect(row).toHaveText('KLIA · Sections');
+      await row.click();
+      const sheet = header(page).locator('[data-sections-panel]');
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toHaveAttribute('aria-modal', 'true');
+      await expect(page.locator('[data-menu-sheet]')).toBeHidden();
+      await expect(sheet.locator('a[href]').first()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+      await page.goto('/en/kul/transport');
+      await hydrated(airportButton(page));
+      await page.locator('[data-mobile-bar] button').last().click();
+      await expect(page.locator('[data-menu-airport]')).toHaveText('Change airport');
       await context.close();
     }
   });

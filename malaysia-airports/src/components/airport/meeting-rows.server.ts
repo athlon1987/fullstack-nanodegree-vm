@@ -15,14 +15,13 @@
  */
 import 'server-only';
 import { getAirportContent } from '@/content';
-import { getPlaces } from '@/content/places';
 import { pick } from '@/content/values';
 import { facilityKinds } from '@/components/facilities/facility-kinds.server';
 import type { AirportContent, FacilityCategory, Lang, Provenance } from '@/content/types';
 import { formatCurrency } from '@/lib/format';
 import type { Translator } from '@/lib/i18n/translate';
 import { calculateParking } from '@/lib/parking';
-import { MEETING_ROW_IDS, meetingRowFacts, type MeetingRowId } from '@/lib/nav/has-meeting-page';
+import { MEETING_ROW_IDS, dinePlacesBeforeSecurity, meetingRowFacts, type MeetingRowId } from '@/lib/nav/has-meeting-page';
 import { airportName } from '@/lib/nav/site-tree';
 import { offeredSections } from '@/components/shell/sections.server';
 import { sectionPath } from '@/components/shell/sections';
@@ -125,9 +124,8 @@ export function meetingRows(slug: string, t: Translator): MeetingRow[] {
     if (row) rows.push({ id, lead, counts: facts.has(id), ...row });
   };
   for (const id of MEETING_ROW_IDS) {
-    // The assistance line shows everywhere; food wherever the directory lists places to eat before
-    // security; every other row only where it is one of the airport's facts.
-    if (id !== 'assistance' && id !== 'food' && !facts.has(id)) continue;
+    // The assistance line shows everywhere; every other row only where it is one of the airport's facts.
+    if (id !== 'assistance' && !facts.has(id)) continue;
     switch (id) {
       case 'flight':
         add(id, { text: t('comingSoonPages.r15.meeting.flight.fact', { airport: name }), href: `${sectionPath(content.airport.slug, 'flights')}?dir=a`, records: [{ kind: 'section', id: 'flights' }], sources: [] }, t('comingSoonPages.r15.meeting.flight.lead'));
@@ -143,10 +141,9 @@ export function meetingRows(slug: string, t: Translator): MeetingRow[] {
         break;
       case 'food': {
         // Places to eat before security: the curated outlets and the places Malaysia Airports' listing
-        // puts there (the directory's own records). S0's rule counts the curated outlets only, so at
-        // KLIA the row shows without counting towards the page (request in the fix log).
+        // puts there (the directory's own records); S0's rule counts both (I1), so the row counts at KLIA.
         const outlets = content.outlets.filter((outlet) => outlet.kind === 'dine' && (outlet.zone === 'landside' || outlet.zone === 'both'));
-        const places = offered.includes('shop-dine') ? getPlaces(content.airport.slug).filter((place) => place.group === 'dine' && place.side === 'landside' && !place.outlet) : [];
+        const places = dinePlacesBeforeSecurity(content, offered);
         const records: MeetingRecord[] = [...outlets.map((outlet) => ({ kind: 'outlet' as const, id: outlet.id })), ...places.map((place) => ({ kind: 'place' as const, id: place.id }))];
         // The directory, filtered to places to eat before security (`?kind=dine&area=landside`).
         const href = offered.includes('shop-dine') ? `${sectionPath(content.airport.slug, 'shop-dine')}?kind=dine&area=landside` : sectionPath(content.airport.slug, 'overview');

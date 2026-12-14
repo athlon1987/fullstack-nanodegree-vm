@@ -8,7 +8,8 @@ import { NetworkMapBackdrop } from '@/components/airport/network-map-backdrop';
 import { SectionHead, SectionMain } from '@/components/airport/section-frame';
 import { PageCredits } from '@/components/common/page-credits';
 import { toMediaImage, type MediaImage } from '@/components/ui/media';
-import { AIRPORT_HERO_IMAGES, DIRECTORY_IMAGES, IMAGES, type ImageId } from '@/content/images';
+import { IMAGES, type ImageId } from '@/content/images';
+import { airportsPhotoIds } from '@/components/airport/airports-media';
 import { toLang } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,10 +36,8 @@ export default async function AirportsPage() {
   // fallback); the domestic airports and STOLports are rows without one.
   const photos: Record<string, MediaImage> = {};
   const photoIds: ImageId[] = [];
-  for (const airport of AIRPORTS.filter((item) => item.classification === 'international')) {
-    const id = DIRECTORY_IMAGES[airport.slug] ?? AIRPORT_HERO_IMAGES[airport.slug]?.[0];
-    if (id === undefined) continue;
-    photos[airport.slug] = toMediaImage(IMAGES[id], lang, { decorative: true });
+  for (const { slug, id } of airportsPhotoIds()) {
+    photos[slug] = toMediaImage(IMAGES[id], lang, { decorative: true });
     photoIds.push(id);
   }
   // Round 10: the map's Natural Earth coastlines, drawn here on the server.

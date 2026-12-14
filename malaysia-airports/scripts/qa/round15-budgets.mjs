@@ -12,7 +12,9 @@
  *   height        document height (the phone footer and the bottom-bar spacer included), footer height
  *   choices       distinct first-screen choices: a link counts once per path (a #fragment does not make
  *                 a path distinct), an input once per name, a button once per label; hidden, inert,
- *                 aria-hidden and 1 x 1 elements and the skip link do not count; the phone bar counts
+ *                 aria-hidden and 1 x 1 elements, the skip link, the content of a closed <details>
+ *                 (its summary counts) and of a hidden="until-found" group do not count (I1); the
+ *                 phone bar counts
  *   groups        visually separate clusters of first-screen choices: the shell (concept banner,
  *                 header, local nav, bottom bar) is one group, the alert strip another; inside <main>
  *                 the nearest [data-block] names the group, else the audit's block rule (main's
@@ -23,9 +25,11 @@
  *   small print   per 844 / 900 px screen: runs of text under 14 px, and runs of non-link 14 px text in
  *                 a secondary colour (--color-ink-2, --color-ink-3 or --color-muted); tags
  *                 ([data-tag], or round 14's [data-provenance] / [data-demo-marker]), the alert strip,
- *                 the concept banner and the footer's [data-legal] paragraph are not counted
+ *                 the concept banner, the phone bar's labels (I1) and the footer's [data-legal]
+ *                 paragraph are not counted
  *   tags          provenance / Demo tags per card or row (max) and on the first screen
- *   repetition    within <main> on the first screen, paths linked by two controls; first-screen
+ *   repetition    within <main> on the first screen, paths linked by two controls (links within the
+ *                 page itself, a fragment of the same path, are not compared, I1); first-screen
  *                 controls that open the same panel (aria-controls); departures previews; notices
  *                 shown twice; legend blocks; "N sources" toggles; Sources disclosures; visible links to
  *                 About this prototype; "Not published" runs (and those with no link, "ask" or "check")
@@ -400,9 +404,16 @@ export function collectMetrics(options) {
   const qa = (selector, root = document) => [...root.querySelectorAll(selector)];
   const text = (el) => (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
 
+  // Hidden: aria-hidden, inert, display none, visibility hidden, a `hidden` attribute (also
+  // `hidden="until-found"`, whose content Chromium lays out for find-in-page), and everything in a
+  // closed `<details>` but its summary (Chromium lays that out too, under `content-visibility`).
+  // I1, the three streams' request: BU-T5 counts "with every overlay closed", BU-6d leaves out deep
+  // links inside closed disclosures.
   const hiddenByAncestor = (el) => {
-    for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
-      if (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('inert')) return true;
+    let child = null;
+    for (let node = el; node && node !== document.documentElement; child = node, node = node.parentElement) {
+      if (node.getAttribute('aria-hidden') === 'true' || node.hasAttribute('inert') || node.hasAttribute('hidden')) return true;
+      if (node.tagName === 'DETAILS' && !node.open && child && child.tagName !== 'SUMMARY') return true;
       const cs = getComputedStyle(node);
       if (cs.display === 'none' || cs.visibility === 'hidden') return true;
     }
@@ -547,7 +558,9 @@ export function collectMetrics(options) {
   }
   probe.remove();
   const conceptBanner = banner;
-  const excludedSmall = (el) => el.closest('[data-tag], [data-provenance], [data-demo-marker], [data-alert-strip], [data-legal], [data-concept-banner]') || (conceptBanner && conceptBanner.contains(el));
+  // The phone bar's five labels are persistent navigation, unchanged from round 14 (spec 2.1), like the
+  // concept banner: not small print of the page (I1, streams A and B; BU-5 and BU-T8 measure the bar).
+  const excludedSmall = (el) => el.closest('[data-tag], [data-provenance], [data-demo-marker], [data-alert-strip], [data-legal], [data-concept-banner], [data-mobile-bar]') || (conceptBanner && conceptBanner.contains(el));
   const small12 = [];
   const muted14 = [];
   const seenHosts = new Set();
@@ -607,7 +620,13 @@ export function collectMetrics(options) {
   /* -- Repetition -- */
   const mainFirst = first.filter((el) => main.contains(el) && !inLocalNav(el) && !inShell(el) && !inAlert(el));
   const mainPaths = new Map();
-  for (const el of mainFirst.filter((el) => el.matches('a[href]'))) {
+  // A link within the page itself (a jump bar's letter, an "On this page" chip: same path, a fragment)
+  // moves along the page; it is not a second control to another page (I1, streams B and C).
+  const samePage = (el) => {
+    const url = new URL(el.href, location.href);
+    return url.origin === location.origin && url.pathname === location.pathname && url.search === location.search && url.hash !== '';
+  };
+  for (const el of mainFirst.filter((el) => el.matches('a[href]') && !samePage(el))) {
     const key = pathKey(el.href);
     mainPaths.set(key, (mainPaths.get(key) || 0) + 1);
   }
@@ -653,7 +672,8 @@ export function collectMetrics(options) {
   const sourcesBox = qa('[data-sources]');
   const h2 = qa('h2', main).filter((el) => visible(el) && !sourcesBox.some((box) => box.contains(el)) && !inLocalNav(el)).map((el) => text(el).slice(0, 50));
   const videos = qa('video').length;
-  const pauses = qa('button, [role=button]').filter((el) => /\b(pause|jeda)\b/i.test(el.getAttribute('aria-label') || text(el))).filter((el) => !el.closest('script,template')).length;
+  // A Pause control of a layout hidden at this width (the board's phone and desktop copies) is not on the page.
+  const pauses = qa('button, [role=button]').filter((el) => /\b(pause|jeda)\b/i.test(el.getAttribute('aria-label') || text(el))).filter((el) => !el.closest('script,template') && !hiddenByAncestor(el)).length;
   const photos = qa('main img, header img').filter((img) => {
     if (header && header.contains(img)) return false;
     if (img.closest('[data-wordmark], [data-logo-tab], [data-mark-colour], [data-logo-ink]')) return false;

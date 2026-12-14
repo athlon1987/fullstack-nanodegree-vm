@@ -8,11 +8,9 @@ import { DEPTH_BUDGET, reachDepths } from './reach';
 import { indexablePaths, navData, siteTreeInventory, treePagePaths } from './site-tree.server';
 
 /**
- * CM-T1 (spec 8.4), as a unit test. EXPECTED TO PASS IN FULL FROM INTEGRATION (I1): three routes
- * the tree names are built by other streams (`/accessibility/statement` by C, `/transit` and
- * `/[airport]/meeting` by B). Until their route files exist, the test proves that exactly the
- * pages of those missing route files are absent, and everything else holds; once they exist it
- * proves every node renders. It never passes vacuously.
+ * CM-T1 (spec 8.4), as a unit test, in its full form since integration (I1): the three routes the
+ * tree named before other streams built them (`/accessibility/statement` by C, `/transit` and
+ * `/[airport]/meeting` by B) exist, and every node of the tree renders.
  *
  *  1. Every page path the app can render (`staticRoutePaths()` plus every `generateStaticParams`,
  *     both locales) is a site-tree page, a not-offered or redirect page the tree lists as such
@@ -24,12 +22,8 @@ import { indexablePaths, navData, siteTreeInventory, treePagePaths } from './sit
  *     (BU-3), by the tree's surfaces (`reach.ts`).
  */
 
-/** Route files the tree depends on that other streams create in round 15. */
-const PENDING_ROUTES: readonly { file: string; owns: (path: string) => boolean }[] = [
-  { file: 'accessibility/statement/page.tsx', owns: (path) => path === '/accessibility/statement' },
-  { file: 'transit/page.tsx', owns: (path) => path === '/transit' },
-  { file: '[airport]/meeting/page.tsx', owns: (path) => /^\/[a-z]{3}\/meeting$/.test(path) },
-];
+/** Route files of the tree's new pages, built by streams B and C in round 15 (S0 listed them first). */
+const ROUND15_ROUTES = ['accessibility/statement/page.tsx', 'transit/page.tsx', '[airport]/meeting/page.tsx'] as const;
 
 /** Every `page.tsx` under `[lang]` with a dynamic segment, as a route pattern (`/[airport]/parking`). */
 function dynamicPageFiles(dir: string = LANG_ROUTES_DIR): string[] {
@@ -77,15 +71,13 @@ describe('site tree completeness (CM-T1; expected to pass in full from I1)', () 
     expect(unclassified).toEqual([]);
   }, 60_000);
 
-  it('renders every page the tree names (until I1: all but the pages of the pending route files)', async () => {
+  it('renders every page the tree names, the three round-15 routes included', async () => {
+    for (const file of ROUND15_ROUTES) expect(existsSync(join(LANG_ROUTES_DIR, file)), file).toBe(true);
     const rendered = new Set(await renderablePaths());
     const destinations = tree.filter((entry) => entry.kind !== 'redirect').map((entry) => entry.path);
-    const missing = destinations.filter((path) => !rendered.has(path));
-    const pending = PENDING_ROUTES.filter((route) => !existsSync(join(LANG_ROUTES_DIR, route.file)));
-    const expectedMissing = destinations.filter((path) => pending.some((route) => route.owns(path)));
-    expect(missing).toEqual(expectedMissing);
-    // The pending pages are real tree pages: the statement, the Transit picker and 3 meeting pages.
-    if (pending.length === PENDING_ROUTES.length) expect(expectedMissing.sort()).toEqual(['/accessibility/statement', '/bki/meeting', '/kul/meeting', '/pen/meeting', '/transit']);
+    expect(destinations.filter((path) => !rendered.has(path))).toEqual([]);
+    for (const path of ['/accessibility/statement', '/transit', '/kul/meeting', '/pen/meeting', '/bki/meeting']) expect(rendered.has(path), path).toBe(true);
+    for (const path of ['/pkg/meeting', '/kch/meeting']) expect(rendered.has(path), path).toBe(false);
   }, 60_000);
 
   it('lists in the sitemap exactly the tree’s indexable pages (no redirect source, no not-offered page, no one-airport picker)', () => {

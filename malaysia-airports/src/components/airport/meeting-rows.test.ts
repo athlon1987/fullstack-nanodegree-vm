@@ -75,6 +75,10 @@ describe('meetingRows (spec 3.10)', () => {
     expect(rows['where-to-wait'].href).toBe('/kul/map?t=T1');
     expect(rows.food.href).toBe('/kul/shop-dine?kind=dine&area=landside');
     expect(rows.food.provenance).toBeUndefined();
+    // I1 (stream B's request): the directory's places to eat before security count, so KLIA's food row
+    // is one of the 7 facts behind its page.
+    expect(rows.food.counts).toBe(true);
+    expect(meetingRows('kul', getT('en')).filter((row) => row.counts)).toHaveLength(7);
     expect(rows.facilities.text).toMatch(/^Prayer room/);
     expect(rows.facilities.text.split(', ')).toHaveLength(3);
     expect(rows.assistance.href).toBe('/accessibility');

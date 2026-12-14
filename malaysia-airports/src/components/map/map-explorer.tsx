@@ -54,6 +54,7 @@ import { DETAILS_HEADING_ID, PlaceDetails, PublishedText } from './place-details
 import { PlaceList, type ListScope } from './place-list';
 import { ROUTE_FROM_ID, ROUTE_TO_ID, RoutePlanner } from './route-planner';
 import { prefersReducedMotion } from './use-reduced-motion';
+import { MAP_DIRECTIONS_OPEN_SCRIPT } from '@/lib/inline-scripts';
 
 /** One terminal with a plan, for the switcher (its plan may not be loaded yet). */
 export interface TerminalPlan {
@@ -101,7 +102,7 @@ type Loaded = Record<string, { map: MapView; sources: Record<string, Source> }>;
  */
 
 /** Opens the directions during HTML parsing when the address holds a route or a place (round 15). */
-const DIRECTIONS_OPEN_SCRIPT = `(function(){try{var s=document.currentScript,w=s&&s.parentElement;if(!w)return;var q=new URLSearchParams(location.search);if(['from','to','poi'].some(function(k){return (q.get(k)||'').trim()}))w.setAttribute('data-open','true')}catch(e){}})()`;
+const DIRECTIONS_OPEN_SCRIPT = MAP_DIRECTIONS_OPEN_SCRIPT;
 
 /** An inline script that runs while the HTML is parsed and is plain text after hydration (as `RouteNamesScript`). */
 function InlineScript({ script }: { script: string }) {

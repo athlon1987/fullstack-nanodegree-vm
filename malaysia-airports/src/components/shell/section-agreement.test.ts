@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { AIRPORTS, airportsWithContent } from '@/content';
 import { readyItemsFor } from '@/components/coming-soon/coming-soon-model';
 import { airportDepthLabel } from '@/components/airport/airport-depth';
-import { AIRPORT_SECTION_IDS, PRIMARY_NAV, hasSection, isComingSoon, primaryNavHref, primaryNavSection, sectionPath } from './sections';
+import { SECTION_DISPLAY_ORDER, networkSectionHref, sectionLinkHref } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
+import { AIRPORT_SECTION_IDS, hasSection, isComingSoon, sectionPath } from './sections';
 import { airportSections, airportsWithSection, sectionAvailability } from './sections.server';
 
 /**
@@ -39,13 +41,17 @@ describe('section availability agrees everywhere (round 11)', () => {
     for (const slug of ['iph', 'bbn', 'lbu', 'mzv']) expect(isComingSoon(availability, slug, 'transit'), slug).toBe(true);
   });
 
-  it('sends each navigation item to a ready section, or to its own section (its coming-soon page)', () => {
+  it('sends each navigation link to a section the airport offers, never to a coming-soon page (round 15 network rule, spec 2.2, LN-T6)', () => {
+    // Round 15 (I2): PRIMARY_NAV is retired; the site tree's section links follow the offered sections
+    // (a subset of the ready ones) and keep the network link elsewhere.
+    const nav = navData();
     for (const airport of AIRPORTS) {
-      for (const item of PRIMARY_NAV) {
-        if (!item.section) continue;
-        const section = primaryNavSection(item, { airport: airport.slug }, availability);
-        if (section !== null) expect(airportSections(airport.slug), `${airport.slug} ${item.id}`).toContain(section);
-        expect(primaryNavHref(item, { airport: airport.slug }, availability), `${airport.slug} ${item.id}`).toBe(sectionPath(airport.slug, section ?? item.section));
+      for (const section of SECTION_DISPLAY_ORDER) {
+        const href = sectionLinkHref(section, { nav, selection: { airport: airport.slug } });
+        if (href.startsWith(`/${airport.slug}/`)) {
+          expect(airportSections(airport.slug), `${airport.slug} ${section}`).toContain(section);
+          expect(href).toBe(sectionPath(airport.slug, section));
+        } else expect(href, `${airport.slug} ${section}`).toBe(networkSectionHref(section, nav));
       }
     }
   });

@@ -12,6 +12,7 @@
  */
 import 'server-only';
 import { AIRPORTS, getAirportContent } from '@/content';
+import { getPlaces } from '@/content/places';
 import type { AirportContent } from '@/content/types';
 import { offeredSections } from '@/components/shell/sections.server';
 import type { SectionId } from './section-order';
@@ -23,7 +24,17 @@ export type MeetingRowId = (typeof MEETING_ROW_IDS)[number];
 /** Rows needed before an airport gets the page. */
 export const MEETING_MIN_ROWS = 4;
 
-type MeetingContent = Pick<AirportContent, 'outlets' | 'facilities' | 'guidesNotes'>;
+type MeetingContent = Pick<AirportContent, 'airport' | 'outlets' | 'facilities' | 'guidesNotes'>;
+
+/**
+ * The directory's places to eat before security (the floor plans' `dine` places on the landside
+ * that are not a curated outlet), where the airport offers Shops and food: the records the Meeting
+ * page's food row links (`?kind=dine&area=landside`). I1, stream B's request: KLIA's directory lists
+ * them in both terminals while its curated outlets are all after security.
+ */
+export function dinePlacesBeforeSecurity(content: Pick<AirportContent, 'airport'>, offered: readonly SectionId[]) {
+  return offered.includes('shop-dine') ? getPlaces(content.airport.slug).filter((place) => place.group === 'dine' && place.side === 'landside' && !place.outlet) : [];
+}
 
 /**
  * The rows that have a fact about this airport:
@@ -34,7 +45,8 @@ type MeetingContent = Pick<AirportContent, 'outlets' | 'facilities' | 'guidesNot
  * | getting-there      | it offers Transport                                                           |
  * | short-stay-parking | it offers Parking                                                             |
  * | where-to-wait      | a `meeting` or `landing` note that is not a suggestion, or a published map    |
- * | food               | a restaurant or café before security (`dine`, zone `landside` or `both`)      |
+ * | food               | a restaurant or café before security: a curated `dine` outlet (zone          |
+ * |                    | `landside` or `both`), or a directory place (`dinePlacesBeforeSecurity`)     |
  * | facilities         | it offers Facilities                                                          |
  * | assistance         | an `assistance` facility, or an `assistance` note that is not a suggestion    |
  *
@@ -48,7 +60,7 @@ export function meetingRowFacts(content: MeetingContent, offered: readonly Secti
     'getting-there': offered.includes('transport'),
     'short-stay-parking': offered.includes('parking'),
     'where-to-wait': note(['meeting', 'landing']) || offered.includes('map'),
-    food: content.outlets.some((outlet) => outlet.kind === 'dine' && (outlet.zone === 'landside' || outlet.zone === 'both')),
+    food: content.outlets.some((outlet) => outlet.kind === 'dine' && (outlet.zone === 'landside' || outlet.zone === 'both')) || dinePlacesBeforeSecurity(content, offered).length > 0,
     facilities: offered.includes('facilities'),
     assistance: content.facilities.some((facility) => facility.category === 'assistance') || note(['assistance']),
   };

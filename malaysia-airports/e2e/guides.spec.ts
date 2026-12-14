@@ -73,10 +73,13 @@ test.describe('guides', () => {
 });
 
 test.describe('transit planner', () => {
-  test('changing terminals switches to the landside steps and grades the time', async ({ page }) => {
+  // Round 15 (spec 3.8 Transit, B4; I2): the h1 is the section's label, "Transit"; the planner's
+  // "Changing terminals at KLIA" block lives on Transport only, and a plan that changes terminals links
+  // there (round15-sections PG-T5 checks the link's target).
+  test('changing terminals switches to the landside steps, grades the time and links to Transport', async ({ page }) => {
     await page.goto('/en/kul/transit');
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'Transit and connections at KLIA' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 1, name: 'Transit' })).toBeVisible();
     await expect(main.getByRole('heading', { name: 'You stay in the secure area' })).toBeVisible();
 
     await expect(async () => {
@@ -92,7 +95,8 @@ test.describe('transit planner', () => {
     // The verdict heading; the planner's live status line repeats the words for screen readers.
     await expect(main.getByRole('heading', { name: 'Very tight' })).toBeVisible();
     await expect(main.getByText(/Confirm the minimum connection time with your airline/)).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'Changing terminals at KLIA' })).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Changing terminals at KLIA' })).toHaveCount(0);
+    await expect(main.locator('a[data-change-terminals]').first()).toHaveAttribute('href', '/en/kul/transport#between-the-terminals');
     await expectNoAxeViolations(page);
     await expectNoHorizontalOverflow(page);
   });
@@ -104,18 +108,19 @@ test.describe('transit planner', () => {
     await expect(main.getByRole('heading', { name: 'With a long layover' })).toBeVisible();
   });
 
+  // Round 15 (spec 3.9, B5; I2): a not-offered section keeps the label as its h1, says so in one line
+  // and offers "Connecting at KLIA? ›" instead of the planner link (round15-sections "Penang").
   test('another airport gets an honest page', async ({ page }) => {
     await page.goto('/en/pen/transit');
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'Transit and connections at Penang' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'No verified transfer information for Penang yet' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Open the KLIA transit planner' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 1, name: 'Transit' })).toBeVisible();
+    await expect(main.getByText('We have no verified transfer information for Penang yet.')).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Connecting at KLIA?' })).toHaveAttribute('href', '/en/kul/transit');
+    await expect(main.locator('form')).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
 });
 
-// Round 15 (spec 3.14 to 3.16, step C1): the help centre is a title, one search, 9 topic tiles,
-// 6 common questions and one contact row; each answer is a native disclosure that opens on its link.
 test.describe('help centre', () => {
   test('search finds an answer and topics link through', async ({ page }) => {
     await page.goto('/en/help');
@@ -255,23 +260,18 @@ test.describe('fix round D', () => {
     await expectNoAxeViolations(page);
   });
 
+  // Round 15 (spec 3.8 Facilities, B4; I2): the places are rows of one list, with no group cards,
+  // "Show N more" or "All details"; Fast Track is a row per terminal, its full description and what is
+  // not published in the row itself, with its booking site as a measured hand-off.
   test('KLIA facilities list Fast Track with its booking link (D-02)', async ({ page }) => {
-    await page.goto('/en/kul/facilities');
+    // Its kind's group is closed until opened; a link to the row opens it (as the hub's link does).
+    await page.goto('/en/kul/facilities#kul-t1-fast-track');
     const main = page.getByRole('main');
-    // Intended change (redesign three, phone page length): below 768 px each group shows its first
-    // card and keeps the rest behind "Show N more"; Fast Track is the second card of "Other".
-    // The server HTML shows two cards per group; a phone moves the second into the disclosure once
-    // loaded, so wait for that summary rather than sampling it once.
-    if (page.viewportSize()!.width < 768) await main.locator('summary', { hasText: 'Show 2 more: Other' }).click();
-    await expect(main.getByRole('heading', { name: 'Fast Track' }).first()).toBeVisible();
-    // Round 14 (spec 4.2.7, intended change): the card shows the description's first sentence; the
-    // whole description, with what is not published, is in the group's "All details" below its cards.
-    // The directory is drawn again once it has read the URL (its filters), which replaces the
-    // disclosure: open it until its text shows.
-    const details = main.locator('[data-facility-details="kul-t1-fast-track"]').getByText(/Not published in our sources: what it includes/);
-    await expect(async () => {
-      if (!(await details.isVisible())) await main.locator('summary', { hasText: 'All details: Other' }).click({ timeout: 3_000 });
-      await expect(details).toBeVisible({ timeout: 3_000 });
-    }).toPass({ timeout: 30_000 });
+    const row = main.locator('[data-entry][id="kul-t1-fast-track"]');
+    await expect(row.getByText('Fast Track', { exact: true })).toBeVisible();
+    await expect(row.getByText(/Not published in our sources: what it includes/)).toBeVisible();
+    await expect(row.getByRole('link', { name: /Booking site/ })).toHaveAttribute('data-handoff', 'fast-track-booking');
+    await expect(main.locator('summary', { hasText: /^Show \d+ more/ })).toHaveCount(0);
+    await expect(main.locator('[data-facility-details]')).toHaveCount(0);
   });
 });

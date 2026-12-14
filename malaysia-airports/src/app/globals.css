@@ -2784,15 +2784,6 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
    `data-scroll-chrome`; the round-15 rules for both modes are in "Round 15: chrome" at the end of
    this file. Round 4's `html[data-scroll-chrome='hidden'] { --spacing-sticky: 0px }` now reads
    `--sticky-stack` there. */
-/* Round 11 (page defects, item 10): from md up an airport section page has a second sticky bar,
-   the section pills (3rem), under the site header. Focus and anchor targets scrolled to the top
-   stopped 1rem under the header, that is under the pills (84 px against a 116 px sticky edge at
-   1440 x 900). The flight pages have no pill bar. */
-@media (width >= 48rem) {
-  html:has([data-airport-tabs]):not(:has([data-flight-page])) {
-    scroll-padding-top: calc(var(--spacing-header) + 4rem);
-  }
-}
 
 /* Round 11 (page defects, item 8): the connection notice ("You are offline", `ConnectionNotice`)
    floats at the foot of the window. While it shows, the page keeps that much room after its
@@ -2912,32 +2903,6 @@ html[data-compact-chrome='true'] [data-mobile-bar] [data-bar-label] {
   border: 0;
 }
 
-/* Round 2: the airport overview renders its own full banner as part of its static HTML
-   (AirportBanner), so the layout's compact airport bar and its placeholder are not shown there.
-   Hidden with CSS rather than chosen with a router hook, which needed a Suspense boundary that
-   React revealed only after the page body (late LCP and a layout shift on /en/kul).
-   Redesign round one (critique items 4 and 18): a flight page leads with its own midnight band
-   (breadcrumb, flight, time, status and gate), so the compact airport bar and the section tabs are
-   not repeated above it (they took 100 px on a desktop and 52 px on a phone before the answer).
-   The marker is in the band's first flush, with the h1. Nothing sticks under a missing tab bar.
-   Round 14 (integration; round14-b.md, B4 request 2 and B6 request 1): the `:has()` is anchored on
-   the bar itself, which the layout renders as a sibling before `[data-airport-page]`, not on
-   `<main>`. `main:has(…) :is(…)` made every insertion in the page (a board page of rows, the
-   directory's tiles, a clock in the header) invalidate the whole of `<main>`'s subtree; with the
-   bar as the subject only the bar is restyled. */
-:is([data-airport-chrome='compact'], [data-airport-header-skeleton]):has(~ [data-airport-page] :is([data-airport-chrome='full'], [data-flight-page])) {
-  display: none;
-}
-/* Round 15 (S0.3): these two rules serve round 14's airport layout only. They step aside on a page
-   with a round-15 local nav (stream B1), whose sticky stack `--sticky-stack` already describes. */
-@media (width >= 48rem) {
-  html:not(:has([data-local-nav])) main [data-airport-page]:has([data-flight-page]) {
-    --spacing-sticky: var(--spacing-header);
-  }
-  html:not(:has([data-local-nav]))[data-scroll-chrome='hidden'] main [data-airport-page]:has([data-flight-page]) {
-    --spacing-sticky: 0px;
-  }
-}
 
 /* Airport section pages on phones: the compact airport bar already links back to the airport,
    so the one-item breadcrumb ("< KLIA") is not repeated above the page heading. Deeper trails
@@ -2949,64 +2914,7 @@ html[data-compact-chrome='true'] [data-mobile-bar] [data-bar-label] {
   }
 }
 
-/*
- * A-08 (verification round, 21 November 2026): reserve the saved-flight card's space before
- * hydration. SAVED_FLIGHT_FLAG_SCRIPT sets data-saved-flight on <html> while the page parses; the
- * empty slot and the card's loading placeholder then take the card's usual height, so the card
- * appears without moving the page. Without these rules the phone home measured CLS 0.16 (en) and
- * 0.18 (ms). Heights measured on the production build, in rem so they follow the text size.
- */
-html {
-  --saved-flight-height: 9.1rem;
-}
-@media (max-width: 47.99rem) {
-  html {
-    --saved-flight-height: 9.8rem;
-  }
-}
-@media (max-width: 39.99rem) {
-  html {
-    --saved-flight-height: 12.8rem;
-  }
-  html[lang='ms'] {
-    --saved-flight-height: 17rem;
-  }
-  html[data-text-size='125'] {
-    --saved-flight-height: 15.8rem;
-  }
-  html[lang='ms'][data-text-size='125'] {
-    --saved-flight-height: 16.75rem;
-  }
-}
-html[data-saved-flight] [data-saved-flight-slot]:empty {
-  display: block;
-  min-height: var(--saved-flight-height);
-}
-.saved-flight-size {
-  min-height: var(--saved-flight-height);
-}
 
-/*
- * Round 6 (review-3 9.1 item 7): `MoreOnPhones`. The disclosure is open in the server HTML; from
- * `md` (or, for `card`, in a container 42rem wide) its summary is not shown, so it reads as plain
- * content there. Where the summary shows (phones), the component closes it once it has loaded.
- */
-@media (width >= 48rem) {
-  details[data-more-on-phones='md'] > summary {
-    display: none;
-  }
-  details[data-more-on-phones='md'] > summary + div {
-    padding-top: 0;
-  }
-}
-@container (width >= 42rem) {
-  details[data-more-on-phones='card'] > summary {
-    display: none;
-  }
-  details[data-more-on-phones='card'] > summary + div {
-    padding-top: 0;
-  }
-}
 
 /* ==========================================================================================
  * Round 15 (docs/design/round15-spec.md 7.3, step S0.3): tokens and cross-stream rules.
@@ -3276,9 +3184,12 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
     grid-auto-rows: 1fr;
     gap: var(--tile-gap);
   }
-  /* The cell is a grid too, so the tile link stretches to the row's height. */
+  /* The cell is a grid too, so the tile link stretches to the row's height. Its one column never
+     grows past the cell (I2: at 200 % device text a Malay word's width pushed a 390 px home 26 px
+     sideways through the cell's automatic column). */
   .tile-grid > li {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   @container (width >= 40rem) {
     .tile-grid[data-desktop='row'] {
@@ -3295,6 +3206,9 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
   .tile {
     position: relative;
     display: flex;
+    min-width: 0;
+    /* A size container, so its name can tell when the text is large for the tile (below). */
+    container-type: inline-size;
     min-height: var(--tile-h);
     flex-direction: column;
     align-items: center;
@@ -3319,7 +3233,13 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
     flex: none;
     color: var(--color-primary-ink);
   }
-  /* The name: two reserved lines (three in a three-line grid), soft hyphens honoured (Malay). */
+  /* The name: two reserved lines (three in a three-line grid), soft hyphens honoured (Malay). Words
+     stay whole (round 14 X3): at the default and 125 % text a long syllable may run into the tile's
+     side padding, as before. Only when the text is large for the tile (narrower than 3 of its own em:
+     about 1.9 at 200 % device text, 3.8 at 125 % on a 360 px phone, 4.4 at 320 px) does a word too wide
+     for the tile break inside itself, so the page never
+     scrolls sideways (I2: `anywhere` everywhere split "Penerbangan" and "menunggu" at 320 px and
+     125 % text). C's grids keep `anywhere` for text spacing (r15-c.css). */
   .tile-name {
     display: block;
     margin-top: var(--tile-name-gap);
@@ -3327,8 +3247,14 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
     line-height: var(--tile-line);
     font-weight: var(--tile-weight);
     letter-spacing: var(--tile-tracking);
+    max-width: 100%;
     hyphens: manual;
     overflow-wrap: normal;
+  }
+  @container (width < 3em) {
+    .tile-name {
+      overflow-wrap: break-word;
+    }
   }
   /* The current page's tile: a 2 px ink underline under its name (round 14's current state). */
   .tile[aria-current] .tile-name > span {
@@ -3490,6 +3416,146 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
       border: 1px solid CanvasText;
     }
   }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Round 15: the two local navs and their Sections panels (I1: streams B's `.local-nav` /
+ * `.sections-panel` and C's `.corp-nav` / `.corp-panel` were two copies of one frosted bar; this is
+ * the one rule set, spec 2.4 LN-1 and LN-2, 3.24). 48 px on phones, 52 px from 48rem
+ * (`--local-nav-h`), border included; the fill and blur sit on a pseudo-element, so the bar stays a
+ * plain containing block for the panel that hangs from it. While its panel is open the bar is lifted
+ * above the site header and the phone bar (`data-open`). What differs (the airport's terminal and
+ * Flights pill, the panels' top rows) stays in `r15-b.css` and `r15-c.css`.
+ * --------------------------------------------------------------------------------------- */
+:is(.local-nav, .corp-nav) {
+  isolation: isolate;
+  height: var(--local-nav-h);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+:is(.local-nav, .corp-nav)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+[data-local-nav][data-open] {
+  z-index: 45;
+}
+:is(.local-nav-bar, .corp-nav-bar) {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 1.25rem;
+}
+/* The place's name (P11), a link to its overview that reads as one on hover and focus. */
+:is(.local-nav-name, .corp-nav-name) {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 1.1875rem;
+  line-height: 1.26;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-md);
+  color: var(--color-ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.corp-nav-name {
+  min-width: 0;
+}
+:is(.local-nav-name, .corp-nav-name):is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+:is(.local-nav-actions, .corp-nav-actions) {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 1.25rem;
+}
+:is(.local-nav-sections, .corp-nav-sections) {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+:is(.local-nav-sections, .corp-nav-sections):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  /* The name keeps its 19 px size on desktop: a 21 px step was a hub's seventh type size (BU-8). */
+  :is(.local-nav-name, .corp-nav-name, .local-nav-sections, .corp-nav-sections) {
+    min-height: 2.25rem;
+  }
+}
+/* The Sections panel hangs from the bar's bottom edge across the full width. Phones: a sheet with
+   rounded bottom corners over the dimmed page (modal). From 48rem: a flat flyout. */
+:is(.sections-panel, .corp-panel) {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+}
+:is(.sections-panel-surface, .corp-panel-surface) {
+  position: relative;
+  z-index: 1;
+  max-height: var(--sections-max-h, var(--corp-panel-max-h, 80dvh));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.875rem 0 1.125rem;
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+  background-color: var(--color-page);
+  box-shadow: 0 24px 48px -16px rgb(7 12 34 / 0.45);
+}
+:is(.sections-panel-grid, .corp-panel-grid) {
+  display: flex;
+  flex-direction: column;
+}
+/* The page below, dimmed and blurred (the menus' backdrop), down to the bottom of the window. */
+:is(.sections-panel-dim, .corp-panel-dim) {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(100dvh - var(--sticky-stack));
+  background-color: var(--menu-panel-backdrop);
+  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
+  backdrop-filter: blur(var(--menu-panel-blur));
+}
+@media (width >= 48rem) {
+  :is(.sections-panel-surface, .corp-panel-surface) {
+    padding: 1.5rem 0 2rem;
+    border-radius: 0;
+    box-shadow: 0 24px 48px -24px rgb(7 12 34 / 0.4);
+  }
+}
+@media (forced-colors: active) {
+  :is(.sections-panel-surface, .corp-panel-surface) {
+    border-bottom: 1px solid CanvasText;
+  }
+}
+/* Under either reduced-motion source nothing in a local nav or its panel transitions (RM-T1; the
+   global rule shortens durations but leaves `transition-property: all`). */
+@media (prefers-reduced-motion: reduce) {
+  [data-local-nav] * {
+    transition-property: none;
+  }
+}
+html:where([data-motion='reduce'], [data-motion='reduced']) [data-local-nav] * {
+  transition-property: none;
 }
 
 /* ------------------------------------------------------------------------------------------

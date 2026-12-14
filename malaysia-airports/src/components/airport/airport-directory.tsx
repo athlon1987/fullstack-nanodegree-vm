@@ -24,6 +24,7 @@ import { AirportVignette } from '@/components/art/airport-vignette';
 import { MapMarker, NetworkMap, type PanelId } from './network-map';
 import { airportName } from '@/lib/nav/site-tree';
 import { DEPTH_COPY, airportDepthLabel } from './airport-depth';
+import { AIRPORTS_MAP_OPEN_SCRIPT } from '@/lib/inline-scripts';
 
 type TypeFilter = 'all' | AirportClassification;
 
@@ -349,7 +350,7 @@ export function AirportDirectoryView({ then, photos = {}, mapBackdrops, labels }
  * element after hydration (Next.js notes, section 4); React leaves the `open` it did not set alone.
  */
 function OpenOnWide() {
-  const script = "(function(){try{var d=document.querySelector('[data-airports-map]');if(d&&matchMedia('(min-width: 64rem)').matches)d.open=true}catch(e){}})()";
+  const script = AIRPORTS_MAP_OPEN_SCRIPT;
   return <script suppressHydrationWarning type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} dangerouslySetInnerHTML={{ __html: script }} />;
 }
 

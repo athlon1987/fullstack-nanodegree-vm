@@ -2,7 +2,7 @@
  * Round 15 (spec 2.10, CM-T6, CM-T7): the links search and the concierge hand out land where they
  * say, with no redirect hop. Every FAQ link is `faqHref` (three help topics moved pages); no search
  * document cites a redirected path; the company overview is in the index; the concierge's guide
- * passages point at the guide section headings (`#section-{id}`), and the gaps link that replaced
+ * passages point at the guide section headings (`#{id}`, the bare content id since C4), and the gaps link that replaced
  * `/accessibility#not-published` points at About this prototype.
  */
 import { describe, expect, it } from 'vitest';
@@ -49,7 +49,8 @@ describe.each(LANGS)('search and concierge links (%s)', (lang) => {
     for (const passage of guides) {
       const [, slug, section] = passage.id.split(':');
       expect(passage.href).toBe(guideSectionHref(slug, section));
-      expect(passage.href).toMatch(/^\/guides\/[a-z-]+#section-[a-z0-9-]+$/);
+      expect(passage.href).toMatch(/^\/guides\/[a-z-]+#[a-z0-9-]+$/);
+      expect(passage.href).not.toContain('#section-');
       expect(GUIDES.find((guide) => guide.slug === slug)?.sections.some((item) => item.id === section)).toBe(true);
     }
   });

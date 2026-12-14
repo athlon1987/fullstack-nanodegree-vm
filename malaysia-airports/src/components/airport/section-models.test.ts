@@ -95,6 +95,14 @@ describe('Lounges: one merged list (spec 3.8 Lounges, PG-T12)', () => {
     const plaza = groups.flatMap((group) => group.entries).find((entry) => entry.id === 'kul-t1-plaza-premium-lounge');
     expect(plaza?.listedSide).toBe('landside');
   });
+
+  // I2 (CM-T8): a listing place folded into a record on the same side keeps its location and lot.
+  it('keeps the lots of the listing places folded into a record (Travel Club Lounge, KLIA Terminal 2)', () => {
+    const t2 = groups.filter((group) => group.terminal === 'T2').flatMap((group) => group.entries);
+    const listed = t2.flatMap((entry) => entry.listedAt ?? []).join(' | ');
+    expect(listed).toContain('S3-2-A06');
+    expect(listed).toContain('S6-3-ATH01a');
+  });
 });
 
 describe('Sources helpers', () => {

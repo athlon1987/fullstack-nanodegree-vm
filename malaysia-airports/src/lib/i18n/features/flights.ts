@@ -12,7 +12,6 @@ export const flightPagesEn = {
   board: {
     // A-21 hand-off (round 2): the page title uses the section noun.
     title: 'Flights',
-    lead: 'Departures and arrivals at {airport}: search, filter and save flights. Times are airport time.',
     metaTitle: 'Flights: {airport}',
     metaDescription:
       'Departures and arrivals at {airport}: search by flight, airline, city or route, and filter by terminal and status. Flight information in this prototype is demonstration data.',
@@ -20,8 +19,6 @@ export const flightPagesEn = {
     searchLabel: 'Search this board',
     searchPlaceholder: 'Flight, airline, city or route',
     searchPlaceholderShort: 'Flight, airline or city',
-    terminalChip: 'Showing {terminal} only. Press to show all terminals.',
-    statusLabel: 'Status',
     clearFilters: 'Clear filters',
     clearSearch: 'Clear search',
     readingAs: 'Reading this as',
@@ -206,21 +203,6 @@ export const flightPagesEn = {
     status: 'Status when added: {status}',
     link: 'Latest status: {url}',
   },
-  disruption: {
-    title: 'If your flight is delayed or cancelled',
-    airline:
-      '{airline} has the latest information about this flight and handles any change to your booking. Contact the airline through its app, website or airport counter, and ask what it can offer you.',
-    help: 'Our help centre explains who to contact for what. Travel notices cover anything affecting the airport.',
-    helpFlights: 'Flights and disruption',
-    helpCentre: 'Help centre',
-    notices: 'Travel notices',
-  },
-  airline: {
-    title: '{airline} at {airport}',
-    basisAirline: 'Published by the airline.',
-    basisAirport: 'Published by the airport.',
-    basisThirdParty: 'Reported by third-party guides. Check with the airline.',
-  },
   notFound: {
     title: 'We could not find this flight',
     unknownBody: 'The link may be mistyped, or this flight does not run on that day. Search for it below or open the board.',
@@ -311,7 +293,6 @@ export const flightPagesEn = {
     basis: 'From published notices; no live feed.',
     basisDated: 'From notices published up to {date}; no live feed.',
     contacts: 'Official contacts',
-    homeUnknown: 'status not available (no live feed)',
     readNotice: 'Read the notice',
     allNotices: 'All notices',
     waitsLabel: 'Queue estimates',
@@ -345,9 +326,6 @@ export const flightPagesEn = {
     retry: 'Try again',
     pause: 'Pause live updates',
     resume: 'Resume live updates',
-    // Round 13: the phone board header's visible labels (the names stay `pause` and `resume`).
-    pauseShort: 'Pause',
-    resumeShort: 'Resume',
     paused: 'Live updates paused. Nothing on the board changes until you resume.',
     resumed: 'Live updates resumed.',
     heldForFocus: 'Updates wait while you are on a flight row.',
@@ -383,7 +361,6 @@ export const flightPagesEn = {
   },
   needs: {
     title: 'My needs',
-    linkCount: 'My needs ({count})',
     lead: 'Choose any that apply and your journey plans for them. Saved on this device only.',
     options: {
       wheelchair: 'Wheelchair',
@@ -407,18 +384,10 @@ export const flightPagesEn = {
     flights: 'Flights only',
     guideOnly: 'Airport guide only',
     directory: 'Directory only',
-    legendTitle: 'What each airport has here',
     guideHint: 'A demonstration flight board, plus transport, parking, facilities or a map.',
     flightsHint: 'An overview, notices and a demonstration flight board.',
     guideOnlyHint: 'An overview and some airport guidance, without a flight board.',
     directoryHint: 'Name, code, location and the Malaysia Airports group contacts.',
-  },
-  overview: {
-    airlines: 'Airlines',
-    airlinesMore: '{names} and {count} more',
-    airlinesMissing: 'Our sources do not say which airlines fly here. Check your booking or ask your airline.',
-    ownContact: "This airport's own phone number",
-    ownContactMissing: 'The lines below are Malaysia Airports group contacts, not lines to this airport.',
   },
   // Round 4 (re-review 6.1.5): the flight field's status line for a topic word ("parking").
   search: {
@@ -436,19 +405,8 @@ export const flightPagesEn = {
   },
   // Redesign round one (visual language v2): airport overview tiles, the board and the flight page.
   look: {
-    glanceTitle: 'At a glance',
-    flightsValue: 'Departures and arrivals',
-    flightsNote: 'Demonstration board, not live',
-    transportValue: { one: '{count} way to get here', other: '{count} ways to get here' },
-    transportNote: 'Routes, times and fares, with their sources',
-    parkingValue: { one: '{count} car park', other: '{count} car parks' },
-    parkingNote: 'Rates and where to find them',
-    // Round 13 ("Places"): the overview's shops and restaurants tile, from Malaysia Airports' listing.
-    shopDineValue: { one: '{count} shop or restaurant', other: '{count} shops and restaurants' },
-    shopDineNote: 'From Malaysia Airports’ listing, {date}',
     from: 'From',
     to: 'To',
-    emptyKicker: 'Your trip, one place',
   },
   // Round 15 (spec 3.7 and 3.8 Flights board; PG-T6, PG-T10): the flight page and the board.
   r15: {
@@ -471,8 +429,6 @@ export const flightPagesEn = {
     done: 'Show flights',
     clear: 'Clear filters',
     meeting: 'Meeting someone?',
-    pause: 'Pause updates',
-    resume: 'Resume updates',
   },
 };
 
@@ -480,7 +436,6 @@ export const flightPagesMs: typeof flightPagesEn = {
   board: {
     // A-21 hand-off (round 2): the page title uses the section noun.
     title: 'Penerbangan',
-    lead: 'Berlepas dan ketibaan di {airport}: cari, tapis dan simpan penerbangan. Waktu ialah waktu lapangan terbang.',
     metaTitle: 'Penerbangan: {airport}',
     metaDescription:
       'Berlepas dan ketibaan di {airport}: cari mengikut penerbangan, syarikat penerbangan, bandar atau laluan, dan tapis mengikut terminal dan status. Maklumat penerbangan dalam prototaip ini ialah data demonstrasi.',
@@ -490,8 +445,6 @@ export const flightPagesMs: typeof flightPagesEn = {
     // Polish X1: "Penerbangan atau bandar" (204 px) was cut beside "Lebih awal" at 360 and 390 px
     // (143 and 173 px of field); "Kod atau bandar" is 129 px (a flight or airport code, or a city).
     searchPlaceholderShort: 'Kod atau bandar',
-    terminalChip: 'Hanya {terminal} ditunjukkan. Tekan untuk menunjukkan semua terminal.',
-    statusLabel: 'Status',
     clearFilters: 'Kosongkan penapis',
     clearSearch: 'Kosongkan carian',
     readingAs: 'Dibaca sebagai',
@@ -647,21 +600,6 @@ export const flightPagesMs: typeof flightPagesEn = {
     status: 'Status semasa ditambah: {status}',
     link: 'Status terkini: {url}',
   },
-  disruption: {
-    title: 'Jika penerbangan anda lewat atau dibatalkan',
-    airline:
-      '{airline} mempunyai maklumat terkini tentang penerbangan ini dan menguruskan sebarang perubahan pada tempahan anda. Hubungi syarikat penerbangan melalui aplikasi, laman web atau kaunternya di lapangan terbang, dan tanya apa yang boleh ditawarkan kepada anda.',
-    help: 'Pusat bantuan kami menerangkan pihak yang perlu dihubungi untuk setiap perkara. Notis perjalanan meliputi apa-apa yang menjejaskan lapangan terbang.',
-    helpFlights: 'Penerbangan dan gangguan',
-    helpCentre: 'Pusat bantuan',
-    notices: 'Notis perjalanan',
-  },
-  airline: {
-    title: '{airline} di {airport}',
-    basisAirline: 'Diterbitkan oleh syarikat penerbangan.',
-    basisAirport: 'Diterbitkan oleh lapangan terbang.',
-    basisThirdParty: 'Dilaporkan oleh panduan pihak ketiga. Semak dengan syarikat penerbangan.',
-  },
   notFound: {
     title: 'Kami tidak menemui penerbangan ini',
     unknownBody: 'Pautan mungkin tersalah taip, atau penerbangan ini tidak beroperasi pada hari itu. Cari di bawah atau buka papan penerbangan.',
@@ -747,7 +685,6 @@ export const flightPagesMs: typeof flightPagesEn = {
     basis: 'Daripada notis yang diterbitkan; tiada suapan langsung.',
     basisDated: 'Daripada notis yang diterbitkan sehingga {date}; tiada suapan langsung.',
     contacts: 'Hubungan rasmi',
-    homeUnknown: 'status tidak tersedia (tiada suapan langsung)',
     readNotice: 'Baca notis',
     allNotices: 'Semua notis',
     waitsLabel: 'Anggaran barisan',
@@ -780,8 +717,6 @@ export const flightPagesMs: typeof flightPagesEn = {
     retry: 'Cuba lagi',
     pause: 'Jeda kemas kini langsung',
     resume: 'Sambung kemas kini langsung',
-    pauseShort: 'Jeda',
-    resumeShort: 'Sambung',
     paused: 'Kemas kini langsung dijeda. Papan tidak berubah sehingga anda menyambungnya.',
     resumed: 'Kemas kini langsung disambung semula.',
     heldForFocus: 'Kemas kini menunggu semasa anda berada pada baris penerbangan.',
@@ -816,7 +751,6 @@ export const flightPagesMs: typeof flightPagesEn = {
   },
   needs: {
     title: 'Keperluan saya',
-    linkCount: 'Keperluan saya ({count})',
     lead: 'Pilih yang berkenaan dan kami mengambil kiranya dalam langkah perjalanan anda. Disimpan pada peranti ini sahaja.',
     options: {
       wheelchair: 'Kerusi roda',
@@ -839,18 +773,10 @@ export const flightPagesMs: typeof flightPagesEn = {
     flights: 'Penerbangan sahaja',
     guideOnly: 'Panduan lapangan terbang sahaja',
     directory: 'Direktori sahaja',
-    legendTitle: 'Apa yang ada bagi setiap lapangan terbang di sini',
     guideHint: 'Papan penerbangan demonstrasi, serta pengangkutan, parkir, kemudahan atau peta.',
     flightsHint: 'Gambaran keseluruhan, notis dan papan penerbangan demonstrasi.',
     guideOnlyHint: 'Gambaran keseluruhan dan sedikit panduan lapangan terbang, tanpa papan penerbangan.',
     directoryHint: 'Nama, kod, lokasi dan hubungan kumpulan Malaysia Airports.',
-  },
-  overview: {
-    airlines: 'Syarikat penerbangan',
-    airlinesMore: '{names} dan {count} lagi',
-    airlinesMissing: 'Sumber kami tidak menyatakan syarikat penerbangan yang terbang ke sini. Semak tempahan anda atau tanya syarikat penerbangan anda.',
-    ownContact: 'Nombor telefon lapangan terbang ini sendiri',
-    ownContactMissing: 'Talian di bawah ialah hubungan kumpulan Malaysia Airports, bukan talian ke lapangan terbang ini.',
   },
   search: {
     topicNoFlights: 'Tiada penerbangan sepadan dengan “{query}”.',
@@ -866,18 +792,8 @@ export const flightPagesMs: typeof flightPagesEn = {
   },
   // Redesign round one (visual language v2): airport overview tiles, the board and the flight page.
   look: {
-    glanceTitle: 'Sekilas pandang',
-    flightsValue: 'Berlepas dan ketibaan',
-    flightsNote: 'Papan demonstrasi, bukan langsung',
-    transportValue: { one: '{count} cara ke sini', other: '{count} cara ke sini' },
-    transportNote: 'Laluan, masa dan tambang, dengan sumbernya',
-    parkingValue: { one: '{count} tempat letak kereta', other: '{count} tempat letak kereta' },
-    parkingNote: 'Kadar dan lokasinya',
-    shopDineValue: { one: '{count} kedai atau restoran', other: '{count} kedai dan restoran' },
-    shopDineNote: 'Daripada senarai Malaysia Airports, {date}',
     from: 'Dari',
     to: 'Ke',
-    emptyKicker: 'Perjalanan anda, di satu tempat',
   },
   r15: {
     more: 'Lagi',
@@ -899,7 +815,5 @@ export const flightPagesMs: typeof flightPagesEn = {
     done: 'Tunjukkan penerbangan',
     clear: 'Kosongkan penapis',
     meeting: 'Menunggu seseorang?',
-    pause: 'Jeda kemas kini',
-    resume: 'Sambung kemas kini',
   },
 };

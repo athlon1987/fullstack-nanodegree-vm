@@ -158,7 +158,9 @@ test.describe('round 15 media without reduced motion (BU-T11)', () => {
         await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
         const media = await page.evaluate(() => ({
           videos: document.querySelectorAll('video').length,
-          pauses: [...document.querySelectorAll('button, [role=button]')].filter((el) => /\b(pause|jeda)\b/i.test(el.getAttribute('aria-label') || (el as HTMLElement).innerText || '')).length,
+          // Rendered controls only (I2, as round15-budgets.mjs counts BU-7a): the board places its one
+          // Pause in the phone or the desktop toolbar, and the other layout's copy is display: none.
+          pauses: [...document.querySelectorAll('button, [role=button]')].filter((el) => el.getClientRects().length > 0 && /\b(pause|jeda)\b/i.test(el.getAttribute('aria-label') || (el as HTMLElement).innerText || '')).length,
         }));
         const videoAllowed = path === '/' && width >= 768 ? 1 : 0;
         if (media.videos > videoAllowed) problems.push(`${url}: ${media.videos} video (at most ${videoAllowed})`);
@@ -267,9 +269,13 @@ async function countControls(page: Page): Promise<{ controls: number; rows: numb
       return box.width > 1 && box.height > 1 && box.bottom > 0 && getComputedStyle(el).visibility !== 'hidden';
     });
     const scroller = [dialog, ...dialog.querySelectorAll<HTMLElement>('*')].find((el) => el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY));
+    // A row is a list item holding a link (I1, stream A's request): a level's title link in its 52 px
+    // header row is not a row (spec 2.6: Help is 12 rows and a title link to /help), and the Meeting
+    // row with three airport links is one row.
+    const rows = new Set(shown.filter((el) => el.matches('a[href]')).map((el) => el.closest('li')).filter(Boolean));
     return {
       controls: shown.length,
-      rows: shown.filter((el) => el.matches('a[href]')).length,
+      rows: rows.size,
       overflow: scroller ? scroller.scrollHeight - scroller.clientHeight : Math.max(0, dialog.getBoundingClientRect().bottom - innerHeight),
     };
   });

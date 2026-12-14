@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 import type { TerminalId } from '@/content/types';
 import { cn } from '@/lib/cn';
 import { useLang, useT } from '@/lib/i18n/client';
@@ -103,6 +103,13 @@ export function SectionsSheet({ airport, terminal, currentPath, open, onClose, i
   const phone = useSyncExternalStore(subscribePhone, phoneSnapshot, phoneServerSnapshot);
   const modal = open && phone;
   const current = pathOf(currentPath);
+  // The panel's content is rendered once it is first opened (I1, stream B's request 1 of B6): the
+  // airport layout's Suspense boundary then holds only the bar's name, Sections and pill, small
+  // enough for React to inline it in the HTML, so the bar is complete without JavaScript (round 14's
+  // band was; a large boundary was moved into place by the inline `$RC` script only). Without
+  // JavaScript the panel cannot open anyway; the empty panel keeps its id for `aria-controls`.
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
 
   // The latest `onClose`, for listeners that are attached once per opening.
   const close = useRef(onClose);
@@ -201,56 +208,60 @@ export function SectionsSheet({ airport, terminal, currentPath, open, onClose, i
       onKeyDown={onPanelKey}
       className={cn('sections-panel', className)}
     >
-      <div className="sections-panel-surface">
-        <Container className="sections-panel-grid">
-          <LocaleLink href={model.overview.href} aria-current={current === pathOf(model.overview.href) ? 'page' : undefined} onClick={onLink} className="sections-panel-overview">
-            {t(model.overview.labelKey, { airport: name })}
-            <Icon name="chevron-right" strokeWidth={2} className="size-4" />
-          </LocaleLink>
-          {model.sections.length > 0 ? (
-            <TileGrid label={t('siteNav.localNav.everythingAt', { airport: name })} block="sections-tiles" className="sections-panel-tiles">
-              {model.sections.map((section) => {
-                const label = t(section.tileLabelKey);
-                return (
-                  <Tile
-                    key={section.id}
-                    href={section.href}
-                    icon={section.icon}
-                    label={label}
-                    name={label}
-                    current={current === pathOf(section.href)}
-                    onClick={onLink}
-                    data-section={section.id}
-                  />
-                );
-              })}
-            </TileGrid>
-          ) : null}
-          {model.meeting ? (
-            <MeetingRow
-              href={model.meeting.href}
-              label={t(model.meeting.labelKey, { airport: name })}
-              current={current === pathOf(model.meeting.href)}
-              onClick={onLink}
-              className="sections-panel-meeting"
-            />
-          ) : null}
-          <LocaleLink href="/airports" onClick={onChange} data-change-airport="" className="sections-panel-change">
-            <Icon name="map-pin" strokeWidth={2} className="size-4.5" />
-            {t(model.changeAirportKey)}
-            <Icon name="chevron-right" strokeWidth={2} className="size-4" />
-          </LocaleLink>
-        </Container>
-      </div>
-      {/* The page below the panel, dimmed; pressing it closes the panel (Escape does too). */}
-      <div
-        aria-hidden="true"
-        className="sections-panel-dim"
-        onClick={() => {
-          onClose({ restoreFocus: true });
-          triggerRef?.current?.focus({ preventScroll: true });
-        }}
-      />
+      {opened ? (
+        <>
+          <div className="sections-panel-surface">
+            <Container className="sections-panel-grid">
+              <LocaleLink href={model.overview.href} aria-current={current === pathOf(model.overview.href) ? 'page' : undefined} onClick={onLink} className="sections-panel-overview">
+                {t(model.overview.labelKey, { airport: name })}
+                <Icon name="chevron-right" strokeWidth={2} className="size-4" />
+              </LocaleLink>
+              {model.sections.length > 0 ? (
+                <TileGrid label={t('siteNav.localNav.everythingAt', { airport: name })} block="sections-tiles" className="sections-panel-tiles">
+                  {model.sections.map((section) => {
+                    const label = t(section.tileLabelKey);
+                    return (
+                      <Tile
+                        key={section.id}
+                        href={section.href}
+                        icon={section.icon}
+                        label={label}
+                        name={label}
+                        current={current === pathOf(section.href)}
+                        onClick={onLink}
+                        data-section={section.id}
+                      />
+                    );
+                  })}
+                </TileGrid>
+              ) : null}
+              {model.meeting ? (
+                <MeetingRow
+                  href={model.meeting.href}
+                  label={t(model.meeting.labelKey, { airport: name })}
+                  current={current === pathOf(model.meeting.href)}
+                  onClick={onLink}
+                  className="sections-panel-meeting"
+                />
+              ) : null}
+              <LocaleLink href="/airports" onClick={onChange} data-change-airport="" className="sections-panel-change">
+                <Icon name="map-pin" strokeWidth={2} className="size-4.5" />
+                {t(model.changeAirportKey)}
+                <Icon name="chevron-right" strokeWidth={2} className="size-4" />
+              </LocaleLink>
+            </Container>
+          </div>
+          {/* The page below the panel, dimmed; pressing it closes the panel (Escape does too). */}
+          <div
+            aria-hidden="true"
+            className="sections-panel-dim"
+            onClick={() => {
+              onClose({ restoreFocus: true });
+              triggerRef?.current?.focus({ preventScroll: true });
+            }}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

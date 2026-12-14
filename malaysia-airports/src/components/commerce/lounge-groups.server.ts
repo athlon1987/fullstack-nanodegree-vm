@@ -35,6 +35,12 @@ export interface LoungeEntry {
   listedSide?: 'airside' | 'landside';
   /** The listing's own words for the location, when they differ ("CIP 21"). */
   listedAs?: string;
+  /**
+   * Where Malaysia Airports' list places a copy of this record on the same side of security, with its
+   * lot ("Level 2, gate L, lot S3-2-A06"): the listing's places are folded into the record, so their
+   * locations stay on the page (I2, CM-T8).
+   */
+  listedAt?: string[];
   provenance: Provenance;
   sourceIds: string[];
 }
@@ -92,6 +98,9 @@ export function loungeGroups(content: AirportContent, lang: Lang, kindLabel: (ki
       if (place.side && recordSide && recordSide !== 'unknown' && place.side !== recordSide) {
         record.listedSide = place.side;
         if (place.asPublished?.location) record.listedAs = place.asPublished.location;
+      } else {
+        const at = pick(place.location, lang);
+        if (at && !record.where?.includes(at) && !record.listedAt?.includes(at)) (record.listedAt ??= []).push(at);
       }
       if (!record.mapHref && place.drawn) {
         record.mapHref = place.mapHref;

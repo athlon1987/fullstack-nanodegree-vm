@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceDefault } from '@/components/common/provenance-tag';
 import { sharedProvenance } from '@/components/common/shared-provenance';
+import { untilFound } from '@/components/common/until-found';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Icon } from '@/components/ui/icon';
@@ -770,7 +771,7 @@ function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}
                     </Button>
                   </div>
                 )}
-                <div id={REST_ID} ref={restRef} data-reveal-group="" className="dir-rest" {...(revealed ? {} : UNTIL_FOUND)}>
+                <div id={REST_ID} ref={restRef} data-reveal-group="" className="dir-rest" {...untilFound(!revealed)}>
                   <PlainGroups groups={split.rest} showTerminal={showTerminal} defaultProvenance={defaultProvenance} />
                 </div>
               </div>
@@ -789,14 +790,6 @@ function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}
 /** The id of the group of tiles after the first view. */
 const REST_ID = 'directory-rest';
 
-/**
- * `hidden="until-found"` on the server HTML and until revealed. React writes its `hidden` prop as a
- * plain boolean attribute (React 19.3), which would make the group plain `hidden`: Tailwind's preflight
- * then forces it out of sight even with scripting off, and find in page and fragment links could not
- * open it. HTML attribute names are case-insensitive, so the upper-case name reaches the DOM as
- * `hidden` with its value; React removes it when the prop goes.
- */
-const UNTIL_FOUND = { HIDDEN: 'until-found' } as Record<string, string>;
 
 /**
  * Category chips from 64rem: "All" and the three largest categories of the chosen kind, on one line

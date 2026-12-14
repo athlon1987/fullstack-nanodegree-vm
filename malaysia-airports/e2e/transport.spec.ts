@@ -233,9 +233,10 @@ test.describe('parking', () => {
     await expect(main.getByText('Rates not verified: check the official page before you park.')).toBeVisible();
     await expect(main.getByRole('link', { name: /Official parking information/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
     // Round 4 (6.1.3): every car park's rate status in the sentence the concierge and help FAQ use, now
-    // in the closed "What our sources say".
-    const said = main.locator('details[data-block="sources-say"]');
-    await expect(said).not.toHaveAttribute('open', '');
+    // in "What our sources say", inside the closed Sources and dates (spec 3.8 Parking block 2, I1).
+    await expect(main.locator('[data-sources]')).not.toHaveAttribute('open', '');
+    await expect(main.locator('details[data-block="sources-say"]')).toHaveCount(0);
+    const said = main.locator('[data-sources] [data-sources-say]');
     await expect(said).toContainText('Rates not verified: klia.info (undated) gives RM 52 a day.');
     await expect(said).toContainText('Rates not verified: our sources give a daily maximum of RM 32; the hourly rates are not confirmed.');
 

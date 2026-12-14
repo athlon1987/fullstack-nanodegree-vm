@@ -48,8 +48,8 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/
  * per car park, on desktop one table of the car parks against 1 / 3 / 7 days, the way to the
  * terminal and simulated space now (Demo in its column header), with "Other dates" opening the
  * estimate form; then one line, "Rates not verified: check the official page before you park", and
- * Sources and dates. "What our sources say" (each car park's own description and rate line) moves
- * to the end of the page, beside Sources. Gone: the eyebrow, lead and place band, the jump chips,
+ * Sources and dates. "What our sources say" (each car park's own description and rate line) is
+ * inside Sources and dates, before the sources (spec 3.8 Parking block 2). Gone: the eyebrow, lead and place band, the jump chips,
  * "Prices at a glance", "Estimate your stay", the four car-park cards (each rate was printed three
  * times), the inline parked-car form, the "Staying more than a day?" line (the Long Term row has the
  * price; Preferred Parking's own row keeps its warning) and "What we have not verified".
@@ -84,39 +84,41 @@ async function Parking({ params }: { params: AirportPageParams }) {
         {translationMissing ? <TranslationNotice /> : null}
         <ParkingAnswer data={data} />
 
-        {/* What our sources say (moved from "Estimate your stay", AP-PK4): each car park's own words,
-            its rate line and, for premium parking, its warning in full. Closed. */}
-        {said.length > 0 ? (
-          <details className="sec-more" data-block="sources-say">
-            <summary>
-              <span>{t('transportPages.parking.fields.whatSourcesSay')}</span>
-              <span className="sec-more-count">({said.length})</span>
-            </summary>
-            <ul className="sec-more-body">
-              {said.map((carPark) => (
-                <li key={carPark.id}>
-                  <p className="type-body-sm font-semibold text-ink">{carPark.name}</p>
-                  <p className="type-body-sm mt-0.5 text-ink-2">{carPark.description}</p>
-                  <p className="type-body-sm mt-0.5 text-ink-2" data-rate-line="">
-                    {carPark.rateLine}
-                  </p>
-                  {carPark.type === 'preferred' && warning ? (
-                    <p className="type-body-sm mt-1 text-ink-2">
-                      <span className="font-semibold text-ink">{warning.title}.</span> {warning.body}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-
+        {/* What our sources say (moved from "Estimate your stay", AP-PK4; spec 3.8 Parking block 2):
+            each car park's own words, its rate line and, for premium parking, its warning in full,
+            inside the one closed Sources and dates (I1: the disclosure's notes slot). */}
         <SourcesDisclosure
           t={t}
           airport={{ name, gapsHref: gapsHref(airport.slug) }}
           groups={[{ sources: resolveSources(items.flatMap((item) => item.ids)), supports: sourceSupports(items) }]}
+          notes={
+            said.length > 0
+              ? {
+                  heading: t('transportPages.parking.fields.whatSourcesSay'),
+                  id: 'parking-sources-say',
+                  content: (
+                    <ul className="mt-1 flex flex-col gap-3" data-sources-say="" aria-labelledby="parking-sources-say">
+                      {said.map((carPark) => (
+                        <li key={carPark.id}>
+                          <p className="type-body-sm font-semibold text-ink">{carPark.name}</p>
+                          <p className="type-body-sm mt-0.5 text-ink-2">{carPark.description}</p>
+                          <p className="type-body-sm mt-0.5 text-ink-2" data-rate-line="">
+                            {carPark.rateLine}
+                          </p>
+                          {carPark.type === 'preferred' && warning ? (
+                            <p className="type-body-sm mt-1 text-ink-2">
+                              <span className="font-semibold text-ink">{warning.title}.</span> {warning.body}
+                            </p>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ),
+                }
+              : undefined
+          }
           id="parking-sources"
-          className={said.length > 0 ? 'mt-3' : 'sec-sources'}
+          className="sec-sources"
         />
         <OpenTarget />
       </SectionMain>

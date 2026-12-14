@@ -21,6 +21,7 @@ import { SourcesDisclosure, countSources } from './sources-disclosure';
 import { R15_ATTRIBUTES, R15_SELECTORS } from './test-attributes';
 import { Tile, TileGrid, tileColumnsMedium, tileColumnsRow } from './tile-grid';
 import { ProvenanceTagView } from './provenance-tag-view';
+import { untilFound } from './until-found';
 
 const render = (lang: Lang, node: ReactNode) => {
   const host = document.createElement('div');
@@ -61,13 +62,18 @@ describe('TileGrid and Tile', () => {
     }
   });
 
-  it('Malay tile words keep their soft hyphens visibly; the accessible name is the label without them', () => {
+  it('Malay tile words keep their soft hyphens visibly; the name is the visible label (no aria-label: axe label-content-name-mismatch)', () => {
     const tiles = homeGridModel({ t: getT('ms'), nav: EMPTY_NAV_DATA });
     const flights = tiles.find((tile) => tile.section === 'flights')!;
     expect(flights.label).toContain('­');
-    const link = render('ms', <TileGrid>{<Tile href={flights.href} icon={flights.icon} label={flights.label} />}</TileGrid>).querySelector('a')!;
-    expect(link.textContent).toBe(flights.label);
-    expect(link.getAttribute('aria-label')).toBe('Penerbangan');
+    for (const name of [undefined, flights.name]) {
+      const link = render('ms', <TileGrid>{<Tile href={flights.href} icon={flights.icon} label={flights.label} name={name} />}</TileGrid>).querySelector('a')!;
+      expect(link.textContent).toBe(flights.label);
+      expect(link.hasAttribute('aria-label')).toBe(false);
+    }
+    // A name in other words is kept as the aria-label.
+    const named = render('en', <TileGrid>{<Tile href="/kul" icon="building-2" label="KLIA" name="KLIA overview" />}</TileGrid>).querySelector('a')!;
+    expect(named.getAttribute('aria-label')).toBe('KLIA overview');
     // A label without soft hyphens needs no aria-label.
     const plain = render('en', <TileGrid>{<Tile href="/help" icon="circle-help" label="Help" />}</TileGrid>).querySelector('a')!;
     expect(plain.hasAttribute('aria-label')).toBe(false);
@@ -229,5 +235,23 @@ describe('test attributes (spec 7.3)', () => {
     expect(R15_SELECTORS.sources).toBe('[data-sources]');
     const tag = render('en', <ProvenanceTagView provenance="estimated" label="Estimated" />).querySelector('span')!;
     expect(tag.hasAttribute('data-tag')).toBe(true);
+  });
+
+  it('untilFound writes hidden="until-found" in the server HTML, and nothing once revealed (I1)', () => {
+    const closed = render('en', <div data-reveal-group="" {...untilFound(true)} />).querySelector('div')!;
+    expect(closed.getAttribute('hidden')).toBe('until-found');
+    const open = render('en', <div data-reveal-group="" {...untilFound(false)} />).querySelector('div')!;
+    expect(open.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('SourcesDisclosure holds the notes the sources give, under their heading, before the sources (I1)', () => {
+    const t = getT('en');
+    const host = render('en', <SourcesDisclosure t={t} groups={[{ sources: resolveSources(['mahb-airports-site']) }]} notes={{ heading: 'What our sources say', id: 'say', content: <p data-rate-line="">RM 32</p> }} />);
+    const body = host.querySelector('.sources-disclosure-body')!;
+    const notes = body.querySelector('[data-sources-notes]')!;
+    expect(notes.querySelector('#say')?.textContent).toBe('What our sources say');
+    expect(notes.querySelector('[data-rate-line]')?.textContent).toBe('RM 32');
+    expect(notes.compareDocumentPosition(body.querySelector('ol')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(host.querySelectorAll('details')).toHaveLength(1);
   });
 });

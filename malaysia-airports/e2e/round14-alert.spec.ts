@@ -375,29 +375,25 @@ test.describe('design-system specimens: active and ended at the same height (A-T
   }
 });
 
-test.describe('the notices page keeps the example out of its list and counts (A-T11)', () => {
+test.describe('the notices page keeps the example out of its list (A-T11)', () => {
+  // Round 15 (spec 3.17 HC-NO2, HC-NO4; I2): the status card and the filter form are gone, so there are
+  // no counts to keep the example out of. What stays: the example is not a row, it is its own section
+  // outside every list, after the list (round15-content "A-T11" checks the order and the 5 rows).
   for (const lang of ['en', 'ms'] as const) {
-    test(`${lang}: no demo row, the status card counts only the listed notices, no critical filter`, async ({ page }) => {
+    test(`${lang}: no demo row, the panel is a section outside the list, no status card or severity filter`, async ({ page }) => {
       await preferences(page, {});
       await page.goto(`/${lang}/notices`);
-      // One row per notice: an item holding a notice's article (source lists inside the bodies are not rows).
-      const rows = page.locator('main li:has(> article[data-severity])');
+      const rows = page.locator('main li[data-notice-id]');
       await expect(rows).not.toHaveCount(0);
       expect(await page.locator('main li#demo-critical-alert, main [data-severity] #demo-critical-alert').count()).toBe(0);
-      // The example panel sits above the filters, outside the list.
-      const panelBeforeFilters = await page.evaluate(() => {
-        const panel = document.querySelector('#demo-critical-alert')!;
-        const filters = document.querySelector('main form')!;
-        return panel.tagName === 'SECTION' && Boolean(panel.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING) && !panel.closest('ul');
+      const panel = await page.evaluate(() => {
+        const element = document.querySelector('#demo-critical-alert');
+        return element ? { tag: element.tagName, inList: Boolean(element.closest('ul, ol')) } : null;
       });
-      expect(panelBeforeFilters).toBe(true);
-      const status = page.locator('[data-notices-status]');
-      await expect(status.locator('dd').first()).not.toHaveText('');
-      await expect.poll(async () => (await status.locator('dd').allTextContents()).every((text) => /^\d+$/.test(text.trim()))).toBe(true);
-      const counted = (await status.locator('dd').allTextContents()).reduce((sum, text) => sum + Number(text.trim()), 0);
-      expect(counted).toBe(await rows.count());
-      // No real critical notice exists, so the severity filter offers no "Urgent" chip.
-      await expect(page.locator('main form fieldset')).not.toContainText(lang === 'en' ? 'Urgent' : 'Segera');
+      expect(panel).toEqual({ tag: 'SECTION', inList: false });
+      await expect(page.locator('[data-notices-status]')).toHaveCount(0);
+      await expect(page.locator('main form fieldset')).toHaveCount(0);
+      await expect(page.locator('main').getByRole('checkbox', { name: lang === 'en' ? 'Urgent' : 'Segera' })).toHaveCount(0);
     });
   }
 });

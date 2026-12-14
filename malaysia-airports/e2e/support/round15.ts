@@ -313,6 +313,37 @@ export function recordOnPage(record: FactRecord, page: PageIndex, allowId = reco
     const value = normaliseText(needle).toLowerCase();
     if (value.length >= 2 && contextShown && page.text.includes(value)) return 'text';
   }
+  // Round 15 (I2): stream B's rows show an official location in readable words ("CONTACT PIER
+  // DOMESTIC, CPD-3-A03" reads "Gates, Contact Pier, domestic area …, lot CPD-3-A03") and a name and
+  // its destination as two parts ("BAS.MY bus S08 (KK Sentral)" reads "BAS.MY bus S08 · KK Sentral").
+  // The record is still found by its words: the name (brackets ignored) with every word of its
+  // location, lot codes included, within one row's reach of it (600 characters either side); a lot
+  // written short ("& L35") may read in full ("MTB-5-L35").
+  for (const needle of record.needles) {
+    const value = looseWords(needle).join(' ');
+    if (value.length < 2) continue;
+    const context = (record.context ?? []).flatMap(looseWords);
+    if (wordsNear(looseWords(page.text).join(' '), value, context)) return 'text';
+  }
   if (allowId && page.ids.has(record.id)) return 'id';
   return null;
+}
+
+/** Lower-cased words of a text (letters, digits and inner hyphens or dots, as in "MTB-3-A21" or "BAS.MY"); one-character words and dashes dropped. */
+function looseWords(value: string): string[] {
+  return normaliseText(value)
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}.-]+/u)
+    .map((word) => word.replace(/^[.-]+|[.-]+$/g, ''))
+    .filter((word) => word.length >= 2);
+}
+
+/** Is `needle` in `text` with every one of `words` within `span` characters of one of its places? */
+function wordsNear(text: string, needle: string, words: readonly string[], span = 600): boolean {
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
+    const window = ` ${text.slice(Math.max(0, at - span), at + needle.length + span)} `;
+    // A word may also be one end of a hyphenated lot code: "CPI" in "CPI-4", "A09" in "SAT-M-A09".
+    if (words.every((word) => window.includes(` ${word} `) || window.includes(` ${word}-`) || window.includes(`-${word} `))) return true;
+  }
+  return false;
 }

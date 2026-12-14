@@ -47,8 +47,11 @@ export const SCOPED_NAMESPACES = [
   'commercePages',
   'mapPages',
   'home',
-  // Round 15 (A6): the home page's own copy (hero field, departures stub, Choose your airport).
+  // Round 15 (A6): the home page's own copy (hero field, Choose your airport).
   'homePages',
+  // Round 15 (C1 to C5, scoped at I1): the help centre, topics, contact and notices copy; only Server
+  // Components read it (they pass words to their client leaves as props).
+  'helpPages',
   // Round 6 (package ask): copy only the server-built search documents read.
   'searchIndex',
   // Visual redesign: the photo credits page is a Server Component; no Client Component reads it.

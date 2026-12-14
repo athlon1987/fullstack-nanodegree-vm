@@ -69,7 +69,7 @@ export interface TileProps extends Omit<ComponentProps<typeof LocaleLink>, 'href
   icon: IconKey;
   /** The visible name; Malay tile words may carry soft hyphens (`nodeLabel(id, t, 'tile')`). */
   label: string;
-  /** The name without soft hyphens (the site tree's `name`); derived from `label` when left out. */
+  /** An accessible name, used only when its words differ from `label` (soft hyphens aside); the label otherwise. */
   name?: string;
   /** The page the tile leads to is the current page (`aria-current="page"`, 2 px ink underline). */
   current?: boolean;
@@ -77,15 +77,19 @@ export interface TileProps extends Omit<ComponentProps<typeof LocaleLink>, 'href
 
 /** One tile: icon over name, the whole tile one link. Render it inside `TileGrid`. */
 export function Tile({ href, icon, label, name, current = false, className, ...rest }: TileProps) {
-  const accessible = name ?? withoutSoftHyphens(label);
+  // Round 15 (I1, the three streams' request): the name is the visible label itself. An `aria-label`
+  // that only drops the soft hyphens failed axe's label-content-name-mismatch on every Malay grid,
+  // and the name computation already skips U+00AD; an `aria-label` is set only for a name that
+  // differs in its words.
+  const accessible = name !== undefined && withoutSoftHyphens(name) !== withoutSoftHyphens(label) ? name : undefined;
   return (
     <li>
       <LocaleLink
         href={href}
         className={cn('tile', className)}
         aria-current={current ? 'page' : undefined}
-        // The visible text, read without its soft hyphens (AX-T10: the name equals the visible label).
-        aria-label={accessible !== label ? accessible : undefined}
+        // AX-T10: the name equals the visible label.
+        aria-label={accessible}
         {...rest}
       >
         <Icon name={icon} strokeWidth={1.75} className="tile-icon size-(--tile-icon)" />

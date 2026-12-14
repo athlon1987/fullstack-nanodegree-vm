@@ -192,7 +192,7 @@ function LoungeFacts({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
             {t('commercePages.r15.book')}
           </ExternalLink>
         ) : null}
-      {entry.description || entry.access || entry.listedSide ? (
+      {entry.description || entry.access || entry.listedSide || entry.listedAt?.length ? (
         <details className="lounge-more">
           <summary>{t('commercePages.r15.details')}</summary>
           <div className="lounge-more-body">
@@ -202,6 +202,7 @@ function LoungeFacts({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
                 {entry.listedAs ? ` ${t('commercePages.r15.listedAs', { text: entry.listedAs })}.` : null}
               </p>
             ) : null}
+            {entry.listedAt?.length ? <p className="type-body-sm text-ink">{t('commercePages.r15.listedAt', { places: entry.listedAt.join('; ') })}</p> : null}
             {entry.description ? <p className="type-body-sm text-ink-2">{entry.description}</p> : null}
             {entry.access ? <p className="type-body-sm text-ink-2">{entry.access}</p> : null}
             {entry.operator ? (

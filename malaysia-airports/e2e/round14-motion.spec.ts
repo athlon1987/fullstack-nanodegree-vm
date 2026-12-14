@@ -228,8 +228,13 @@ const LISTED = [
   '/en/help', '/en/corporate/leadership', '/en/guides', '/en/notices', '/en/credits', '/en/about-this-prototype',
 ];
 
-/** Listed pages whose content is Stream B's (spec 9.1): their reveals arrive with B's steps. */
-const STREAM_B_PAGES = /\/(flights|shop-dine(\/[^/]+)?|credits)$/;
+/**
+ * Listed pages with no reveal block: the board, an outlet and the credits (round 14), and since round 15
+ * (spec 3.3, 3.8; B1, B4, I2) the hubs and the section pages, which are rows and closed disclosures with
+ * no grid below the fold. Nothing on them starts hidden (M-T2's first checks). The directory has reveals
+ * again since round 15 (B2: each A to Z group and the "Show all" group, `data-reveal-group`).
+ */
+const NO_REVEAL_PAGES = /\/(flights|shop-dine\/[^/]+|credits|kul|pen|kul\/(lounges|facilities|parking|transit))$/;
 
 /** The site preferences store (`ma:preferences:v1`) with the site's own "Reduce motion" on. */
 const SITE_REDUCED = JSON.stringify({ theme: 'light', textSize: 100, highContrast: false, reducedMotion: true });
@@ -339,9 +344,9 @@ test.describe('Reveal across the site (round 14, A5)', () => {
         const decisions = await tab.evaluate(() => (window as unknown as { __decisions: number }).__decisions);
         expect(atLoad, `${path} at ${viewport.width} x ${viewport.height}, load + 100 ms`).toEqual([]);
         expect(firstFrames, `${path} at ${viewport.width} x ${viewport.height}, the frame after each decision`).toEqual([]);
-        // Stream A's pages of the list have reveals (the probe watched them decide; the board, the
-        // directory, the outlet page and the credits are Stream B's, B4 to B8), and none is nested.
-        if (!STREAM_B_PAGES.test(path)) expect(decisions, `${path}: reveals decided`).toBeGreaterThan(0);
+        // The other pages of the list have reveals (the probe watched them decide), and none is nested.
+        if (!NO_REVEAL_PAGES.test(path)) expect(decisions, `${path}: reveals decided`).toBeGreaterThan(0);
+        else expect(await tab.locator('[data-reveal]').count(), `${path}: no reveal block`).toBe(0);
         expect(await tab.locator('[data-reveal] [data-reveal]').count(), `${path}: no reveal inside another`).toBe(0);
         await context.close();
       }
@@ -378,8 +383,10 @@ test.describe('Reveal across the site (round 14, A5)', () => {
       }),
     );
     expect(failures).toEqual([]);
-    // A5's build: 838 reveals over the 306 pages, so the check above read real ones.
-    expect(reveals, 'reveals in the server HTML of the sitemap pages').toBeGreaterThan(paths.length);
+    // A5's build: 838 reveals over the 306 pages, so the check above read real ones. Round 15 (spec 3.3,
+    // 3.8; I2): the hubs and the section pages have no reveal block, and 80 remain over the 300 pages
+    // (notices, guides, About, help, leadership, the home, the directories); the check still reads them.
+    expect(reveals, 'reveals in the server HTML of the sitemap pages').toBeGreaterThan(40);
   });
 
   for (const source of ['system setting', 'site setting (ma:preferences:v1)'] as const) {
@@ -412,9 +419,12 @@ test.describe('Reveal across the site (round 14, A5)', () => {
     }
   }
 
+  // Round 15 (I2): the help centre's contact list became one contact row and the hub's contact cards
+  // left (spec 3.14, 4.4); the help centre's one grid now sits inside the first 900 px. The grids below
+  // the fold that play are About this prototype's steps (C5) and the home's six airport tiles (A6).
   for (const [path, selector] of [
-    ['/en/help', '#contacts ul[data-reveal]'],
-    ['/en/kul', 'ul[data-reveal]:has(> li a[href="tel:+60387762000"]), ul[data-reveal]:has(> li a[href^="tel:"])'],
+    ['/en/about-this-prototype', 'ol[data-reveal].legal-steps'],
+    ['/en', 'ul[data-reveal][data-proportion="home-airports"]'],
   ] as const) {
     test(`M-T6 a grid below the fold plays when scrolled to and ends with no inline style: ${path}`, async ({ page }) => {
       await page.goto(path);
@@ -477,9 +487,10 @@ test.describe('Reveal across the site (round 14, A5)', () => {
     await page.emulateMedia({ media: 'screen' });
   });
 
-  test('M-T8 Tab into a block that has not played shows it before the next frame (/en/kul)', async ({ page }, testInfo) => {
+  // Round 15 (I2): the hub has no reveal block (B1); the home's airport tiles are below the fold.
+  test('M-T8 Tab into a block that has not played shows it before the next frame (/en)', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'keyboard');
-    await page.goto('/en/kul');
+    await page.goto('/en');
     await page.waitForLoadState('load');
     await allDecided(page);
     // The first link of a hidden block, and the focusable element just before it in the document.

@@ -11,7 +11,9 @@ interface RowSize {
   inline: string;
 }
 
-const COLUMN_ROW: RowSize = { row: 'inline-flex min-h-6 items-center py-0.5 touch:min-h-11', inline: 'inline-block py-0.5 touch:py-3' };
+// A row never outgrows its column: at 200 % device text one long Malay word ("kebolehcapaian") is wider
+// than a desktop column and breaks inside itself as a last resort (I2: it pushed the page 2 px sideways).
+const COLUMN_ROW: RowSize = { row: 'inline-flex max-w-full min-h-6 items-center py-0.5 [overflow-wrap:anywhere] touch:min-h-11', inline: 'inline-block max-w-full py-0.5 [overflow-wrap:anywhere] touch:py-3' };
 const FOLDED_ROW: RowSize = { row: 'inline-flex min-h-11 items-center py-1', inline: 'inline-block py-2.5' };
 
 /**

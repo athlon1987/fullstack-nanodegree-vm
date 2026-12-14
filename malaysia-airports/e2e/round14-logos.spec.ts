@@ -73,7 +73,7 @@ const shownText = (page: Page, selector: string) =>
  * end a screen at a time (at most 40 screens), so lazy images and the CSS masks of tiles below the
  * fold load on the way.
  */
-async function logoResponses(page: Page, path: string, ready: string): Promise<{ responses: Response[]; paths: string[] }> {
+async function logoResponses(page: Page, path: string, ready: string, open?: string): Promise<{ responses: Response[]; paths: string[] }> {
   const ids = new Set(SHIPPED.map((mark) => mark.id));
   const responses: Response[] = [];
   const paths: string[] = [];
@@ -86,6 +86,8 @@ async function logoResponses(page: Page, path: string, ready: string): Promise<{
   page.on('response', listener);
   await page.goto(path);
   await page.locator(ready).first().waitFor();
+  // Round 15 (spec 3.20, I2): the credits page's logos are a closed group; its lazy marks load once opened.
+  if (open) await page.locator(`${open} > summary`).click();
   await page.evaluate(async () => {
     for (let step = 0; step < 40 && window.scrollY + window.innerHeight < document.documentElement.scrollHeight; step += 1) {
       window.scrollBy(0, window.innerHeight * 0.8);
@@ -127,10 +129,14 @@ test.describe('round 14: logos and credits', () => {
   for (const lang of ['en', 'ms'] as const) {
     test(`/${lang}/credits lists every mark with its file title, owner, tag and date, and the typeface (L-T2, L-T5)`, async ({ page }) => {
       await page.goto(`/${lang}/credits`);
+      // Round 15 (spec 3.20 HC-CR, I2): the logos are a closed group whose h2 carries the count; its h3s
+      // and lines are read once it is opened (round15-content opens it too).
       const section = page.locator('[data-credits-logos]');
-      await expect(section.getByRole('heading', { level: 2 })).toHaveText(lang === 'en' ? 'Airline and shop logos' : 'Logo syarikat penerbangan dan kedai');
+      await expect(section).not.toHaveAttribute('open', '');
+      await expect(section.getByRole('heading', { level: 2 })).toHaveText(lang === 'en' ? `Airline and shop logos ${SHIPPED.length} logos` : `Logo syarikat penerbangan dan kedai ${SHIPPED.length} logo`);
+      await section.locator('summary').click();
+      await expect(section).toHaveAttribute('open', '');
       await expect(section.getByRole('heading', { level: 3 })).toHaveText(lang === 'en' ? ['Airlines', 'Shops and restaurants'] : ['Syarikat penerbangan', 'Kedai dan restoran']);
-      await expect(section).toContainText(lang === 'en' ? `${SHIPPED.length} logos` : `${SHIPPED.length} logo`);
       const items = section.locator('[data-logo-credit]');
       await expect(items).toHaveCount(SHIPPED.length);
       // Airlines first, then shops, each in the pipeline's order.
@@ -190,12 +196,12 @@ test.describe('round 14: logos and credits', () => {
   test('logos come from /_next/static/media/ with an immutable cache and their own type; nothing from /logos/ (L-T4)', async ({ page, request }) => {
     test.slow();
     const seen = new Set<string>();
-    for (const [path, ready] of [
+    for (const [path, ready, open] of [
       ['/en/kul/flights', '[data-flight-row] [data-airline-plate] img'],
       ['/en/kul/shop-dine', '[data-outlet-tile]'],
-      ['/en/credits', '[data-credits-logos]'],
-    ] as const) {
-      const { responses, paths } = await logoResponses(page, path, ready);
+      ['/en/credits', '[data-credits-logos]', '[data-credits-logos]'],
+    ] as [string, string, string?][]) {
+      const { responses, paths } = await logoResponses(page, path, ready, open);
       expect(paths.filter((url) => url.startsWith('/logos/')), `${path}: nothing from /logos/`).toEqual([]);
       expect(responses.length, `${path}: logo requests`).toBeGreaterThan(0);
       for (const response of responses) {

@@ -32,17 +32,21 @@ async function ask(page: Page, question: string, lang: 'en' | 'ms' = 'en') {
 test.describe('one fact, one answer: parking rates (6.1.3)', () => {
   test('the parking page, the concierge and the help FAQ say the same about the Long Term Car Park', async ({ page }) => {
     await page.goto('/en/kul/parking');
-    const row = page.locator('[data-parking-matrix] [data-car-park="kul-long-term-car-park"]');
-    const pageLine = (await row.locator('[data-rate-line]').innerText()).trim();
+    // Round 15 (spec 3.8 Parking, I2): the round-14 matrix and car-park cards went. The car park's
+    // own rate line is in "What our sources say", inside the one closed Sources and dates disclosure.
+    // The Long Term Car Park's line is the one with its RM 32 daily maximum (the premium car park's
+    // warning names the Long Term Car Park too).
+    const said = page.locator('main [data-sources] [data-sources-say] [data-rate-line]').filter({ hasText: /daily maximum of RM\s32/ });
+    await expect(said).toHaveCount(1);
+    const pageLine = ((await said.textContent()) ?? '').trim();
     expect(pageLine).toMatch(/^Rates not verified: our sources give a daily maximum of RM\s32/);
-    // The figures are marked "not verified" like the terminal car parks', not shown bare.
-    await expect(row.locator('[data-rate-verified="false"]')).toHaveCount(3);
-    await expect(row.getByText('(not verified)').first()).toBeAttached();
-    // The car-park card says the same. On a production build the list is in the static shell as the
-    // Suspense fallback and streams again with the URL's state, so until React reveals the streamed
-    // copy the card exists twice (one in a hidden segment). Wait for the reveal: one card, one line.
-    await expect(page.locator('[id="car-park-kul-long-term-car-park"]')).toHaveCount(1);
-    await expect(page.locator('#car-park-kul-long-term-car-park [data-rate-line]')).toHaveText(pageLine);
+    // The answer's figures are marked "not verified" like the terminal car parks', not shown bare:
+    // the desktop table's row and the phone row each carry the three stays (1, 3 and 7 days).
+    const tableRow = page.locator('[data-parking-answer-r15] tr[data-car-park="kul-long-term-car-park"]');
+    await expect(tableRow.locator('[data-rate-verified="false"]')).toHaveCount(3);
+    await expect(tableRow.getByText('(not verified)').first()).toBeAttached();
+    await expect(page.locator('details#car-park-kul-long-term-car-park [data-rate-verified="false"]')).toHaveCount(3);
+    await expect(page.locator('[data-parking-matrix]')).toHaveCount(0);
 
     await page.goto('/en/concierge');
     const turn = await ask(page, 'How much does parking cost at KLIA?');
@@ -50,11 +54,12 @@ test.describe('one fact, one answer: parking rates (6.1.3)', () => {
     await expect(turn.locator('[data-rate-line]').first()).toHaveText(pageLine);
 
     await page.goto('/en/help/parking-transport');
-    const question = page.getByRole('button', { name: 'How do I get from the Long Term Car Park to the terminal at KLIA?' });
-    await expect(async () => {
-      if ((await question.getAttribute('aria-expanded')) !== 'true') await question.click({ timeout: 3000 });
-      await expect(page.getByText('A complimentary shuttle runs between the Long Term Car Park', { exact: false })).toBeVisible({ timeout: 3000 });
-    }).toPass({ timeout: 30_000 });
+    // Round 15 (spec 3.15, I2): each question is a native closed disclosure, not a button.
+    const item = page.locator('details[data-faq-item]').filter({ has: page.getByRole('heading', { level: 3, name: 'How do I get from the Long Term Car Park to the terminal at KLIA?' }) });
+    await expect(item).toHaveCount(1);
+    await item.locator('summary').click();
+    await expect(item).toHaveAttribute('open', '');
+    await expect(page.getByText('A complimentary shuttle runs between the Long Term Car Park', { exact: false })).toBeVisible();
     const faq = await page.getByText('A complimentary shuttle runs between the Long Term Car Park', { exact: false }).innerText();
     expect(faq).toContain(pageLine);
     await expect(page.getByText('not yet verified in this prototype')).toHaveCount(0);
@@ -64,7 +69,8 @@ test.describe('one fact, one answer: parking rates (6.1.3)', () => {
     await context.route('https://airports.malaysiaairports.com.my/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
     await page.goto('/en/kul/parking');
     // Round 13 (item 5): relabelled "Official parking information (host)"; still the measured hand-off.
-    const link = page.locator('[data-parking-matrix]').getByRole('link', { name: /Official parking information/ });
+    // Round 15 (spec 3.8 Parking, I2): the hand-off sits in the answer's rate rule, under the table.
+    const link = page.locator('main').getByRole('link', { name: /Official parking information/ }).first();
     await expect(link).toHaveAttribute('data-handoff', 'parking-booking');
     const beacon = page.waitForRequest((request) => request.url().endsWith('/api/metrics') && (request.postData() ?? '').includes('"handoff"'), { timeout: 30_000 }).catch(() => null);
     // The measurement starts once the page has hydrated; a click before then opens the plain link.

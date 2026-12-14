@@ -162,7 +162,7 @@ test.describe('round 14: no gold ornaments or gold labels (T-T7)', () => {
 });
 
 test.describe('round 14: the current navigation item keeps an ink mark (spec 2.6)', () => {
-  test('header navigation and corporate tabs: an underline in the ink of their bar, visible in forced colours too', async ({ page }, testInfo) => {
+  test('header navigation and the corporate Sections panel: an underline in the ink of their bar, visible in forced colours too', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the header bar and the corporate row are desktop navigation (phones use the menu)');
     const mark = (selector: string) =>
       page.locator(selector).first().evaluate((element) => {
@@ -174,12 +174,26 @@ test.describe('round 14: the current navigation item keeps an ink mark (spec 2.6
     // (Travel guides here) carries the mark.
     const header = await mark('[data-site-header] nav [aria-current]');
     expect(header).toMatchObject({ height: '2px', opacity: '1' });
-    expect(header.background, 'the rule is drawn in the link’s own ink').toBe(header.ink);
+    // The button's colour eases in (its hover transition) while the rule takes the final ink at once;
+    // read both once the transition has ended (I2: one unit apart under load, A8's note).
+    await expect
+      .poll(async () => {
+        const settled = await mark('[data-site-header] nav [aria-current]');
+        return settled.background === settled.ink;
+      }, { message: 'the rule is drawn in the link’s own ink', timeout: 5_000 })
+      .toBe(true);
 
+    // Round 15 (spec 3.24, I2): the corporate tab row gave way to the corporate local nav; the current
+    // page is marked in its Sections panel, the tile's name underlined 2 px in the tile's ink (S0's
+    // `.tile[aria-current]` rule).
     await page.goto('/en/corporate/leadership');
-    const corporate = await mark('nav[aria-label="Corporate sections"] a[aria-current="page"]:visible');
-    expect(corporate).toMatchObject({ height: '2px', opacity: '1' });
-    expect(corporate.background, 'the band’s ink (on-inverse), not navy on navy').toBe(corporate.ink);
+    await page.locator('[data-local-nav] button[aria-expanded]').click();
+    const current = page.locator('[data-sections-panel] a.tile[aria-current="page"] .tile-name > span');
+    await expect(current).toBeVisible();
+    const corporate = await current.evaluate((element) => ({ shadow: getComputedStyle(element).boxShadow, ink: getComputedStyle(element).color }));
+    expect(corporate.shadow, 'a 2 px inset rule').toMatch(/inset/);
+    expect(corporate.shadow).toMatch(/-2px/);
+    expect(corporate.shadow.startsWith(corporate.ink), `the rule in the tile's ink (${corporate.shadow})`).toBe(true);
 
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/en/guides');
@@ -226,7 +240,13 @@ async function brokenWords(page: Page, selector: string): Promise<string[]> {
         const parent = node.parentElement;
         if (!parent || !parent.getClientRects().length || parent.closest('.sr-only')) continue;
         // A word between spaces, hyphens or slashes: a break after "-" or "/" is a normal one ("colour-/graded").
-        for (const match of (node.textContent ?? '').matchAll(/[^\s\-/]+/g)) {
+        // Round 15 (spec 3 "Tiles", LG-T3; I2): so is a break at a soft hyphen (U+00AD), the Malay tile
+        // names' designed hyphenation point ("Pener-" / "bangan"), as `layout-round4` counts it.
+        const text = node.textContent ?? '';
+        for (const match of text.matchAll(/[^\s\-/\u00AD]+/g)) {
+          // A part next to a soft hyphen is not measured (the hyphen glyph drawn at a line end belongs
+          // to the range after it), as in layout-round4's check.
+          if (text[match.index! - 1] === '\u00AD' || text[match.index! + match[0].length] === '\u00AD') continue;
           const range = document.createRange();
           range.setStart(node, match.index!);
           range.setEnd(node, match.index! + match[0].length);
@@ -245,11 +265,13 @@ test.describe('polish X3: no word broken inside itself', () => {
     test.skip(testInfo.project.name !== 'desktop', 'sets its own phone widths');
   });
 
-  test('quick-action titles at 320, 360 and 390 px (Pengangkutan, Penerbangan), leadership names and roles at 320 and 390 px', async ({ page }) => {
+  // Round 15 (spec 3.3, I2): the hub's quick actions became its tile grid (S0's TileGrid, Malay words
+  // with soft hyphens: a break at one is a hyphenation, and the word's two halves are separate matches).
+  test('hub tile names at 320, 360 and 390 px (Pengangkutan, Penerbangan), leadership names and roles at 320 and 390 px', async ({ page }) => {
     const cases: [string, string, number[]][] = [
-      ['/ms/kul', 'ul[data-proportion="quick-actions"]', [320, 360, 390]],
-      ['/ms/pen', 'ul[data-proportion="quick-actions"]', [360, 390]],
-      ['/en/kul', 'ul[data-proportion="quick-actions"]', [320, 360, 390]],
+      ['/ms/kul', 'main ul[data-tile-grid] .tile-name', [320, 360, 390]],
+      ['/ms/pen', 'main ul[data-tile-grid] .tile-name', [360, 390]],
+      ['/en/kul', 'main ul[data-tile-grid] .tile-name', [320, 360, 390]],
       ['/en/corporate/leadership', '[data-proportion^="leadership-"] article', [320, 390, 1440]],
       ['/ms/corporate/leadership', '[data-proportion^="leadership-"] article', [320, 390, 1440]],
     ];
@@ -309,58 +331,58 @@ test.describe('polish X3: no word broken inside itself', () => {
 test.describe('polish X3: one heading step, sentence case, one row of tabs', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the help centre: every section h2 the same size, none below body size; 8 or fewer type sizes', async ({ page }) => {
+  // Round 15 (spec 3.14, I2): the help centre is tiles, common questions and one contact row, so it has
+  // one or two visible section h2 (round 14's had more than 5); the guides index and About this
+  // prototype keep several, all at one size (C's round15-content "one heading step" covers 12 pages).
+  test('the help centre, the guides index and About this prototype: every section h2 the same size, none below body size', async ({ page }) => {
     for (const lang of ['en', 'ms']) {
-      await page.goto(`/${lang}/help`);
-      const sizes = await page.evaluate(() => [...document.querySelectorAll('h2')].filter((h) => h.getClientRects().length && !h.closest('dialog, [data-site-footer], [data-site-header], [data-alert-strip]')).map((h) => parseFloat(getComputedStyle(h).fontSize)));
-      expect(sizes.length, lang).toBeGreaterThan(5);
-      expect(new Set(sizes).size, `/${lang}/help h2 sizes ${sizes.join(', ')}`).toBe(1);
-      expect(sizes[0]).toBeGreaterThan(17);
-    }
-  });
-
-  test('"Coming soon" is sentence case with no letter-spacing (badges and the section bar)', async ({ page }) => {
-    for (const path of ['/en/pkg', '/ms/pkg', '/en/pen']) {
-      await page.goto(path);
-      const labels = await page.evaluate(() =>
-        [...document.querySelectorAll('main span, nav span')]
-          .filter((el) => el.getClientRects().length && /^(coming soon|akan datang)$/i.test((el.textContent ?? '').trim()))
-          .map((el) => ({ text: (el as HTMLElement).innerText.trim(), transform: getComputedStyle(el).textTransform, spacing: parseFloat(getComputedStyle(el).letterSpacing) || 0 })),
-      );
-      expect(labels.length, path).toBeGreaterThan(0);
-      for (const label of labels) {
-        expect(label.transform, `${path}: ${label.text}`).toBe('none');
-        expect(label.text, path).toMatch(/^(Coming soon|Akan datang)$/);
-        expect(label.spacing, `${path}: letter-spacing`).toBeLessThanOrEqual(0.5);
+      for (const path of ['/help', '/guides', '/about-this-prototype']) {
+        await page.goto(`/${lang}${path}`);
+        const sizes = await page.evaluate(() => [...document.querySelectorAll('main h2')].filter((h) => h.getClientRects().length && !h.closest('dialog, [data-site-footer], [data-site-header], [data-alert-strip], .sr-only, [data-sources]') && !h.classList.contains('sr-only')).map((h) => parseFloat(getComputedStyle(h).fontSize)));
+        expect(sizes.length, `/${lang}${path}`).toBeGreaterThan(0);
+        expect(new Set(sizes).size, `/${lang}${path} h2 sizes ${sizes.join(', ')}`).toBe(1);
+        // Spec 3.18: the guides index's 12 tiles sit under "4 small headings", at body size (never
+        // below it); the help centre's and About's section headings stay one step above body size.
+        if (path === '/guides') expect(sizes[0], `/${lang}${path}`).toBeGreaterThanOrEqual(17);
+        else expect(sizes[0], `/${lang}${path}`).toBeGreaterThan(17);
       }
     }
   });
 
-  test('the corporate tabs are one row at 1280 and 1440 px in both languages, the current tab in view', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'the desktop row (phones use the menu)');
+  // Round 15 (spec 3.5, 3.11; I2): the "Coming soon" badges and the section bar went (the coming-soon
+  // template has an h1 and one sentence, the directory-only hub no badge). The guard stays on what
+  // replaced them: no uppercase, letter-spaced label on those pages.
+  test('coming-soon pages and the directory-only hub: sentence case, no letter-spaced label', async ({ page }) => {
+    for (const path of ['/en/pkg', '/ms/pkg', '/en/pkg/flights', '/ms/pen/shop-dine']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 }), path).toBeVisible();
+      const shouty = await page.evaluate(() =>
+        [...document.querySelectorAll('main *, [data-local-nav] *')]
+          .filter((el) => el.getClientRects().length && (el.textContent ?? '').trim() && (getComputedStyle(el).textTransform === 'uppercase' || (parseFloat(getComputedStyle(el).letterSpacing) || 0) > 0.5))
+          .map((el) => (el.textContent ?? '').trim().slice(0, 30)),
+      );
+      expect(shouty, path).toEqual([]);
+      await expect(page.locator('main').getByText(/^(coming soon|akan datang)$/i), path).toHaveCount(0);
+    }
+  });
+
+  // Round 15 (spec 3.24, LN-1e; I2): the corporate tab row gave way to the corporate local nav, two
+  // items (the name and Sections) on one 52 px bar at every width.
+  test('the corporate local nav is one row of two items at 1280 and 1440 px in both languages', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'desktop widths');
     for (const lang of ['en', 'ms']) {
       for (const width of [1280, 1440]) {
-        // Round 15 (D-16): /corporate/contact is a 308 to /help/contact#corporate-office (checked in
-        // round15-redirects.spec.ts), so a third corporate page with a tab stands in for it.
         for (const path of ['/corporate', '/corporate/leadership', '/corporate/careers']) {
           await page.setViewportSize({ width, height: 900 });
           await page.goto(`/${lang}${path}`);
-          const row = await page.locator('nav[aria-label="Corporate sections"], nav[aria-label="Bahagian korporat"]').first().evaluate((nav) => {
-            const links = [...nav.querySelectorAll('ul a')].filter((a) => a.getClientRects().length && getComputedStyle(a.closest('div.xl\\:flex')!).display !== 'none');
-            const current = links.find((a) => a.getAttribute('aria-current') === 'page');
-            const scroller = current?.closest('ul')?.parentElement;
-            const box = scroller?.getBoundingClientRect();
-            const tab = current?.getBoundingClientRect();
-            return {
-              tops: new Set(links.map((a) => Math.round(a.getBoundingClientRect().top))).size,
-              height: Math.round(nav.getBoundingClientRect().height),
-              currentInView: Boolean(box && tab && tab.left >= box.left - 1 && tab.right <= box.right + 1),
-            };
+          const row = await page.locator('[data-local-nav]').evaluate((nav) => {
+            const items = [...nav.querySelectorAll('a[href], button')].filter((el) => el.getClientRects().length && !el.closest('[data-sections-panel]'));
+            return { items: items.length, tops: new Set(items.map((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2))).size, height: Math.round(nav.getBoundingClientRect().height) };
           });
           const where = `/${lang}${path} at ${width} px`;
-          expect(row.tops, `${where}: rows of tabs`).toBe(1);
-          expect(row.height, `${where}: band height`).toBeLessThanOrEqual(48);
-          expect(row.currentInView, `${where}: current tab in view`).toBe(true);
+          expect(row.items, `${where}: the name and Sections`).toBe(2);
+          expect(row.tops, `${where}: one row`).toBe(1);
+          expect(row.height, `${where}: bar height`).toBeLessThanOrEqual(52);
         }
       }
     }

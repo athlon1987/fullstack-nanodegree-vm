@@ -138,6 +138,10 @@ describe('app stores', () => {
       data: { theme: 'dark', textSize: 125, highContrast: true, reducedMotion: false },
     });
     expect(PreferencesSchema.safeParse({ theme: 'dark', textSize: 110, highContrast: true, reducedMotion: false }).success).toBe(false);
+    // Round 15 (I1): a partial record keeps its keys and takes the defaults for the rest.
+    expect(PreferencesSchema.safeParse({ textSize: 125 })).toEqual({ success: true, data: { theme: 'system', textSize: 125, highContrast: false, reducedMotion: false } });
+    expect(PreferencesSchema.safeParse({ textSize: 110 }).success).toBe(false);
+    expect(PreferencesSchema.safeParse('125').success).toBe(false);
     const rule = validator(check.object({ a: check.string({ max: 2 }), b: check.optional(check.boolean()) }));
     expect(rule.safeParse({ a: 'ok' })).toEqual({ success: true, data: { a: 'ok' } });
     expect(rule.safeParse({ a: 'too long' }).success).toBe(false);

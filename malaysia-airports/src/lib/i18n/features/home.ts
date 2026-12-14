@@ -1,5 +1,6 @@
 /**
- * Interface copy for the round-15 home page (spec 3.2): hero, Explore, departures preview, Choose your airport. Read by
+ * Interface copy for the round-15 home page (spec 3.2): hero, Explore, Choose your airport (the departures
+ * preview is stream B's `DeparturesPreview`, with B's own copy). Read by
  * the home page's Server and Client Components inside its `I18nPageScope` (the namespace is scoped in
  * `src/lib/i18n/index.ts`, so it is not sent with every other page).
  *
@@ -29,14 +30,6 @@ export const homePagesEn = {
     count: { one: '{count} flight', other: '{count} flights' },
     allResults: 'All results for “{query}”',
   },
-  // Round 15 (spec 3.2 block 3): the departures preview's stub on stream A's branch (B's
-  // `DeparturesPreview` replaces it at integration, with B's own copy).
-  departures: {
-    title: 'Departures at {airport}',
-    list: 'Next departures at {airport}',
-    all: 'All {airport} departures',
-    none: 'No more departures are listed for today.',
-  },
   // Spec 3.2 block 4.
   airports: {
     title: 'Choose your airport.',
@@ -60,12 +53,6 @@ export const homePagesMs: typeof homePagesEn = {
     none: 'Tiada penerbangan sepadan “{query}” hari ini.',
     count: { one: '{count} penerbangan', other: '{count} penerbangan' },
     allResults: 'Semua hasil untuk “{query}”',
-  },
-  departures: {
-    title: 'Berlepas di {airport}',
-    list: 'Penerbangan berlepas seterusnya di {airport}',
-    all: 'Semua penerbangan berlepas {airport}',
-    none: 'Tiada lagi penerbangan berlepas disenaraikan hari ini.',
   },
   airports: {
     title: 'Pilih lapangan terbang anda.',

@@ -123,7 +123,7 @@
 }
 /* WCAG 1.4.12: with text spacing a long Malay word ("kebolehcapaian") is wider than a phone tile; it
    breaks inside the word rather than pushing the grid off the screen. No effect at normal spacing.
-   (S0's .tile-name has overflow-wrap: normal; the general fix is requested for integration.) */
+   (S0's .tile-name keeps overflow-wrap: normal so the hubs' and the home's words stay whole; I1.) */
 :is([data-block='help-topics'], [data-block='corporate-sections'], .corp-panel-tiles) .tile-name {
   overflow-wrap: anywhere;
 }
@@ -537,109 +537,11 @@
 }
 
 /* ------------------------------------------------------------------------------------------
- * C2: the corporate local nav (spec 3.24; the airport local nav's rules, LN-1, LN-2). 48 px on
- * phones, 52 px from 48rem (`--local-nav-h`), border included; a frosted white bar (the fill and blur
- * on a pseudo-element, so the bar stays a plain containing block for its panel). Sticky position
- * and z-index are the shared rule (`[data-local-nav]`, globals.css). Two items: the place's name and
- * Sections. While the panel is open the bar is lifted above the site header and the phone bar.
+ * C2: the corporate local nav (spec 3.24). The bar, the name, Sections and the panel's frame are the
+ * shared local-nav rules in globals.css (merged with the airport local nav at I1); here only the
+ * panel's own top row: "Company overview ›" and "Malaysia Airports website ↗" (one row from 48rem,
+ * the tiles below).
  * --------------------------------------------------------------------------------------- */
-.corp-nav {
-  isolation: isolate;
-  height: var(--local-nav-h);
-  border-bottom: 1px solid var(--color-line);
-  color: var(--color-ink);
-}
-.corp-nav::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  backdrop-filter: blur(20px) saturate(1.5);
-}
-.corp-nav[data-open] {
-  z-index: 45;
-}
-.corp-nav-bar {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  gap: 1.25rem;
-}
-.corp-nav-name {
-  display: inline-flex;
-  min-width: 0;
-  min-height: 2.75rem;
-  align-items: center;
-  font-size: 1.1875rem;
-  line-height: 1.26;
-  font-weight: 600;
-  letter-spacing: var(--tracking-title-md);
-  color: var(--color-ink);
-  white-space: nowrap;
-  text-decoration: none;
-}
-.corp-nav-name:hover,
-.corp-nav-name:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-}
-.corp-nav-actions {
-  display: flex;
-  margin-left: auto;
-  align-items: center;
-}
-.corp-nav-sections {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0 0.25rem;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  line-height: 1.43;
-  font-weight: 600;
-  letter-spacing: var(--tracking-body-sm);
-  color: var(--color-ink);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.corp-nav-sections:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-@media (width >= 48rem) {
-  .corp-nav-name,
-  .corp-nav-sections {
-    min-height: 2.25rem;
-  }
-}
-
-/* The Sections panel: it hangs from the bar's bottom edge across the full width. Phones: a sheet
-   with rounded bottom corners over the dimmed page (modal). From 48rem: a flat flyout; "Company
-   overview ›" and "Malaysia Airports website ↗" share the top row, the tiles one row below. */
-.corp-panel {
-  position: absolute;
-  inset-inline: 0;
-  top: 100%;
-}
-.corp-panel-surface {
-  position: relative;
-  z-index: 1;
-  max-height: var(--corp-panel-max-h, 80dvh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.875rem 0 1.125rem;
-  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
-  background-color: var(--color-page);
-  box-shadow: 0 24px 48px -16px rgb(7 12 34 / 0.45);
-}
-.corp-panel-grid {
-  display: flex;
-  flex-direction: column;
-}
 .corp-panel-overview,
 .corp-panel-official {
   display: inline-flex;
@@ -671,21 +573,7 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.corp-panel-dim {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: calc(100dvh - var(--sticky-stack));
-  background-color: var(--menu-panel-backdrop);
-  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
-  backdrop-filter: blur(var(--menu-panel-blur));
-}
 @media (width >= 48rem) {
-  .corp-panel-surface {
-    padding: 1.5rem 0 2rem;
-    border-radius: 0;
-    box-shadow: 0 24px 48px -24px rgb(7 12 34 / 0.4);
-  }
   .corp-panel-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -707,20 +595,6 @@
   .corp-panel-tiles {
     grid-area: tiles;
   }
-}
-@media (forced-colors: active) {
-  .corp-panel-surface {
-    border-bottom: 1px solid CanvasText;
-  }
-}
-/* Under either reduced-motion source nothing in the bar or its panel transitions (RM-T1). */
-@media (prefers-reduced-motion: reduce) {
-  .corp-nav * {
-    transition-property: none;
-  }
-}
-html:where([data-motion='reduce'], [data-motion='reduced']) .corp-nav * {
-  transition-property: none;
 }
 /* The nine corporate tiles: five a row from a 40rem panel, so the longest names ("Sustainability",
    "Contact Malaysia Airports", "Perniagaan dengan kami") fit two lines without a cut word; one row
@@ -2069,10 +1943,6 @@ section > .corp-reports {
   margin-top: 1.5rem;
   max-width: 42rem;
 }
-.legal-intro-note {
-  margin-top: 1rem;
-  max-width: 42rem;
-}
 .legal-faqs {
   margin-top: 1rem;
 }
@@ -2080,17 +1950,6 @@ section > .corp-reports {
   margin-top: 0.75rem;
 }
 
-/* Two cards side by side from 48rem (It is / It is not; the two targets lists). */
-.legal-pair {
-  display: grid;
-  gap: 0.75rem;
-}
-@media (width >= 48rem) {
-  .legal-pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
-}
 .legal-card {
   padding: 1rem;
   border-radius: var(--radius-xl);
@@ -2111,10 +1970,6 @@ section > .corp-reports {
   font-weight: 600;
   letter-spacing: var(--tracking-title-sm);
   color: var(--color-ink);
-}
-.legal-card-icon {
-  flex: none;
-  color: var(--color-ink-2);
 }
 .legal-list {
   display: grid;
@@ -2511,9 +2366,6 @@ section > .corp-reports {
   align-items: center;
   gap: 1rem;
 }
-.credits-source-line {
-  margin-top: 0.5rem;
-}
 .credits-group > summary {
   min-height: 3rem;
   padding-block: 0.625rem;
@@ -2691,15 +2543,6 @@ section > .corp-reports {
   box-shadow: var(--shadow-tile);
 }
 
-/* The display settings and the measurement switch: their hints in 14 px ink on these pages, so the
-   settings are not a block of 12 px small print (BU-6a); the panel elsewhere keeps its own sizes. */
-.a11y-settings .type-caption,
-.legal-switch .type-caption {
-  font-size: var(--text-sm);
-  line-height: 1.43;
-  letter-spacing: var(--tracking-body-sm);
-  color: var(--color-ink);
-}
 @media (forced-colors: active) {
   .legal-device {
     border: 1px solid CanvasText;

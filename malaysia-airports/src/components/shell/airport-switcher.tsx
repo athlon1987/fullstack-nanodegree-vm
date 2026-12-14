@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense, lazy, useId, useRef } from 'react';
 import { getAirport, localizeAirport } from '@/content/airports';
 import { pick } from '@/content/values';
 import { cn } from '@/lib/cn';
@@ -8,10 +9,18 @@ import { useUrlPathname } from '@/lib/hooks/use-url';
 import { useLang, useT } from '@/lib/i18n/client';
 import { stripLocale } from '@/lib/locale';
 import { airportName } from '@/lib/nav/site-tree';
+import { retryingImport } from '@/lib/retrying-import';
 import { AirportCode } from '@/components/common/airport-code';
 import { Icon } from '@/components/ui/icon';
-import { overlays, useOverlayOpen } from './overlay-store';
+import { closeOverlay, overlays, useOverlayOpen } from './overlay-store';
 import type { AirportSectionId } from './sections';
+
+/**
+ * Stream B's Sections sheet (spec 2.3, LN-2), the same component as the airport local nav's. It is
+ * loaded only once the button is in its "sections" state (an airport chosen, a page outside
+ * `/[airport]`, known after hydration), so it stays out of every page's first-load script.
+ */
+const SectionsSheet = lazy(() => retryingImport(() => import('@/components/airport/sections-sheet')).then((module) => ({ default: module.SectionsSheet })));
 
 /* ---- Trigger -------------------------------------------------------------------------------- */
 
@@ -42,6 +51,9 @@ export function AirportSwitcherButton({ variant = 'header', then, className }: A
   const lang = useLang();
   const { choice, selection, hydrated } = useAirportContext();
   const open = useOverlayOpen('airport');
+  const sectionsOpen = useOverlayOpen('sections');
+  const sectionsId = useId();
+  const buttonRef = useRef<HTMLButtonElement>(null);
   // The path is known after hydration only (the header is shared by every page and prerendered).
   const pathname = useUrlPathname();
   const onAirportPage = pathname !== null && isAirportPath(stripLocale(pathname));
@@ -97,52 +109,76 @@ export function AirportSwitcherButton({ variant = 'header', then, className }: A
   // "Choose airport" itself: the spec's "Choose an airport" would not contain the words a speech
   // user reads on the button (axe: label-content-name-mismatch).
   const name = state === 'change' ? t('siteNav.airportButton.changeName') : state === 'sections' ? t('siteNav.airportButton.sectionsName', { airport: placeLabel }) : undefined;
-  // TODO(I1): with an airport chosen, off airport pages, this opens B's `SectionsSheet` (spec 2.3,
-  // NV-T6: "KLIA: sections and change airport", ending with "Change airport"). Until B1 merges the
-  // sheet does not exist on this branch, so it opens the chooser, as the other two states do.
-  const onClick = () => overlays.openAirportSwitcher(then);
+  // With an airport chosen, off airport pages, the button opens that airport's Sections sheet (spec
+  // 2.3, NV-T6), which ends with "Change airport ›" (the chooser). It hangs from the site header, the
+  // positioned bar the sheet expects, across its full width; on phones it is modal. The other two
+  // states open the chooser.
+  const sections = state === 'sections' && Boolean(choice);
+  const onClick = () => {
+    if (!sections) overlays.openAirportSwitcher(then);
+    else if (sectionsOpen) closeOverlay('sections');
+    else overlays.openSections();
+  };
 
   return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      aria-label={name}
-      onClick={onClick}
-      data-airport-switcher="header"
-      data-airport-state={state}
-      data-early-overlay={then ? undefined : 'airport'}
-      // Lets the header make room for "Choose airport" on narrow screens (see `SiteHeader`).
-      data-no-airport={choice ? undefined : ''}
-      className={cn(
-        // The mockups' `.apt`: a 40 px pill, 14 px semibold, pin and chevron at 16 px; `.apt.quiet`
-        // (Change): 36 px, white, a 1 px line, medium weight, no chevron.
-        'inline-flex max-w-full min-w-0 items-center gap-2 rounded-pill border pr-3.5 pl-3 text-left text-sm transition-colors duration-fast',
-        state === 'change'
-          ? 'min-h-9 border-line-strong bg-surface font-medium text-ink-2 hover:border-line-control hover:text-ink'
-          : unset
-            ? // Redesign round one (critique item 13, less gold): unset has a gold edge and a gold pin.
-              'min-h-10 border-[1.5px] border-gold bg-gold-soft font-semibold text-ink hover:border-gold-ink hover:bg-fill-hover'
-            : 'min-h-10 border-line-strong bg-surface font-semibold text-ink hover:border-line-control hover:bg-fill',
-        className,
-      )}
-    >
-      <Icon name="map-pin" size="sm" strokeWidth={2} data-airport-pin="" className={cn('shrink-0', state === 'change' ? 'text-ink-3' : unset ? 'text-gold-ink' : 'text-ink-2')} />
-      {/* All three labels are always in the HTML and CSS shows the state's one: before hydration the
-          header cannot know the path, so on an airport page `r15-a.css` shows "Change" from the page
-          type marker, and the first paint is already final (no swap, no shift). */}
-      {/* At 320 px and 125% text the header shows the logo's symbol alone to make room, and "Choose
-          airport" wraps between words if it must, never letter by letter (A-16); one line from 36rem. */}
-      <span data-airport-label="choose" className={cn('min-w-0 leading-tight @[36rem]:whitespace-nowrap', state !== 'choose' && 'hidden')}>
-        {t('siteNav.airportButton.choose')}
-      </span>
-      <span data-airport-label="sections" className={cn('min-w-0 leading-tight whitespace-nowrap', state !== 'sections' && 'hidden')}>
-        {placeLabel}
-      </span>
-      <span data-airport-label="change" className={cn('min-w-0 leading-tight whitespace-nowrap', state !== 'change' && 'hidden')}>
-        {t('siteNav.airportButton.change')}
-      </span>
-      <Icon name="chevron-down" size="sm" strokeWidth={2} data-airport-chevron="" className={cn('shrink-0 opacity-70 @max-[22.5rem]:hidden', state === 'change' && 'hidden')} />
-    </button>
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={sections ? sectionsOpen : open}
+        aria-controls={sections ? sectionsId : undefined}
+        aria-label={name}
+        onClick={onClick}
+        data-airport-switcher="header"
+        data-airport-state={state}
+        data-early-overlay={then || sections ? undefined : 'airport'}
+        // Lets the header make room for "Choose airport" on narrow screens (see `SiteHeader`).
+        data-no-airport={choice ? undefined : ''}
+        className={cn(
+          // The mockups' `.apt`: a 40 px pill, 14 px semibold, pin and chevron at 16 px; `.apt.quiet`
+          // (Change): 36 px, white, a 1 px line, medium weight, no chevron.
+          'inline-flex max-w-full min-w-0 items-center gap-2 rounded-pill border pr-3.5 pl-3 text-left text-sm transition-colors duration-fast',
+          state === 'change'
+            ? 'min-h-9 border-line-strong bg-surface font-medium text-ink-2 hover:border-line-control hover:text-ink'
+            : unset
+              ? // Redesign round one (critique item 13, less gold): unset has a gold edge and a gold pin.
+                'min-h-10 border-[1.5px] border-gold bg-gold-soft font-semibold text-ink hover:border-gold-ink hover:bg-fill-hover'
+              : 'min-h-10 border-line-strong bg-surface font-semibold text-ink hover:border-line-control hover:bg-fill',
+          className,
+        )}
+      >
+        <Icon name="map-pin" size="sm" strokeWidth={2} data-airport-pin="" className={cn('shrink-0', state === 'change' ? 'text-ink-3' : unset ? 'text-gold-ink' : 'text-ink-2')} />
+        {/* All three labels are always in the HTML and CSS shows the state's one: before hydration the
+            header cannot know the path, so on an airport page `r15-a.css` shows "Change" from the page
+            type marker, and the first paint is already final (no swap, no shift). */}
+        {/* At 320 px and 125% text the header shows the logo's symbol alone to make room, and "Choose
+            airport" wraps between words if it must, never letter by letter (A-16); one line from 36rem. */}
+        <span data-airport-label="choose" className={cn('min-w-0 leading-tight @[36rem]:whitespace-nowrap', state !== 'choose' && 'hidden')}>
+          {t('siteNav.airportButton.choose')}
+        </span>
+        <span data-airport-label="sections" className={cn('min-w-0 leading-tight whitespace-nowrap', state !== 'sections' && 'hidden')}>
+          {placeLabel}
+        </span>
+        <span data-airport-label="change" className={cn('min-w-0 leading-tight whitespace-nowrap', state !== 'change' && 'hidden')}>
+          {t('siteNav.airportButton.change')}
+        </span>
+        <Icon name="chevron-down" size="sm" strokeWidth={2} data-airport-chevron="" className={cn('shrink-0 opacity-70 @max-[22.5rem]:hidden', state === 'change' && 'hidden', sections && sectionsOpen && 'rotate-180')} />
+      </button>
+      {sections && choice ? (
+        <Suspense fallback={null}>
+          <SectionsSheet
+            id={sectionsId}
+            airport={choice.airport}
+            terminal={terminal}
+            currentPath={pathname ? stripLocale(pathname) : '/'}
+            open={sectionsOpen}
+            onClose={() => closeOverlay('sections')}
+            triggerRef={buttonRef}
+            className="header-sections-panel"
+          />
+        </Suspense>
+      ) : null}
+    </>
   );
 }

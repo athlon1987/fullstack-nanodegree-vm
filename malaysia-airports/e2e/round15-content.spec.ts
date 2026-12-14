@@ -452,7 +452,13 @@ test.describe('C1/C2 replacements for removed round-14 blocks', () => {
   // native disclosure now): the Long Term Car Park answer still carries the parking page's own line.
   test('one fact, one answer: the Long Term Car Park answer repeats the parking page line', async ({ page }) => {
     await page.goto('/en/kul/parking');
-    const pageLine = (await page.locator('[data-parking-matrix] [data-car-park="kul-long-term-car-park"] [data-rate-line]').innerText()).trim();
+    // I2: stream B's parking page (spec 3.8) keeps each car park's own rate line in "What our sources
+    // say", inside the one closed Sources and dates disclosure (the round-14 matrix is gone).
+    // The Long Term Car Park's line is the one with its RM 32 daily maximum (another car park's warning
+    // names the Long Term Car Park too).
+    const line = page.locator('main [data-sources] [data-sources-say] [data-rate-line]').filter({ hasText: /daily maximum of RM\s32/ });
+    await expect(line).toHaveCount(1);
+    const pageLine = ((await line.textContent()) ?? '').trim();
     expect(pageLine).toMatch(/^Rates not verified: our sources give a daily maximum of RM\s32/);
     await page.goto('/en/help/parking-transport');
     const item = page.locator('details[data-faq-item]').filter({ has: page.locator(':scope > summary', { hasText: 'How do I get from the Long Term Car Park to the terminal at KLIA?' }) });

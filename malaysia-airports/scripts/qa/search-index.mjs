@@ -17,7 +17,13 @@ const CLIENT_HEADER = 'x-e2e-client-ip';
 const ip = () => `10.${1 + Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}`;
 
 const directory = await (await fetch(`${BASE}/en/airports`, { headers: { [CLIENT_HEADER]: ip() } })).text();
-const airports = [...new Set([...directory.matchAll(/href="\/en\/([a-z]{3})"/g)].map((match) => match[1]))];
+// Round 15 (I2): the shell's menus and footer on every page link the national pickers, and
+// `/en/map` (Terminal map) has a three-letter path too. Only an airport hub has an `airport:<slug>`
+// document in the index, so a slug is kept only when the index names it as an airport.
+const enIndex = await (await fetch(`${BASE}/en/search/index.json`, { headers: { [CLIENT_HEADER]: ip() } })).json();
+const enList = Array.isArray(enIndex) ? enIndex : enIndex.documents ?? enIndex.docs ?? Object.values(enIndex).find(Array.isArray) ?? [];
+const indexed = new Set(enList.map((d) => /^airport:([a-z]{3})$/.exec(String(d.id ?? ''))?.[1]).filter(Boolean));
+const airports = [...new Set([...directory.matchAll(/href="\/en\/([a-z]{3})"/g)].map((match) => match[1]))].filter((slug) => indexed.has(slug));
 
 const docs = [];
 let templates = 0;
@@ -33,6 +39,7 @@ for (const lang of ['en', 'ms']) {
     } else docs.push({ lang, href });
   }
 }
+if (airports.length !== 39) console.error(`expected 39 airports from the directory, found ${airports.length}`);
 
 const pages = new Map();
 const broken = [];
