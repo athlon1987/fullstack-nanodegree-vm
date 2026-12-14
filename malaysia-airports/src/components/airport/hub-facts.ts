@@ -6,7 +6,9 @@
  * HO-3, rule 1: a fact comes only from the content module of the page it links to: no copy and no
  * number of its own. Each row is named here by the record it reads (`HUB_FACT_SPECS`); its words
  * are the record's own (a name, a fare, a time, a daily maximum, a note's or notice's title) set in a
- * sentence frame from the dictionary (`airportPages.facts`). Its tag is the record's provenance.
+ * sentence frame from the dictionary (`airportPages.facts`). Its tag is the record's provenance, except
+ * a parking figure's, which carries the tag the Parking page gives every figure (`PARKING_FIGURE_PROVENANCE`,
+ * with "(not verified)" where the rates are not verified; round 15 verify, V2-05).
  * Rule 3: a date that changes a fact's meaning stays beside it ("RM 55, RM 65 from 1 Jan 2027"; the
  * date is the fare notice's `appliesFrom`). A row whose record is missing, or whose page the airport
  * does not offer, is left out, so the block never links to an empty page.
@@ -18,6 +20,7 @@ import { getAirportContent, getNotices } from '@/content';
 import { pick } from '@/content/values';
 import type { AirportContent, Lang, Notice, Provenance } from '@/content/types';
 import { formatCurrency } from '@/lib/format';
+import { PARKING_FIGURE_PROVENANCE, rateFacts } from '@/lib/parking';
 import type { Translator } from '@/lib/i18n/translate';
 import { formatDate } from '@/lib/time';
 import { offeredSections } from '@/components/shell/sections.server';
@@ -34,7 +37,7 @@ export interface HubFact {
   text: string;
   /** The page that owns it (no locale; a fragment where the fact has its own place there). */
   href: string;
-  /** The record's provenance: the row's one tag. */
+  /** The row's one tag: the tag the owning page gives the fact (the record's provenance; for a parking figure, `PARKING_FIGURE_PROVENANCE`). */
   provenance: Provenance;
   /** The record the row reads. */
   record: HubFactRecord;
@@ -130,11 +133,14 @@ function buildFact(spec: HubFactSpec, content: AirportContent, notices: readonly
     case 'daily-max': {
       const carPark = content.carParks.find((item) => item.id === spec.carPark);
       if (!carPark || carPark.dailyMax === undefined) return null;
+      const fact = t('airportPages.facts.dailyMax', { carPark: shortName(pick(carPark.name, lang)), amount: formatCurrency(carPark.dailyMax, lang) });
+      // Round 15 verify (V2-05): the tag and qualifier the Parking page gives the same figure
+      // ("Estimated", "(not verified)"), not the car park record's own provenance.
       return {
         id: carPark.id,
-        text: t('airportPages.facts.dailyMax', { carPark: shortName(pick(carPark.name, lang)), amount: formatCurrency(carPark.dailyMax, lang) }),
+        text: rateFacts(carPark).verified ? fact : t('airportPages.facts.notVerified', { fact }),
         href: sectionPath(slug, 'parking'),
-        provenance: carPark.provenance,
+        provenance: PARKING_FIGURE_PROVENANCE,
         record: { kind: 'car-park', id: carPark.id },
         also: [],
         sources: [...carPark.sources],

@@ -209,6 +209,11 @@ export function FlightSummary({ flight, steps, now, fastTrack }: FlightSummaryPr
     if (flight.belt) parts.push({ label: t('flightPages.summary.facts.belt'), value: flight.belt });
   }
 
+  // Round 15 verify (V3-11): link only to a step the journey renders. A departed or cancelled
+  // flight's state (`terminal.id`, "departed") is not a step of its own, so "See this step" pointed at
+  // `#journey-step-departed`, which no element carries: it now points at the journey's last step.
+  if (!steps.some((item) => item.id === anchor)) anchor = steps[steps.length - 1]?.id ?? anchor;
+
   // Round 6 (review-3 9.1 item 7): an international departure with a Fast Track record says it is
   // there, as an option, with its details and its booking site as a measured hand-off. Polish 1b:
   // the record comes from the timetable and the content (`fastTrack`), so the row is already there

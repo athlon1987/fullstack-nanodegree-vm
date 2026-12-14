@@ -92,6 +92,14 @@ export function AirportLocalNav({ slug }: AirportLocalNavProps) {
             {t('siteNav.localNav.sections')}
             <Icon name="chevron-down" strokeWidth={2} className={cn('size-4 motion-ok:transition-transform motion-ok:duration-fast', open && 'rotate-180')} />
           </button>
+          {/* Round 15 verify (L-8): without JavaScript the button cannot open its panel, so a link to the
+              hub's sections grid takes its place (the button is hidden by `@media (scripting: none)`).
+              React renders a <noscript> on the server and leaves its content alone when hydrating. */}
+          <noscript>
+            <a href={`/${lang}/${model.airport}#hub-everything`} className="local-nav-sections" data-sections-fallback="">
+              {t('siteNav.localNav.sections')}
+            </a>
+          </noscript>
           <SectionsSheet
             id={panelId}
             airport={model.airport}

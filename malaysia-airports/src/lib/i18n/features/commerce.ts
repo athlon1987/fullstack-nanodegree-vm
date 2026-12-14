@@ -190,6 +190,11 @@ export const commercePagesEn = {
   },
   // Round 15 (spec 3.8 Lounges and Outlet): the section pages' new copy.
   r15: {
+    // Round 15 verify (V3-08, V5-12; HO-4): the tiles' labels, said once in Sources and dates instead
+    // of an "[Official] unless marked otherwise" line above the logo wall.
+    byTerminal: 'Lounges by terminal',
+    labelsHeading: 'Labels on the tiles',
+    labelsNote: 'Each shop’s or restaurant’s own page carries its label. On the tiles, a label shows only where that page’s details are not Official.',
     accessLine: 'Access and prices are set by each lounge; check with your airline or the lounge.',
     groupSide: { airside: 'After security', landside: 'Before security', listedLandside: 'Before security, as Malaysia Airports lists it', unknown: 'Location not confirmed' },
     groupTitle: '{terminal} · {side}',
@@ -404,6 +409,9 @@ export const commercePagesMs: typeof commercePagesEn = {
     },
   },
   r15: {
+    byTerminal: 'Ruang menunggu mengikut terminal',
+    labelsHeading: 'Label pada jubin',
+    labelsNote: 'Halaman setiap kedai atau restoran membawa labelnya sendiri. Pada jubin, label hanya ditunjukkan jika butiran halaman itu bukan Rasmi.',
     accessLine: 'Akses dan harga ditetapkan oleh setiap lounge; semak dengan syarikat penerbangan anda atau lounge itu.',
     groupSide: { airside: 'Selepas keselamatan', landside: 'Sebelum keselamatan', listedLandside: 'Sebelum keselamatan, seperti disenaraikan oleh Malaysia Airports', unknown: 'Lokasi belum disahkan' },
     groupTitle: '{terminal} · {side}',

@@ -230,6 +230,12 @@ export const transportPagesEn = {
       official: 'Official parking information',
       tableCaption: 'Car parks at {airport}: the most 1, 3 and 7 days can cost, the way to the terminal and simulated space',
       warning: 'Warning',
+      // Round 15 verify (V3-01, V5-04): each car park's published facts, and one cell for no price.
+      details: 'Car park details',
+      detailsOf: 'Details of {carPark}',
+      noPrice: 'No price published: ask at the car park',
+      noPriceShort: 'No price published',
+      asAnnounced: 'As announced by {publisher}, {date}',
     },
     transit: {
       changeTerminals: 'You change terminals.',
@@ -462,6 +468,11 @@ export const transportPagesMs: typeof transportPagesEn = {
       official: 'Maklumat parkir rasmi',
       tableCaption: 'Tempat letak kereta di {airport}: kos paling tinggi bagi 1, 3 dan 7 hari, cara ke terminal dan ruang simulasi',
       warning: 'Amaran',
+      details: 'Butiran tempat letak kereta',
+      detailsOf: 'Butiran {carPark}',
+      noPrice: 'Tiada harga diterbitkan: tanya di tempat letak kereta',
+      noPriceShort: 'Tiada harga diterbitkan',
+      asAnnounced: 'Seperti diumumkan oleh {publisher}, {date}',
     },
     transit: {
       changeTerminals: 'Anda bertukar terminal.',

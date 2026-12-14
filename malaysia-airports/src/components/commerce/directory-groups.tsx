@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
 import type { Provenance } from '@/content/types';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/client';
@@ -71,7 +71,9 @@ export const PlainGroups = memo(function PlainGroups({ groups, showTerminal, def
   return (
     <div className="flex flex-col gap-8 sm:gap-10">
       {groups.map((group) => (
-        <div key={group.id} data-directory-group={group.id} data-continued={group.continued ? '' : undefined} className="relative">
+        // Round 15 verify (L-7, S-T7): `--tiles` sizes the group's placeholder while the browser skips
+        // its style and layout off screen (`content-visibility`, r15-b.css).
+        <div key={group.id} data-directory-group={group.id} data-continued={group.continued ? '' : undefined} className="relative" style={{ '--tiles': group.items.length } as CSSProperties}>
           <GroupFrame group={group}>
             {group.continued ? null : <GroupHeading group={group} />}
             {/* Integration (round14-a.md, A6 request 2): the proportion spec reads every letter group. */}

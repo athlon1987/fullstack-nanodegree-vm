@@ -158,7 +158,9 @@ async function Hub({ params }: { params: AirportPageParams }) {
           </h2>
           {/* `name={label}`: the tile's name is its visible text, soft hyphens included (screen readers
               skip them); an `aria-label` without them fails axe's label-content-name-mismatch in Malay. */}
-          <TileGrid labelledBy="hub-everything">
+          {/* Round 15 verify (V5-14): a hub with one or two sections (Flights, and Transit where offered)
+              fills its row with them, instead of one third-width tile beside two empty cells. */}
+          <TileGrid labelledBy="hub-everything" className={nav.sections.length <= 2 ? `hub-grid-few hub-grid-${nav.sections.length}` : undefined}>
             {nav.sections.map((section) => {
               const label = t(section.tileLabelKey);
               return <Tile key={section.id} href={section.href} icon={section.icon} label={label} name={label} data-section={section.id} />;

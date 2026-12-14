@@ -84,11 +84,32 @@ async function Lounges({ params }: { params: AirportPageParams }) {
     operatorInRow.add(entry.id);
   }
 
+  // Round 15 verify (V5-08; BU-3): at an airport with more than one terminal, one line of in-page links,
+  // one per terminal with its count, to its first group ("KLIA Terminal 2" was about two phone screens
+  // down, after Terminal 1's eight tiles). Plain fragment links: they work without JavaScript.
+  const byTerminal = [...new Set(groups.map((group) => group.terminal))].map((terminal) => {
+    const own = groups.filter((group) => group.terminal === terminal);
+    return { terminal, id: own[0].id, name: own[0].terminalName ?? terminal, count: own.reduce((sum, group) => sum + group.entries.length, 0) };
+  });
+
   return (
     <>
       <SectionHead title={sectionLabel('lounges', t)} line={t('commercePages.r15.accessLine')} />
       <SectionMain>
         {translationMissing ? <TranslationNotice /> : null}
+        {byTerminal.length > 1 ? (
+          <nav aria-label={t('commercePages.r15.byTerminal')} className="lounge-jump" data-lounge-jump="">
+            <ul>
+              {byTerminal.map((item) => (
+                <li key={item.terminal}>
+                  <a href={`#${item.id}`} className="lounge-jump-link">
+                    {item.name} <span className="font-normal text-ink-2 tabular">{t('commercePages.r15.count', { count: item.count })}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
         {groups.map((group, index) => (
           <SectionBlock
             key={group.id}

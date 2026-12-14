@@ -29,7 +29,22 @@ export function FilterSheet({ open, onClose, title, footer, children }: FilterSh
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      // Round 15 verify (L-7, S-T7): `showModal()` makes the rest of the page inert, which restyles every
+      // element of the page (191 ms of the press's 250 ms at 4x CPU with all 114 tiles shown; INP 488 ms).
+      // It runs once the press itself has painted (a frame, then a task), so the press answers at once;
+      // the groups' `content-visibility` (r15-b.css) keeps the restyle to what is on screen.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const frame = requestAnimationFrame(() => {
+        timer = setTimeout(() => {
+          if (!dialog.open && dialog.isConnected) dialog.showModal();
+        }, 0);
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+      };
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
   // Preserved routes (`<Activity>`): closed when the directory is hidden.

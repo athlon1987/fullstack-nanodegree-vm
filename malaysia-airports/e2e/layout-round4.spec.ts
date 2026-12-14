@@ -79,12 +79,17 @@ test.describe('answer first and placement (6.1.6)', () => {
     await page.goto('/en/kul/map');
     const plan = (await page.getByRole('main').locator('[data-map-surface]').boundingBox())!;
     const phoneBar = await page.evaluate(() => [...document.querySelectorAll('nav')].find((nav) => getComputedStyle(nav).position === 'fixed' && nav.getBoundingClientRect().top > innerHeight / 2)?.getBoundingClientRect().top ?? innerHeight);
-    // Round 15 (spec 2.4 LN-1a, 3.8 Terminal map blocks 1 to 3; I2): the 48 px local nav now sits above
-    // the h1, and the viewer bar (the "Level ▾" select on phones, search, Key) above the drawing, so
-    // round 12's y 300 becomes 300 + 48, and the drawing fills at least half the first screen above the
-    // phone bar (60 % before the local nav).
+    // Round 15 (spec 2.4 LN-1a; I2): the 48 px local nav now sits above the h1, so round 12's y 300
+    // becomes 300 + 48. Round 15 verify (V1-04): the share of the first screen is round 12's 60 % again
+    // (I2 had lowered it to 50 % to fit a phone switch and level tabs that took two lines each because
+    // their hints showed; they show one line again, in English and in Malay).
+    for (const lang of ['en', 'ms'] as const) {
+      await page.goto(`/${lang}/kul/map`);
+      const surface = (await page.getByRole('main').locator('[data-map-surface]').boundingBox())!;
+      expect(surface.y, `${lang}: the drawing's top`).toBeLessThanOrEqual(300 + 48);
+      expect(Math.min(surface.y + surface.height, phoneBar) - surface.y, `${lang}: the drawing's share of the first screen`).toBeGreaterThanOrEqual(0.6 * phone.height);
+    }
     expect(plan.y).toBeLessThanOrEqual(300 + 48);
-    expect(Math.min(plan.y + plan.height, phoneBar) - plan.y).toBeGreaterThanOrEqual(0.5 * phone.height);
     await page.goto('/en/kul/map?from=l5-kerb&to=g-gates-c');
     const main = page.getByRole('main');
     const from = main.getByRole('combobox', { name: 'From' });
@@ -218,7 +223,10 @@ test.describe('density (6.1.7, A-14)', () => {
     }
     // Before: 42 tags in the place list, 18 of them "Demo".
     expect(await count(page, '#map-places [data-provenance]')).toBeLessThanOrEqual(24);
-    await expect(page.locator('#map-places [data-provenance-default]').first()).toBeVisible();
+    // Round 15 verify (V3-08, V5-12; spec HO-4, BU-6c): the list no longer carries an "Official unless
+    // marked otherwise" line; what an untagged place means is said once, in the page's Sources and dates.
+    await expect(page.locator('#map-places [data-provenance-default]')).toHaveCount(0);
+    await expect(page.locator('[data-sources] [data-sources-notes] #map-labels-note')).toHaveCount(1);
   });
 });
 

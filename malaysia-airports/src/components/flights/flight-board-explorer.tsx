@@ -1072,7 +1072,13 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
             </span>
           ) : undefined
         }
-        phoneFilterAction={provider ? <span className="flex-none pl-1 sm:hidden">{pauseButton}</span> : <Skeleton className="h-11 w-20 flex-none rounded-md sm:hidden" />}
+        // Round 15 verify (V4-01): the placeholder has the Pause button's own box (44 px round, after
+        // the same 4 px), not 80 px: at 412 to 470 px the wider placeholder wrapped the Filter group
+        // onto a second row in the server HTML, and everything below moved up 52 px at hydration
+        // (CLS 0.22 on a Pixel 7 and in Lighthouse's phone).
+        phoneFilterAction={
+          <span className="flex-none pl-1 sm:hidden">{provider ? pauseButton : <Skeleton className="size-11 rounded-pill" data-pause-placeholder="" />}</span>
+        }
       />
 
       {/* Round 15 (spec 3.8 board block 3, PG-T6): on the Arrivals view of an airport with a meeting

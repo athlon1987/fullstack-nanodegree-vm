@@ -17,7 +17,7 @@
  * car park's rates are not verified the function says so instead of guessing.
  */
 import { lt } from '@/content/values';
-import type { CarPark, LocalizedText, RateBand, Source } from '@/content/types';
+import type { CarPark, LocalizedText, Provenance, RateBand, Source } from '@/content/types';
 import { formatCurrency, formatDuration } from './format';
 
 /** One line of the fee breakdown. */
@@ -183,6 +183,16 @@ type RatedCarPark = Pick<CarPark, 'rates' | 'rateStatus' | 'dailyMax' | 'reporte
 export type RateSource = Pick<Source, 'publisher' | 'asOf'>;
 
 /** Read a car park's rate facts. Pure: the record is the only input. */
+/**
+ * Round 15 verify (V2-05): the one provenance tag of every parking figure. The Parking page heads its
+ * prices "The most a stay can cost [Estimated]" whatever the car park record's own provenance (a
+ * published tariff is still worked out for a stay, and an unverified daily maximum is a source's
+ * figure), so every other page that quotes a parking figure (the hub's Good to know, Meeting someone)
+ * carries this tag too, and adds "(not verified)" when `rateFacts(carPark).verified` is false, as the
+ * Parking page does. One figure, one tag, on every page (HO-3).
+ */
+export const PARKING_FIGURE_PROVENANCE: Provenance = 'estimated';
+
 export function rateFacts(carPark: RatedCarPark): RateFacts {
   // Only figures whose source the car park itself cites, as on the parking page.
   const reported = (carPark.reportedDailyMax ?? []).filter((figure) => carPark.sources.includes(figure.source));

@@ -810,9 +810,19 @@ export function MapCanvas({
                   }}
                   onPointerEnter={() => setHover(poi.id)}
                   onPointerLeave={() => setHover((current) => (current === poi.id ? null : current))}
-                  onFocus={() => {
+                  onFocus={(event) => {
                     setRoving(poi.id);
                     setHover(poi.id);
+                    // Round 15 verify (V4-11; WCAG 2.4.7): a place reached by Tab or the arrow keys that
+                    // lies outside the drawing's frame (at 390 the roving stop could be 43 px off its
+                    // left edge) is brought into view: the plan centres on it at the same zoom (a jump
+                    // under reduced motion, `changeView`).
+                    const frameBox = frameRef.current?.getBoundingClientRect();
+                    const mark = event.currentTarget.querySelector('circle, rect') ?? event.currentTarget;
+                    const markBox = mark.getBoundingClientRect();
+                    if (frameBox && (markBox.left < frameBox.left || markBox.right > frameBox.right || markBox.top < frameBox.top || markBox.bottom > frameBox.bottom)) {
+                      onViewChange(clampView({ ...view, cx: poi.x, cy: poi.y }, bounds), true);
+                    }
                   }}
                   onBlur={() => setHover((current) => (current === poi.id ? null : current))}
                 >

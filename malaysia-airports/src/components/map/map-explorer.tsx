@@ -209,7 +209,11 @@ export function MapTerminalSwitch({ terminals }: { terminals: (TerminalPlan & { 
       // Round 14 (A2): the hint keeps to one line. In the round-14 type, KLIA's "5 levels · 135
       // places" broke before "places" at 1440 x 900: the switch grew to 63 px, the title row with it,
       // and only 475.8 px of the plan was left on the first screen (map.spec.ts asks for 480).
-      className="[&_label]:px-2 sm:[&_label]:px-4 max-lg:[&_label_.type-caption]:sr-only lg:[&_label_.type-caption]:whitespace-nowrap"
+      // Round 15 verify (V1-04): the hint is `type-body-sm` since round 14's integration (it was
+      // `type-caption`), so these selectors had stopped matching: on phones the switch showed its
+      // "7 levels · 198 places" under each terminal, took two lines and its own row, and the plan
+      // started 48 px lower (52.9 % of the first screen at 390, under round 12's 60 %).
+      className="[&_label]:px-2 sm:[&_label]:px-4 max-lg:[&_label_.type-body-sm]:sr-only lg:[&_label_.type-body-sm]:whitespace-nowrap"
       options={terminals.map((item) => ({
         value: item.terminal,
         label: (
@@ -913,7 +917,12 @@ function MapWorkspace({
                       // The hints ("departures", "arrivals") are read with each tab but not shown. On a
                       // phone the tabs keep one row and scroll sideways (the chosen one is scrolled
                       // into view); from 640 px they wrap.
-                      className="min-w-0 [&>div]:flex-nowrap [&>div]:overflow-x-auto [&>div]:[scrollbar-width:none] [&_label]:flex-none [&_label]:px-3 sm:[&_label]:text-sm [&_label_.type-caption]:sr-only"
+                      // Round 15 verify (V1-04): `type-body-sm`, the hint's class since round 14 (the old
+                      // `type-caption` selector no longer matched, so every tab took two lines).
+                      // Round 15 verify (V5-06): from 640 px the tabs wrap as this comment always said
+                      // (the class kept one scrolling row at every width: at 1440 the fifth tab ran under
+                      // the plan chip and the zoom buttons with nothing to say more tabs existed).
+                      className="min-w-0 max-sm:[&>div]:flex-nowrap max-sm:[&>div]:overflow-x-auto max-sm:[&>div]:[scrollbar-width:none] sm:[&>div]:flex-wrap [&_label]:flex-none [&_label]:px-3 sm:[&_label]:text-sm [&_label_.type-body-sm]:sr-only"
                       // A level the route passes through carries a small dot (its room is kept on every tab).
                       options={map.levels.map((item) => ({
                         value: item.id,
@@ -1199,6 +1208,7 @@ function MapWorkspace({
             t={t}
             airport={sourcesAirport}
             groups={[{ sources: sourcesFor([...new Set([...map.sourceIds, ...map.unplaced.flatMap((item) => item.sourceIds)])], sources) }]}
+            notes={{ heading: t('mapPages.r15.labelsHeading'), id: 'map-labels-note', content: <p className="type-body-sm mt-1 text-ink-2">{t('mapPages.r15.labelsNote')}</p> }}
             id="map-sources"
           />
         </div>

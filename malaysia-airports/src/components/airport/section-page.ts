@@ -49,8 +49,8 @@ export async function loadAirportPage(params: AirportPageParams, section: Airpor
 
 /**
  * Like `loadAirportPage`, for a page that also serves an honest empty state to some airports
- * without its section (the map's "no map yet" for airports with facilities; transit's simple page
- * for airports with content). `accepts` decides; every other airport gets the not-found page.
+ * without its section (transit's simple page for airports with content; round 15 verify, V2-06: the
+ * map's "no map yet" is gone, an airport without a map gets the coming-soon template). `accepts` decides; every other airport gets the not-found page.
  */
 export async function loadAirportPageFor(
   params: AirportPageParams,
@@ -99,9 +99,6 @@ export async function airportSectionMetadata(
   // only in the `Link` header. An empty state is not indexed.
   return pageMetadata({ lang: toLang(lang), path: sectionPath(airport.slug, section), title, description, noindex: empty });
 }
-
-/** The map's empty state serves airports with a facilities directory but no map (C-06). */
-export const mapEmptyState = (sections: readonly AirportSectionId[]): boolean => sections.includes('facilities');
 
 /** The airport for a slug with its names in the page language, for `generateMetadata` (D-09, round 2). */
 export function localAirport(slug: string, lang: string): Airport | undefined {

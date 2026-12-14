@@ -3,7 +3,7 @@
 import { type KeyboardEvent, useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/client';
-import { ProvenanceDefault, ProvenanceTag } from '@/components/common/provenance-tag';
+import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { HoursValue } from '@/components/facilities/facility-values';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -136,7 +136,10 @@ export function PlaceList({
           {shownLevels.map((level) => {
             const items = shown.filter((poi) => poi.level === level.id);
             if (items.length === 0) return null;
-            // Round 4 (A-14): the tag most places on the level share, said once under its heading.
+            // Round 4 (A-14): the tag most places on the level share. Round 15 verify (V3-08; HO-4): no
+            // longer said in an "[Official] unless marked otherwise" line under the heading: a place whose
+            // tag differs carries it in its row, and every place's own details carry its tag; the rule is
+            // stated once in the page's Sources and dates ("Labels in the list").
             const shared = levelProvenance(items);
             const groups = new Map<string, PoiView[]>();
             for (const poi of sortForList(items, zoneOrder)) {
@@ -149,7 +152,6 @@ export function PlaceList({
                   {level.name}
                   <span className="type-data-sm rounded-pill bg-fill px-2.5 py-0.5 text-ink-2">{items.length}</span>
                 </h3>
-                {shared ? <ProvenanceDefault provenance={shared} className="mt-1.5" /> : null}
                 {[...groups].map(([zone, group]) => (
                   <div key={zone} className="mt-3">
                     {groups.size > 1 || zone !== level.name ? <h4 className="type-body-sm font-semibold text-ink">{zone}</h4> : null}

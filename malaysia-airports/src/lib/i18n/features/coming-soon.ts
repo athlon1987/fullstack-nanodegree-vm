@@ -250,6 +250,7 @@ export const comingSoonPagesEn = {
         lounges: { one: '{count} lounge or place to rest', other: '{count} lounges and places to rest' },
         planner: 'Connection planner',
         notes: { one: '{count} note on documents', other: '{count} notes on documents' },
+        board: 'Departures and arrivals · {code}',
       },
     },
     soon: {
@@ -266,7 +267,7 @@ export const comingSoonPagesEn = {
       rowsLabel: 'Meeting someone at {airport}',
       flight: { lead: 'Is the flight in?', fact: 'Arrivals at {airport}' },
       gettingThere: { lead: 'Getting there', trip: '{option} from {place}, {minutes} min', name: '{option}' },
-      parking: { lead: 'Short-stay parking', hour: '{carPark}: {amount} for an hour', dailyMax: '{carPark}: at most {amount} a day' },
+      parking: { lead: 'Short-stay parking', hour: '{carPark}: {amount} for an hour', dailyMax: '{carPark}: at most {amount} a day', notVerified: '{fact} (not verified)' },
       wait: { lead: 'Where to wait', map: 'The arrival hall on the terminal map' },
       food: { lead: 'Food while you wait', fact: 'Cafés and restaurants before security' },
       facilities: { lead: 'Facilities' },
@@ -509,6 +510,7 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
         lounges: { one: '{count} ruang menunggu atau tempat berehat', other: '{count} ruang menunggu dan tempat berehat' },
         planner: 'Perancang sambungan',
         notes: { one: '{count} nota tentang dokumen', other: '{count} nota tentang dokumen' },
+        board: 'Berlepas dan ketibaan · {code}',
       },
     },
     soon: {
@@ -525,7 +527,7 @@ export const comingSoonPagesMs: typeof comingSoonPagesEn = {
       rowsLabel: 'Menjemput seseorang di {airport}',
       flight: { lead: 'Sudahkah penerbangan tiba?', fact: 'Ketibaan di {airport}' },
       gettingThere: { lead: 'Ke sana', trip: '{option} dari {place}, {minutes} min', name: '{option}' },
-      parking: { lead: 'Parkir jangka pendek', hour: '{carPark}: {amount} untuk sejam', dailyMax: '{carPark}: paling banyak {amount} sehari' },
+      parking: { lead: 'Parkir jangka pendek', hour: '{carPark}: {amount} untuk sejam', dailyMax: '{carPark}: paling banyak {amount} sehari', notVerified: '{fact} (belum disahkan)' },
       wait: { lead: 'Tempat menunggu', map: 'Balai ketibaan pada peta terminal' },
       food: { lead: 'Makan sambil menunggu', fact: 'Kafe dan restoran sebelum pemeriksaan keselamatan' },
       facilities: { lead: 'Kemudahan' },

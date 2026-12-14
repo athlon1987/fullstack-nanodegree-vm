@@ -13,7 +13,6 @@ import { DUR, EASE_OUT } from '@/lib/motion/tokens';
 import { getServerNow, getTicker } from '@/lib/time-store';
 import { EmptyState } from '@/components/common/empty-state';
 import { LocaleLink } from '@/components/common/locale-link';
-import { ProvenanceDefault } from '@/components/common/provenance-tag';
 import { sharedProvenance } from '@/components/common/shared-provenance';
 import { untilFound } from '@/components/common/until-found';
 import { Button } from '@/components/ui/button';
@@ -194,12 +193,14 @@ function useAfterPaint<T>(value: T): T {
  * it again it filtered once more, so tiles entered, glided and the terminal choice flashed "Both".
  * While the URL's path is not the directory's own, the query it last read on its own page is kept.
  */
-function useOwnSearchParams(): URLSearchParams {
+function useOwnSearchParams(ownPath: string): URLSearchParams {
   const live = useUrlSearchParams();
   const path = useUrlPathname();
-  const [ownPath, setOwnPath] = useState<string | null>(null);
-  if (ownPath === null && path !== null) setOwnPath(path);
-  const away = ownPath !== null && path !== null && path !== ownPath;
+  // Round 15 verify (V5-01): the directory's own path comes from its route, not from the first URL it
+  // read. On a client navigation (a tile, the Sections panel, a menu) the directory renders before
+  // Next.js writes the new URL, so the first path it read was the page the reader came from: every
+  // later read counted as "away" and the filters stayed on the held, empty query for good.
+  const away = path !== null && path.replace(/\/+$/, '') !== ownPath;
   const [held, setHeld] = useState(live);
   if (!away && held !== live) setHeld(live);
   return away ? held : live;
@@ -208,7 +209,7 @@ function useOwnSearchParams(): URLSearchParams {
 function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}, levels = [], areas = [] }: OutletDirectoryProps) {
   const t = useT();
   const lang = useLang();
-  const params = useOwnSearchParams();
+  const params = useOwnSearchParams(`/${lang}/${airport}/shop-dine`);
   const multiTerminal = terminals.length > 1;
 
   const options = useMemo(
@@ -707,7 +708,6 @@ function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}
             <p data-directory-count="" className={cn('type-body-sm tabular text-ink', shown.length === items.length && !deferredQuery.trim() && 'sr-only')}>
               {countText}
             </p>
-            {defaultProvenance ? <ProvenanceDefault provenance={defaultProvenance} /> : null}
           </div>
           <p ref={statusRegion} role="status" aria-live="polite" aria-atomic="true" className="sr-only" />
 
@@ -857,6 +857,18 @@ function AzJumpBar({ present, onReveal }: { present: ReadonlySet<AzKey>; onRevea
       group.removeAttribute('hidden');
       onReveal?.();
     }
+    // Round 15 verify (L-7): the letter groups are `content-visibility: auto` (r15-b.css), so a group
+    // never drawn counts at an estimate of its height; a heading far down was measured at the wrong
+    // place and the scroll ended off it (390 px phone, "M"). For the jump every group is drawn once (one
+    // layout), which also makes each keep its real height (`contain-intrinsic-block-size: auto`), and
+    // goes back to `auto` two frames later.
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-directory-group]')];
+    for (const item of groups) item.style.contentVisibility = 'visible';
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        for (const item of groups) item.style.contentVisibility = '';
+      }),
+    );
     const style = getComputedStyle(element);
     const stuck = style.position === 'sticky' ? (Number.parseFloat(style.top) || 0) + element.offsetHeight : 0;
     const top = heading.getBoundingClientRect().top + window.scrollY - stuck - 12;

@@ -48,6 +48,8 @@ export const airportPagesEn = {
     tripNoTime: '{destination} by {option}: {fares}',
     fareFrom: '{fare} from {date}',
     dailyMax: '{carPark}: at most {amount} a day',
+    // Round 15 verify (V2-05): the Parking page's own qualifier for a figure from an unverified rate card.
+    notVerified: '{fact} (not verified)',
   },
 };
 
@@ -84,5 +86,6 @@ export const airportPagesMs: typeof airportPagesEn = {
     tripNoTime: '{destination} dengan {option}: {fares}',
     fareFrom: '{fare} mulai {date}',
     dailyMax: '{carPark}: paling banyak {amount} sehari',
+    notVerified: '{fact} (belum disahkan)',
   },
 };
