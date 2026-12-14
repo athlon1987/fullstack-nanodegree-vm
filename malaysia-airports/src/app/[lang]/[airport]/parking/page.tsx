@@ -1,22 +1,18 @@
-import { Suspense } from 'react';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { allAirportParams } from '@/components/shell/sections.server';
+import { resolveSources } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { airportName } from '@/lib/nav/site-tree';
 import { localAirport, airportSectionMetadata, loadAirportPage, sectionStaticParams, type AirportPageParams } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { LocaleLink } from '@/components/common/locale-link';
-import { PrototypeGapsLink } from '@/components/common/prototype-gaps-link';
-import { ServiceBody, ServiceHeading, ServiceIntro, SERVICE_JUMP } from '@/components/facilities/service-frame';
-import { servicePlace } from '@/components/facilities/service-place';
+import { OpenTarget } from '@/components/airport/open-target';
+import { SectionHead, SectionMain, sectionLabel } from '@/components/airport/section-frame';
+import { sourceSupports } from '@/components/airport/section-sources';
+import { SourcesDisclosure } from '@/components/common/sources-disclosure';
 import { TranslationNotice } from '@/components/common/translation-notice';
-import { CarParkList } from '@/components/parking/car-park-list';
-import { CarParkListFromUrl } from '@/components/parking/car-park-list-url';
+import { ParkedCarSheet } from '@/components/parking/parked-car-sheet';
+import { ParkingAnswer } from '@/components/parking/parking-answer';
 import { parkingPageModel } from '@/components/parking/parking-data.server';
-import { ParkedCarControl } from '@/components/parking/parked-car-control';
-import { ParkingCalculator } from '@/components/parking/parking-calculator';
-import { ParkingCalculatorFromUrl } from '@/components/parking/parking-calculator-url';
-import { ParkingKeyAnswer, ParkingPriceMatrix } from '@/components/parking/parking-price-matrix';
-import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
 /** Airports with content for this section: they get the page below. */
@@ -47,14 +43,18 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/
 }
 
 /**
- * Parking, price first (C-01): a compact matrix of what 1, 3 or 7 days cost at each car park
- * (with Preferred Parking's warning in its row), then the calculator for exact dates, the car
- * parks, and a parked-car note.
+ * Parking (round 15, spec 3.8; PG-T7): the h1 "Parking" with one chip, "Where I parked" (its note
+ * opens in a sheet), then the answer: on phones a 1 / 3 / 7 days / Other dates switch over one row
+ * per car park, on desktop one table of the car parks against 1 / 3 / 7 days, the way to the
+ * terminal and simulated space now (Demo in its column header), with "Other dates" opening the
+ * estimate form; then one line, "Rates not verified: check the official page before you park", and
+ * Sources and dates. "What our sources say" (each car park's own description and rate line) moves
+ * to the end of the page, beside Sources. Gone: the eyebrow, lead and place band, the jump chips,
+ * "Prices at a glance", "Estimate your stay", the four car-park cards (each rate was printed three
+ * times), the inline parked-car form, the "Staying more than a day?" line (the Long Term row has the
+ * price; Preferred Parking's own row keeps its warning) and "What we have not verified".
  *
- * No page-level `<Suspense>` (round 3, the static shell round 2 gave the airport overview, board and
- * map): every listed airport is complete in the static HTML, so the heading and the first content
- * paint with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
- * transport). An airport without this section gets its coming-soon page (round 10); an unknown code gets `MissingPage`, a 404 with the site shell.
+ * No page-level `<Suspense>` (round 3). An airport without this section gets its coming-soon page.
  */
 export default function ParkingPage({ params }: PageProps<'/[lang]/[airport]/parking'>) {
   return (
@@ -67,94 +67,59 @@ export default function ParkingPage({ params }: PageProps<'/[lang]/[airport]/par
 async function Parking({ params }: { params: AirportPageParams }) {
   const { lang: rawLang, airport: slug } = await params;
   if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="parking" />;
-  const { lang, t, airport, sections, content } = await loadAirportPage(params, 'parking');
+  const { lang, t, airport, content } = await loadAirportPage(params, 'parking');
   const { data, translationMissing } = parkingPageModel(content, lang);
+  const name = airportName(airport.slug, lang);
   const warning = data.premiumWarning;
+  const items = [...data.carParks.map((carPark) => ({ name: carPark.name, ids: carPark.sourceIds })), ...(warning ? [{ name: warning.title, ids: warning.sourceIds }] : [])];
+  const said = data.carParks.filter((carPark) => carPark.description);
 
   return (
     <>
-      {/* Redesign stage two: the service-page frame. The price matrix is the answer, the first
-          panel under the intro (C-01: on the first phone screen, before the calculator). */}
-      <ServiceIntro
-        eyebrow={t('transportPages.frame.group')}
-        place={servicePlace(airport.slug, lang, 'parking')}
-        title={t('transportPages.parking.title', { airport: airport.shortName })}
-        summary={t('transportPages.parking.lead')}
-        summaryClassName="max-sm:sr-only"
-        breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.parking') }]} />}
-        className="[&>div]:pb-5 sm:[&>div]:pb-10"
-        answer={<ParkingKeyAnswer data={data} t={t} lang={lang} />}
-        answerClassName="max-lg:hidden"
-        meta={
-          <nav aria-label={t('transportPages.transport.jumpsLabel')} className="flex flex-wrap gap-2">
-            <a href="#parking-calculator-title" className={SERVICE_JUMP}>
-              <Icon name="calculator" size="sm" />
-              {t('transportPages.calculator.title')}
-            </a>
-            <a href="#parked-car-title" className={SERVICE_JUMP}>
-              <Icon name="map-pin" size="sm" />
-              {t('transportPages.parked.title')}
-            </a>
-          </nav>
-        }
+      <SectionHead
+        title={sectionLabel('parking', t)}
+        aside={<ParkedCarSheet slug={airport.slug} timezone={airport.timezone} carParks={data.carParks.map(({ id, name: carParkName, type }) => ({ id, name: carParkName, type }))} premiumWarning={warning?.title} />}
       />
-      <ServiceBody>
-        <ParkingPriceMatrix
-          data={data}
-          t={t}
-          lang={lang}
-          transportLink={
-            sections.includes('transport') ? (
-              <LocaleLink href={`/${airport.slug}/transport`} className="link-action type-body-sm">
-                <Icon name="train-front" size="sm" />
-                {t('transportPages.parking.seeTransport')}
-              </LocaleLink>
-            ) : undefined
-          }
-        />
-
+      <SectionMain>
         {translationMissing ? <TranslationNotice /> : null}
+        <ParkingAnswer data={data} />
 
-        <section aria-labelledby="parking-calculator-title">
-          <ServiceHeading
-            id="parking-calculator-title"
-            title={t('transportPages.calculator.title')}
-            lead={t('transportPages.calculator.lead')}
-           
-          />
-          <Suspense fallback={<ParkingCalculator data={data} />}>
-            <ParkingCalculatorFromUrl data={data} />
-          </Suspense>
-        </section>
+        {/* What our sources say (moved from "Estimate your stay", AP-PK4): each car park's own words,
+            its rate line and, for premium parking, its warning in full. Closed. */}
+        {said.length > 0 ? (
+          <details className="sec-more" data-block="sources-say">
+            <summary>
+              <span>{t('transportPages.parking.fields.whatSourcesSay')}</span>
+              <span className="sec-more-count">({said.length})</span>
+            </summary>
+            <ul className="sec-more-body">
+              {said.map((carPark) => (
+                <li key={carPark.id}>
+                  <p className="type-body-sm font-semibold text-ink">{carPark.name}</p>
+                  <p className="type-body-sm mt-0.5 text-ink-2">{carPark.description}</p>
+                  <p className="type-body-sm mt-0.5 text-ink-2" data-rate-line="">
+                    {carPark.rateLine}
+                  </p>
+                  {carPark.type === 'preferred' && warning ? (
+                    <p className="type-body-sm mt-1 text-ink-2">
+                      <span className="font-semibold text-ink">{warning.title}.</span> {warning.body}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
 
-        <section aria-labelledby="car-parks-title">
-          <ServiceHeading id="car-parks-title" title={t('transportPages.parking.listTitle')} lead={t('transportPages.parking.listLead')} />
-          <Suspense fallback={<CarParkList data={data} />}>
-            <CarParkListFromUrl data={data} />
-          </Suspense>
-        </section>
-
-        <section aria-labelledby="parked-car-title" id="where-i-parked" className="scroll-mt-32">
-          <ServiceHeading id="parked-car-title" title={t('transportPages.parked.title')} lead={t('transportPages.parked.lead')} />
-          <ParkedCarControl
-            slug={airport.slug}
-            timezone={airport.timezone}
-            carParks={data.carParks.map(({ id, name, type }) => ({ id, name, type }))}
-            premiumWarning={warning?.title}
-          />
-        </section>
-
-        {/* D-05 hand-off (round 2): one line to the single list on About this prototype. */}
-        <PrototypeGapsLink
-          lang={lang}
-          airport={airport.slug}
-          airportName={airport.shortName}
-          id="parking-gaps-title"
-          title={t('transportPages.gaps.title')}
-          officialHref={data.officialUrl}
-          officialLabel={t('transportPages.parking.officialPage')}
+        <SourcesDisclosure
+          t={t}
+          airport={{ name, gapsHref: gapsHref(airport.slug) }}
+          groups={[{ sources: resolveSources(items.flatMap((item) => item.ids)), supports: sourceSupports(items) }]}
+          id="parking-sources"
+          className={said.length > 0 ? 'mt-3' : 'sec-sources'}
         />
-      </ServiceBody>
+        <OpenTarget />
+      </SectionMain>
     </>
   );
 }

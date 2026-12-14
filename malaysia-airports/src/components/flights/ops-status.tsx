@@ -16,6 +16,12 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DemoMark } from './demo-mark';
 
+/**
+ * Round 15 (B4, round-14 leftover): a date never splits over two lines ("7 Oct" / "2026" at 390 px):
+ * its spaces become no-break spaces.
+ */
+const keepDate = (date: string): string => date.replace(/ /g, '\u00a0');
+
 export interface OpsStatusProps {
   /** Airport slug: `kul`. */
   airport: string;
@@ -76,7 +82,7 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
   const Heading = `h${headingLevel}` as 'h2' | 'h3';
   // Content only (no clock), so the server HTML already has it.
   const publishedUpTo = noticesPublishedUpTo(notices, airport);
-  const basis = publishedUpTo ? t('flightPages.ops.basisDated', { date: formatAsOf(publishedUpTo, lang) }) : t('flightPages.ops.basis');
+  const basis = publishedUpTo ? t('flightPages.ops.basisDated', { date: keepDate(formatAsOf(publishedUpTo, lang)) }) : t('flightPages.ops.basis');
 
   const line = (item: OpsStatusLine) => {
     const tone = item.state === 'notice' ? 'warning' : 'info';
@@ -86,7 +92,7 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
       <li key={item.service} data-ops-service={item.service} data-ops-state={item.state} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <p className="type-body-sm font-semibold text-ink">{pick(item.name, lang)}</p>
-          {item.notice?.asOf ? <p className="type-caption text-ink-2">{t('flightPages.ops.noticeDated', { date: formatAsOf(item.notice.asOf, lang) })}</p> : null}
+          {item.notice?.asOf ? <p className="type-caption text-ink-2">{t('flightPages.ops.noticeDated', { date: keepDate(formatAsOf(item.notice.asOf, lang)) })}</p> : null}
         </div>
         {item.state === 'unknown' ? (
           <p className="type-body-sm flex items-start gap-2 text-ink-2">
@@ -101,7 +107,7 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
                 <strong className="font-semibold">
                   {item.state === 'notice'
                     ? t('flightPages.ops.notice')
-                    : t('flightPages.ops.planned', { date: item.notice.validFrom ? formatDate(item.notice.validFrom, lang, 'short') : '' })}
+                    : t('flightPages.ops.planned', { date: item.notice.validFrom ? keepDate(formatDate(item.notice.validFrom, lang, 'short')) : '' })}
                   :
                 </strong>{' '}
                 {pick(item.notice.title, lang)}
@@ -192,11 +198,11 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <span className="type-body font-semibold text-ink">{pick(item.name, lang)}</span>
-              {item.notice.asOf ? <span className="type-caption text-ink-2">{t('flightPages.ops.noticeDated', { date: formatAsOf(item.notice.asOf, lang) })}</span> : null}
+              {item.notice.asOf ? <span className="type-caption text-ink-2">{t('flightPages.ops.noticeDated', { date: keepDate(formatAsOf(item.notice.asOf, lang)) })}</span> : null}
             </p>
             <p className="type-body-sm text-ink">
               <strong className={cn('font-semibold', warning ? 'text-warning-fg' : 'text-info-fg')}>
-                {warning ? t('flightPages.ops.notice') : t('flightPages.ops.planned', { date: item.notice.validFrom ? formatDate(item.notice.validFrom, lang, 'short') : '' })}:
+                {warning ? t('flightPages.ops.notice') : t('flightPages.ops.planned', { date: item.notice.validFrom ? keepDate(formatDate(item.notice.validFrom, lang, 'short')) : '' })}:
               </strong>{' '}
               {pick(item.notice.title, lang)}
             </p>
@@ -258,7 +264,7 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
           <div className="min-w-0">
             <Heading className="type-title-lg text-ink">{t('flightPages.ops.title')}</Heading>
             <p className="type-caption mt-1 max-w-reading text-ink-2">
-              {publishedUpTo ? t('flightPages.ops.leadDated', { date: formatAsOf(publishedUpTo, lang) }) : t('flightPages.ops.lead')}
+              {publishedUpTo ? t('flightPages.ops.leadDated', { date: keepDate(formatAsOf(publishedUpTo, lang)) }) : t('flightPages.ops.lead')}
             </p>
           </div>
           <LocaleLink href="/notices" className="link-action type-body-sm">
@@ -327,7 +333,7 @@ export function OpsStatus({ airport, notices, sources = {}, services, terminal, 
         </LocaleLink>
       </div>
       <p className="type-caption mt-1 text-ink-2">
-        {publishedUpTo ? t('flightPages.ops.leadDated', { date: formatAsOf(publishedUpTo, lang) }) : t('flightPages.ops.lead')}
+        {publishedUpTo ? t('flightPages.ops.leadDated', { date: keepDate(formatAsOf(publishedUpTo, lang)) }) : t('flightPages.ops.lead')}
       </p>
       <div className="mt-3">{body}</div>
     </section>

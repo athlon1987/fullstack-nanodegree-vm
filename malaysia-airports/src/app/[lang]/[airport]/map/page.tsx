@@ -1,15 +1,17 @@
-import { isMultiTerminal, terminalLabel } from '@/content';
+import { terminalLabel } from '@/content';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { getT, toLang } from '@/lib/i18n';
 import { localAirport, airportSectionMetadata, loadAirportPageFor, mapEmptyState, type AirportPageParams } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
+import { OpenTarget } from '@/components/airport/open-target';
+import { SectionHead, sectionLabel } from '@/components/airport/section-frame';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { airportName } from '@/lib/nav/site-tree';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { MapExplorer, MapTerminalSwitch } from '@/components/map/map-explorer';
 import { MapUnavailable } from '@/components/map/map-unavailable';
 import { buildMapView, mapSourceIds, needsTranslationNotice, officialPages, sourceLookup } from '@/components/map/map-view.server';
 import { airportsWithSection, allAirportParams } from '@/components/shell/sections.server';
-import { ServiceBody, ServiceIntro } from '@/components/facilities/service-frame';
-import { Icon } from '@/components/ui/icon';
+import { ServiceBody } from '@/components/facilities/service-frame';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { MAP_ROUTE_NAMES_SCRIPT, MAP_ROUTE_STRIP_SCRIPT } from '@/lib/inline-scripts-map';
 
@@ -79,17 +81,11 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
 
   return (
     <>
-      {/* Redesign stage two: the service-page frame; the facts of the drawing as quiet chips. */}
-      <ServiceIntro
-        eyebrow={t('mapPages.frame.group')}
-        compact={maps.length > 0}
-        title={t('mapPages.title')}
-        summary={maps.length > 0 ? t('mapPages.lead') : undefined}
-        breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.map') }]} />}
-        className="[&>div]:pb-2 max-sm:[&>div]:pt-2 lg:[&>div]:pb-6"
-        meta={
-          // Round 12 (critique 11-1, issue 1): with two terminals, their chips fold into the
-          // terminal switch (each option says its levels and places), so the plan starts higher.
+      {/* Round 15 (spec 3.8 Terminal map blocks 1 and 2): the h1 "Terminal map" and the page's own
+          T1 / T2 switch; the band's terminal switch, the eyebrow and the chips go. */}
+      <SectionHead
+        title={sectionLabel('map', t)}
+        aside={
           maps.length > 1 ? (
             <MapTerminalSwitch
               terminals={maps.map((map) => ({
@@ -99,18 +95,9 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
                 hint: `${t.count('mapPages.frame.mapLevels', map.levels.length)} · ${t.count('mapPages.frame.mapPlaces', map.pois.length)}`,
               }))}
             />
-          ) : maps.length > 0 ? (
-            <ul className="flex flex-wrap gap-2">
-              {maps.map((map) => (
-                <li key={map.id} className="type-caption inline-flex items-center gap-1.5 rounded-pill bg-fill px-3 py-1 font-medium text-ink-2">
-                  <Icon name="layers" size="xs" strokeWidth={2} />
-                  {isMultiTerminal(airport) ? `${map.terminalLabel}: ` : null}
-                  {t.count('mapPages.frame.mapLevels', map.levels.length)} · {t.count('mapPages.frame.mapPlaces', map.pois.length)}
-                </li>
-              ))}
-            </ul>
           ) : undefined
         }
+        className="sec-head-tight"
       />
       <ServiceBody>
         {translationMissing ? <TranslationNotice className="-mb-8 sm:-mb-12" /> : null}
@@ -127,10 +114,12 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
             officialMapUrl={official.map?.url}
             officialAirportUrl={official.airport}
             inlineScripts={{ routeNames: MAP_ROUTE_NAMES_SCRIPT, routeStrip: MAP_ROUTE_STRIP_SCRIPT }}
+            sourcesAirport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }}
           />
         ) : (
           <MapUnavailable t={t} airportName={airport.name} facilitiesHref={facilitiesHref} officialAirportUrl={official.airport} />
         )}
+        <OpenTarget />
       </ServiceBody>
     </>
   );

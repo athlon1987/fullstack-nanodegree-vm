@@ -1,12 +1,14 @@
 'use client';
 
-import { cn } from '@/lib/cn';
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { terminalLabel } from '@/content/airports';
 import type { Airport, TerminalId } from '@/content/types';
 import type { FlightDirection } from '@/lib/flights';
 import { useLang, useT } from '@/lib/i18n/client';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/dialog';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { SearchField } from '@/components/ui/search-field';
 import { STATUS_GROUPS, readQueryKind, type StatusGroupId } from './board-model';
@@ -47,7 +49,6 @@ export interface BoardToolbarProps {
  */
 export function BoardToolbar({ airport, direction, query, initialQuery, searchKey = 0, onQueryChange, terminal, onTerminalChange, groups, onGroupsChange, counts, phoneSearchAction, phoneFilterAction }: BoardToolbarProps) {
   const t = useT();
-  const lang = useLang();
   const id = useId();
   const statusLabelId = `${id}-status`;
   const reading = readQueryKind(query);
@@ -60,7 +61,6 @@ export function BoardToolbar({ airport, direction, query, initialQuery, searchKe
   // nothing that was painted moves (round 6 kept invisible chips for that; with a red-eye band the
   // night board has flights, and the chips that remained jumped 330 px: CLS 0.013 en, 0.25 ms).
   const visibleGroups = counts ? STATUS_GROUPS[direction].filter((group) => (counts[group.id] ?? 0) > 0 || groups.includes(group.id)) : [];
-  const [strip, edges] = useOverflowEdges<HTMLDivElement>();
 
   const toggle = (group: StatusGroupId, pressed: boolean) => {
     const next = pressed ? [...groups, group] : groups.filter((item) => item !== group);
@@ -74,68 +74,31 @@ export function BoardToolbar({ airport, direction, query, initialQuery, searchKe
     // 9.1 item 9): "wide" is measured in rem on the toolbar itself, so with the device's text at
     // 200% they stack again instead of squeezing the chips off the page (12 px at 1280 px).
     <div className="@container">
-      <div className="flex flex-col gap-2 sm:gap-4 @[70rem]:flex-row @[70rem]:flex-wrap @[70rem]:items-center @[70rem]:gap-x-5">
-        <div className="flex flex-wrap items-end gap-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-2 @[70rem]:min-w-64 @[70rem]:flex-1">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-x-4 sm:gap-y-3 @[70rem]:gap-x-5">
+        <div className="flex min-w-0 flex-1 basis-56 flex-wrap items-end gap-3 max-sm:flex-nowrap max-sm:items-center max-sm:gap-2 @[70rem]:min-w-64">
           <form role="search" aria-label={t('flightPages.board.searchLabel')} className="min-w-0 flex-1 basis-80 max-sm:basis-0" onSubmit={(event: FormEvent) => event.preventDefault()}>
             <BoardSearchField key={searchKey} initial={initialQuery} onQueryChange={onQueryChange} />
           </form>
           {phoneSearchAction}
         </div>
 
-        {/* One row that scrolls sideways on phones, so the board stays near the top of the screen.
-            Round 5: as tall as a chip even when no status has flights (at night), so the board under
-            it does not move up when the feed answers. Round 6 (review-3 9.1 item 7): an edge fade
-            on each side that has more chips, as on the section tabs, so the row reads as scrollable.
-            Round 14: on phones the row ends with the board's "Pause" (the board has no header row
-            there), and the "Status" label is read out only, so more chips show. */}
-        <div className="flex min-w-0 items-center max-sm:-mx-gutter max-sm:pr-gutter @[70rem]:contents">
-          <div
-            ref={strip}
-            // Redesign round one (critique item 1): with no status to filter by (a quiet night) the
-            // strip keeps its height but shows nothing, not an orphan "Status" label, and is not a
-            // scroll region (an empty one failed axe scrollable-region-focusable on phones).
-            role={visibleGroups.length === 0 && !terminal ? undefined : 'group'}
-            aria-labelledby={visibleGroups.length === 0 && !terminal ? undefined : statusLabelId}
-            aria-hidden={visibleGroups.length === 0 && !terminal ? true : undefined}
-            data-overflow-start={edges.start || undefined}
-            data-overflow-end={edges.end || undefined}
-            style={{ '--fade-start': edges.start ? '2.5rem' : '0px', '--fade-end': edges.end ? '2.5rem' : '0px' } as CSSProperties}
-            className={cn(
-              'flex min-h-9 min-w-0 flex-1 items-center gap-2 max-sm:min-h-10 max-sm:pb-1 max-sm:pl-gutter sm:flex-wrap touch:min-h-11 max-sm:touch:min-h-12',
-              phoneFilterAction ? 'max-sm:pr-2' : 'max-sm:pr-0',
-              // Beside the search (wide toolbars): a fixed width that scrolls sideways like the phone
-              // row, so the chips arriving never resize the search or wrap the toolbar.
-              // One fixed height too, so the row's vertical centre does not move when the chips arrive.
-              '@[70rem]:h-11 @[70rem]:w-[min(56rem,64%)] @[70rem]:flex-none @[70rem]:flex-nowrap @[70rem]:py-0',
-              noFlights || !counts ? 'overflow-hidden' : 'max-sm:scroll-fade-x max-sm:overflow-x-auto @[70rem]:scroll-fade-x @[70rem]:overflow-x-auto',
-            )}
-          >
-            <span id={statusLabelId} className={cn('type-eyebrow mr-1 shrink-0 text-ink-2', phoneFilterAction && 'max-sm:sr-only', visibleGroups.length === 0 && !terminal && 'invisible')}>
-              {t('flightPages.board.statusLabel')}
-            </span>
-            {terminal ? (
-              <FilterChip pressed onPressedChange={() => onTerminalChange(undefined)} aria-label={t('flightPages.board.terminalChip', { terminal: terminalLabel(airport, terminal, lang) })}>
-                {terminalLabel(airport, terminal, lang, { short: true })}
-              </FilterChip>
-            ) : null}
-            {visibleGroups.map((group) => (
-              <FilterChip
-                key={group.id}
-                pressed={groups.includes(group.id)}
-                onPressedChange={(pressed) => toggle(group.id, pressed)}
-                icon={group.icon}
-                className="shrink-0"
-                count={counts ? (counts[group.id] ?? 0) : undefined}
-              >
-                {t(group.labelKey)}
-              </FilterChip>
-            ))}
-            {groups.length > 0 ? (
-              <Button variant="quiet" size="sm" iconStart="x" className="shrink-0" onClick={() => onGroupsChange([])}>
-                {t('flightPages.board.clearFilters')}
-              </Button>
-            ) : null}
-          </div>
+        {/* Round 15 (spec 3.8 Flights board block 4, AP-FB4): the status chips and the terminal
+            choice move inside one Filter (a sheet on phones, a popover on desktop); Pause is an
+            icon button at the end of the row on phones and in the board header on desktop. */}
+        <div className="flex min-w-0 items-center gap-2 @[70rem]:flex-none">
+          <BoardFilter
+            airport={airport}
+            direction={direction}
+            terminal={terminal}
+            onTerminalChange={onTerminalChange}
+            groups={groups}
+            onGroupsChange={onGroupsChange}
+            counts={counts}
+            visibleGroups={visibleGroups}
+            toggle={toggle}
+            statusLabelId={statusLabelId}
+            noFlights={noFlights}
+          />
           {phoneFilterAction}
         </div>
 
@@ -177,30 +140,125 @@ function BoardSearchField({ initial, onQueryChange }: { initial: string; onQuery
   );
 }
 
-/** Which ends of a sideways-scrolling row have more content past them (for the edge fades). */
-function useOverflowEdges<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [edges, setEdges] = useState({ start: false, end: false });
-  useEffect(() => {
-    const scroller = ref.current;
-    if (!scroller) return;
-    const measure = () => {
-      const start = scroller.scrollLeft > 2;
-      const end = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2;
-      setEdges((current) => (current.start === start && current.end === end ? current : { start, end }));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(scroller);
-    // Chips arrive and change their counts after the feed answers.
-    const changes = new MutationObserver(measure);
-    changes.observe(scroller, { childList: true, subtree: true, characterData: true });
-    scroller.addEventListener('scroll', measure, { passive: true });
-    return () => {
-      observer.disconnect();
-      changes.disconnect();
-      scroller.removeEventListener('scroll', measure);
-    };
-  }, []);
-  return [ref, edges] as const;
+const WIDE = '(min-width: 48rem)';
+function subscribeWide(callback: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', callback);
+  return () => query.removeEventListener('change', callback);
+}
+
+interface BoardFilterProps {
+  airport: Airport;
+  direction: FlightDirection;
+  terminal: TerminalId | undefined;
+  onTerminalChange: (terminal: TerminalId | undefined) => void;
+  groups: readonly StatusGroupId[];
+  onGroupsChange: (groups: StatusGroupId[]) => void;
+  counts: Partial<Record<StatusGroupId, number>> | null;
+  visibleGroups: readonly (typeof STATUS_GROUPS)[FlightDirection][number][];
+  toggle: (group: StatusGroupId, pressed: boolean) => void;
+  statusLabelId: string;
+  noFlights: boolean;
+}
+
+/**
+ * Round 15 (spec 3.8 Flights board block 4): one "Filter" button (with the number of filters in
+ * use) that opens the status filters and, at an airport with more than one terminal, the terminal
+ * choice: a modal sheet on phones (Radix: focus trapped, Escape and the close button return focus to
+ * the button), a popover on desktop (no trap; Escape and an outside click close it). The chosen
+ * terminal is written to the URL as before (`?t=`), which the local nav shows as "T1".
+ */
+function BoardFilter({ airport, direction, terminal, onTerminalChange, groups, onGroupsChange, counts, visibleGroups, toggle, statusLabelId, noFlights }: BoardFilterProps) {
+  const t = useT();
+  const lang = useLang();
+  const [open, setOpen] = useState(false);
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+  const active = groups.length + (terminal ? 1 : 0);
+  const multi = airport.terminals.length > 1;
+  const name = `board-terminal-${direction}`;
+
+  const body = (
+    <div className="flex flex-col gap-5" data-board-filter-panel="">
+      <div role="group" aria-labelledby={statusLabelId}>
+        <p id={statusLabelId} className="type-body-sm mb-2 font-semibold text-ink">
+          {t('flightPages.r15.status')}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {!counts ? (
+            <span className="type-body-sm text-ink-2">{t('common.labels.loading')}</span>
+          ) : noFlights ? (
+            <span className="type-body-sm text-ink-2">–</span>
+          ) : (
+            visibleGroups.map((group) => (
+              <FilterChip key={group.id} pressed={groups.includes(group.id)} onPressedChange={(pressed) => toggle(group.id, pressed)} icon={group.icon} count={counts[group.id] ?? 0}>
+                {t(group.labelKey)}
+              </FilterChip>
+            ))
+          )}
+        </div>
+      </div>
+      {multi ? (
+        <fieldset className="min-w-0">
+          <legend className="type-body-sm mb-2 font-semibold text-ink">{t('flightPages.r15.terminal')}</legend>
+          <div className="flex flex-wrap gap-2">
+            {[undefined, ...airport.terminals.map((item) => item.id)].map((value) => (
+              <label key={value ?? 'all'} className="board-filter-option">
+                <input type="radio" name={name} checked={terminal === value} onChange={() => onTerminalChange(value)} />
+                <span>{value ? terminalLabel(airport, value, lang) : t('flightPages.r15.allTerminals')}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <Button
+          variant="quiet"
+          size="sm"
+          iconStart="x"
+          disabled={active === 0}
+          onClick={() => {
+            onGroupsChange([]);
+            if (terminal) onTerminalChange(undefined);
+          }}
+        >
+          {t('flightPages.r15.clear')}
+        </Button>
+        <Button variant="primary" size="sm" onClick={() => setOpen(false)}>
+          {t('flightPages.r15.done')}
+        </Button>
+      </div>
+    </div>
+  );
+
+  const trigger = (
+    <button type="button" className="board-filter-button" aria-haspopup="dialog" aria-expanded={open} data-board-filter="">
+      <Icon name="sliders-horizontal" size="sm" />
+      <span>{t('flightPages.r15.filter')}</span>
+      {active > 0 ? (
+        <span className="board-filter-count" aria-label={t('flightPages.r15.filterCount', { count: active })}>
+          {active}
+        </span>
+      ) : null}
+    </button>
+  );
+
+  if (wide) {
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        <PopoverContent align="end" aria-label={t('flightPages.r15.filterTitle')} className="sec-sheet w-[24rem]">
+          {body}
+        </PopoverContent>
+      </Popover>
+    );
+  }
+  return (
+    // The sheet's own trigger, so Escape and "Show flights" return focus to Filter.
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      <SheetContent title={t('flightPages.r15.filterTitle')} className="sec-sheet">
+        {body}
+      </SheetContent>
+    </Sheet>
+  );
 }

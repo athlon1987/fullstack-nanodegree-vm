@@ -45,7 +45,7 @@ export interface OutletFactsProps {
  */
 export function OutletFacts({ outlet, t, mapPageHref, className }: OutletFactsProps) {
   const facts: Fact[] = [
-    { key: 'where', label: t('commercePages.outlet.where'), value: <Where outlet={outlet} t={t} mapPageHref={mapPageHref} /> },
+    { key: 'where', label: t('commercePages.outlet.where'), value: <OutletWhere outlet={outlet} t={t} mapPageHref={mapPageHref} /> },
     {
       key: 'level',
       label: t('commercePages.outlet.level'),
@@ -90,7 +90,7 @@ function keepCodes(text: string): ReactNode {
 }
 
 /** The location in words, the listing's own wording when the floor plan draws it, or a pointer to the plan. */
-function Where({ outlet, t, mapPageHref }: { outlet: OutletView; t: Translator; mapPageHref?: string }) {
+export function OutletWhere({ outlet, t, mapPageHref }: { outlet: OutletView; t: Translator; mapPageHref?: string }) {
   return (
     <>
       {outlet.locationNote ? <span className="block">{keepCodes(outlet.locationNote)}</span> : <NotPublished />}

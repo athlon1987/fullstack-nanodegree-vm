@@ -199,8 +199,11 @@ test.describe('item 3: hierarchy and density', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/en/kul/map', { waitUntil: 'networkidle' });
     // Choices made before hydration are not kept: choose until the page has the start in its URL.
+    // Round 15 (spec 3.8 Terminal map block 6): with no place chosen the directions are one button.
     await expect(async () => {
-      await page.locator('#map-route-from').selectOption('l5-kerb');
+      const open = page.locator('[data-directions-open]');
+      if (await open.isVisible()) await open.click();
+      await page.locator('#map-route-from').selectOption('l5-kerb', { timeout: 1000 });
       await expect(page).toHaveURL(/from=l5-kerb/, { timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await page.locator('#map-route-to').selectOption('g-gates-c');

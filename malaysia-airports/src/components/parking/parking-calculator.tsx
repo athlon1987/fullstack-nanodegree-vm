@@ -156,7 +156,7 @@ export function ParkingCalculator({ data, initial }: { data: ParkingPageData; in
 
       <section aria-labelledby={`${id}-result`} className="flex flex-col gap-4 rounded-xl bg-page-subtle p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={`${id}-result`} className="type-eyebrow text-ink-3">
+          <h3 id={`${id}-result`} className="type-body-sm font-semibold text-ink-2">
             {t('transportPages.calculator.resultLabel')}
           </h3>
           <ProvenanceTag provenance="estimated" />
@@ -186,7 +186,7 @@ export function ParkingCalculator({ data, initial }: { data: ParkingPageData; in
               </Chip>
             ) : null}
             <div>
-              <p className="type-eyebrow text-ink-3">{t('transportPages.calculator.breakdown')}</p>
+              <p className="type-body-sm font-semibold text-ink-2">{t('transportPages.calculator.breakdown')}</p>
               <ul className="mt-2 divide-y divide-line border-y border-line">
                 {estimate.breakdown.map((line) => (
                   <li key={`${line.minutes}-${pick(line.label, 'en')}`} className="flex items-center justify-between gap-4 py-2">
@@ -223,7 +223,7 @@ export function ParkingCalculator({ data, initial }: { data: ParkingPageData; in
             {!ceiling ? <p className="type-body-sm text-ink-2">{t('transportPages.calculator.noFigureBody')}</p> : null}
             {carPark.description ? (
               <div className="rounded-xl bg-surface p-4 shadow-xs">
-                <p className="type-eyebrow text-ink-3">{t('transportPages.parking.fields.whatSourcesSay')}</p>
+                <p className="type-body-sm font-semibold text-ink-2">{t('transportPages.parking.fields.whatSourcesSay')}</p>
                 <p className="type-body-sm mt-1.5 text-ink-2">{carPark.description}</p>
                 <SourceNote sources={sourcesFor(carPark.sourceIds, data.sources)} className="mt-1" />
               </div>

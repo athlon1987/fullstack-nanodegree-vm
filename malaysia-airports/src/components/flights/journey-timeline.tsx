@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { hasTranslation, pick } from '@/content/values';
 import type { Notice, Source } from '@/content/types';
@@ -19,6 +19,9 @@ import { AIRPORT_SECTIONS, hasSection } from '@/components/shell/sections';
 import { Icon } from '@/components/ui/icon';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import type { LiHTMLAttributes, ReactNode } from 'react';
+import { getWaitTimeProvider } from '@/lib/providers/operations';
+import type { WaitCheckpoint } from '@/lib/providers/types';
+import { DemoMark } from './demo-mark';
 import { stepAnchor } from './flight-summary';
 import { OpsStatus } from './ops-status';
 
@@ -49,6 +52,12 @@ export interface JourneyTimelineProps {
    * shows a demonstration banner directly above them at some widths (My journey: `lg:hidden`).
    */
   leadingDemoTagClassName?: string;
+  /**
+   * Round 15 (spec 3.7 block 7): the flight page's calm form. The next two steps are open, the
+   * others are one-line titles until "Show all steps"; each step's information boxes sit behind
+   * one "Good to know" disclosure; the sources move to the page's one Sources and dates disclosure.
+   */
+  compact?: boolean;
   className?: string;
 }
 
@@ -57,7 +66,7 @@ export interface JourneyTimelineProps {
  * a provenance tag, the airport's sourced notes, and links onward. Links to sections an airport
  * does not have are left out.
  */
-export function JourneyTimeline({ flight, content, sources, now, notices, title, headingId, preferredMode, intro = true, headingSize = 'lg', leadingDemoTagClassName, className }: JourneyTimelineProps) {
+export function JourneyTimeline({ flight, content, sources, now, notices, title, headingId, preferredMode, intro = true, headingSize = 'lg', leadingDemoTagClassName, compact = false, className }: JourneyTimelineProps) {
   const t = useT();
   const lang = useLang();
   const availability = useSectionAvailability();
@@ -75,7 +84,14 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
   const zone = content.airport.timezone;
 
   const preferences = useJourneyPreferences();
+  const [showAll, setShowAll] = useState(false);
   const steps = buildJourney({ flight, mode, airportContent: content, now, preferences });
+  // The next two steps from the first that is not behind the traveller (spec 3.7: "the next 2 steps open").
+  const focus = Math.max(0, steps.findIndex((step) => step.state === 'current' || step.state === 'upcoming'));
+  // Never folded: the delay notice (it says which times the steps below follow, round 4 6.1.2) and a
+  // step with a warning to act on (assistance booked too late, a document to prepare).
+  const keepOpen = (index: number) => steps[index]?.id === 'delay' || Boolean(steps[index]?.warning);
+  const folded = (index: number) => compact && !showAll && !keepOpen(index) && (index < focus || index > focus + 1);
   const untranslated = lang !== 'en' && steps.some((step) => step.notes.some((note) => !hasTranslation(note.body, lang) || !hasTranslation(note.title, lang)));
 
   const resolve = (ids: readonly string[] | undefined): Source[] => (ids ?? []).map((id) => sources[id]).filter((source): source is Source => Boolean(source));
@@ -116,8 +132,10 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
           // departure) shares the label of its first step, a few lines above in the same view.
           const demoAbove = step.provenance === 'demo' && index > 0 && steps[index - 1].provenance === 'demo';
           const leading = steps.slice(0, index + 1).every((item) => item.provenance === 'demo');
+          const fold = folded(index);
           return (
             <JourneyStepItem
+              folded={fold}
               key={step.id}
               next={next}
               nowLabel={t('flightPages.journey.now')}
@@ -138,16 +156,16 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
                 </>
               }
               actions={
-                actions.length > 0
+                !fold && actions.length > 0
                   ? actions.map((action) =>
                       action.handoff ? (
                         // A measured hand-off to another site (round 4, re-review 6.1.9).
                         <ExternalLink key={`${action.labelKey}-${action.href}`} href={action.href} variant="action" className="type-body-sm text-ink" data-handoff={action.handoff}>
-                          {t(action.labelKey)}
+                          {t(action.labelKey, action.labelVars)}
                         </ExternalLink>
                       ) : (
-                        <LocaleLink key={`${action.labelKey}-${action.href}`} href={action.href} className="link-action type-body-sm">
-                          {t(action.labelKey)}
+                        <LocaleLink key={`${action.labelKey}-${action.href}`} href={action.href} className="link-action type-body-sm" data-step-action={action.href === '/guides/departing' ? 'departing-guide' : undefined}>
+                          {t(action.labelKey, action.labelVars)}
                           <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
                         </LocaleLink>
                       ),
@@ -155,6 +173,8 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
                   : undefined
               }
             >
+              {fold ? null : (
+              <>
               <p>{keepRanges(pick(step.body, lang))}</p>
               {step.warning ? (
                 <p data-step-warning="" className="type-body-sm mt-2 flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-warning-fg">
@@ -178,7 +198,8 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
                   ))}
                 </ul>
               ) : null}
-              {step.ops && notices ? (
+              {step.queues ? <QueueEstimates airport={content.airport.slug} terminal={flight.terminal} checkpoints={step.queues} now={now} /> : null}
+              {step.ops && notices && !(compact && step.queues) ? (
                 <OpsStatus
                   variant="inline"
                   airport={content.airport.slug}
@@ -189,7 +210,13 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
                   checkpoints={flight.direction === 'd' ? ['security', 'immigration-departure'] : ['immigration-arrival']}
                 />
               ) : null}
-              {step.notes.length > 0 ? (
+              {step.notes.length > 0 && compact ? (
+                // Round 15 (spec 3.7 block 7): the information boxes move inside the step's disclosure.
+                <details className="journey-notes mt-3" data-step-notes="">
+                  <summary className="type-body-sm font-semibold text-primary-ink">{t('flightPages.r15.goodToKnow', { count: step.notes.length })}</summary>
+                  <NoteList notes={step.notes} lang={lang} t={t} />
+                </details>
+              ) : step.notes.length > 0 ? (
                 <ul aria-label={t('flightPages.timeline.notesLabel')} className="mt-3 flex flex-col gap-2">
                   {step.notes.map((note) => (
                     <li key={note.id} className="rounded-md border border-line bg-page-subtle px-3.5 py-3">
@@ -206,25 +233,36 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
                   ))}
                 </ul>
               ) : null}
+              </>
+              )}
             </JourneyStepItem>
           );
         })}
       </ol>
+      {compact && steps.length > 2 ? (
+        <button type="button" className="link-action type-body-sm mt-4" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)} data-show-all-steps="">
+          {showAll ? t('flightPages.r15.showFewerSteps') : t('flightPages.r15.showAllSteps')}
+          <Icon name={showAll ? 'chevron-up' : 'chevron-down'} size="sm" strokeWidth={2} />
+        </button>
+      ) : null}
       {/* Round 5 (A-14): one source list for the timeline instead of a toggle on every step and
-          note; each source names the steps and notes it supports. */}
-      <SectionSourceList
+          note; each source names the steps and notes it supports. Round 15: the flight page lists
+          them in its one Sources and dates disclosure instead. */}
+      {compact ? null : <SectionSourceList
         className="mt-6"
         items={steps.flatMap((step) => [
           { name: pick(step.title, lang), sources: resolve(step.sources) },
           ...step.notes.map((note) => ({ name: pick(note.title, lang), sources: resolve(note.sources) })),
         ])}
-      />
+      />}
     </section>
   );
 }
 
 interface JourneyStepItemProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'title'> {
   state: 'done' | 'past' | 'current' | 'upcoming';
+  /** Round 15: a one-line title (time, title, tag) until "Show all steps". */
+  folded?: boolean;
   /** The first upcoming step after the current one. */
   next: boolean;
   /** The state in words for assistive technology. */
@@ -246,7 +284,7 @@ interface JourneyStepItemProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'ti
  * gold-ringed node and a raised card with a "Now" pill; `aria-current="step"`), next (an ink ring
  * and a "Next" pill) and upcoming (an open circle on a dotted thread).
  */
-function JourneyStepItem({ state, next, stateLabel, nowLabel, nextLabel, time, eyebrow, title, meta, actions, className, children, ...rest }: JourneyStepItemProps) {
+function JourneyStepItem({ state, next, folded = false, stateLabel, nowLabel, nextLabel, time, eyebrow, title, meta, actions, className, children, ...rest }: JourneyStepItemProps) {
   const current = state === 'current';
   const gone = state === 'done' || state === 'past';
   return (
@@ -254,7 +292,8 @@ function JourneyStepItem({ state, next, stateLabel, nowLabel, nextLabel, time, e
       aria-current={current ? 'step' : undefined}
       // Redesign round one (critique item 10): on phones the time sits above the step, so the
       // gutter is only the dot (about 38 px instead of 110) and the step cards get the width.
-      className={cn('group/step relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2.5 pb-7 last:pb-0 sm:grid-cols-[4.5rem_2rem_minmax(0,1fr)] sm:gap-x-4', className)}
+      data-folded={folded ? '' : undefined}
+      className={cn('group/step relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2.5 pb-7 last:pb-0 sm:grid-cols-[4.5rem_2rem_minmax(0,1fr)] sm:gap-x-4', folded && 'pb-4', className)}
       {...rest}
     >
       <span
@@ -307,7 +346,7 @@ function JourneyStepItem({ state, next, stateLabel, nowLabel, nextLabel, time, e
               {nextLabel}
             </span>
           ) : null}
-          {eyebrow ? <span className="type-eyebrow text-ink-3">{eyebrow}</span> : null}
+          {eyebrow && !folded ? <span className="type-body-sm text-ink-2">{eyebrow}</span> : null}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h3 className={cn('type-title-md', gone ? 'text-ink-2' : 'text-ink')}>{title}</h3>
@@ -317,5 +356,59 @@ function JourneyStepItem({ state, next, stateLabel, nowLabel, nextLabel, time, e
         {actions ? <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">{actions}</div> : null}
       </div>
     </li>
+  );
+}
+
+/** A step's information boxes (the airport's sourced notes), each with its tag. */
+function NoteList({ notes, lang, t }: { notes: ReturnType<typeof buildJourney>[number]['notes']; lang: ReturnType<typeof useLang>; t: ReturnType<typeof useT> }) {
+  return (
+    <ul aria-label={t('flightPages.timeline.notesLabel')} className="mt-2 flex flex-col gap-2">
+      {notes.map((note) => (
+        <li key={note.id} className="rounded-md border border-line bg-page-subtle px-3.5 py-3">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <p className="type-body-sm font-semibold text-ink" lang={hasTranslation(note.title, lang) ? undefined : 'en'}>
+              {pick(note.title, lang)}
+            </p>
+            <ProvenanceTag provenance={note.provenance} length="short" />
+          </div>
+          <p className="type-body-sm mt-1 text-ink-2" lang={hasTranslation(note.body, lang) ? undefined : 'en'}>
+            {pick(note.body, lang)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const QUEUE_KEYS: Record<WaitCheckpoint, string> = {
+  'check-in': 'checkIn',
+  security: 'security',
+  'immigration-departure': 'immigrationDeparture',
+  'immigration-arrival': 'immigrationArrival',
+  customs: 'customs',
+  'taxi-queue': 'taxiQueue',
+};
+
+/**
+ * Round 15 (spec 3.7 block 7, HO-2): the simulated queue estimates of the security step, with one
+ * Demo label ("Queues now: Security 12 min · Immigration 8 min [Demo]"), moved from the hub.
+ */
+function QueueEstimates({ airport, terminal, checkpoints, now }: { airport: string; terminal: Flight['terminal']; checkpoints: readonly WaitCheckpoint[]; now: Instant }) {
+  const t = useT();
+  const waits = useMemo(
+    () => getWaitTimeProvider(now).getWaitTimesSync({ airport, terminal }).filter((wait) => checkpoints.includes(wait.checkpoint)),
+    [airport, terminal, checkpoints, now],
+  );
+  if (waits.length === 0) return null;
+  return (
+    <p data-queue-estimates="" className="type-body-sm mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-page-subtle px-3.5 py-2.5 text-ink">
+      <span className="font-semibold">{t('flightPages.r15.queues')}</span>
+      {waits.map((wait) => (
+        <span key={`${wait.terminal}-${wait.checkpoint}`} className="whitespace-nowrap">
+          {t(`flightPages.ops.checkpoints.${QUEUE_KEYS[wait.checkpoint]}` as 'flightPages.ops.checkpoints.security')}: <span className="tabular font-semibold">{t('flightPages.ops.wait', { minutes: wait.minutes })}</span>
+        </span>
+      ))}
+      <DemoMark />
+    </p>
   );
 }

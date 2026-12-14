@@ -5,8 +5,9 @@
  */
 import { FAQS, getGuide, getSource, hasTranslation, localizeAirport, pick, resolveSources, terminalLabel, type AirportContent, type GuideNote, type Lang, type LocalizedText, type Source } from '@/content';
 import { IMAGES, serviceImageFor, type ImageId } from '@/content/images';
+import { faqHref } from '@/lib/nav/faq-href';
 import { toMediaImage, type MediaImage } from '@/components/ui/media';
-import { PLANNER_MODES } from './transport-logic';
+import { PLANNER_MODES, farePeriods, placeChoices } from './transport-logic';
 import type { NoteView, TerminalInfo, ToutsView, TransportContext } from './transport-types';
 
 /** The Help answer about ride touts, scoped to the airports it applies to. */
@@ -26,7 +27,8 @@ export function toutsView(content: AirportContent, lang: Lang): ToutsView | unde
   const step = getGuide(TOUTS_GUIDE.slug)
     ?.sections.flatMap((section) => section.steps)
     .find((item) => item.id === TOUTS_GUIDE.step);
-  const helpHref = `/help/${faq.topic}#${faq.id}`;
+  // Round 15 (spec 2.10): the one FAQ link builder, so the link lands with no 308 hop.
+  const helpHref = faqHref(faq);
   if (step?.body) return { body: pick(step.body, lang), provenance: step.provenance, sourceIds: step.sources ?? faq.sources, helpHref };
   const view: ToutsView = { body: pick(faq.answer, lang), provenance: faq.provenance, sourceIds: faq.sources, helpHref };
   if (faq.asOf) view.asOf = faq.asOf;
@@ -83,6 +85,78 @@ export interface TransportPageModel {
   missingModes: (typeof PLANNER_MODES)[number][];
   gaps?: NoteView;
   translationMissing: boolean;
+  /** Round 15 (spec 3.8 Transport block 2): the answer card, where a scheduled option publishes a figure for the most widely served place. */
+  answer?: TransportAnswerModel;
+}
+
+/** Round 15: one fare of the answer card, with the date that changes its meaning (HO-3 rule 3). */
+export interface AnswerFare {
+  amount: number;
+  /** Date keys (`YYYY-MM-DD`) the fare applies from or until, read from the record (`farePeriods`). */
+  from?: string;
+  until?: string;
+}
+
+/**
+ * Round 15 (spec 3.8 Transport, mockup transport-*): "To KL Sentral · KLIA Ekspres, non-stop · 28 min
+ * · RM 55 until 31 Dec 2026 · RM 65 from 1 Jan 2027", every figure the option record's own. Static:
+ * both fares are printed with their dates, so the card reads true on any day and needs no clock.
+ */
+export interface TransportAnswerModel {
+  optionId: string;
+  mode: AirportContent['transport'][number]['mode'];
+  /** The place in the page language ("KL Sentral"). */
+  place: string;
+  /** The option's name in the page language. */
+  name: string;
+  minutes?: number;
+  fares: AnswerFare[];
+  provenance: AirportContent['transport'][number]['provenance'];
+  sourceIds: string[];
+}
+
+/** Modes with a fixed fare and timetable: the answer comes from one of these (round 4's glance rule). */
+const ANSWER_MODES = ['rail', 'bus', 'shuttle'] as const;
+
+/**
+ * The answer card: the most widely served place among the compared options, and the scheduled
+ * option to it with the lowest published fare (else the one with a journey time). None when no
+ * scheduled option publishes a fare or a time for that place.
+ */
+export function transportAnswer(planner: AirportContent['transport'], lang: Lang): TransportAnswerModel | undefined {
+  const place = placeChoices(planner)[0];
+  if (!place) return undefined;
+  const key = place.value.toLowerCase();
+  const candidates = planner
+    .filter((option) => (ANSWER_MODES as readonly string[]).includes(option.mode))
+    .flatMap((option) => {
+      const fares = farePeriods(option).find((item) => item.key === key);
+      if (!fares) return [];
+      const priced = fares.periods.filter((period) => period.destination.fare !== undefined);
+      const minutes = fares.periods.find((period) => period.destination.durationMinutes !== undefined)?.destination.durationMinutes;
+      if (priced.length === 0 && minutes === undefined) return [];
+      const lowest = priced.length > 0 ? Math.min(...priced.map((period) => period.destination.fare!.amount)) : Number.POSITIVE_INFINITY;
+      return [{ option, fares, priced, minutes, lowest }];
+    })
+    .sort((a, b) => a.lowest - b.lowest || (a.minutes ?? Infinity) - (b.minutes ?? Infinity));
+  const best = candidates[0];
+  if (!best) return undefined;
+  const answer: TransportAnswerModel = {
+    optionId: best.option.id,
+    mode: best.option.mode,
+    place: pick(place.name, lang),
+    name: pick(best.option.name, lang),
+    fares: best.priced.map((period) => {
+      const fare: AnswerFare = { amount: period.destination.fare!.amount };
+      if (period.from) fare.from = period.from;
+      if (period.until) fare.until = period.until;
+      return fare;
+    }),
+    provenance: best.option.provenance,
+    sourceIds: best.option.sources,
+  };
+  if (best.minutes !== undefined) answer.minutes = best.minutes;
+  return answer;
 }
 
 /**
@@ -157,5 +231,7 @@ export function transportPageModel(content: AirportContent, lang: Lang): Transpo
     translationMissing: needsTranslationNotice(texts, lang),
   };
   if (gaps) model.gaps = noteView(gaps, lang);
+  const answer = transportAnswer(planner, lang);
+  if (answer) model.answer = answer;
   return model;
 }

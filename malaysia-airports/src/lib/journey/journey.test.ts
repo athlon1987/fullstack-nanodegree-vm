@@ -453,15 +453,31 @@ describe('buildJourney: meeting someone (B-17)', () => {
 });
 
 describe('buildJourney: status lines and check-in desks (B-01, B-12)', () => {
-  it('asks for the Aerotrain line at a C gate and the immigration line at security', () => {
+  it('asks for the Aerotrain line at a C gate, and the security and immigration queue estimates at security', () => {
     const steps = departing(international({ gate: 'C12' }), '08:00');
     expect(step(steps, 'gate').ops).toEqual(['aerotrain']);
-    expect(step(steps, 'security').ops).toEqual(['immigration']);
+    // Round 15 (spec 3.7 block 7): the queue estimates sit in the security step (moved from the hub);
+    // the immigration status box ("Status not available") goes.
+    expect(step(steps, 'security').queues).toEqual(['security', 'immigration-departure']);
+    expect(step(steps, 'security').ops).toBeUndefined();
+    expect(steps.filter((item) => item.queues).map((item) => item.id)).toEqual(['security']);
     expect(step(departing(international({ gate: 'G6' }), '08:00'), 'gate').ops).toBeUndefined();
   });
 
-  it('shows no immigration line for a domestic departure', () => {
-    expect(step(departing(domestic(), '08:00'), 'security').ops).toBeUndefined();
+  it('shows no immigration queue or line for a domestic departure', () => {
+    const security = step(departing(domestic(), '08:00'), 'security');
+    expect(security.ops).toBeUndefined();
+    expect(security.queues).toEqual(['security']);
+  });
+
+  it('points step 1 of a departure to the Departing guide, naming the airport (spec 3.7, PG-T10)', () => {
+    const terminal = step(departing(international(), '08:00'), 'terminal');
+    const guide = terminal.actions.find((action) => action.href === '/guides/departing');
+    expect(guide?.labelKey).toBe('flightPages.r15.departingGuide');
+    expect(guide?.labelVars).toEqual({ airport: 'KLIA' });
+    // Arrivals do not get it.
+    const arriving = buildJourney({ flight: arrival(), mode: 'arriving', airportContent: kul, now: at('16:00') });
+    expect(arriving.flatMap((item) => item.actions).some((action) => action.href === '/guides/departing')).toBe(false);
   });
 
   it('agrees with the status card on every demo departure, with and without desk rows from the feed', () => {

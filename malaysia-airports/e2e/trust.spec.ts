@@ -122,6 +122,8 @@ test.describe('6.1.2 day of travel', () => {
 
   test('the Fast Track booking link on the timeline is a measured hand-off', async ({ page }) => {
     await page.goto('/en/kul/flights/mh2626-20261118-d');
+    // Round 15 (spec 3.7 block 7): steps after the next two are one line until "Show all steps".
+    await page.locator('[data-show-all-steps]').click();
     const link = page.locator('[data-step="fast-track"]').getByRole('link', { name: /Booking site/ });
     await expect(link).toHaveAttribute('data-handoff', 'fast-track-booking');
     await expect(link).toHaveAttribute('href', 'https://www.myairportfasttrack.com/');

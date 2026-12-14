@@ -1,27 +1,20 @@
-import { Suspense } from 'react';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { allAirportParams } from '@/components/shell/sections.server';
-import { pick, TRANSPORT_MODE_LABELS } from '@/content';
+import { pick, resolveSources, terminalLabel } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
+import { gapsHref } from '@/lib/nav/gaps-href.server';
+import { airportName } from '@/lib/nav/site-tree';
 import { localAirport, airportSectionMetadata, loadAirportPage, sectionStaticParams, type AirportPageParams } from '@/components/airport/section-page';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { ExternalLink } from '@/components/common/external-link';
+import { SectionBlock, SectionHead, SectionMain, SectionRowLink, sectionLabel, splitName } from '@/components/airport/section-frame';
+import { sourceSupports } from '@/components/airport/section-sources';
 import { LocaleLink } from '@/components/common/locale-link';
-import { NotPublished } from '@/components/common/not-published';
-import { PrototypeGapsLink } from '@/components/common/prototype-gaps-link';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
+import { SourcesDisclosure, type SourcesGroup } from '@/components/common/sources-disclosure';
 import { TranslationNotice } from '@/components/common/translation-notice';
-import { TerminalTransfers } from '@/components/transport/terminal-transfers';
-import { ToutsWarning } from '@/components/transport/touts-warning';
-import { TransportGlance } from '@/components/transport/transport-glance';
+import { TransportAnswer } from '@/components/transport/transport-answer';
+import { OpenTarget } from '@/components/airport/open-target';
 import { transportPageModel } from '@/components/transport/transport-data.server';
-import { DEFAULT_PLANNER_STATE, TransportPlanner } from '@/components/transport/transport-planner';
-import { TransportPlannerFromUrl } from '@/components/transport/transport-planner-url';
-import { Button } from '@/components/ui/button';
-import { ServiceBody, ServiceHeading, ServiceIntro, SERVICE_CARD, SERVICE_ICON, SERVICE_ICON_SM, SERVICE_JUMP, SERVICE_WELL } from '@/components/facilities/service-frame';
-import { servicePlace } from '@/components/facilities/service-place';
-import { heroMotionFor } from '@/content/videos';
-import { HeroMotionControl } from '@/components/ui/hero-motion';
-import { cn } from '@/lib/cn';
+import { TransferRows, TransportOptions } from '@/components/transport/transport-options';
 import { Icon } from '@/components/ui/icon';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
 
@@ -53,12 +46,18 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/
 }
 
 /**
- * Ground transport planner: compare the published ways to and from the airport, and between its terminals.
+ * Transport (round 15, spec 3.8; mockup transport-*): the h1 "Transport", the answer card ("To KL
+ * Sentral": KLIA Ekspres, 28 min, RM 55 until 31 Dec 2026, RM 65 from 1 Jan 2027), the one scam rule,
+ * "All options" as rows with a destination select and a sort menu, "Driving? Parking at KLIA ›",
+ * "Between the terminals" (`#between-the-terminals`, the only copy of the terminal-change warning on
+ * the site; Transit links here), and one Sources and dates disclosure. Gone: the place band and its
+ * Pause control, the eyebrow and lead, the jump chips, the answer card's last line, the scam card and
+ * its copies in the taxi and e-hailing cards, the sort explanation and "Estimated unless marked
+ * otherwise", the view switch, "Not covered here yet" (car rental at KLIA is on the gaps list) and
+ * "What we have not verified" (the gaps link inside Sources). Visible h2 blocks: 3 (BU-6i).
  *
- * No page-level `<Suspense>` (round 3, the static shell round 2 gave the airport overview, board and
- * map): every listed airport is complete in the static HTML, so the heading and the first content
- * paint with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
- * transport). An airport without this section gets its coming-soon page (round 10); an unknown code gets `MissingPage`, a 404 with the site shell.
+ * No page-level `<Suspense>` (round 3): every listed airport is complete in the static HTML. An
+ * airport without this section gets its coming-soon page; an unknown code gets `MissingPage`.
  */
 export default function TransportPage({ params }: PageProps<'/[lang]/[airport]/transport'>) {
   return (
@@ -73,115 +72,93 @@ async function Transport({ params }: { params: AirportPageParams }) {
   if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="transport" />;
   const { lang, t, airport, sections, content } = await loadAirportPage(params, 'transport');
   const model = transportPageModel(content, lang);
-  const plannerData = { context: model.context, options: model.planner };
-  const hasParking = sections.includes('parking');
+  const name = airportName(airport.slug, lang);
+  const touts = model.context.touts;
+  const transfers = [...model.between, ...model.inside];
+  // "Inside Terminal 1: Aerotrain": a people mover inside one terminal names that terminal (its short label: the page already says KLIA).
+  const insideTitles = Object.fromEntries(
+    model.inside.map((option) => {
+      const terminal = option.boarding[0]?.terminal;
+      const label = terminal ? terminalLabel(content.airport, terminal, lang, { short: true }) : name;
+      return [option.id, t('transportPages.r15.inside', { terminal: label, name: splitName(pick(option.name, lang))[0] })];
+    }),
+  );
+  const warning = model.transferNotes[0];
+  const named = (option: { name: Parameters<typeof pick>[0]; sources: readonly string[] }) => ({ name: pick(option.name, lang), ids: option.sources });
+  const answerOption = model.answer ? content.transport.find((option) => option.id === model.answer?.optionId) : undefined;
+
+  // One Sources and dates disclosure (HO-4), grouped by the page's own h2s; each source names what it supports.
+  const groups: SourcesGroup[] = [];
+  if (model.answer && answerOption) {
+    groups.push({ heading: t('transportPages.r15.answerTitle', { place: model.answer.place }), sources: resolveSources(answerOption.sources), supports: sourceSupports([named(answerOption)]) });
+  }
+  const optionItems = [...model.planner.map(named), ...(touts ? [{ name: t('transportPages.r15.scamLink'), ids: touts.sourceIds }] : [])];
+  groups.push({ heading: t('transportPages.r15.allOptions'), sources: resolveSources(optionItems.flatMap((item) => item.ids)), supports: sourceSupports(optionItems) });
+  if (transfers.length > 0) {
+    const items = [...model.transferNotes.map((note) => ({ name: note.title, ids: note.sourceIds })), ...transfers.map(named)];
+    groups.push({ heading: t('transportPages.r15.between'), sources: resolveSources(items.flatMap((item) => item.ids)), supports: sourceSupports(items) });
+  }
 
   return (
     <>
-      {/* Redesign stage two: the service-page frame. The answer (the cheapest published scheduled
-          fares, round 4's 6.1.6) sits beside the title from lg up and under it on phones, still
-          above the warning, which still precedes every taxi and e-hailing option (C-02). */}
-      <ServiceIntro
-        eyebrow={t('transportPages.frame.group')}
-        place={servicePlace(airport.slug, lang, 'transport')}
-        // Round 11 (client request 2): KLIA transport is a key page: its place band drifts, with a Pause button.
-        placeMotion={heroMotionFor(`transport:${airport.slug}`) ? <HeroMotionControl video={false} className="right-3 bottom-2" /> : undefined}
-        title={t('transportPages.transport.title', { airport: airport.shortName })}
-        summary={t('transportPages.frame.transportSummary')}
-        summaryClassName="max-sm:sr-only"
-        breadcrumbs={<Breadcrumbs items={[{ label: airport.shortName, href: `/${airport.slug}` }, { label: t('nav.groundTransport') }]} />}
-        answer={model.planner.length > 0 ? <TransportGlance {...plannerData} /> : undefined}
-        meta={
-          model.between.length > 0 || hasParking ? (
-            // On phones the fares come straight under the title (6.1.6); the jumps show from `sm` up.
-            <nav aria-label={t('transportPages.transport.jumpsLabel')} className="flex flex-wrap gap-2 max-sm:hidden">
-              {model.between.length > 0 ? (
-                <a href="#between-terminals" className={SERVICE_JUMP}>
-                  <Icon name="arrow-left-right" size="sm" />
-                  {t('transportPages.transport.jumpToTerminals')}
-                </a>
-              ) : null}
-              {hasParking ? (
-                <LocaleLink href={`/${airport.slug}/parking`} className={SERVICE_JUMP}>
-                  <Icon name="square-parking" size="sm" />
-                  {t('transportPages.transport.parkingAction')}
-                </LocaleLink>
-              ) : null}
-            </nav>
-          ) : undefined
-        }
-      />
-      <ServiceBody>
+      <SectionHead title={sectionLabel('transport', t)} />
+      <SectionMain>
         {model.translationMissing ? <TranslationNotice /> : null}
+        {model.answer ? <TransportAnswer answer={model.answer} t={t} lang={lang} timeZone={airport.timezone} /> : null}
 
-        {/* Before any taxi or e-hailing option: book rides only through official channels (C-02). */}
-        <ToutsWarning context={model.context} className="-mb-6 sm:-mb-8" />
-
-        <section aria-labelledby="planner-title">
-          <ServiceHeading id="planner-title" title={t('transportPages.planner.title')} />
-          {model.planner.length > 0 ? (
-            <Suspense fallback={<TransportPlanner {...plannerData} state={DEFAULT_PLANNER_STATE} />}>
-              <TransportPlannerFromUrl {...plannerData} />
-            </Suspense>
-          ) : (
-            <NotPublished variant="block" label={t('transport.none')} officialUrl={model.context.officialUrl} />
-          )}
-        </section>
-
-        {model.missingModes.length > 0 ? (
-          <section aria-labelledby="missing-modes-title" className="grid gap-4 lg:grid-cols-2 lg:gap-6">
-            <div className={cn(SERVICE_WELL, 'min-w-0 p-5 sm:p-6 lg:order-2')}>
-              <h2 id="missing-modes-title" className="type-title-lg text-ink">
-                {t('transportPages.planner.missingTitle')}
-              </h2>
-              <p className="type-body-sm mt-1 text-ink-2">{t('transportPages.planner.missingBody', { airport: airport.shortName })}</p>
-              <ul className="mt-4 flex flex-col gap-2.5">
-                {model.missingModes
-                  .filter((mode) => !(mode === 'private-car' && hasParking))
-                  .map((mode) => (
-                    <li key={mode} className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      <span className={cn(SERVICE_ICON_SM, 'size-9 bg-surface text-ink-2')}>
-                        <Icon name={mode} size="sm" />
-                      </span>
-                      <span className="type-body-sm font-medium text-ink">{pick(TRANSPORT_MODE_LABELS[mode], lang)}</span>
-                      <NotPublished />
-                    </li>
-                  ))}
-              </ul>
-              <ExternalLink href={model.context.officialUrl} variant="action" className="type-body-sm mt-3">
-                {t('transportPages.gaps.officialSite')}
-              </ExternalLink>
-            </div>
-            {model.missingModes.includes('private-car') && hasParking ? (
-              <div className={cn(SERVICE_CARD, 'flex min-w-0 items-start gap-4 p-5 sm:p-6 lg:order-1')}>
-                <span className={SERVICE_ICON}>
-                  <Icon name="private-car" />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="type-title-lg text-ink">{t('transportPages.planner.privateCar')}</h3>
-                  <p className="type-body-sm mt-1 text-ink-2">{t('transportPages.planner.privateCarBody')}</p>
-                  <Button asChild variant="secondary" size="sm" iconEnd="arrow-right" className="mt-4">
-                    <LocaleLink href={`/${airport.slug}/parking`}>{t('transportPages.planner.seeParking')}</LocaleLink>
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </section>
+        {/* The scam rule, said once (C-02 stays true: it precedes every taxi and e-hailing row). */}
+        {touts ? (
+          <p className="sec-rule type-body text-ink" data-block="scam-rule">
+            <Icon name="shield-check" size="md" className="sec-rule-icon" />
+            <span>
+              {t('transportPages.r15.scamRule')}{' '}
+              <LocaleLink href={touts.helpHref} className="link-action whitespace-nowrap">
+                {t('transportPages.r15.scamLink')}
+                <Icon name="chevron-right" size="xs" strokeWidth={2.25} />
+              </LocaleLink>
+            </span>
+          </p>
         ) : null}
 
-        <TerminalTransfers t={t} lang={lang} context={model.context} between={model.between} inside={model.inside} notes={model.transferNotes} />
+        {model.planner.length > 0 ? (
+          <TransportOptions
+            context={model.context}
+            options={model.planner}
+            answer={!model.answer}
+            after={
+              sections.includes('parking') ? (
+                <SectionRowLink href={`/${airport.slug}/parking`} icon="square-parking" className="mt-3">
+                  {t('transportPages.r15.driving', { airport: name })}
+                </SectionRowLink>
+              ) : undefined
+            }
+          />
+        ) : null}
 
-        {/* D-05 hand-off (round 2): one line to the single list on About this prototype. */}
-        <PrototypeGapsLink
-          lang={lang}
-          airport={airport.slug}
-          airportName={airport.shortName}
-          id="transport-gaps-title"
-          title={t('transportPages.gaps.title')}
-          officialHref={model.context.officialUrl}
-          officialLabel={t('transportPages.gaps.officialSite')}
-        />
-      </ServiceBody>
+        {transfers.length > 0 ? (
+          <SectionBlock id="between-the-terminals" titleId="between-the-terminals-title" title={t('transportPages.r15.between')} block="between-the-terminals">
+            {warning ? (
+              // One warning line; what it means opens under it (the note's own words and tag).
+              <details className="sec-warning" data-row="">
+                <summary>
+                  <Icon name="triangle-alert" size="md" className="sec-warning-icon" />
+                  <span className="sec-warning-text">{warning.title}.</span>
+                  <span className="sec-warning-more">{t('transportPages.r15.whyWarning')}</span>
+                </summary>
+                <div className="sec-warning-body">
+                  <p className="type-body-sm text-ink-2">{warning.body}</p>
+                  <ProvenanceTagView provenance={warning.provenance} label={t(`provenance.${warning.provenance}.short`)} className="mt-2" />
+                </div>
+              </details>
+            ) : null}
+            <TransferRows options={transfers} context={model.context} titles={insideTitles} />
+          </SectionBlock>
+        ) : null}
+
+        <SourcesDisclosure t={t} airport={{ name, gapsHref: gapsHref(airport.slug) }} groups={groups} id="transport-sources" className="sec-sources" />
+        {/* A link to an option (`#transport-kul-klia-ekspres`, search results, legacy redirects) opens its row. */}
+        <OpenTarget />
+      </SectionMain>
     </>
   );
 }

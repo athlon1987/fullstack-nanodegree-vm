@@ -6,17 +6,13 @@ import type { TKey } from '@/lib/i18n/translate';
 import { formatDuration } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { LocaleLink } from '@/components/common/locale-link';
-import { ProvenanceDefault, ProvenanceTag } from '@/components/common/provenance-tag';
-import { sectionSources } from '@/components/common/section-sources';
-import { sharedProvenance } from '@/components/common/shared-provenance';
-import { SourceNote } from '@/components/common/source-note';
+import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { Callout } from '@/components/ui/callout';
 import { Icon, type IconKey } from '@/components/ui/icon';
 import { NativeSelect } from '@/components/ui/native-select';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Timeline, TimelineItem } from '@/components/ui/timeline';
 import { FactCard, type FactView } from './fact-card';
-import { OpsStatus } from '@/components/flights/ops-status';
 import type { TransitData } from './transit-data.server';
 import {
   LAYOVER_OPTIONS,
@@ -143,14 +139,6 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
     const title = step === 'travel' ? t(copy.title, { number: input.to.slice(1) }) : t(copy.title);
     return { step, copy, title, origin: stepProvenance(step) };
   });
-  const stepsDefault = sharedProvenance(stepViews.map((view) => view.origin));
-  const stepSources = sectionSources(
-    stepViews,
-    (view) => view.origin.sources.map((source) => source.id),
-    (view) => view.title,
-    Object.fromEntries(stepViews.flatMap((view) => view.origin.sources.map((source) => [source.id, source]))),
-  );
-
   const legOptions = [
     { value: 'international' as const, label: t('common.labels.international'), icon: 'globe' as const },
     { value: 'domestic' as const, label: t('common.labels.domestic'), icon: 'route' as const },
@@ -163,12 +151,11 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
         aria-labelledby="transit-planner-title"
         onSubmit={(event) => event.preventDefault()}
         // The sticky verdict summary covers the top of the window on phones: focused fields keep clear of it (WCAG 2.4.11).
-        className="flex min-w-0 flex-col gap-5 rounded-3xl border border-line bg-surface p-5 shadow-md sm:p-6 max-lg:[@media(min-height:40rem)]:[&_:is(input,select,button)]:scroll-mt-40 lg:sticky lg:top-[calc(var(--spacing-sticky)+1.5rem)]"
+        className="flex min-w-0 flex-col gap-5 rounded-3xl border border-line bg-surface p-5 shadow-md sm:p-6 max-lg:[@media(min-height:40rem)]:[&_:is(input,select,button)]:scroll-mt-40 lg:sticky lg:top-[calc(var(--sticky-stack)+1.5rem)]"
       >
         <h2 id="transit-planner-title" className="type-title-lg text-ink">
           {t('guidePages.transit.planner.title')}
         </h2>
-        <VerdictSummary verdict={verdict} estimate={estimate} layover={input.layover} />
         <SegmentedControl<TransitTerminal> label={t('guidePages.transit.planner.arrive')} showLabel block options={terminalOptions} value={input.from} onValueChange={(from) => update({ from })} />
         <SegmentedControl<LegScope> label={t('guidePages.transit.planner.arrivingLeg')} showLabel block options={legOptions} value={input.arriving} onValueChange={(arriving) => update({ arriving })} />
         <div aria-hidden="true" className="h-px bg-line" />
@@ -213,7 +200,7 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
             <Icon name={caseCopy.icon} />
           </span>
           <div className="min-w-0">
-            <p className="type-eyebrow text-ink-3">
+            <p className="type-body-sm text-ink-2">
               {terminalName(input.from)}
               <Icon name="arrow-right" size="xs" className="mx-1.5 inline" />
               {terminalName(input.to)}
@@ -234,7 +221,6 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
             {t('guidePages.transit.planner.stepsTitle')}
           </h3>
           {/* Round 4 (A-14): the tag most steps share is said once; one source list for the steps. */}
-          {stepsDefault ? <ProvenanceDefault provenance={stepsDefault} className="-mt-2 mb-4" /> : null}
           <Timeline aria-label={t('guidePages.transit.planner.stepsLabel')}>
             {stepViews.map(({ step, copy, title, origin }, index) => {
               const facts = factsFor(step);
@@ -242,9 +228,8 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
                 <TimelineItem
                   key={step}
                   state={index === 0 ? 'current' : 'upcoming'}
-                  eyebrow={String(index + 1).padStart(2, '0')}
                   title={title}
-                  meta={origin.provenance !== stepsDefault ? <ProvenanceTag provenance={origin.provenance} length="short" /> : undefined}
+                  meta={<ProvenanceTag provenance={origin.provenance} length="short" />}
                 >
                   <p>{t(copy.body)}</p>
                   {step === 'travel' && data.options.length > 0 ? (
@@ -256,23 +241,24 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
                           {option.details?.[0] ? <span className="text-ink-2">{option.details[0].value}</span> : null}
                         </li>
                       ))}
-                      <li>
-                        <a href="#between-terminals" className="link-action type-body-sm">
-                          {t('guidePages.transit.official.optionsTitle')}
-                          <Icon name="arrow-down" size="sm" />
-                        </a>
-                      </li>
+                      {kind === 'landside-change' ? (
+                        // Round 15 (spec 3.8 Transit block 4): the one copy of the terminal change is on Transport.
+                        <li className="type-body-sm text-ink">
+                          {t('transportPages.r15.transit.changeTerminals')}{' '}
+                          <LocaleLink href={`/${data.airportSlug}/transport#between-the-terminals`} className="link-action" data-change-terminals="">
+                            {t('transportPages.r15.transit.how')}
+                            <Icon name="chevron-right" size="xs" strokeWidth={2.25} />
+                          </LocaleLink>
+                        </li>
+                      ) : null}
                     </ul>
                   ) : null}
                   {/* D-08 hand-off (round 2): reaching a Terminal 1 gate may use the Aerotrain, so the
                       step reads the current Aerotrain notices and links to them. */}
-                  {step === 'gate' && input.to === 'T1' && data.aerotrain ? (
-                    <OpsStatus airport={data.airportSlug} notices={data.aerotrain.notices} sources={data.aerotrain.sources} services={['aerotrain']} variant="inline" />
-                  ) : null}
                   {facts.length > 0 ? (
                     <div className="mt-3 flex flex-col gap-3 rounded-2xl bg-page-subtle p-4">
                       {facts.map((fact) => (
-                        <FactCard key={fact.id} fact={fact} headingLevel={4} variant="plain" />
+                        <FactCard key={fact.id} fact={fact} headingLevel={4} variant="plain" groupedSources />
                       ))}
                     </div>
                   ) : null}
@@ -280,11 +266,6 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
               );
             })}
           </Timeline>
-          {stepSources.sources.length > 0 ? (
-            <div data-section-sources="" className="mt-2">
-              <SourceNote sources={stepSources.sources} citedBy={stepSources.citedBy} label={t('shellExtras.sourceLists.section')} />
-            </div>
-          ) : null}
         </section>
 
         <section aria-labelledby="transit-time-title" className="rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6">
@@ -352,59 +333,14 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
           </Callout>
         ) : null}
 
-        <p className="type-body-sm text-ink-2">
-          <LocaleLink href="/help/flights" className="link">
-            {t('guidePages.transit.late.rights')}
-          </LocaleLink>
-        </p>
+        {/* Round 15: "Your rights during delays" is in the page's "If your first flight is late" block (once). */}
       </div>
     </div>
   );
 }
 
-/**
- * Round 4 (6.1.6, C-03): on phones the full verdict card sits under a five-question form, so this
- * one-line summary stays at the top of the form while it is answered: the verdict word, our range
- * against the traveller's time, and a link down to the plan. It sticks under the header while the
- * form scrolls past, except on short windows (400% zoom), where nothing sticks. Hidden from `lg`,
- * where the card is beside the form. Not a live region: the form's status line announces changes.
- */
 /** A duration that never breaks inside itself ("1 h 50 min"): its spaces become no-break spaces. */
 const unbroken = (text: string) => text.replace(/ /g, '\u00a0');
-
-function VerdictSummary({ verdict, estimate, layover }: { verdict: TimeVerdict; estimate: { min: number; max: number }; layover: number }) {
-  const t = useT();
-  const lang = useLang();
-  const copy = VERDICT[verdict];
-  const border = verdict === 'comfortable' ? 'border-positive-border' : verdict === 'tight' ? 'border-warning-border' : 'border-critical-border';
-  return (
-    <div
-      data-verdict-summary={verdict}
-      className={cn(
-        'z-10 -mx-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border-2 bg-surface px-3.5 py-2.5 shadow-md lg:hidden',
-        '[@media(min-height:40rem)]:sticky [@media(min-height:40rem)]:top-[calc(var(--spacing-sticky)+0.5rem)]',
-        border,
-      )}
-    >
-      <p className="type-body-sm flex min-w-0 flex-1 basis-48 items-start gap-2 text-ink">
-        <Icon name={copy.icon} size="sm" className={cn('mt-0.5 shrink-0', TONE_TEXT[copy.tone])} />
-        <span className="min-w-0">
-          <strong className="font-semibold">{t(copy.title)}</strong>
-          <span aria-hidden="true"> · </span>
-          <span className="sr-only">. </span>
-          {t('guidePages.transit.time.summary', {
-            range: t('guidePages.transit.time.range', { min: unbroken(formatDuration(estimate.min, lang)), max: unbroken(formatDuration(estimate.max, lang)) }),
-            layover: unbroken(formatDuration(layover, lang)),
-          })}
-        </span>
-      </p>
-      <a href="#transit-verdict-title" className="link-action type-body-sm shrink-0">
-        {t('guidePages.transit.time.summaryLink')}
-        <Icon name="arrow-down" size="sm" />
-      </a>
-    </div>
-  );
-}
 
 /**
  * The answer first (C-03): verdict word, one sentence, our time range against the traveller's,
@@ -422,7 +358,7 @@ function VerdictCard({ verdict, estimate, layover, self, late }: { verdict: Time
     // the word and a 2 px edge, never in colour alone.
     <section aria-labelledby="transit-verdict-title" data-transit-verdict={verdict} className={cn('flex min-w-0 flex-col gap-5 rounded-3xl border-2 bg-surface p-5 shadow-md sm:p-6', border)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="type-eyebrow text-ink-2">{t('guidePages.transit.time.title')}</p>
+        <p className="type-body-sm font-semibold text-ink-2">{t('guidePages.transit.time.title')}</p>
         <ProvenanceTag provenance="estimated" length="short" />
       </div>
       <div className="flex min-w-0 items-start gap-4">

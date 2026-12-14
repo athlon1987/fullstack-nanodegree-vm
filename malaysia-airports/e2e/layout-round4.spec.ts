@@ -215,7 +215,8 @@ test.describe('measurement hand-offs (6.1.9, E-17)', () => {
       await context.route(host, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stub</title>' }));
       // Intended change (redesign three): on phones the Fast Track card is behind its group's
       // "Show N more"; a link to the card opens that disclosure (as the overview's link does).
-      await page.goto(path === '/en/kul/facilities' ? `${path}#kul-t1-fast-track` : path);
+      // Round 15: the KLIA Ekspres tickets link is inside its row; a link to the row opens it.
+      await page.goto(path === '/en/kul/facilities' ? `${path}#kul-t1-fast-track` : path === '/en/kul/transport' ? `${path}#transport-kul-klia-ekspres` : path);
       const link = page.locator(selector).first();
       await expect(link).toHaveAttribute('data-handoff', name);
       await expect(async () => {
@@ -229,9 +230,11 @@ test.describe('measurement hand-offs (6.1.9, E-17)', () => {
 
   test('an official page that sells nothing is not marked as a hand-off', async ({ page }) => {
     await page.goto('/en/kul/facilities');
-    await expect(page.locator('a[data-handoff]').filter({ hasText: /official site/ })).toHaveCount(2);
-    await expect(page.locator('main article[id*="lost"]').first()).toBeAttached();
-    await expect(page.locator('main article[id*="lost"] a[data-handoff]')).toHaveCount(0);
+    // Round 15 (spec 3.8 Facilities): the places are rows of one list; the two Fast Track booking sites
+    // are hand-offs, Lost & Found's official page is a plain link.
+    await expect(page.locator('a[data-handoff="fast-track-booking"]')).toHaveCount(2);
+    await expect(page.locator('main [data-entry][id*="lost"] a[href^="https://"]').first()).toBeAttached();
+    await expect(page.locator('main [data-entry][id*="lost"] a[data-handoff]')).toHaveCount(0);
   });
 });
 

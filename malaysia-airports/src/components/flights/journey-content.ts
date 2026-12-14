@@ -7,6 +7,7 @@
 import { getFaq, pick, resolveSources, type AirlineAtAirport, type AirportContent, type Lang, type LocalizedText } from '@/content';
 import { getPlaces } from '@/content/places';
 import { gatePrefixesOf } from '@/lib/flights/gates';
+import { faqHref } from '@/lib/nav/faq-href';
 import type { JourneyAirportContent, JourneyPlace, JourneyService } from '@/lib/journey';
 import type { PublishedCheckIn } from './flight-status-hero';
 
@@ -77,7 +78,7 @@ export function journeyExtras(content: AirportContent, lang: Lang): Pick<Journey
   for (const [code, faqId] of Object.entries(AIRLINE_ASSISTANCE_FAQS)) {
     const faq = getFaq(faqId);
     if (!faq || !content.airlines.some((airline) => airline.code === code)) continue;
-    airlineAssistance[code] = { title: faq.question, body: faq.answer, provenance: faq.provenance, sources: faq.sources, href: `/help/${faq.topic}#${faq.id}` };
+    airlineAssistance[code] = { title: faq.question, body: faq.answer, provenance: faq.provenance, sources: faq.sources, href: faqHref(faq) };
   }
 
   // Fast Track: only when the content layer publishes a record for it (closes with D-02). Each

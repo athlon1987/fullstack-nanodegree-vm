@@ -297,3 +297,255 @@ the replacement tests are in `round15-airport.spec.ts`. They are left for B6 (th
 - **CM-T8 (content completeness) and the full budget run** (`--pages=listed`) were not run in this step; only the hubs
   were measured (and `/kul/transport`, `/kul/flights` on build 5).
 - **The old-assertion rewrites** listed above are for B6.
+
+## B4: the section template and every section
+
+14 December 2026. Working copy `/home/user/r15-b/malaysia-airports`, branch `r15-b` (on B1 + B3's commit).
+Build `NEXT_DIST_DIR=.next-r15b2 npx next build` (eight builds while iterating; the last one, build 8, is the one
+measured and tested below), served by `next start -p 3731` (`METRICS_STORE=memory TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`,
+`MA_DEMO_ALERT` unset). Mockups compared: `transport-phone.png`, `transport-desktop.png` (and the section template's
+two `transport-sections-*` panels, which are B1's). Scope: spec 3.6 to 3.9 and 4.5.
+
+### Files
+
+New (all stream B's under spec 7.2):
+
+| File | What |
+|---|---|
+| `src/components/airport/section-frame.tsx` | The section template's parts: `sectionLabel`, `SectionHead` (h1 = the section's label, an optional "‹ back" link, an optional aside such as "Where I parked" or the terminal switch, an optional one-line meta; visually hidden on phones for the board), `SectionMain`, `SectionBlock` (an h2 block with `data-block`), `SectionRowLink` (the one-line "Driving? Parking at KLIA ›" row), `splitName` and `withoutPlace` (a record's "Name (detail)" into a title and a second line without the place the heading already names). |
+| `src/components/airport/section-sources.ts` | `sourceSupports` and `citedIds`: the "supports" lines and ids for S0's `SourcesDisclosure` groups. |
+| `src/components/airport/open-target.tsx` | `OpenTarget` (client): a fragment that names a closed row (or a row inside a closed group) opens it and scrolls to it, on load and on `hashchange`; a row hidden by the phone/desktop switch is reached through its `data-anchor` twin. |
+| `src/components/airport/section-models.test.ts` | 12 unit tests for the models below (the transport answer, the touts link, Penang's no-answer case, `splitName`, the facility kinds and their order, the Fast Track ids, the merged lounge groups, the sources helpers). |
+| `src/components/transport/transport-answer.tsx` | `TransportAnswer` (server): "To KL Sentral", the record's tag, "KLIA Ekspres, non-stop train", the journey time and each published fare with its date ("Until 31 Dec 2026", "From 1 Jan 2027"; phones: the first two figures side by side and the later fare as one line, accepted deviation 3). |
+| `src/components/transport/transport-options.tsx` | `TransportOptions` (client): the destination select and the sort menu (phones "To" and an icon with "Lowest price"; desktop "Going to" and "Sort", accepted deviation 4; both kept in `?to=` and `?by=`), the options as one card of rows (`<details id="transport-{record id}">`: mode icon, name and second line, time, fare or who sets it, tag, chevron; open: route, frequency, hours, payment, accessibility, where to board, note, tickets and operator links); options that do not list the chosen place follow with where they do go. `TransferRows` for Between the terminals. |
+| `src/components/parking/parking-answer.tsx` | `ParkingAnswer` (client): phones, the **1 day / 3 days / 7 days / Other dates** switch (radio inputs and the shared `:has()` utility, so the three lengths work without JavaScript; "Other dates" is hidden when scripting is off) and one row per car park with the price for that length, each opening to "To the terminal" and "Space now" with its Demo label; the premium car park's warning under its name. Desktop: one table (4 car parks × 1 / 3 / 7 days, To the terminal, Space now headed with the Demo label) and an "Other dates" button (`aria-expanded`) that opens the same estimate form. One line under it: "Rates not verified: check the official page before you park. Official parking information ↗". |
+| `src/components/parking/parked-car-sheet.tsx` | The "Where I parked" chip, opening the round-14 parked-car control in a sheet (Escape and the close button return focus to the chip). |
+| `src/components/facilities/facility-kinds.server.ts` | `facilityKinds()`: one list of kinds in the spec's order (every `FACILITY_CATEGORIES` value present and every kind in the services list, then Fast Track), each place with terminal, side and where ("T1 · After security · Gates, Contact Pier …"), hours where known, "Show on map", booking site; "{Kind}: ask at an information counter" for an expected kind with nothing published, in that kind's place in the order. |
+| `src/components/facilities/facility-kinds.tsx` | `FacilityKinds` (client): search (with JavaScript), the **Before security / After security / Both** switch (radio inputs and the `:has()` utility hide the other side's place rows without JavaScript; with it the counts follow), the kinds as rows that open their places, "Lounges and hotel ›". |
+| `src/components/commerce/lounge-groups.server.ts` | `loungeGroups()`: the curated records and Malaysia Airports' list merged into groups by terminal and side (after security, before security as Malaysia Airports lists it, location not confirmed); a curated place keeps its side and says where the list disagrees. |
+| `e2e/round15-sections.spec.ts` | 49 tests (98 runs in both projects): PG-T5, BU-T9, BU-T13 and HO-5 on 11 section pages in EN and MS; PG-T7, PG-T9, PG-T10, PG-T11, PG-T12; Transit at KLIA, Kota Kinabalu, Kuching and Penang; the board's Filter, Pause and Meeting row; the map's panel, Not on the plan and Directions; the outlet page; the round-14 leftovers; axe on 8 pages. |
+
+Changed: the section pages `src/app/[lang]/[airport]/{transport,parking,facilities,lounges,transit,map,flights}/page.tsx`,
+`flights/[flightId]/page.tsx` and `shop-dine/[outlet]/page.tsx`; `src/components/transport/transport-data.server.ts`
+(`faqHref`, the answer model); `src/components/flights/{board-toolbar,flight-board-explorer,flight-detail,flight-actions,flight-status-hero,journey-timeline,disruption-help,airline-mark,ops-status,journey-content}.ts(x)`;
+`src/components/map/{map-explorer,route-planner,place-list,place-details}.tsx`;
+`src/components/guides/{transit-planner.tsx,transit-data.server.ts}`; `src/components/parking/parking-calculator.tsx`
+(no eyebrows); `src/components/commerce/{commerce-view.server.ts,outlet-details.tsx}`;
+`src/components/facilities/place-listing.tsx`; `src/lib/journey/index.ts` and its test; the dictionaries
+`src/lib/i18n/features/{transport,map,commerce,flights}.ts` (each new string in EN and a Malay draft, under `r15`);
+`src/app/styles/r15-b.css`; and one assertion of the stream's own `e2e/access-round6.spec.ts` (the map's Directions
+are one button until asked for).
+
+No longer used by any page (left for I2 to delete, spec 7.4): `src/components/transport/{transport-glance,transport-planner,transport-planner-url,transport-option-card,terminal-transfers,touts-warning,transfer-card,transport-table}.tsx`,
+`src/components/parking/{parking-price-matrix,car-park-list,car-park-list-url,car-park-card}.tsx`,
+`src/components/facilities/{facilities-directory,facility-card,facility-quick-finds,place-listing}.tsx`,
+`src/components/commerce/{lounge-card,rest-explainer,terminal-sections}.tsx`, `src/components/flights/airline-facts.tsx`,
+`DisruptionHelp` in `disruption-help.tsx` (the page uses its new `DisruptionLine`), `OutletFacts` and `OutletSources`
+in `outlet-details.tsx`, and the dictionary keys only they read.
+
+### What the pages do now
+
+- **Template** (spec 3.6): every section page opens with the local nav (B1), one h1 equal to its label in English and
+  Malay (no eyebrow, lead or photo band; the board's h1 stays visually hidden on phones), then the answer, marked
+  `data-answer`: the transport card, the parking switch or table, the facility kinds, the first lounge group, the
+  transit planner or facts, the floor plan, the board. Blocks are `data-block` sections with at most 6 visible h2.
+  Every page ends with one closed Sources and dates disclosure (S0's `SourcesDisclosure`, with "What the labels mean"
+  and the airport's gaps link); the board has none (spec 3.8: its Demo line says what the data is).
+- **Transport**: answer card, one scam line ("Book taxis only at the coupon counters. Scam alerts ›", to
+  `/help/scams#scam-touts` through `faqHref`), All options (select + sort, rows), "Driving? Parking at KLIA ›", and
+  **Between the terminals** (`#between-the-terminals`): the one warning line (closed, it opens to the record's
+  words and tag), the train and the shuttle, and "Inside Terminal 1: Aerotrain". The warning's words are on no other
+  page any more (Transit's planner no longer carries them in its data). Penang, with no scheduled fare for its first
+  place, has no card: its options are the answer, and `#transport-pen-car-rental` lands on its row.
+- **Parking**: as the spec's sketch; "What our sources say" is a closed row before Sources (decision 3).
+- **Facilities**: 19 kinds at KLIA with their places (counts below), Toilets as the one ask-at line in third place,
+  "Lounges and hotel ›" last; `#kul-t1-fast-track` and `#kul-t2-fast-track` open the Fast Track row and land on the
+  place.
+- **Lounges**: "Access and prices are set by each lounge; check with your airline or the lounge." and four groups:
+  KLIA Terminal 1 · After security (8: the 6 curated places, KLIA Global Lounge and Travel Club Lounge & Bar), KLIA
+  Terminal 1 · Location not confirmed (2: Kepler, DaySleeper), KLIA Terminal 2 · After security (2: Travel Club Lounge,
+  Malaysia Healthcare Concierge & Lounge), KLIA Terminal 2 · Before security, as Malaysia Airports lists it (1:
+  Sama-Sama Express). Plaza Premium Lounge stays after security (the curated record) and its details say Malaysia
+  Airports lists it before security. "Between flights? Rest airside or landside ›" links to KLIA's Transit.
+- **Transit** (KLIA): the planner (no verdict summary above the form, no status box, no step numbers), "You change
+  terminals. How ›" when the plan changes terminals, "With a long layover" (Lounges and rest ›, 2 facts), "Rest
+  airside or landside?" (moved from Lounges), "If your first flight is late" (3 closed questions and "Your rights during
+  delays ›", once). Kota Kinabalu and Kuching: the transfer facts as rows with their tags, the late link and the closed
+  basics. Penang (not offered): one honest line, "Connecting at KLIA? ›", the late link, the closed basics, `noindex`.
+- **Terminal map**: the plan first; "Key" closed under it; on desktop the search, the list of places (a panel of at
+  most `min(72vh, 46rem)` that scrolls inside itself) and "Not on the plan (13)" (closed, rows with "Location as
+  published") in one column, and Directions, "How this plan is drawn" and Sources in the other. **Directions** are one
+  button until a place is chosen, "Route here" is tapped, a route is in the address or the button is pressed; the X
+  closes them and returns focus to the button; a deep link's route opens them during HTML parsing (no shift).
+- **Board**: one **Filter** button (with the count of active filters) holding the status chips with counts and the
+  terminal (All, T1, T2): a popover from 48rem, a sheet on phones; Escape and "Show flights" return focus to Filter.
+  Pause is an icon button with its name in `aria-label`. On Arrivals at KUL, PEN and BKI one "Meeting someone? ›" row
+  above the list. "Refreshes every 30 seconds" and the header's second Demo pill are gone.
+- **Flight page**: "‹ Flights", the title, Your next step, the status card (aircraft inside "Check-in counters and
+  aircraft" on departures), Save, Follow and More (Share, Add to calendar), "Personalise these steps" (closed), the
+  steps (the next two open, the rest one line until "Show all steps"; step 1 of a departure links "New to flying from
+  KLIA? Departing guide ›"; the queue estimates sit in the security step with one Demo label; each step's notes are in a
+  closed "Good to know"), one disruption line ("Delayed or cancelled? Contact Malaysia Airlines. What to do ›") and
+  one Sources disclosure. The airline block is gone.
+- **Outlet**: "‹ Shops and food", h1 and one meta line, a card with the 120 px plate, the tag, the description (2
+  lines from 48rem, whole on phones) and the actions, Details (Where and Hours only), the official link line, "More in
+  {category} (n) ›", Sources (closed).
+
+### Decisions taken (spec "should" items and gaps)
+
+1. **The answer card's tag is the record's** (Estimated for the KLIA Ekspres record), not the mockup's "Official"
+   (HO-3: a tag says what the record says). Its second line is the record's own words without the place the heading
+   names ("KLIA Ekspres, non-stop train"); the rows' second line is the same ("Non-stop train", the mockup's "Train,
+   non-stop" is not in the record).
+2. **Where no fare is published, the fare slot says who sets it** ("Fare set by the operator", "Fare at the coupon
+   counter", "Price shown in your app", …) instead of "Not published" (BU-6h); the Aerotrain row inside a terminal
+   leaves it empty.
+3. **"What our sources say" (parking) is its own closed row before Sources and dates**, not inside it: S0's
+   `SourcesDisclosure` is frozen and has no slot for free text (request 1).
+4. **Parking renders twice** (the phone switch and the desktop table), each hidden at the other width, so the three
+   fixed lengths work without JavaScript on phones and the table needs none; each rate is shown once at any width (the
+   test counts shown text only). The table has fixed columns so "Space now", filled after hydration, moves nothing.
+5. **Transit's "If your first flight is late"** is three closed questions and one "Your rights during delays ›" row,
+   not one card: the three questions are separate records with their own tags.
+6. **Penang's transit page** (not offered, spec 3.9) is built here, not in B5: it is the same page file. Its metadata
+   is the not-offered form with `robots: noindex, follow`.
+7. **The flight page's queue estimates replace the "status not available" box** in the security step
+   (`buildJourney` gives the step `queues: ['security', 'immigration-departure']`, or `['security']` for a domestic
+   flight); the steps' operations lines are not shown in the compact timeline. The flight's own dark title band stays
+   (it is the flight's header, not a section band).
+8. **The board's Pause sits beside Filter on phones**: the phone board header is one row (the Demo line and About), so
+   the icon button keeps round 13's place there; from 640 px it is in the board header (spec 3.8 block 4).
+9. **The map's Key is a closed disclosure under the plan**, not a popover; the level tabs stay a scrolling segmented
+   control on phones and the search stays under the plan, reached from the plan's search button (unfinished, below).
+10. **Eyebrows**: the section components of this step use body text instead of `type-eyebrow` (the map's zone
+    headings and place card, the transit planner, the parking estimate, the flight steps). Shared `Timeline` step
+    numbers are no longer passed by the transit planner.
+11. **Facilities rows say the terminal by its code** at KLIA ("T1 · After security · …", the spec's example) and by its
+    short name elsewhere ("Main terminal"); a place whose side is not published shows under every setting and says
+    "Side not published" (27 at KLIA).
+12. **Lounge tiles** are equal height where they sit side by side (round-14 S-T1) and their own height on phones.
+13. **Round-14 leftovers**: the AirAsia round mark on the phone plate now carries the airline's name beside it
+    (`[data-plate-round]`, mark at least 16 px tall); "Gates A and B" starts with a capital at the start of a tile line;
+    the operations lines keep each date on one line (no-break spaces); the Malay facilities chip and the DaySleeper
+    badge are gone with the components that drew them (the side switch and the lounge rows have neither); the three
+    paragraphs of `place-listing.tsx` have type classes (the file is no longer used by a page).
+
+### Requests for integration
+
+1. **S0 (`SourcesDisclosure`)**: a slot for free text inside the disclosure (children or a `notes` group). Parking's
+   "What our sources say" (the car parks' descriptions and rate lines, the premium warning) is a separate closed row
+   before Sources only because the frozen API has no place for it (spec 3.8 Parking block 2 puts it inside Sources).
+2. **S0 (`round15-budgets.mjs`)**: as in B1's request 2, text inside closed `<details>` counts as shown. The section
+   pages close most of their detail (rows, Sources, "Not on the plan"), so their "repeats", muted runs and words
+   counts are inflated the same way.
+3. **A (footer)**: the page heights below are measured with round 14's footer (1,818 px at 390 in English). With A's
+   footer at its budget (700 px) every B4 section page but Lounges and Transit is under its phone budget (table).
+4. **I2**: delete the components listed under Files as no longer used, with their dictionary keys and CSS
+   (round 14's `.transport-*`, `.car-park-*`, `.facility-*` rules in `globals.css` that only they read), and rewrite or
+   retire the old assertions listed below (B6).
+5. **Lead (spec 3.8 Transit)**: the KLIA transit page is about 4,600 px at 390 without the footer against about
+   3,800: the planner and its result are kept whole (form, verdict, the "You stay in the secure area" case, three
+   steps, How we estimate it). Please confirm the planner may stay as it is, or say which of its parts to close.
+
+### Measurements
+
+`scripts/qa/round15-budgets.mjs` on build 8 (`--pages=/kul/flights,/kul/map,/kul/facilities,/kul/lounges,/kul/transit,/kul/transport,/kul/parking,/pen/transport,/bki/transit,/kul/shop-dine/eraman-duty-free-mall-terminal-1 --langs=en,ms --widths=390,1440`).
+As in B1's section, the header and footer are round 14's: the footer measures 1,818 px (EN) and 1,889 px (MS) at
+390 and 652 / 708 px at 1440. "Estimate" swaps the measured footer for its budget (700 / 760).
+
+| Page (390) | EN measured | EN estimate / budget | MS measured | MS estimate / budget | Before (S0 baseline, EN) |
+|---|---|---|---|---|---|
+| Transport (KLIA) | 4,103 | 2,985 / 3,500 pass | 4,195 | 3,066 / 3,750 pass | 9,616 |
+| Transport (Penang) | 3,200 | 2,082 / 3,500 pass | 3,330 | 2,201 / 3,750 pass | |
+| Parking | 2,840 | 1,722 / 2,800 pass | 3,018 | 1,889 / 3,000 pass | 9,732 |
+| Facilities | 3,527 | 2,409 / 3,500 pass | 3,612 | 2,483 / 3,750 pass | 12,712 |
+| Lounges | 5,648 | **4,530 / 4,100, over by 430** | 5,854 | **4,725 / 4,400, over by 325** | 11,645 |
+| Transit (KLIA) | 6,356 | **5,238 / 4,400, over by 838** | 6,942 | **5,813 / 4,700, over by 1,113** | |
+| Transit (Kota Kinabalu) | 2,670 | 1,552 / 2,100 pass | 2,790 | 1,661 / 2,250 pass | |
+| Terminal map | 3,250 | 2,132 / 3,100 pass | 3,341 | 2,212 / 3,350 pass | 8,791 |
+| Board on load | 5,236 | 4,118 / 5,000 pass | 5,348 | 4,219 / 5,400 pass | 5,602 |
+| Outlet (Eraman) | 3,080 | 1,962 / 2,650 pass | 3,202 | 2,073 / 2,850 pass | |
+
+- **Desktop heights** (1440, EN, round 14's footer included): Transport 2,257, Parking 1,740, Facilities 2,449, Lounges
+  3,116, Transit 3,511, Terminal map 2,621 (2,897 before the Directions change), Board 3,374, Outlet 1,766.
+- **The answer** (`[data-answer]`, BU-T9) starts at 213 to 405 px at 390 and 269 to 419 px at 1440 on every page (limits
+  600 / 700). **Visible h2** (BU-T13): Transport 3, Lounges 4, Transit 4, Parking, Outlet, Kota Kinabalu 1, Facilities,
+  Map, Board 0 or 1. **Type sizes**: 5 to 8 (limit 8).
+- **First-screen choices** at 390 are within budget except Facilities (24 / 18: the search, the three-way switch and 19
+  rows; every row is a choice). At 1440 Facilities (36 to 38), Transport (27 to 30), Kota Kinabalu transit (26) and the
+  outlet (25) are over 24; 16 of each count are round 14's banner and header (B1's measurements), so with A4's header
+  all but Facilities fit.
+- **Layout shift**: the parking table's "Space now" column (filled after hydration) moved the other columns by 0.0127;
+  the table now has fixed columns (`flight-round5:168` passes). Opening the map's Directions from the button or a deep
+  link moves nothing above them (the deep link opens them while the HTML is parsed).
+- **Facility counts** at KLIA (verified, spec 3.8 Facilities block 2): Prayer room 5, Assistance 4, Nursing and baby
+  care 4, Information counter 1, ATM 11, Money changer 18, SIM cards 7, Baggage services 6, Showers 5, Rest area 9, Calm
+  room 2, Clinic and medical help 4, Pharmacy 1, Lost and found 2, Smoking room 3, Charging point 2, Porter service 2,
+  Other 3, Fast Track 2: 91 places; Toilets is the one ask-at line; 27 places say "Side not published". The spec's
+  draft counts (Assistance 5, ATMs 10, Clinic 3) came from round 14's cards; the list now merges the facility records
+  and the floor plan's places, so these are the counts of what the page shows.
+- **Lounges**: 13 entries in four groups (8, 2, 2, 1); the 4 entries that only Malaysia Airports' list had are all
+  placed; plates set their name at 14 px at 320, 390 and 1440 and keep 16 px inside the tile.
+
+### Tests run
+
+- `npx tsc --noEmit`: 0 errors. `npx eslint .`: 0 problems. `npx vitest run`: 85 files, 1,211 tests passed (new:
+  `section-models.test.ts`, 12 tests; `journey.test.ts` updated for the queue estimates and the step-1 guide link).
+- `e2e/round15-sections.spec.ts` on build 8, both projects: **96 passed, 2 skipped** (a phone-only and a
+  desktop-only case), 0 failed (98 runs); also on builds 3 to 6 while iterating.
+- Specs this step's fixes touched, on builds 7 and 8, both projects: `access-round6:198`, `layout-round4` (all),
+  `trust` (all), `map` (all), `round14-board:129, :586, :810`, `round15-airport:249`, `flight-round5:168`,
+  `round14-directory:264, :378`: all pass but the old assertions listed below.
+- The stream's specs in full on build 6 (both projects, 2 workers, 42.9 min, load average 4 to 8 from other sessions):
+  `access-round6`, `commerce`, `flight-round5`, `flights`, `floor-plan-round11`, `layout-round4`, `map-round11`, `map`,
+  `pages-round11`, `polish-round5`, `polish2-round10`, `round14-board`, `round14-directory`, `round15-airport`,
+  `screens-round13`, `services-redesign2`, `transport`, `trust`, `verify-round6`: 553 passed, 99 skipped, 128 failed.
+  The failures are B1's listed rows, the old assertions below, and four this step then fixed (the map's route on a
+  phone, the rail-tickets row, the delay and assistance steps, the Fast Track step), confirmed on builds 7 and 8.
+- Other streams' specs on build 8: `smoke`, `round15-foundation` (83 passed; `smoke:139` is B1's listed row), `guides`
+  (24 passed, the 3 rows below).
+- Screenshots (deviceScaleFactor 1, reduced motion, the e2e clock for the board and the flight page) of every KLIA
+  section, `/en/pen/transport`, `/en/bki/transit`, the Eraman outlet page and `/ms/kul/transport` at 390 and 1440,
+  compared with `transport-phone.png` and `transport-desktop.png`. Transport matches the mockups but for decision 1
+  (the record's tag; "non-stop train").
+
+### Expected failures in other streams' specs (for integration)
+
+| Test | Asserts | Spec | Replaced by |
+|---|---|---|---|
+| `guides.spec.ts:65` | `/kul/transit`'s h1 "Transit and connections at KLIA" and the planner's "Changing terminals at KLIA" block | 3.8 Transit (h1 = label; the block lives on Transport only) | `round15-sections` PG-T5, "a plan that changes terminals links to Transport" |
+| `guides.spec.ts:96` | Penang's h1 "Transit and connections at Penang" and "Open the KLIA transit planner" | 3.9 (h1 "Transit", one honest line, "Connecting at KLIA? ›") | `round15-sections` "Penang (not offered)" |
+| `guides.spec.ts:204` | a "Fast Track" heading on the facilities page | 3.8 Facilities (one list; Fast Track is a row) | `round15-sections` PG-T9 Fast Track cases |
+
+### Old assertions of stream B's own specs, to rewrite in B6
+
+These describe round 14's section pages, which the spec replaced; the replacements are in `round15-sections.spec.ts`
+unless named. Left for B6, not skipped:
+
+| Tests | Asserts | Replaced by |
+|---|---|---|
+| `flights.spec.ts:71`, `:97`, `round14-board.spec.ts:653` (F-T12), `access-round6.spec.ts:181` | the status chips and terminal chip on the board's face | the board's Filter tests (chips inside Filter) |
+| `flights.spec.ts:123`, `:145`, `:441`, `access-round6.spec.ts:128`, `:191`, `trust.spec.ts:148`, `flight-round5.spec.ts:229` | the flight page's "If your flight is delayed or cancelled" heading, Add to calendar on the face, the My needs button and section, Fast Track in the summary, a source list per timeline | PG-T10 (More, Personalise closed, one disruption line, one Sources) |
+| `transport.spec.ts:39`, `:60`, `:69`, `:98`, `:115`, `:125`, `:152`, `layout-round4.spec.ts:24`, `polish-round5.spec.ts:170`, `:189` (2), `:205`, `pages-round11.spec.ts:74`, `services-redesign2.spec.ts:44`, `access-round6.spec.ts:218` | round 14's transport glance, planner table, cards, terminal-transfer block and phone "more" disclosures | PG-T11 |
+| `transport.spec.ts:169`, `:220`, `:234`, `:244`, `polish-round5.spec.ts:78`, `:134` | the price matrix, calculator first view, car-park cards and inline parked-car control | PG-T7 (switch, table, Other dates, Where I parked sheet) |
+| `map.spec.ts:195`, `:235`, `services-redesign2.spec.ts:27`, `verify-round6.spec.ts:64` | the facilities directory's filters, cards and quick finds | PG-T9 |
+| `commerce.spec.ts:328`, `:337`, `round14-directory.spec.ts:684`, `:835`, `:911` | lounge cards (`data-lounge-card`, "All details", the second list) | PG-T12 and its T-T5 case (plates 12 px or more, inset) |
+| `commerce.spec.ts:220`, `:293`, `:311`, `round14-directory.spec.ts:835` (outlet half), `services-redesign2.spec.ts:60` | the outlet page's six facts, "Not published" rows, the place band photograph | the outlet test (Where and Hours only, no band) |
+| `layout-round4.spec.ts:42`, `:164` | the transit verdict summary above the form; a source list per section | Transit tests; HO-5 (one Sources) |
+| `floor-plan-round11.spec.ts:256` | the 13 unplaced cards open on the page | "Not on the plan" tests |
+
+Seen, not caused by this step's changes: `round14-directory.spec.ts:1031` (the shops directory's filter rail cue, both
+runs; B4 does not change that page beyond the plate line's first letter) and, under load average 8 only,
+`round14-board.spec.ts:810` and `round15-airport.spec.ts:249` (both pass on build 7 at normal load).
+
+### Unfinished
+
+- **Lounges and KLIA Transit are over the phone height budget** (estimates 4,530 / 4,100 and 5,238 / 4,400 in English;
+  request 5 for Transit). Lounges is 13 tiles and rows with the spec's content (plate, name, location, hours, links);
+  the next step would be rows instead of tiles on phones, which the spec does not ask for.
+- **Terminal map block 3**: the level tabs are still a scrolling segmented control on phones (the spec asks for a
+  "Level 5 ▾" select), the search is still under the plan (the plan's search button jumps to it) and the Key is a closed
+  disclosure rather than a popover.
+- **Facilities' first screen** has 24 choices at 390 (budget 18): every kind row counts.
+- **The fix-log's request 4** (deleting the round-14 components and CSS) and the old-assertion rewrites are for I2 and
+  B6.

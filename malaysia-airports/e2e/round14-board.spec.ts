@@ -604,9 +604,10 @@ test.describe('F-T10, F-T11: the way back from a flight page and the URL', () =>
     expect(Math.abs(box.y + box.height / 2 - height / 2), 'near the centre').toBeLessThan(height / 4);
     await fresh.close();
 
-    // From a flight page: "Flights" in its trail carries the fragment back.
+    // From a flight page: "‹ Flights" carries the fragment back (round 15: the page also has the
+    // local nav, whose Flights pill goes to the board without a fragment).
     await page.goto('/en/kul/flights/mh2626-20261118-d');
-    const back = page.getByRole('main').getByRole('link', { name: 'Flights', exact: true }).first();
+    const back = page.locator('main [data-back-link]');
     await expect(back).toHaveAttribute('href', '/en/kul/flights?dir=d#mh2626-20261118-d');
     await back.click();
     await expect(page.locator('main [data-board-list] [data-flight-id="mh2626-20261118-d"]').getByRole('link')).toBeFocused({ timeout: 30_000 });
