@@ -1020,3 +1020,190 @@ test.describe('round 15 shell: footer, chooser, search palette and concierge pan
     });
   }
 });
+
+/**
+ * Round 15 verify, stream A's findings (docs/qa/fixes/round15-verify.md, FX-AC): focus after the
+ * Sections panel's "Change airport" (V4-02, AX-T4), the first paint's airport button and alert strip
+ * (L-9, V4-03, V4-08), reduced motion with no transition objects at all (V4-07, RM-T1), the phone
+ * Menu's close target (V4-09, AX-T7), the footer's separators (V5-05), the cheap flight 404's notices
+ * (V3-09, HO-T1) and the search answer for a flight number that is not on the boards (V5-03).
+ */
+test.describe('round 15 verify: shell (FX-AC)', () => {
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'opens its own 390 and 1440 contexts');
+  });
+
+  for (const width of [390, 1440] as const) {
+    test(`V4-02 AX-T4: Sections › Change airport › Escape returns focus to the control that opened the flow (${width})`, async ({ browser }) => {
+      // The airport's local nav on an airport page.
+      {
+        const { context, page } = await newPage(browser, width);
+        await page.goto('/en/kul/transport');
+        const sections = page.locator('[data-local-nav] button[aria-controls]').first();
+        await hydrated(sections);
+        await sections.focus();
+        await page.keyboard.press('Enter');
+        const change = page.locator('[data-sections-panel]').filter({ visible: true }).getByRole('link', { name: /Change airport/ });
+        await expect(change).toBeVisible();
+        await change.focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('dialog').last()).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => document.activeElement?.closest('[data-local-nav]') !== null && document.activeElement?.tagName === 'BUTTON')).toBe(true);
+        await context.close();
+      }
+      // The header's airport button (KLIA chosen) on a page outside /[airport].
+      {
+        const { context, page } = await newPage(browser, width, { airport: 'kul' });
+        await page.goto('/en/help');
+        const button = header(page).locator('[data-airport-switcher="header"]');
+        await expect(button).toHaveAttribute('data-airport-state', 'sections');
+        await hydrated(button);
+        await button.focus();
+        await page.keyboard.press('Enter');
+        const change = page.locator('[data-sections-panel]').filter({ visible: true }).getByRole('link', { name: /Change airport/ });
+        await expect(change).toBeVisible();
+        await change.focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('dialog').last()).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-airport-switcher'))).toBe('header');
+        await context.close();
+      }
+    });
+  }
+
+  test('L-9, V4-03, V4-08: the first paint has the final airport button and alert strip (scripts held back)', async ({ browser }) => {
+    const hold = async (page: Page) => page.route(/\/_next\/static\/chunks\/.*\.js/, () => {});
+    // An airport page: "Change" before any script of the page has run.
+    for (const width of [390, 1440] as const) {
+      const { context, page } = await newPage(browser, width);
+      await hold(page);
+      await page.goto('/en/kul', { waitUntil: 'domcontentloaded' });
+      const button = header(page).locator('[data-airport-switcher="header"]');
+      await expect(button.locator('[data-airport-label="change"]')).toBeVisible();
+      await expect(button.locator('[data-airport-label="choose"]')).toBeHidden();
+      await context.close();
+    }
+    // KLIA remembered, a page outside /[airport]: the name, not "Choose airport".
+    {
+      const { context, page } = await newPage(browser, 1440, { airport: 'kul' });
+      await hold(page);
+      await page.goto('/en/help', { waitUntil: 'domcontentloaded' });
+      const button = header(page).locator('[data-airport-switcher="header"]');
+      await expect(button.locator('[data-airport-label="choose"]')).toBeHidden();
+      const named = button.locator('[data-airport-label="sections"]');
+      await expect(named).toBeVisible();
+      expect(await named.evaluate((element) => getComputedStyle(element, '::before').content)).toBe('"KLIA"');
+      await context.close();
+    }
+    // The home: <html data-page="home"> before the strip is parsed, so the demonstration strip is in the first paint.
+    {
+      const { context, page } = await newPage(browser, 1440);
+      await hold(page);
+      await page.goto('/en', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).toHaveAttribute('data-page', 'home');
+      await expect(page.locator('[data-alert-strip]').first()).toBeVisible();
+      await context.close();
+    }
+    // After hydration the script's attributes are gone, and a client navigation keeps the right label.
+    {
+      const { context, page } = await newPage(browser, 1440);
+      await page.goto('/en/kul');
+      const button = header(page).locator('[data-airport-switcher="header"]');
+      await hydrated(button);
+      await expect(page.locator('html')).not.toHaveAttribute('data-airport-path', /.*/);
+      await expect(button).toHaveAttribute('data-airport-state', 'change');
+      await context.close();
+    }
+  });
+
+  for (const source of ['media', 'setting'] as const) {
+    test(`V4-07 RM-T1: with reduced motion (${source}) opening and swapping menus, the chooser and the Sections sheet start no animation or transition`, async ({ browser }) => {
+      const context = await browser.newContext({ ...contextOptions(1440), reducedMotion: source === 'media' ? 'reduce' : 'no-preference' });
+      await context.addInitScript((setting) => {
+        try {
+          localStorage.setItem('ma:preferences:v1', JSON.stringify({ theme: 'light', textSize: 100, highContrast: false, reducedMotion: setting }));
+          localStorage.setItem('ma:airport:v1', JSON.stringify({ airport: 'kul' }));
+        } catch {
+          // Storage can be unavailable.
+        }
+      }, source === 'setting');
+      const page = await context.newPage();
+      await page.goto('/en/help');
+      await hydrated(menuButton(page, 'flights'));
+      const running = () => page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running' || animation.pending).map((animation) => `${animation.constructor.name} ${(animation as CSSTransition).transitionProperty ?? ''} ${(animation.effect?.getComputedTiming().duration ?? '')}`));
+      await menuButton(page, 'flights').click();
+      expect(await running(), 'open a menu').toEqual([]);
+      await menuButton(page, 'guides').click();
+      expect(await running(), 'swap menus').toEqual([]);
+      await page.keyboard.press('Escape');
+      const airport = header(page).locator('[data-airport-switcher="header"]');
+      await airport.click();
+      await expect(page.locator('[data-sections-panel]').filter({ visible: true })).toBeVisible();
+      expect(await running(), 'the Sections sheet').toEqual([]);
+      await page.locator('[data-sections-panel]').filter({ visible: true }).getByRole('link', { name: /Change airport/ }).click();
+      await expect(page.getByRole('dialog').last()).toBeVisible();
+      expect(await running(), 'the chooser').toEqual([]);
+      await context.close();
+    });
+  }
+
+  test('V4-09 AX-T7: the phone Menu\'s "Close menu" is a 44 x 44 target', async ({ browser }) => {
+    for (const lang of LANGS) {
+      const { context, dialog } = await openSheet(browser, lang);
+      const close = dialog.getByRole('button', { name: lang === 'en' ? 'Close menu' : /Tutup/ }).first();
+      const box = (await close.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await context.close();
+    }
+  });
+
+  test('V5-05: in the footer a separator never starts a line ("Penang ·", not "· Kota Kinabalu")', async ({ browser }) => {
+    for (const lang of LANGS) {
+      const { context, page } = await newPage(browser, 1440);
+      await page.goto(localised('/help', lang));
+      const starts = await page.locator('[data-site-footer] [data-separator]').evaluateAll((separators) =>
+        separators.filter((separator) => {
+          const before = separator.previousElementSibling;
+          return before ? Math.abs(before.getBoundingClientRect().top - separator.getBoundingClientRect().top) > 4 : true;
+        }).length,
+      );
+      expect(starts).toBe(0);
+      await context.close();
+    }
+  });
+
+  test('V3-09 HO-T1: an unknown flight id answers 404 with the concept banner and the trademark credit', async ({ request }) => {
+    for (const lang of LANGS) {
+      const response = await request.get(`/${lang}/kul/flights/zz9999-20261118-d`);
+      expect(response.status()).toBe(404);
+      const html = await response.text();
+      expect(html).toContain('data-concept-banner=""');
+      expect(html).toContain(`href="/${lang}/about-this-prototype"`);
+      expect(html).toContain('data-legal=""');
+      expect(html.length).toBeLessThan(30_000);
+    }
+  });
+
+  test('V5-03: a whole flight number not on the boards is answered first; flights are grouped by direction', async ({ browser }) => {
+    const { context, page } = await newPage(browser, 1440);
+    await page.goto('/en/search?q=MH%201');
+    const main = page.getByRole('main');
+    await expect(main.locator('[data-flight-not-found]')).toContainText('No flight MH 1 on today’s demonstration boards.', { timeout: 15_000 });
+    const flights = main.locator('#search-flights').locator('..');
+    if ((await flights.count()) > 0) {
+      await expect(main.locator('[data-flight-not-found]')).toContainText('Similar numbers:');
+      const headings = await main.locator('[data-flight-direction] > h3').allInnerTexts();
+      expect(headings.length).toBeGreaterThan(0);
+      for (const heading of headings) expect(['Departures', 'Arrivals']).toContain(heading.trim());
+    }
+    await page.goto('/en/search?q=MH%209999');
+    await expect(main.locator('[data-flight-not-found]')).toContainText('No flight MH 9999', { timeout: 15_000 });
+    await expect(main.locator('[data-flight-not-found] a[href="/en/flights"]')).toBeVisible();
+    await context.close();
+  });
+});

@@ -13,6 +13,7 @@ import {
   RECOGNITION_FACTS,
   pick,
 } from '@/content';
+import { BOARD, LEADERSHIP_RETRIEVED, MANAGEMENT } from '@/content/leadership';
 import { getT, toLang } from '@/lib/i18n';
 import { nodeLabel } from '@/lib/nav/site-tree';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -147,6 +148,10 @@ export default async function CorporateAboutPage() {
           </CorporateDisclosure>
         </div>
         <OpenOnHash ids={['privatisation', 'companies', 'agreements', 'recognition']} />
+        {/* V3-06: the board's and the management team's sizes, counted from the leadership records. */}
+        <p className="type-body corp-more text-ink" data-fact="leadership-size">
+          {t('corporatePages.round15.leadershipSummary', { board: BOARD.length, management: MANAGEMENT.length })} {t('corporatePages.about.leadership.lead', { date: formatPartialDate(LEADERSHIP_RETRIEVED, lang) })}
+        </p>
         <LocaleLink href="/corporate/leadership" className="link-action corp-more">
           {nodeLabel('corp.leadership', t)}
           <Icon name="chevron-right" strokeWidth={2} className="size-4" />
@@ -165,7 +170,8 @@ export default async function CorporateAboutPage() {
           sourcesGroup(t('corporatePages.about.ownership.title'), facts(ownership)),
           sourcesGroup(t('corporatePages.about.brand.title'), facts(brand)),
           sourcesGroup(t('corporatePages.round15.moreTitle'), [...facts(companies), ...facts(agreements), ...facts(awards)]),
-          sourcesGroup(t('corporatePages.governance.identityTitle'), registration.map((fact) => ({ label: `${fact.label}: ${fact.value}`, sources: fact.sources }))),
+          // HC-GO4 (V3-06): the old registration number keeps its caveat and its provenance label.
+          sourcesGroup(t('corporatePages.governance.identityTitle'), registration.map((fact) => ({ label: `${fact.label}: ${fact.value} [${t(`provenance.${fact.provenance}.short`)}]${fact.note ? `. ${fact.note}` : ''}`, sources: fact.sources }))),
         ]}
       />
     </Container>

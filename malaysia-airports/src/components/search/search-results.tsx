@@ -22,6 +22,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
 import { Highlight } from './highlight';
+import { carriesFlightNumber, parseFlightNumber } from '@/lib/search/flight-number';
 import { loadSearchIndex, rememberSearch, useSiteSearch } from './site-search';
 
 /** Round 15 (spec 2.8, 3.21): the palette's empty state, the same six destinations in the same order. */
@@ -39,6 +40,20 @@ const QUICK_LINKS: readonly { id: NodeId; icon: IconKey }[] = [
  * JavaScript), then Find a flight, Terminal map, Transport, Parking and Travel notices, labelled and
  * linked from the site tree (sections under the network rule).
  */
+/**
+ * The page before the query is read (the Suspense fallback, also the server HTML): the field's box and
+ * the six quick links, the empty page's real content, so the first paint is the page and nothing moves
+ * when the results component takes over (no reserved blank band, lead amendment L-1).
+ */
+export function SearchFallback() {
+  return (
+    <div className="flex flex-col gap-8">
+      <Skeleton className="h-14 w-full rounded-pill sm:h-16" />
+      <QuickLinks />
+    </div>
+  );
+}
+
 function QuickLinks() {
   const t = useT();
   const nav = useNavData();
@@ -110,6 +125,25 @@ export function SearchResults() {
     window.history.replaceState(null, '', `${window.location.pathname}${suffix ? `?${suffix}` : ''}`);
   };
 
+  // V5-03: a whole flight number ("MH 1") that no listed flight carries is answered plainly first,
+  // before the near numbers the type-ahead finds (or alone, with the way to the boards).
+  const asked = parseFlightNumber(text);
+  const missing = asked !== null && results.status === 'ready' && !results.flights.some((flight) => carriesFlightNumber(flight, asked));
+  const notFound = missing ? (
+    <p data-flight-not-found="" className="type-body flex flex-wrap items-baseline gap-x-2 px-1 text-ink">
+      <span className="font-semibold">{t('search.flightNotFound', { flight: asked.display })}</span>
+      {results.flights.length > 0 ? (
+        <span className="text-ink-2">{t('search.flightSimilar')}</span>
+      ) : (
+        <LocaleLink href="/flights" className="link-action">
+          {t('search.flightFind')}
+          <Icon name="chevron-right" size="sm" strokeWidth={2} />
+        </LocaleLink>
+      )}
+    </p>
+  ) : null;
+  // V5-03 (V5-15): departures and arrivals under their own headings, as in the home field's list.
+  const byDirection = (['d', 'a'] as const).map((direction) => ({ direction, list: results.flights.filter((flight) => flight.direction === direction) })).filter((group) => group.list.length > 0);
   const flights =
     results.flights.length > 0 ? (
       <section aria-labelledby="search-flights" className="min-w-0">
@@ -119,12 +153,22 @@ export function SearchResults() {
           <span className="type-data-sm inline-flex h-6 min-w-6 items-center justify-center rounded-pill bg-fill px-2 text-ink-2">{results.flights.length}</span>
           <DemoTag size="md" />
         </h2>
-        <div className="surface-board @container/board overflow-hidden rounded-lg border border-line">
-          <ul aria-label={t('search.types.flight')}>
-            {results.flights.map((flight) => (
-              <FlightRow key={`${flight.airport}-${flight.id}`} flight={flight} showAirport={!scoped} onNavigate={() => rememberSearch(text)} />
-            ))}
-          </ul>
+        <div className="flex flex-col gap-4">
+          {byDirection.map(({ direction, list }) => {
+            const label = t(direction === 'd' ? 'common.labels.departures' : 'common.labels.arrivals');
+            return (
+              <div key={direction} data-flight-direction={direction}>
+                <h3 className="type-title-sm mb-2 px-1 text-ink">{label}</h3>
+                <div className="surface-board @container/board overflow-hidden rounded-lg border border-line">
+                  <ul aria-label={label}>
+                    {list.map((flight) => (
+                      <FlightRow key={`${flight.airport}-${flight.id}`} flight={flight} showAirport={!scoped} onNavigate={() => rememberSearch(text)} />
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            );
+          })}
         </div>
         {/* The demonstration footnote, only while flights are listed (spec 2.8). */}
         <p data-flights-footnote="" className="type-body-sm mt-2 text-ink-2">
@@ -199,7 +243,12 @@ export function SearchResults() {
         </div>
       ) : null}
 
-      {searching && results.flightShaped ? flights : null}
+      {searching && results.flightShaped ? (
+        <>
+          {notFound}
+          {flights}
+        </>
+      ) : null}
 
       {results.groups.map((group) => (
         <section key={group.type} aria-labelledby={`search-${group.type}`} className="min-w-0">
@@ -257,7 +306,12 @@ export function SearchResults() {
         </section>
       ))}
 
-      {searching && !results.flightShaped ? flights : null}
+      {searching && !results.flightShaped ? (
+        <>
+          {notFound}
+          {flights}
+        </>
+      ) : null}
 
       {searching && results.status === 'ready' && results.total === 0 ? (
         <EmptyState

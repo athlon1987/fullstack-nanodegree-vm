@@ -221,7 +221,10 @@ test.describe('concierge intents (9.1 item 4)', () => {
 
     const queue = await askTurn(page, 'What is the queue at immigration right now at KLIA?');
     await expect(queue.locator('p.type-body-lg')).toHaveText('There is no live queue data yet. The waiting times we show are demonstration estimates, not measurements.');
-    await expect(queue.locator('[data-provenance="demo"]').first()).toBeVisible();
+    // Round 15 verify (V3-03, HO-2): the answer's demonstration banner is its one Demo label; the
+    // estimate under it carries no Demo tag of its own.
+    await expect(queue.locator('[data-demo-banner]')).toBeVisible();
+    await expect(queue.locator('[data-demo-marker], [data-demo-banner]')).toHaveCount(1);
     await expect(queue.getByRole('list', { name: 'Official contacts' })).toHaveCount(0);
 
     const weather = await askTurn(page, 'What will the weather be like tomorrow?');

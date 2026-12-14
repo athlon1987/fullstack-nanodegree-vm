@@ -57,7 +57,7 @@ export const conciergePageEn = {
   },
   composer: {
     label: 'Your question',
-    placeholder: 'Type your question',
+    placeholder: 'Your question',
     send: 'Ask',
     sending: 'Asking',
     tooLong: 'Please keep your question under {max} characters.',
@@ -450,7 +450,7 @@ export const conciergePageMs: typeof conciergePageEn = {
   },
   composer: {
     label: 'Soalan anda',
-    placeholder: 'Taip soalan anda',
+    placeholder: 'Soalan anda',
     send: 'Tanya',
     sending: 'Sedang bertanya',
     tooLong: 'Sila pastikan soalan anda kurang daripada {max} aksara.',

@@ -345,6 +345,10 @@ export const ms: Dictionary = {
     failed: 'Carian tidak dapat dimuatkan. Semak sambungan anda dan cuba lagi.',
     quickLinks: 'Pautan pantas',
     flightsDemo: 'Penerbangan ialah data demonstrasi',
+    // V5-03 (draf): nombor penerbangan lengkap yang tiada pada papan hari ini.
+    flightNotFound: 'Tiada penerbangan {flight} pada papan demonstrasi hari ini.',
+    flightSimilar: 'Nombor yang hampir sama:',
+    flightFind: 'Cari penerbangan',
     pageLead: 'Penerbangan, lapangan terbang, kemudahan, pengangkutan, panduan dan bantuan dalam satu carian.',
     scopeLabel: 'Cari dalam',
     openFullResults: 'Lihat semua hasil untuk "{query}"',
@@ -776,7 +780,7 @@ export const ms: Dictionary = {
       guide: {
         firstTime: 'Terbang kali pertama',
         departing: 'Berlepas',
-        checkIn: 'Daftar masuk dan serahan bagasi',
+        checkIn: 'Daftar masuk dan bagasi',
         security: 'Keselamatan',
         baggage: 'Mengemas dan bagasi',
         immigrationCustoms: 'Imigresen dan kastam',

@@ -15,6 +15,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConciergeAnswerView } from './concierge-answer';
+import { CONCIERGE_OPT_IN_EVENT } from './concierge-opt-in-button';
 import { isInterrupted, prepareOnDevice, useConcierge, type ConciergeTurn } from './use-concierge';
 
 const EXAMPLE_KEYS = ['checkIn', 'transfer', 'sentral', 'eat', 'delay', 'prayer', 'layover', 'parking', 'lost', 'wheelchair', 'wifi'] as const;
@@ -85,7 +86,7 @@ function Consent({ onAccept, onDecline }: { onAccept: () => void; onDecline?: ()
  * The privacy line above the conversation, in the server HTML (performance-12): what happens to
  * a question now, and the switch between answers on this device and the concierge service.
  */
-function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { consent: boolean; onTurnOn: () => void; onTurnOff: () => void; expanded: boolean; compact: boolean }) {
+function PrivacyNotice({ consent, onTurnOff, compact }: { consent: boolean; onTurnOff: () => void; compact: boolean }) {
   const t = useT();
   if (compact || !consent) {
     // Round 15 (spec 2.8, 3.22): one privacy line, "Nothing you type is stored. Privacy ›" (true on
@@ -106,15 +107,13 @@ function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { co
             </LocaleLink>
           ) : null}
         </p>
+        {/* L-2 (2026-12-14): the way in, "AI wording and saved flight", is in the page's "How answers
+            are put together" (`ConciergeOptInButton`); once the service is on, the way back stays here. */}
         {consent ? (
           <Button variant="quiet" size="sm" iconStart="shield-check" onClick={onTurnOff}>
             {t('conciergePage.onDevice.turnOff')}
           </Button>
-        ) : compact ? null : (
-          <Button variant="quiet" size="sm" iconStart="sparkles" aria-expanded={expanded} onClick={onTurnOn}>
-            {t('conciergePage.onDevice.turnOn')}
-          </Button>
-        )}
+        ) : null}
       </div>
     );
   }
@@ -127,15 +126,9 @@ function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { co
           {t('conciergePage.consent.privacyLink')}
         </LocaleLink>
       </p>
-      {consent ? (
-        <Button variant="quiet" size="sm" iconStart="shield-check" onClick={onTurnOff}>
-          {t('conciergePage.onDevice.turnOff')}
-        </Button>
-      ) : (
-        <Button variant="quiet" size="sm" iconStart="sparkles" aria-expanded={expanded} onClick={onTurnOn}>
-          {t('conciergePage.onDevice.turnOn')}
-        </Button>
-      )}
+      <Button variant="quiet" size="sm" iconStart="shield-check" onClick={onTurnOff}>
+        {t('conciergePage.onDevice.turnOff')}
+      </Button>
     </div>
   );
 }
@@ -383,6 +376,28 @@ export function ConciergeChat({ variant, initialQuestion, toolbarEnd }: Concierg
     concierge.revoke();
     setAnnouncement(t('conciergePage.onDevice.announceOff'));
   };
+  // L-2 (2026-12-14): the page's "AI wording and saved flight" lives in "How answers are put together"
+  // and opens the consent step here; focus moves to that step once it renders.
+  const focusConsent = useRef(false);
+  useEffect(() => {
+    if (variant !== 'page') return;
+    const open = () => {
+      if (consent) return;
+      focusConsent.current = true;
+      setOptIn('service');
+    };
+    window.addEventListener(CONCIERGE_OPT_IN_EVENT, open);
+    return () => window.removeEventListener(CONCIERGE_OPT_IN_EVENT, open);
+  }, [variant, consent]);
+  useEffect(() => {
+    if (!optIn || !focusConsent.current) return;
+    focusConsent.current = false;
+    const section = privacyRef.current?.querySelector<HTMLElement>('section');
+    if (!section) return;
+    section.tabIndex = -1;
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [optIn]);
   const onFlightChange = (on: boolean) => {
     if (on && !consent) {
       setOptIn('flight');
@@ -476,7 +491,7 @@ export function ConciergeChat({ variant, initialQuestion, toolbarEnd }: Concierg
       {/* In the panel the conversation scrolls on its own, so the question field stays in view. */}
       <div className={cn('flex flex-col gap-8', variant === 'panel' && '-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2')}>
         <div ref={privacyRef} className="flex flex-col gap-4">
-          <PrivacyNotice compact={variant === 'panel'} consent={consent} expanded={optIn !== null} onTurnOn={() => setOptIn((value) => (value ? null : 'service'))} onTurnOff={turnOff} />
+          <PrivacyNotice compact={variant === 'panel'} consent={consent} onTurnOff={turnOff} />
           {optIn && !consent ? <Consent onAccept={acceptOptIn} onDecline={() => setOptIn(null)} /> : null}
         </div>
         {variant === 'panel' && turns.length === 0 ? <Examples keys={PANEL_EXAMPLES} onAsk={(question) => submit(question)} disabled={busy} /> : null}

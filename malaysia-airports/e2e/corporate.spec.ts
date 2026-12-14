@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { hideAlertStrip } from './support/alert-strip';
 import { expectNoAxeViolations } from './support/axe';
+import { htmlText } from './support/round15';
 
 /**
  * Journeys for the corporate section and the transparency pages (about this prototype, privacy,
@@ -234,7 +235,9 @@ test.describe('corporate', () => {
     // The earlier years are one closed list; ownership and the board are one link to About.
     await expect(disclosure(page, 'Earlier reports, 2014 to 2022')).toHaveCount(1);
     await expect(disclosure(page, 'Earlier reports, 2014 to 2022')).not.toHaveAttribute('open', '');
-    await expect(main.getByRole('link', { name: 'Ownership and board' })).toHaveAttribute('href', '/en/corporate/about#ownership');
+    // V2-03 (BU-6e): one row into About for ownership, the board and the Operating Agreements.
+    await expect(main.getByRole('link', { name: 'Ownership, board and Operating Agreements' })).toHaveAttribute('href', '/en/corporate/about#ownership');
+    await expect(main.locator('[data-block="governance-links"] a')).toHaveCount(1);
   });
 
   test('the media centre lists news and statistics, and a story shows its sources', async ({ page }) => {
@@ -350,5 +353,46 @@ test.describe('transparency pages', () => {
     await expect(main.getByRole('heading', { level: 1, name: 'Terms of use' })).toBeVisible();
     await expect(main.getByRole('heading', { name: 'Official channels prevail' })).toBeVisible();
     await expectNoAxeViolations(page);
+  });
+});
+
+/**
+ * Round 15 verify (V3-06, V3-07, CM-T5; docs/qa/fixes/round15-verify.md): the round-14 corporate facts
+ * the cut list keeps (HC-NW3 "Keep (only home)", HC-NW4 "Keep, flatten", HC-GO4 "Move") and the official
+ * sustainability link are on a page again, in English and Malay.
+ */
+test.describe('round 15 verify: corporate facts kept (FX-AC)', () => {
+  test('Our airports: the passenger note, the Aerotrain trains and the baggage store', async ({ request }) => {
+    for (const [lang, texts] of [
+      ['en', ['about 61% of all passengers in Malaysia', 'Innovia APM 300R', 'early bag store with 2,500 positions']],
+      ['ms', ['61% daripada semua penumpang di Malaysia', 'Innovia APM 300R', '2,500 kedudukan']],
+    ] as const) {
+      const text = htmlText(await (await request.get(`/${lang}/corporate/network`)).text());
+      for (const fact of texts) expect(text, `${lang}: ${fact}`).toContain(fact);
+    }
+  });
+
+  test('About: the Board and management sizes, the leadership date, and the registration number with its caveat', async ({ request }) => {
+    const en = htmlText(await (await request.get('/en/corporate/about')).text());
+    expect(en).toContain('the 11-member Board of Directors and the 18-member management team');
+    expect(en).toContain('Leadership as of 5 December 2026');
+    expect(en).toContain('487092-W');
+    expect(en).toContain('The current 12-digit number was not captured.');
+    const ms = htmlText(await (await request.get('/ms/corporate/about')).text());
+    expect(ms).toContain('Lembaga Pengarah seramai 11 orang');
+    expect(ms).toContain('Nombor 12 digit semasa tidak diperoleh.');
+    const leadership = htmlText(await (await request.get('/en/corporate/leadership')).text());
+    expect(leadership).toContain('The Managing Director and the 17 executives who run the company day to day.');
+  });
+
+  test('Sustainability links Malaysia Airports\' own sustainability pages', async ({ request }) => {
+    for (const [lang, label] of [
+      ['en', 'Sustainability on the corporate website'],
+      ['ms', 'Kelestarian di laman web korporat'],
+    ] as const) {
+      const html = await (await request.get(`/${lang}/corporate/sustainability`)).text();
+      expect(html).toContain('href="https://corporate.malaysiaairports.com.my/en/sustainability/memorable-airport-experiences"');
+      expect(htmlText(html)).toContain(label);
+    }
   });
 });

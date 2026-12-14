@@ -1,7 +1,8 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { CARBON_ACCREDITATIONS, SUSTAINABILITY_TARGETS, getAirport, localizeAirport, pick } from '@/content';
+import { CARBON_ACCREDITATIONS, CORPORATE_LINKS, SUSTAINABILITY_TARGETS, getAirport, localizeAirport, pick } from '@/content';
+import { ExternalLink } from '@/components/common/external-link';
 import { getT, toLang } from '@/lib/i18n';
 import { nodeLabel } from '@/lib/nav/site-tree';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -89,6 +90,12 @@ export default async function CorporateSustainabilityPage() {
           <Icon name="chevron-right" strokeWidth={2} className="size-4" />
         </LocaleLink>
       ) : null}
+      {/* V3-07 (CM-T5): Malaysia Airports' own sustainability reporting, beyond the targets above. */}
+      <p className="corp-links" data-block="sustainability-official">
+        <ExternalLink variant="action" href={CORPORATE_LINKS.sustainability.url} className="type-body text-ink">
+          {t('corporatePages.sustainability.officialAction')}
+        </ExternalLink>
+      </p>
       <PageSources
         t={t}
         className="corp-sources"

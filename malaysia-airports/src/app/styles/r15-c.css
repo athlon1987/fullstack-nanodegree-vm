@@ -121,11 +121,25 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* AX-T8 (V4-06): at the site's 125 % text size the field's side padding and gap are 4 px narrower, so
+   the phone hint ("Delay, lost item, wheelchair", 267 px there) is whole in a 390 px window. */
+html[data-text-size='125'] .help-find {
+  padding-inline: 0.875rem;
+  gap: 0.5rem;
+}
 /* WCAG 1.4.12: with text spacing a long Malay word ("kebolehcapaian") is wider than a phone tile; it
    breaks inside the word rather than pushing the grid off the screen. No effect at normal spacing.
    (S0's .tile-name keeps overflow-wrap: normal so the hubs' and the home's words stay whole; I1.) */
 :is([data-block='help-topics'], [data-block='corporate-sections'], .corp-panel-tiles) .tile-name {
   overflow-wrap: anywhere;
+}
+/* AX-T8 (V4-06): at the 125 % text size a phone's third of the width is narrower than "Assistance",
+   "complaints" or "accessibility", which then broke inside the word. Below 48rem these two grids take
+   two columns at that size, so every word stays whole (five rows instead of three). */
+@media (width < 48rem) {
+  html[data-text-size='125'] :is([data-block='help-topics'], [data-block='corporate-sections']) .tile-grid {
+    --tile-cols: 2;
+  }
 }
 @container (width >= 30rem) {
   .help-find-short {
@@ -189,31 +203,6 @@
   }
 }
 
-/*
- * I4 (spec 3.14's first-screen count, BU-6e): the title, the search and the nine topics fill the first
- * screen, so the common questions (deep links into the same topics) start on the next one. The
- * minimum height is the window less the chrome above (banner and header, 88 / 92 px) and the next
- * block's margin and heading, so its first row sits just below the fold.
- */
-.help-first {
-  min-height: calc(100svh - 11.5rem);
-}
-@media (width >= 48rem) {
-  .help-first {
-    min-height: calc(100svh - 14.5rem);
-  }
-}
-
-/*
- * I4 (spec 3.15: phone ≤ 14, desktop ≤ 18): a help topic's title and questions fill the first screen;
- * the Related line, the exit row and the sources begin on the next one (a short topic leaves space
- * under its questions; a long one is unchanged). The window less the chrome above (88 / 92 px) and the
- * Related line's margin.
- */
-.help-topic-first {
-  min-height: calc(100svh - 6.5rem);
-}
-
 /* Blocks below the first screen: 56 px apart on phones, 88 px from 48rem (the mockup's `.blk`). */
 .help-block {
   margin-top: 3.5rem;
@@ -261,6 +250,23 @@
 .help-row-answer {
   font-weight: 400;
   color: var(--color-ink-2);
+}
+/* V2-03: a common question opens in place (its answer, then the link into its topic). */
+summary.help-row {
+  cursor: pointer;
+  list-style: none;
+}
+summary.help-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.help-row-body {
+  padding: 0 1rem 1rem;
+}
+@media (width >= 48rem) {
+  .help-row-body {
+    padding: 0 1.5rem 1.25rem;
+  }
 }
 .help-row-chevron {
   width: 1.125rem;
@@ -669,20 +675,6 @@
 }
 
 /* Blocks: 56 px apart on phones, 88 px from 48rem (the help centre's rhythm). */
-/*
- * I4 (spec 3.25's first-screen count, BU-6e): on the company overview the title and the nine sections
- * fill the first screen; "In numbers" (with its "Our airports ›", the same page as a tile) starts on the
- * next. The window less the chrome above (banner, header and the local nav: 136 / 144 px) and the next
- * block's margin.
- */
-.corp-overview-first {
-  min-height: calc(100svh - 12rem);
-}
-@media (width >= 48rem) {
-  .corp-overview-first {
-    min-height: calc(100svh - 14rem);
-  }
-}
 .corp-block {
   margin-top: 3.5rem;
 }
@@ -1130,13 +1122,6 @@
 }
 .corp-links {
   margin-top: 0.75rem;
-}
-/* I4 (governance): the title and the integrity cards fill the first screen from 48rem (the window less
-   the chrome above, 144 px, and the next row's 12 px margin). */
-@media (width >= 48rem) {
-  .corp-gov-first {
-    min-height: calc(100svh - 9.5rem);
-  }
 }
 .corp-reports {
   display: grid;
@@ -2660,4 +2645,17 @@ section > .corp-reports {
 [data-contrast='high'] .legal-device {
   border: 1px solid var(--color-line-strong);
   box-shadow: none;
+}
+
+/* LG-T3 (V3-04): below 22.5rem (a 320 px phone) a third of the width is narrower than "Check-in and
+   bag drop", "Immigration and customs" or "Assistance and accessibility", which then took three or
+   four lines. The index tile grids (Travel guides, Help, Company overview) take two columns there,
+   so every name keeps to two lines. */
+@media (width < 22.5rem) {
+  .guides-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is([data-block='help-topics'], [data-block='corporate-sections']) .tile-grid {
+    --tile-cols: 2;
+  }
 }

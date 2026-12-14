@@ -45,7 +45,7 @@ first-screen and height figure below is projected for the new shell as explained
 | | `src/lib/i18n/features/corporate.ts` | `corporatePages.round15` EN and MS (Malay drafts); Business and Sustainability leads cut to one sentence |
 | Styles | `src/app/styles/r15-c.css` | Help centre, rows, topic, FAQ, contact, corporate local nav and panel, corporate blocks, switch, forced-colours and contrast rules |
 | Tests | `e2e/round15-content.spec.ts` (new) | See Tests run |
-| | `e2e/corporate.spec.ts`, `e2e/guides.spec.ts` | The corporate and help journeys rewritten for the new pages (same intent: h1s, navigation, axe, biographies by keyboard, Malay, 360 px) |
+| | `e2e/corporate.spec.ts`, `e2e/guides.spec.ts` | The corporate and help journeys rewritten for the new pages (same intent: h1s, navigation, axe, biographies by keyboard, Malay, 360 px) ; the old file:line → new file:line mapping, and the assertions removed on purpose with their spec rows, are in `round15-verify.md` (V1-05) |
 
 ### Decisions taken (spec "should" items and gaps)
 

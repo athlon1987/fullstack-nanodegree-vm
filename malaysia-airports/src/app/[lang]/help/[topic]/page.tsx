@@ -78,9 +78,9 @@ function HelpTopic({ topic, summary, lang, t }: { topic: string; summary: string
   return (
     <Container className="help-wrap help-topic">
       <JsonLd data={breadcrumbJsonLd(lang, [{ name: help, path: '/help' }, { name: title, path: `/help/${topic}` }])} />
-      {/* The first screen is the topic's title and its questions (spec 3.15: phone ≤ 14); where next
-          (the Related line and the one exit row) and the sources begin on the next screen (I4). */}
-      <div className="help-topic-first">
+      {/* The topic's title and its questions (spec 3.15: phone ≤ 14); where next (the Related line and
+          the one exit row) and the sources follow at the normal gap (no first-screen spacer, L-1). */}
+      <div>
       <div data-block="topic-title">
         <BackLink href="/help" label={help} name={t('helpPages.topic.backName', { parent: help })} />
         <h1 className="type-display-md help-topic-title text-ink">{title}</h1>

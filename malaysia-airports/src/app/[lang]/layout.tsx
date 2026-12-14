@@ -13,6 +13,7 @@ import { sectionAvailability } from '@/components/shell/sections.server';
 import { ShellProvider } from '@/components/shell/shell-context';
 import { SiteFooter } from '@/components/shell/site-footer';
 import { SiteHeader } from '@/components/shell/site-header';
+import { firstPaintScript } from '@/components/shell/first-paint-script';
 import { fontVariables } from '@/fonts';
 import { UrlSync } from '@/lib/hooks/use-url';
 import { clientDictionary, getT, isLang, langParams } from '@/lib/i18n';
@@ -78,6 +79,9 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
     <html lang={lang} className={`${fontVariables} max-md:[scroll-padding-bottom:5.5rem]`} data-alert-strip-shown={alertStrip ? '' : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCES_INIT_SCRIPT }} />
+        {/* The page facts the first paint needs (home or notices, an airport page, the remembered
+            airport): V4-03, L-9, V4-08; see `firstPaintScript`. */}
+        <script dangerouslySetInnerHTML={{ __html: firstPaintScript(lang) }} />
       </head>
       <body className="flex min-h-dvh flex-col">
         <I18nProvider lang={lang} dictionary={clientDictionary(lang)}>
@@ -91,10 +95,10 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
                   prerendered and the strip's height is in the first paint. */}
               <AlertStrip lang={lang} />
               <SiteHeader lang={lang} />
-              {/* I1 (streams A and C): `<main>` is at least the window below the concept banner and the
-                  header, so on a short page the footer starts below the first screen instead of
-                  filling it with its links (BU-2 counts the first screen's choices). */}
-              <main id="main" tabIndex={-1} className="flex min-h-[calc(100svh-var(--header-h)-2rem)] flex-1 flex-col">
+              {/* `flex-1` keeps the footer at the foot of a page shorter than the window (the body is at
+                  least the window). No first-screen spacer (lead amendment L-1, 2026-12-14): the footer
+                  follows the content at the normal gap. */}
+              <main id="main" tabIndex={-1} className="flex flex-1 flex-col">
                 {children}
               </main>
               <SiteFooter lang={lang} />

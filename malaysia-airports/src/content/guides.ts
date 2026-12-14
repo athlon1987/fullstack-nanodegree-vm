@@ -236,7 +236,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'check-in',
-    title: lt('Check-in and bag drop', 'Daftar masuk dan serahan bagasi'),
+    title: lt('Check-in and bag drop', 'Daftar masuk dan bagasi'),
     summary: lt(
       'Deadlines, counters and bag drop, and what must stay out of your checked bag.',
       'Had masa, kaunter dan serahan bagasi, serta perkara yang tidak boleh dimasukkan ke dalam bagasi daftar masuk.',
@@ -887,7 +887,7 @@ export const GUIDES: Guide[] = [
             ),
             provenance: 'estimated',
             sources: ['prototype-method'],
-            actions: [{ label: lt('Check-in and bag drop', 'Daftar masuk dan serahan bagasi'), href: '/guides/check-in' }],
+            actions: [{ label: lt('Check-in and bag drop', 'Daftar masuk dan bagasi'), href: '/guides/check-in' }],
           },
           {
             id: 'passport-control',

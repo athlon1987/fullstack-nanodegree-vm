@@ -1918,12 +1918,17 @@ body {
     /* Polish F2: the instant, slower, crossfade and flash durations are no longer emitted (nothing
        reads them, see the plain `@theme` block); give one its zero here when it gains a user. */
   }
+  /* RM-T1 (V4-07): transitions take 0 s, so none starts at all (document.getAnimations() stays
+     empty when a menu or the chooser opens); 0.01ms still created CSSTransition objects. Nothing
+     waits for `transitionend`. Animations keep 0.01ms: the board's Demo label is a scroll-driven
+     animation that must fill its view-timeline range, which a time duration of 0 would not. */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
   ::view-transition-group(*),
@@ -1945,7 +1950,8 @@ html:where([data-motion='reduce'], [data-motion='reduced']) *::before,
 html:where([data-motion='reduce'], [data-motion='reduced']) *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-group(*),
@@ -2001,7 +2007,6 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
  *   scroll reveals are `Reveal` in src/lib/motion, appended board rows ease in with Web Animations)
  *   bubble-in     a chat bubble rises from its corner (on mount)
  *   unfurl        an answer is wiped in from its top (on mount)
- *   stagger-in    the children of an opening panel rise one after another (on mount)
  *   route-draw    a line with pathLength="1" draws itself from its start (on mount)
  *   disclose      a native <details> opens and closes smoothly (interpolate-size)
  * The network map's lines and markers (.network-route, .network-marker) draw inside its scope.
@@ -2063,11 +2068,6 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     transform: translateY(0.375rem);
   }
 }
-@keyframes stagger-in {
-  from {
-    transform: translateY(var(--motion-nudge));
-  }
-}
 /* With `pathLength="1"` and `stroke-dasharray: 1 2` the dash is the whole line; an offset just
    past 1 leaves none of it (and no round cap dot) on the path. */
 @keyframes route-draw {
@@ -2100,25 +2100,6 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
 }
 
 @layer components {
-  /* Siblings are 45 ms apart, up to the sixth (later ones keep the sixth's delay). */
-  .stagger-in > :nth-child(1) {
-    --reveal-i: 0;
-  }
-  .stagger-in > :nth-child(2) {
-    --reveal-i: 1;
-  }
-  .stagger-in > :nth-child(3) {
-    --reveal-i: 2;
-  }
-  .stagger-in > :nth-child(4) {
-    --reveal-i: 3;
-  }
-  .stagger-in > :nth-child(5) {
-    --reveal-i: 4;
-  }
-  .stagger-in > :nth-child(n + 6) {
-    --reveal-i: 5;
-  }
   /* Round 11 (design-system.md 7.8): a key page's clip, over its poster (the same frame), fades in
      on its first frame (`data-ready`, set by HeroVideo); a photograph, not text, changes opacity.
      The Pause/Play button shows only where motion is allowed (below). */
@@ -2222,10 +2203,6 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
       & .route-draw {
         stroke-dasharray: 1 2;
         animation: route-draw var(--duration-draw) var(--ease-in-out) 80ms backwards;
-      }
-      & .stagger-in > * {
-        animation: stagger-in var(--duration-slow) var(--ease-settle) backwards;
-        animation-delay: calc(90ms + var(--reveal-i, 0) * 45ms);
       }
 
       @supports (animation-timeline: view()) {

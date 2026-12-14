@@ -210,8 +210,26 @@ test.describe('A-03 the home field and the site search', () => {
       await waitForHydratedField(field);
       await field.fill(`${number[1].toUpperCase()}${number[2]}`);
       const panel = page.locator('[data-home-field] [role="region"]');
-      await expect(panel.locator('ul[aria-label] > li')).not.toHaveCount(0, { timeout: 15_000 });
-      if ((await panel.locator('ul[aria-label] > li').count()) === 1) {
+      const rows = panel.locator('ul[aria-label] > li');
+      await expect(rows).not.toHaveCount(0, { timeout: 15_000 });
+      // V1-03: the panel lists the chosen airport's departures first and adds the other airports' flights
+      // when the network feed answers (about 50 to 150 ms later). Decide only once it has settled: the
+      // network is idle and the row count has not changed for 500 ms. Counting at the first row raced the
+      // second feed, and the field's own rule (2 matches open the search page) then beat the test.
+      await page.waitForLoadState('networkidle').catch(() => {});
+      let settled = -1;
+      await expect
+        .poll(
+          async () => {
+            const count = await rows.count();
+            const same = count === settled;
+            settled = count;
+            return same;
+          },
+          { intervals: [500], timeout: 15_000 },
+        )
+        .toBe(true);
+      if ((await rows.count()) === 1) {
         await field.press('Enter');
         await expect(page).toHaveURL(new RegExp(`/${lang}/kul/flights/${number[1]}${number[2]}-\\d{8}-d$`));
       } else {

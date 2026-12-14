@@ -59,9 +59,9 @@ export default async function CorporateGovernancePage() {
 
   return (
     <Container className="corp-wrap">
-      {/* I4: from 48rem the title and the integrity cards fill the first screen, so the two rows into
-          About (one path, two anchors: BU-6e) and the reports (BU-2, 18 at 1440) start on the second. */}
-      <div className="corp-gov-first">
+      {/* The title and the integrity cards; the rows below follow at the normal gap (no first-screen
+          spacer, lead amendment L-1). */}
+      <div>
         <CorporateTitle lang={lang} title={title} lead={t('corporatePages.governance.lead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }, { name: title, path: '/corporate/governance' }]} />
         <div className="corp-cards" data-block="integrity">
           <section aria-labelledby="whistle-title" className="corp-card">
@@ -109,16 +109,12 @@ export default async function CorporateGovernancePage() {
           </section>
         </div>
       </div>
+      {/* One row into About (BU-6e: one path, linked once; V2-03): ownership, the board and the
+          Operating Agreements are three sections of that page, in that order. */}
       <ul className="corp-rows corp-links" data-block="governance-links">
         <li>
           <LocaleLink href="/corporate/about#ownership" className="help-row">
-            <span className="min-w-0">{t('corporatePages.governance.ownershipTitle')}</span>
-            <Icon name="chevron-right" strokeWidth={2} className="help-row-chevron" />
-          </LocaleLink>
-        </li>
-        <li>
-          <LocaleLink href="/corporate/about#agreements" className="help-row">
-            <span className="min-w-0">{t('corporatePages.governance.agreementsTitle')}</span>
+            <span className="min-w-0">{t('corporatePages.governance.aboutRowTitle')}</span>
             <Icon name="chevron-right" strokeWidth={2} className="help-row-chevron" />
           </LocaleLink>
         </li>

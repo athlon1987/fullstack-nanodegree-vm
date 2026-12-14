@@ -1,4 +1,6 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   clientIp,
   contextOptions,
@@ -217,7 +219,77 @@ const CANARIES: readonly { row: string; url: string; text: string }[] = [
   { row: 'AC My needs line', url: '/en/accessibility', text: 'My needs' },
   { row: 'AC statement row', url: '/en/accessibility', text: 'Accessibility statement' },
   { row: 'AP gaps list', url: '/en/about-this-prototype', text: 'What we have not checked' },
+  // Round 15 verify (V3-12): every Move or Merge row of section 4 has a canary (the meta-test below).
+  { row: 'SH-H1 one field', url: '/en', text: 'Flight number, city or airline' },
+  { row: 'SH-H1 credit line', url: '/en', text: 'Photo credits for this page' },
+  { row: 'SH-A5 search under the h1', url: '/en/airports', text: 'Search by city, airport or code' },
+  { row: 'SH-OF one list', url: '/en/offline', text: 'Works without a connection' },
+  { row: 'AP-C9 gap link in Sources', url: '/en/kul/transport', text: 'What we have not checked at KLIA' },
+  { row: 'AP-KH4 figures in Good to know', url: '/en/kul', text: 'Good to know at KLIA' },
+  { row: 'AP-KH7 hub grid', url: '/en/kul', text: 'Good to know at KLIA' },
+  { row: 'AP-MP8 not on the plan', url: '/en/kul/map', text: 'Not on the plan' },
+  { row: 'AP-FA3 the first rows of the one list', url: '/en/kul/facilities', text: 'Prayer room (surau)' },
+  { row: 'AP-FA5 every category present', url: '/en/kul/facilities', text: 'KLIA Jungle Boardwalk' },
+  { row: 'AP-FA8 sources gap link', url: '/en/kul/facilities', text: 'What we have not checked at KLIA' },
+  { row: 'AP-TR9 sources gap link', url: '/en/kul/transport', text: 'What we have not checked at KLIA' },
+  { row: 'AP-PK5 space now', url: '/en/kul/parking', text: 'Space now' },
+  { row: 'AP-PK7 sources gap link', url: '/en/kul/parking', text: 'What we have not checked at KLIA' },
+  { row: 'AP-LO9 sources gap link', url: '/en/kul/lounges', text: 'What we have not checked at KLIA' },
+  { row: 'HC-HC3 search under the h1', url: '/en/help', text: 'Search help' },
+  { row: 'HC-HC10 official link in its topic', url: '/en/help/lost-property', text: 'Lost & Found (Malaysia Airports)' },
+  { row: 'HC-T2 who handles it', url: '/en/help/flights', text: 'Who handles it: Your airline' },
+  { row: 'HC-C4 into the channels', url: '/en/help/contact', text: 'Live chat with Malaysia Airports' },
+  { row: 'HC-CO5 sections as tiles', url: '/en/corporate', text: 'Business with us' },
+  { row: 'HC-CC1 corporate contact', url: '/en/help/contact', text: 'Corporate office' },
+  { row: 'HC-ME2 statistics after the news', url: '/en/corporate/news', text: 'periods' },
+  { row: 'HC-AP8 statement', url: '/en/accessibility/statement', text: 'Web Content Accessibility Guidelines (WCAG) 2.2' },
+  { row: 'HC-AC7 statement route', url: '/en/accessibility/statement', text: 'How keyboard focus behaves' },
+  { row: 'HC-PR7 privacy notice', url: '/en/about-this-prototype', text: 'own privacy notice' },
+  { row: 'HC design system', url: '/en/about-this-prototype', text: 'Design system' },
+  { row: 'HC help topic About this site', url: '/en/about-this-prototype', text: 'Is this the official Malaysia Airports website?' },
+  { row: 'HC help topic Privacy', url: '/en/privacy', text: 'What does this prototype do with my data?' },
+  { row: 'HC help topic Assistance', url: '/en/accessibility', text: 'wheelchair requests at least 48 hours' },
+  { row: 'V3-06 HC-NW3 passenger note', url: '/en/corporate/network', text: 'about 61% of all passengers in Malaysia' },
+  { row: 'V3-06 HC-NW4 Aerotrain', url: '/en/corporate/network', text: 'Innovia APM 300R' },
+  { row: 'V3-06 HC-NW4 baggage system', url: '/en/corporate/network', text: 'early bag store with 2,500 positions' },
+  { row: 'V3-06 HC-GO4 registration caveat', url: '/en/corporate/about', text: 'The current 12-digit number was not captured.' },
+  { row: 'V3-07 HC-SU sustainability official link', url: '/en/corporate/sustainability', text: 'Sustainability on the corporate website' },
 ];
+
+/**
+ * Round 15 verify (V3-12): the Move and Merge rows of section 4 whose destination is navigation, not a
+ * page's text (the local nav, the footer breadcrumb, the map's viewer bar). Their own acceptance tests
+ * check them (round15-airport LN-T1 to LN-T4, round15-shell's footer breadcrumb, map.spec's viewer).
+ */
+const NAVIGATION_ROWS: Readonly<Record<string, string>> = {
+  'SH-S12': 'footer breadcrumb: round15-shell.spec.ts "footer breadcrumb"',
+  'AP-C4': 'the local nav: round15-airport.spec.ts LN-T1 to LN-T4',
+  'AP-FB1': 'the local nav: round15-airport.spec.ts',
+  'AP-MP1': 'the local nav: round15-airport.spec.ts',
+  'AP-MP6': 'the map viewer bar: map.spec.ts',
+  'AP-CS1': 'the local nav: round15-airport.spec.ts',
+};
+
+test.describe('CM-T5 coverage (V3-12)', () => {
+  test('every Move or Merge row of spec section 4 has a canary, or is navigation checked by its own test', async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'reads the spec, once');
+    const spec = readFileSync(join(__dirname, '..', 'docs', 'design', 'round15-spec.md'), 'utf8').split('\n');
+    const start = spec.findIndex((line) => line.startsWith('## 4. Cut and move'));
+    const end = spec.findIndex((line) => line.startsWith('## 5. Honesty'));
+    const rows: string[] = [];
+    for (const line of spec.slice(start, end)) {
+      if (!line.startsWith('| ') || line.startsWith('| Block') || line.startsWith('|---')) continue;
+      const cells = line.slice(1).split('|').map((cell) => cell.trim());
+      if (cells.length < 3 || !/\b(Move|Merge)\b/.test(cells[1])) continue;
+      const id = /^([A-Z]{2}-[A-Za-z0-9-]+)/.exec(cells[0])?.[1] ?? cells[0].slice(0, 30);
+      rows.push(id);
+    }
+    expect(rows.length, 'Move and Merge rows in section 4').toBeGreaterThanOrEqual(50);
+    const covered = (id: string) => CANARIES.some((canary) => canary.row.startsWith(id) || canary.row.includes(` ${id} `) || canary.row.startsWith(`V3-06 ${id}`) || (id.startsWith('Help topic') && canary.row.startsWith('HC help topic')) || (id.startsWith('HC design system') && canary.row === 'HC design system'));
+    const uncovered = [...new Set(rows)].filter((id) => !covered(id) && !NAVIGATION_ROWS[id]);
+    expect(uncovered, 'Move or Merge rows without a canary').toEqual([]);
+  });
+});
 
 test.describe('CM-T5 canary facts at their new homes', () => {
   test.describe.configure({ timeout: 180_000 });

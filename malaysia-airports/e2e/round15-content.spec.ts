@@ -108,10 +108,17 @@ test.describe('C1 help centre (spec 3.14)', () => {
 
   test('common questions (6, the first answers delays) and the one contact row #contacts', async ({ page }) => {
     await page.goto('/en/help');
-    const rows = page.locator('[data-block="common-questions"] a.help-row');
+    // V2-03 (BU-6e, L-1): each question opens in place to its answer and the link into its topic, so the
+    // first screen links each topic once (its tile).
+    const rows = page.locator('[data-block="common-questions"] summary.help-row');
     await expect(rows).toHaveCount(6);
     await expect(rows.first()).toHaveText(/Delayed or cancelled\?\s*Your airline handles it/);
-    await expect(rows.first()).toHaveAttribute('href', '/en/help/flights#flight-delay-care');
+    await expect(page.locator('[data-block="common-questions"] details[open]')).toHaveCount(0);
+    await rows.first().click();
+    const more = page.locator('[data-block="common-questions"] details').first().locator('a.help-row-more');
+    await expect(more).toBeVisible();
+    await expect(more).toHaveAttribute('href', '/en/help/flights#flight-delay-care');
+    await expect(more).toHaveText(/More in Flights and disruption/);
     const contact = page.locator('#contacts');
     await expect(contact).toBeVisible();
     await expect(contact.locator('a[href^="tel:"]')).toHaveText('+60 3 8777 0000');
@@ -124,7 +131,7 @@ test.describe('C1 help centre (spec 3.14)', () => {
 
   test('PG-T13: every tile and common question resolves with no 308, its fragment on the page', async ({ request }) => {
     const { html } = await fetchHtml(request, '/en/help');
-    const hrefs = [...new Set([...html.matchAll(/<a[^>]+class="(?:tile|help-row)[^"]*"[^>]*href="([^"]+)"|<a[^>]+href="([^"]+)"[^>]*class="(?:tile|help-row)[^"]*"/g)].map((match) => match[1] ?? match[2]))];
+    const hrefs = [...new Set([...html.matchAll(/<a[^>]+class="(?:tile|help-row|link-action help-row-more)[^"]*"[^>]*href="([^"]+)"|<a[^>]+href="([^"]+)"[^>]*class="(?:tile|help-row|link-action help-row-more)[^"]*"/g)].map((match) => match[1] ?? match[2]))];
     expect(hrefs.length).toBeGreaterThanOrEqual(15);
     const problems: string[] = [];
     for (const href of hrefs) {
@@ -633,7 +640,7 @@ test.describe('C3 travel notices (spec 3.17)', () => {
 
 const GUIDE_TILES = {
   en: ['First time flying', 'Departing', 'Check-in and bag drop', 'Security', 'Packing and bags', 'Immigration and customs', 'Arriving', 'Families', 'Reduced mobility', 'Hidden disabilities', 'Older travellers', 'Transit at KLIA'],
-  ms: ['Terbang kali pertama', 'Berlepas', 'Daftar masuk dan serahan bagasi', 'Keselamatan', 'Mengemas dan bagasi', 'Imigresen dan kastam', 'Ketibaan', 'Keluarga', 'Pergerakan terhad', 'Ketidakupayaan tersembunyi', 'Pengembara warga emas', 'Transit di KLIA'],
+  ms: ['Terbang kali pertama', 'Berlepas', 'Daftar masuk dan bagasi', 'Keselamatan', 'Mengemas dan bagasi', 'Imigresen dan kastam', 'Ketibaan', 'Keluarga', 'Pergerakan terhad', 'Ketidakupayaan tersembunyi', 'Pengembara warga emas', 'Transit di KLIA'],
 } as const;
 const GUIDE_TILE_PATHS = ['/guides/first-time', '/guides/departing', '/guides/check-in', '/guides/security', '/guides/baggage', '/guides/immigration-customs', '/guides/arriving', '/guides/families', '/guides/reduced-mobility', '/guides/neurodivergent', '/guides/older-travellers', '/kul/transit'];
 const GUIDE_SLUGS = ['first-time', 'departing', 'check-in', 'security', 'baggage', 'immigration-customs', 'arriving', 'families', 'reduced-mobility', 'neurodivergent', 'older-travellers'];
@@ -1197,4 +1204,127 @@ test.describe('AX-T1: axe on C\'s listed pages, light and dark', () => {
       }
     });
   }
+});
+
+/* ---- Round 15 verify, stream C's findings (docs/qa/fixes/round15-verify.md, FX-AC) ------------------ */
+
+test.describe('round 15 verify: content (FX-AC)', () => {
+  for (const [lang, query, found] of [
+    ['en', 'wheelchair', '1 question found'],
+    ['ms', 'kerusi roda', 'soalan ditemui'],
+  ] as const) {
+    test(`V1-01: text typed into Search help before the page hydrates gives results once it does (${lang})`, async ({ page }) => {
+      // Hold the page's scripts, type, then let them run: no further typing.
+      const held: (() => void)[] = [];
+      let holding = true;
+      await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
+        if (!holding) return route.continue();
+        await new Promise<void>((resolve) => held.push(resolve));
+        await route.continue();
+      });
+      await page.goto(`/${lang}/help`, { waitUntil: 'domcontentloaded' });
+      const field = page.locator('#help-search-field');
+      await field.fill(query);
+      holding = false;
+      for (const release of held.splice(0)) release();
+      await expect(page.locator('.help-search-status')).toContainText(found, { timeout: 30_000 });
+      await expect(page.locator('a.help-result').first()).toBeVisible();
+      await expect(field).toHaveValue(query);
+    });
+  }
+
+  test('V4-10 AX-T2: every search landmark on Help, the home and the search page has a name', async ({ page }) => {
+    for (const path of ['/en/help', '/ms/help', '/en', '/en/search']) {
+      await page.goto(path);
+      const landmarks = page.getByRole('search');
+      const count = await landmarks.count();
+      for (let index = 0; index < count; index++) await expect(landmarks.nth(index), `${path} search landmark ${index + 1}`).toHaveAccessibleName(/\S/);
+    }
+  });
+
+  for (const width of [320, 390] as const) {
+    test(`V3-05 LG-T3: field hints fit their fields at ${width} px (Help, concierge; both languages)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      for (const lang of ['en', 'ms'] as const) {
+        await page.goto(`/${lang}/help`);
+        const cut = await page.locator('.help-find-short, .help-find-long').evaluateAll((spans) => spans.filter((span) => span.getClientRects().length > 0 && span.scrollWidth > span.clientWidth + 0.5).map((span) => span.textContent));
+        expect(cut, `${lang} Help hint`).toEqual([]);
+        await page.goto(`/${lang}/concierge`);
+        const input = page.locator('[data-composer] input');
+        await expect(input).toBeVisible();
+        const fits = await input.evaluate((element) => {
+          const field = element as HTMLInputElement;
+          const style = getComputedStyle(field);
+          const context = document.createElement('canvas').getContext('2d')!;
+          context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const room = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return { text: field.placeholder, need: Math.ceil(context.measureText(field.placeholder).width), room: Math.floor(room) };
+        });
+        expect(fits.need, `${lang} concierge placeholder "${fits.text}"`).toBeLessThanOrEqual(fits.room);
+      }
+    });
+  }
+
+  for (const width of [320, 390, 1440] as const) {
+    test(`V3-04 LG-T3: index tile names keep to their lines at ${width} px (guides 2, Malay guides 3, Help and Company overview 3)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+      for (const lang of ['en', 'ms'] as const) {
+        for (const [path, selector, max] of [
+          ['/guides', 'a.guide-tile .tile-name', lang === 'ms' ? 3 : 2],
+          ['/help', '[data-block="help-topics"] .tile-name', 3],
+          ['/corporate', '[data-block="corporate-sections"] .tile-name', 3],
+        ] as const) {
+          await page.goto(`/${lang}${path}`);
+          const lines = await page.locator(selector).evaluateAll((names) =>
+            names.map((name) => {
+              const range = document.createRange();
+              range.selectNodeContents(name);
+              const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+              return { text: (name.textContent ?? '').replace(/­/g, ''), lines: tops.size };
+            }),
+          );
+          const over = lines.filter((entry) => entry.lines > max);
+          expect(over, `${lang}${path}: names over ${max} lines`).toEqual([]);
+        }
+      }
+    });
+  }
+
+  test('V4-06 AX-T8: at the 125 % text size Help\'s hint is whole and no tile name breaks inside a word (390)', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+    await context.addInitScript(() => {
+      try {
+        localStorage.setItem('ma:preferences:v1', JSON.stringify({ theme: 'light', textSize: 125, highContrast: false, reducedMotion: true }));
+      } catch {
+        // Storage can be unavailable.
+      }
+    });
+    const page = await context.newPage();
+    for (const lang of ['en', 'ms'] as const) {
+      await page.goto(`/${lang}/help`);
+      await expect(page.locator('html')).toHaveAttribute('data-text-size', '125');
+      const cut = await page.locator('.help-find-short').evaluateAll((spans) => spans.filter((span) => span.getClientRects().length > 0 && span.scrollWidth > span.clientWidth + 0.5).length);
+      expect(cut, `${lang} hint`).toBe(0);
+      const split = await page.locator('[data-block="help-topics"] .tile-name').evaluateAll((names) => {
+        const broken: string[] = [];
+        for (const name of names) {
+          const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? '';
+            for (const match of text.matchAll(/[^\s­]+/g)) {
+              const range = document.createRange();
+              range.setStart(node, match.index!);
+              range.setEnd(node, match.index! + match[0].length);
+              const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+              // A word split at its soft hyphen ("keboleh-capaian") is allowed; anywhere else is not.
+              if (tops.size > 1 && !text.includes('­')) broken.push(match[0]);
+            }
+          }
+        }
+        return broken;
+      });
+      expect(split, `${lang} words split inside`).toEqual([]);
+    }
+    await context.close();
+  });
 });

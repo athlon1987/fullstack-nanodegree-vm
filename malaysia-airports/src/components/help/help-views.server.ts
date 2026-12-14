@@ -142,7 +142,7 @@ export interface HelpTileView {
  * `Tile` names the link without it). "kebolehcapaian" is wider than the tile at 100 % text, and without
  * a break it pushed the grid 7 px off the screen.
  */
-const SOFT_BREAKS: Record<string, string> = { kebolehcapaian: 'kebolehcapai\u00ADan' };
+const SOFT_BREAKS: Record<string, string> = { kebolehcapaian: 'keboleh\u00ADcapaian' };
 const softBreaks = (label: string) => (label.includes('\u00AD') ? label : label.replace(/[\p{L}]+/gu, (word) => SOFT_BREAKS[word] ?? word));
 
 export function helpCentreTiles(t: Translator): HelpTileView[] {

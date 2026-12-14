@@ -22,6 +22,8 @@ export const helpPagesEn = {
     // The first common question, as the mockup the owner saw words it (spec 3.14 block 3).
     delayQuestion: 'Delayed or cancelled?',
     delayAnswer: 'Your airline handles it',
+    // V2-03: the link inside an opened common question.
+    moreIn: 'More in {topic}',
     call: 'Call Malaysia Airports',
     allContacts: 'All contacts',
   },
@@ -51,11 +53,13 @@ export const helpPagesMs: typeof helpPagesEn = {
     metaDescription: 'Bantuan tentang kelewatan, bagasi, barang hilang, bantuan khas, parkir, aduan dan penipuan, serta cara menghubungi Malaysia Airports.',
     searchLabel: 'Cari bantuan',
     searchPlaceholder: 'Kelewatan, barang hilang, kerusi roda, kad ketibaan',
-    searchPlaceholderShort: 'Kelewatan, barang hilang, kerusi roda',
+    // V3-05: the phone hint fits the field at 320 px (197 of 218 px); the long hint has the rest.
+    searchPlaceholderShort: 'Kelewatan, barang hilang',
     topicsLabel: 'Topik bantuan',
     commonTitle: 'Soalan lazim',
     delayQuestion: 'Ditunda atau dibatalkan?',
     delayAnswer: 'Syarikat penerbangan anda yang mengendalikannya',
+    moreIn: 'Lagi dalam {topic}',
     call: 'Telefon Malaysia Airports',
     allContacts: 'Semua saluran',
   },

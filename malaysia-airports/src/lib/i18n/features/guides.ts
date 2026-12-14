@@ -489,7 +489,7 @@ export const guidePagesMs: typeof guidePagesEn = {
         customs: 'Kastam',
         travel: 'Antara terminal, termasuk menunggu',
         toDepartures: 'Berjalan ke balai berlepas',
-        checkIn: 'Daftar masuk dan serahan bagasi',
+        checkIn: 'Daftar masuk dan bagasi',
         controls: 'Kawalan pasport dan saringan keselamatan',
         controlsDomestic: 'Saringan keselamatan',
         gate: 'Berjalan ke pintu berlepas',

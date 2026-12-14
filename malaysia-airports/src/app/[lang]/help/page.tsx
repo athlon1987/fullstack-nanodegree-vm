@@ -44,10 +44,9 @@ export default async function HelpPage() {
     <div className="help-page" data-help-centre="">
       <JsonLd data={breadcrumbJsonLd(lang, [{ name: label, path: '/help' }])} />
       <Container className="help-wrap">
-        {/* The first screen is the search and the nine topics (spec 3.14: phone 18 = shell, search, 9
-            tiles); the common questions, deep links into the same topics, begin on the next screen
-            (BU-6e, I4). */}
-        <div className="help-first">
+        {/* The search and the nine topics (spec 3.14: phone 18 = shell, search, 9 tiles); the common
+            questions follow at the normal block gap (no first-screen spacer, lead amendment L-1). */}
+        <div>
         <div data-block="help-title">
           <h1 className="help-title type-display-lg text-ink">
             <span className="help-title-phone">{label}</span>
@@ -83,11 +82,12 @@ export default async function HelpPage() {
         </div>
         <CommonQuestions
           title={t('helpPages.centre.commonTitle')}
-          questions={common.map((faq, index) =>
-            index === 0 && faq.id === 'flight-delay-care'
-              ? { id: faq.id, href: faq.href, question: t('helpPages.centre.delayQuestion'), answer: t('helpPages.centre.delayAnswer') }
-              : { id: faq.id, href: faq.href, question: faq.question },
-          )}
+          questions={common.map((faq, index) => {
+            const more = { body: faq.answer, more: t('helpPages.centre.moreIn', { topic: faqPlaceTitle(faq, t) }) };
+            return index === 0 && faq.id === 'flight-delay-care'
+              ? { id: faq.id, href: faq.href, question: t('helpPages.centre.delayQuestion'), answer: t('helpPages.centre.delayAnswer'), ...more }
+              : { id: faq.id, href: faq.href, question: faq.question, ...more };
+          })}
         />
         {groupLine?.href ? (
           <CallLine id="contacts" label={t('helpPages.centre.call')} phone={groupLine.value} tel={groupLine.href} allLabel={t('helpPages.centre.allContacts')} />

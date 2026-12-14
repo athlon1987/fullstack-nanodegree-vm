@@ -348,6 +348,10 @@ export const en = {
     failed: 'Search could not load. Check your connection and try again.',
     quickLinks: 'Quick links',
     flightsDemo: 'Flights are demonstration data',
+    // V5-03: a whole flight number that no flight on today's boards carries.
+    flightNotFound: 'No flight {flight} on today’s demonstration boards.',
+    flightSimilar: 'Similar numbers:',
+    flightFind: 'Find a flight',
     pageLead: 'Flights, airports, facilities, transport, guides and help in one search.',
     scopeLabel: 'Search in',
     openFullResults: 'See all results for "{query}"',

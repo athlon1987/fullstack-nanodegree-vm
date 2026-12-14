@@ -60,9 +60,9 @@ const DEMO_ALERT = process.env.MA_DEMO_ALERT === 'on' ? 'on' : 'home';
 
 /** Which acceptance test each script check belongs to. */
 const ACCEPTANCE: Record<string, string> = {
-  'BU-1': 'BU-T1', 'BU-1f': 'BU-T1', 'BU-1r': 'BU-T1', 'BU-1d': 'BU-T1',
+  'BU-1': 'BU-T1', 'BU-1f': 'BU-T1', 'BU-1r': 'BU-T1', 'BU-1d': 'BU-T1', 'BU-1s': 'BU-T1', 'BU-1b': 'BU-T1',
   'BU-2': 'BU-T2', 'BU-2a': 'BU-T3', 'BU-2b': 'BU-T3',
-  'BU-5': 'BU-T4', 'BU-5s': 'BU-T4',
+  'BU-5': 'BU-T4', 'BU-5s': 'BU-T4', 'BU-5a': 'BU-T4',
   'BU-6a': 'BU-T5', 'BU-6b': 'BU-T5',
   'BU-6c': 'BU-T6', 'BU-6d': 'BU-T6',
   'BU-6e': 'BU-T7', 'BU-6f': 'BU-T7', 'BU-6g': 'BU-T7',

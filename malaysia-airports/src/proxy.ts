@@ -6,6 +6,7 @@ import { getAirport } from '@/content/airports';
 import { notPublishedRedirectPath } from '@/components/shell/sections';
 // Package B (fix round, B-14): flight pages get a cheap 404 or a codeshare 308 before rendering.
 import { flightRouteResponse } from '@/lib/providers/flight-route';
+import { withSiteNotices } from '@/components/platform/flight-not-found-notices';
 
 /**
  * Every page lives under `/en` or `/ms`. This proxy sends any path WITHOUT a locale to the
@@ -45,7 +46,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
   const flight = flightRouteResponse(request);
-  if (flight) return flight;
+  if (flight) {
+    // HO-1 (V3-09): the cheap flight 404 carries the concept banner and the trademark credit too.
+    if (flight.status !== 404) return flight;
+    const lang = pathname.startsWith('/ms/') ? 'ms' : 'en';
+    return new NextResponse(withSiteNotices(await flight.text(), lang), { status: 404, headers: flight.headers });
+  }
   // Round 10 (client request 4): the "not published" notice is retired; its links go to the
   // section's real URL (its content, or its coming-soon page).
   const retired = /^\/(en|ms)\/airports\/not-published\/?$/.exec(pathname);

@@ -48,10 +48,29 @@ function emit(next: OverlayState): void {
   for (const listener of [...listeners]) listener();
 }
 
+/** Panels and sheets whose items can open an overlay as they close (Sections, the Menu sheet). */
+const PANEL = '[data-sections-panel], [data-menu-sheet], [role="dialog"]';
+
+/**
+ * Where focus goes back to when an overlay opened from `active` closes. A control inside a panel that
+ * closes as the overlay opens (Sections › Change airport) is hidden by then: focus returns to the
+ * control that opened that panel (its `aria-controls` names the panel), so Escape never drops focus to
+ * `<body>` (AX-T4, WCAG 2.4.3; V4-02).
+ */
+function returnTargetFor(active: HTMLElement | null): HTMLElement | null {
+  const panel = active?.closest<HTMLElement>(PANEL);
+  if (!active || !panel) return active;
+  const trigger = panel.id ? document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(panel.id)}"]`) : null;
+  if (trigger && !panel.contains(trigger)) return trigger;
+  // A panel the store opened (the header's Sections sheet, the Menu sheet): the control that opened it.
+  if (returnFocusTo && returnFocusTo.isConnected && !panel.contains(returnFocusTo)) return returnFocusTo;
+  return active;
+}
+
 /** Open an overlay (closing any other). Call it from event handlers only. */
 export function openOverlay(name: OverlayName, payload: OverlayPayload = {}): void {
   if (typeof document !== 'undefined' && state.open === null) {
-    returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    returnFocusTo = returnTargetFor(document.activeElement instanceof HTMLElement ? document.activeElement : null);
   }
   emit({ open: name, payload });
 }
@@ -71,7 +90,10 @@ export function currentOverlay(): OverlayName | null {
 export function restoreOverlayFocus(): void {
   const target = returnFocusTo;
   returnFocusTo = null;
-  if (target && target.isConnected) target.focus();
+  if (!target || !target.isConnected) return;
+  // A target hidden since (its panel closed) cannot take focus: its panel's trigger can.
+  const shown = typeof target.checkVisibility === 'function' ? target.checkVisibility() : target.getClientRects().length > 0;
+  (shown ? target : (returnTargetFor(target) ?? target)).focus();
 }
 
 function subscribe(listener: () => void): () => void {

@@ -3,10 +3,9 @@ import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
 import { Suspense } from 'react';
 import { getT } from '@/lib/i18n';
-import { SearchResults } from '@/components/search/search-results';
+import { SearchFallback, SearchResults } from '@/components/search/search-results';
 import { UtilityTitle } from '@/components/shell/utility-title';
 import { Container } from '@/components/ui/container';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = getT(await routeLang());
@@ -24,21 +23,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SearchPage() {
   const t = getT(await routeLang());
   return (
-    // On phones the page fills the window below the banner and header (5.5rem), so the folded footer
-    // starts below the first screen: with only the field and the six quick links the page ended at
-    // 727 px and the footer's closed headings counted as first-screen choices (BU-2, 20 of 15; A8).
-    <Container className="pb-section max-md:min-h-[calc(100svh-5.5rem)]">
+    // No first-screen spacer (lead amendment L-1, V2-01): the footer follows the page at the normal gap.
+    <Container className="pb-section">
       <div className="max-w-[52rem]">
         <UtilityTitle title={t('search.title')} />
-        {/* The results arrive after the index loads; the column reserves most of a screen, so the
-            footer is never in the first view and is not pushed down while the visitor watches. */}
-        <div className="min-h-[60vh]">
-          <Suspense
-            fallback={
-              // The same box as the field, so nothing moves when it arrives.
-              <Skeleton className="h-14 w-full rounded-pill sm:h-16" />
-            }
-          >
+        {/* The server HTML is the empty page itself, the field's box and the six quick links
+            (`SearchFallback`). The column keeps that height (29.5 / 30 rem, the content's own, not
+            the window's) while a query's results load, so the footer does not jump up and back. */}
+        <div className="min-h-[29.5rem] md:min-h-[30rem]">
+          <Suspense fallback={<SearchFallback />}>
             <SearchResults />
           </Suspense>
         </div>

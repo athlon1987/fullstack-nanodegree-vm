@@ -51,9 +51,10 @@ function plainClick(event: ReactMouseEvent): boolean {
 
 const ROW_TEXT = 'text-[1.0625rem] leading-snug font-medium';
 
+/** "Close menu": a 44 px target, the phone's touch size (AX-T7 design target; V4-09). */
 function CloseButton({ label, onClose, className }: { label: string; onClose: () => void; className?: string }) {
   return (
-    <button type="button" aria-label={label} onClick={onClose} className={cn('inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-fill text-ink transition-colors duration-fast hover:bg-fill-hover', className)}>
+    <button type="button" aria-label={label} onClick={onClose} className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink transition-colors duration-fast hover:bg-fill-hover', className)}>
       <Icon name="x" size="md" />
     </button>
   );

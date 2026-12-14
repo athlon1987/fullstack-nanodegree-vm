@@ -15,7 +15,7 @@
   decision; missing facts say "Not published" with where to check; each page has one closed "Sources and
   dates" row instead of several.
 - **The red demonstration alert shows on the home and the notices page only** (a real critical alert would
-  still show everywhere; `MA_DEMO_ALERT=on` restores the round-14 behaviour). The concept-prototype banner, the
+  still show everywhere; `MA_DEMO_ALERT=on` restores the round-14 behaviour; the variable is read when the site is built, so switching needs a rebuild and redeploy, round15-verify.md V3-10). The concept-prototype banner, the
   trademark credit and the Demo labels are unchanged.
 - **Malay throughout**, with the new wording marked as a draft.
 
@@ -267,7 +267,7 @@ I2)" comment, or answered by a stream's named replacement.
 |---|---|---|
 | `polish2-round10.spec.ts:42` | No-JS local nav: the airport layout's boundary is outlined (B6 request 1, analysed above) | B (layout) with A (the banner and footer boundaries) |
 | `screens-round13.spec.ts:135` | At 200 % device text the Malay home h1 (28 px, 56 px scaled) is wider than a 390 px phone for "penerbangan," and breaks inside it; the h1 and its size are stream A's (spec 3.2 block 1) | A (a viewport-relative cap on the Malay phone size, or the lead accepts the break) |
-| `shell.spec.ts:194` A-03 (en, ms; phone today) | Data-dependent: today AK1293 matches twice in the home field's results (all airports) while its panel lists one KLIA row, so Enter opens the search page, as the field's rule says; the test counts the panel's rows. It passed on the desktop runs of builds i3 and i8 | A (the field's Enter rule and its panel should count the same matches) |
+| `shell.spec.ts:194` A-03 (en, ms; phone today) | *Corrected by the verification (round15-verify.md V1-03):* a test race, not a product rule. Once loaded the panel lists both rows (the KLIA departure and, from the network feed 50 to 150 ms later, the other airport's arrival), so Enter opens the search page, as the field's rule says; the test counted the rows before the second feed arrived. The test now waits for the panel to settle | A (fixed in the test) |
 | `round15-budgets.spec.ts`, 53 page tests | The overruns the streams named for the lead (short hubs, KLIA Transit, Lounges, shops, Arriving and the Malay immigration guide, help topics, Flights picker, concierge, transport tags, About's links and "not published", leadership photos), plus the hubs' BU-2 20 / 19 with nothing chosen (new on the merge: the bar's Flights goes to `/flights`) | Lead |
 
 ## Unfinished
@@ -459,6 +459,15 @@ HEAD `a5472a6` (the start of round 15, SU-T4's reference: at most +6 KB per rout
 `[...rest]` +6.3, the Company overview +6.3, the concierge +6.2, "not published" +6.1. All 50 page routes are over
 round 13's 170 KB content line (round 14: 38 of 48). First-load CSS 48.5 KB gzip (round 14 41.4, `a5472a6` 43.1).
 
+*Corrected by the verification (round15-verify.md V4-04, L-6).* SU-T4's reference is the spec's HEAD `93494fd`
+(spec line 6), not `a5472a6`, a round-15 commit that already added about 0.9 KB to every route. Against
+`93494fd` (the "vs round 14" column below) **eight** routes cross +6 KB: the Flights picker +25.6, parking +7.9,
+leadership +7.7, the Company overview +7.2, `[...rest]` +7.1, the concierge +7.0, "not published" +7.0 and
+**credits +6.6** (missing from the list above). The common cause: the chunks every `[lang]` route loads besides
+the root grew from 36,841 B to 44,145 B gzip (+7.3 KB: the four header menus and their panels, the phone Menu
+sheet, the airport button's three states and the footer's client links, all in the shared layout), which alone
+is above the +6 KB the spec allows; a route with no code of its own (`[...rest]`, `/terms`) is exactly that floor.
+
 | Route | Round 14 (X3) | HEAD a5472a6 | I4 | vs round 14 | vs a5472a6 |
 |---|---:|---:|---:|---:|---:|
 | `/[lang]` | 205.3 | 206.2 | 199.2 | -6.1 | -7.0 |
@@ -550,7 +559,7 @@ them, "To KL Sentral" and the sort icon).
   - *Test helpers*: `round14-directory`'s "hidden in view" now stops at the reveal's line (the window less its
     bottom 12 %), as its comment says: my grid gaps had put a row's top 1 px inside the window, where Reveal holds
     it by design.
-  - *Load*: `guides:125` (the help search, 2.0 min under three workers), `round14-motion:429` (1,119 ms for a
+  - *Load*: `guides:125` (the help search, 2.0 min under three workers; *corrected by the verification, round15-verify.md V1-01:* not load but a product bug, the help search ignored text typed before hydration and its retry loop refilled the same text; fixed in `help-search.tsx`), `round14-motion:429` (1,119 ms for a
     1,100 ms bound), `round15-airport:249` (CLS 0.0001 while the Sections panel opened): each passed on its own
     and in the rerun.
 - **Rerun of every failing file** (build `.next-r15i3`, both projects, `--workers 2`): 498 tests, **448 passed**,

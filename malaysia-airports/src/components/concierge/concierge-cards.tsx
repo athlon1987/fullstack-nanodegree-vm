@@ -7,9 +7,24 @@ import { formatTime } from '@/lib/time';
 import { FlightStatusChip } from '@/components/common/flight-status-chip';
 import { LocaleLink } from '@/components/common/locale-link';
 import { NotPublished } from '@/components/common/not-published';
+import { createContext, useContext, type ComponentProps } from 'react';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { Badge } from '@/components/ui/badge';
 import { Icon } from '@/components/ui/icon';
+
+/**
+ * HO-2 (V3-03): one Demo label per simulated surface. An answer that shows its demonstration banner
+ * (`DemoDataBanner`) provides `true` here, and the cards and details inside it then leave out their own
+ * Demo tags (a flight card, a fact, a queue estimate); every other provenance tag stays.
+ */
+export const DemoBannerShown = createContext(false);
+
+/** A card's or detail's provenance tag, without the Demo tag when the answer's banner already says it. */
+export function AnswerTag(props: ComponentProps<typeof ProvenanceTag>) {
+  const covered = useContext(DemoBannerShown);
+  if (covered && props.provenance === 'demo') return null;
+  return <ProvenanceTag {...props} />;
+}
 
 const CARD = 'flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5';
 
@@ -88,7 +103,7 @@ function Flight({ card }: { card: FlightCard }) {
         </div>
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <ProvenanceTag provenance="demo" length="short" />
+        <AnswerTag provenance="demo" length="short" />
         <LocaleLink href={card.href} className="link-action type-body-sm inline-flex items-center gap-1.5 text-board-ink">
           {t('conciergePage.answer.flight.open')}
           <Icon name="arrow-right" size="sm" />
@@ -106,7 +121,7 @@ function Facility({ card }: { card: FacilityCard }) {
       <CardHead
         icon={card.category}
         title={card.name}
-        meta={<><ProvenanceTag provenance={card.provenance} length="short" /><Badge size="sm" variant="label">{card.place}</Badge>{zone ? <Badge size="sm" variant="label">{zone}</Badge> : null}</>}
+        meta={<><AnswerTag provenance={card.provenance} length="short" /><Badge size="sm" variant="label">{card.place}</Badge>{zone ? <Badge size="sm" variant="label">{zone}</Badge> : null}</>}
       />
       {card.description ? <p className="type-body text-ink-2">{card.description}</p> : null}
       {card.location || card.hours ? (
@@ -136,7 +151,7 @@ function Outlet({ card }: { card: OutletCard }) {
       <CardHead
         icon="utensils"
         title={card.name}
-        meta={<><ProvenanceTag provenance={card.provenance} length="short" /><Badge size="sm" variant="label">{card.place}</Badge>{card.halal ? <Badge size="sm" variant="label" className="bg-positive-bg text-positive-fg">{t(`conciergePage.answer.halal.${card.halal}`)}</Badge> : null}</>}
+        meta={<><AnswerTag provenance={card.provenance} length="short" /><Badge size="sm" variant="label">{card.place}</Badge>{card.halal ? <Badge size="sm" variant="label" className="bg-positive-bg text-positive-fg">{t(`conciergePage.answer.halal.${card.halal}`)}</Badge> : null}</>}
       />
       {card.description ? <p className="type-body text-ink-2">{card.description}</p> : null}
       <dl className="grid gap-2">
@@ -161,7 +176,7 @@ function Place({ card }: { card: PlaceCard }) {
         title={card.name}
         meta={
           <>
-            <ProvenanceTag provenance={card.provenance} length="short" />
+            <AnswerTag provenance={card.provenance} length="short" />
             <Badge size="sm" variant="label">{card.place}</Badge>
             {zone ? <Badge size="sm" variant="label">{zone}</Badge> : null}
             {card.nearGate ? <Badge size="sm" variant="label">{card.nearGate}</Badge> : null}
@@ -196,7 +211,7 @@ function Transport({ card }: { card: TransportCard }) {
       <CardHead
         icon={card.mode}
         title={card.name}
-        meta={<><ProvenanceTag provenance={card.provenance} length="short" /><Badge size="sm" variant="label">{card.modeLabel}</Badge>{card.highlight ? <Badge size="sm" variant="label" className="bg-positive-bg text-positive-fg">{t(card.highlight === 'lowest-fare' ? 'conciergePage.answer.lowestFare' : 'conciergePage.answer.quickest')}</Badge> : null}</>}
+        meta={<><AnswerTag provenance={card.provenance} length="short" /><Badge size="sm" variant="label">{card.modeLabel}</Badge>{card.highlight ? <Badge size="sm" variant="label" className="bg-positive-bg text-positive-fg">{t(card.highlight === 'lowest-fare' ? 'conciergePage.answer.lowestFare' : 'conciergePage.answer.quickest')}</Badge> : null}</>}
       />
       {card.rows.length > 0 ? (
         <ul className="flex flex-col divide-y divide-line">
@@ -223,7 +238,7 @@ function CarPark({ card }: { card: CarParkCard }) {
   const t = useT();
   return (
     <div className={CARD}>
-      <CardHead icon="square-parking" title={card.name} meta={<><ProvenanceTag provenance={card.estimate ? 'estimated' : card.provenance} length="short" /><Badge size="sm" variant="label">{card.place}</Badge></>} />
+      <CardHead icon="square-parking" title={card.name} meta={<><AnswerTag provenance={card.estimate ? 'estimated' : card.provenance} length="short" /><Badge size="sm" variant="label">{card.place}</Badge></>} />
       <dl className="grid gap-2">
         <Fact label={card.estimate ? t('conciergePage.answer.estimate') : t('conciergePage.answer.rates')}>
           {/* One fact, one answer (round 4, 6.1.3): the rate status in the parking page's words. */}

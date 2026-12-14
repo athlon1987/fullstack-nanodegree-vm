@@ -134,8 +134,21 @@ into the repository.
 - A **choice** is a distinct destination or control: links count once per path (same path = one
   choice; **new:** a fragment does not make a path distinct), inputs once per name, buttons once per
   label. Hidden, `inert`, `aria-hidden` and 1 × 1 elements do not count; the skip link does not count.
+  - **Lead amendment L-2 (2026-12-14):** a search or ask field and its own submit button count as
+    **one** choice, on every page (the submit of a form keyed as the form's text field).
+  - **Round 15 verify (V2-04, counting clarified):** a radio or checkbox switch counts **once per
+    visible option** (Parking's stay, Facilities' side, the map's levels, the Leadership tabs), whether
+    or not its inputs carry a `value` attribute; "inputs once per name" applies to text fields.
 - The **first screen** is the window at scroll 0. A choice counts if its box overlaps it. The phone
   bottom bar counts.
+  - **Lead amendment L-1 (2026-12-14):** no first-screen spacers (no box of `<main>` carries a
+    viewport-based minimum height to push the next block, or the footer, below the fold; the next block
+    follows at the normal block gap and its heading may show on the first screen). A choice counts only
+    when **at least half of its box** is inside the first screen and above the phone's bottom bar (a
+    block that only peeks is not counted); the bar's own items count as before. If a page still overruns,
+    change the page (merge or cut), never the spacing. `round15-budgets.mjs` checks the rule itself:
+    BU-1s (no viewport-based `min-height` in `<main>`) and BU-1b (at most 128 px of blank band between
+    the last content of `<main>` and the footer: the section's bottom padding and one block margin).
 - A **group** is a visually separate cluster of choices (a card, a bar, a tile grid, a form). The
   shell (concept banner, header, local nav, bottom bar) counts as **one** group; **new:** the alert
   strip, when it shows, is a group of its own.
@@ -202,7 +215,9 @@ that was already tighter; Malay adds 7.5 %. A budget changes only by a spec chan
 
 At 1440: the home is at most **3,300 px**, every hub at most **2,600 px**, the footer at most
 **680 px**, and **no page shows more on desktop than on the phone**: a list closed on the phone is
-closed on desktop, and no page is more than 10 % taller at 1440 than at 390 (today corporate About is
+closed on desktop, and no page is more than 10 % taller at 1440 than at 390 (**lead amendment L-5,
+2026-12-14:** the terminal map is exempt from this ratio, BU-1r; the round-12 rule, the drawing is the
+page, full width, at least 72vh, `map.spec.ts:85`, wins) (today corporate About is
 10,945 px on desktop against 10,349 on the phone, because the desktop opens every list).
 
 #### BU-2 First-screen choices (maximum)
@@ -213,7 +228,7 @@ closed on desktop, and no page is more than 10 % taller at 1440 than at 390 (tod
 | Airport hub | 13 / 34 | **19** | **23** |
 | National picker, coming-soon page, directory-only hub | 10 / 20 | **15** | **18** |
 | Index hubs (Help, Travel guides, Company overview) | 11 to 12 / 22 to 27 | **21** | **25** |
-| Section page whose answer is a list (board, directory, map) | 14 to 24 / 28 to 41 | **24** | **34** |
+| Section page whose answer is a list (board, directory, map; **lead amendment L-3, 2026-12-14:** and Facilities, whose answer is a list of kinds) | 14 to 24 / 28 to 41 | **24** | **34** |
 | Other section pages, flight detail, outlet, meeting | 10 to 16 / 24 to 29 | **18** | **24** |
 | Documents, utility pages, `/airports` | 8 to 17 / 17 to 35 | **15** | **18** |
 
@@ -276,6 +291,11 @@ Figures are for the default `MA_DEMO_ALERT=home`; with `on`, or with a real crit
   footer's one `[data-legal]` paragraph is exempt.
 - **BU-6b** Tags: at most **one** provenance or Demo tag per card or row; at most **3** tags on any
   first screen.
+  **Lead amendment L-10 (2026-12-14):** accepted as built: Transport's provenance tags sit inside each
+  open row (the summary keeps the empty tag slot); a help topic's Related line and exit row are one
+  "where next" block; the four counting corrections I4 made to `round15-budgets.mjs` stand (the
+  current language, links to the page itself, `sr-only` variants, the sticky chrome read once the page's
+  scripts run).
 - **BU-6c** **Zero** legend blocks ("How to read this guidance", "How sure we are", "What the sources
   tell us") outside About this prototype; **zero** per-card "N sources" toggles; **at most one**
   "Sources and dates" disclosure per page.
@@ -302,6 +322,8 @@ Figures are for the default `MA_DEMO_ALERT=home`; with `on`, or with a real crit
 - **BU-7a** At most **one** video on any page, and only on the home hero at 48 rem and wider (D-3).
   So at most one Pause control per page (today 8 pages have one).
 - **BU-7b** At most **one** photograph on any first screen; **no** photo band on section pages.
+  **Lead amendment L-4 (2026-12-14):** Leadership is exempt; its 4:5 portraits are the page's content
+  (3.26, C1 decision 6), and it keeps the 4:5 grid.
 
 #### BU-8 Type
 
@@ -2268,7 +2290,7 @@ article, `/en/about-this-prototype`, `/en/accessibility`, `/en/accessibility/sta
 | BU-T1 | `round15-budgets.mjs` on every listed page (and every page of its type for the hub, picker and corporate types): page height within its BU-1 row at 390 in EN and MS; home ≤ 3,300, hubs ≤ 2,600 and footer ≤ 680 at 1440; no page more than 10 % taller at 1440 than at 390, and no `<details>` closed at 390 is open at 1440 (design system exempt) |
 | BU-T2 | First-screen choices within BU-2 by page type, at both widths, both languages, nothing chosen and KLIA chosen, counted once per path (a fragment does not make a path distinct) |
 | BU-T3 | At most 4 groups on any first screen, the alert strip counted as its own group when shown (BU-2a); at most one search field besides the header Search (BU-2b) |
-| BU-T4 | Chrome on the first screen and sticky chrome after scrolling 600 px down within BU-5 on every page type, the home, airport and corporate columns included; and again with `MA_DEMO_ALERT=on` (each first-screen figure + 44 px) |
+| BU-T4 | Chrome on the first screen and sticky chrome after scrolling 600 px down within BU-5 on every page type, the home, airport and corporate columns included; and again with `MA_DEMO_ALERT=on` (each first-screen figure + 44 px). The second run needs a build made with `MA_DEMO_ALERT=on` (the variable is build-time); the script fails any page that does not show the strip in that run (BU-5a, round 15 verify V2-07) |
 | BU-T5 | Small print, with every overlay closed: no 844 px (phone) or 900 px (desktop) screen of any listed page has more than one 12 px run or more than two 14 px secondary-colour non-link runs, tags and the footer's `[data-legal]` paragraph excepted (BU-6a); no card or row has two `[data-tag]`; no first screen has more than 3 |
 | BU-T6 | Zero elements matching the legend texts outside `/about-this-prototype`; zero "N sources" toggles; at most one `[data-sources]` disclosure per page; at most 3 visible links to `/about-this-prototype` per page (BU-6c, BU-6d) |
 | BU-T7 | Repetition: within `<main>` on each first screen, no path appears on two controls (links in the alert strip, concept banner, header, local nav and bottom bar are not compared with `<main>`); no two first-screen controls open the same panel (`aria-controls`); the departures preview (`[data-block=departures-preview]`) appears at most once per page and only on home and hubs; no page shows the same notice twice except the round-14 notices-page example (BU-6e to 6g) |
@@ -2368,7 +2390,7 @@ article, `/en/about-this-prototype`, `/en/accessibility`, `/en/accessibility/sta
 
 | ID | Check |
 |---|---|
-| CLS-T1 | CLS ≤ 0.01 at 4× CPU on `/en`, `/ms`, `/en/kul`, `/en/kul/transport`, `/en/kul/shop-dine`, `/en/help`, `/en/corporate`, with KLIA chosen before load (so the menus', grid's and footer's airport swap happens after hydration) and with nothing chosen |
+| CLS-T1 | CLS ≤ 0.01 at 4× CPU on `/en`, `/ms`, `/en/kul`, `/en/kul/transport`, `/en/kul/shop-dine`, `/en/help`, `/en/corporate`, with KLIA chosen before load (so the menus', grid's and footer's airport swap happens after hydration) and with nothing chosen. **Lead amendment L-9 (2026-12-14):** no label change at hydration: on airport pages the header's airport button is "Change" from the first paint (a head script marks the page before the header is parsed; round 15 verify also gives the home's demonstration strip and a remembered airport's name the same treatment, V4-03, V4-08), and the hub clock's placeholder reserves the time's width |
 | CLS-T2 | Opening and closing each menu, the Sections panels and the chooser moves no page content (overlay; layout-shift entries 0 outside input) |
 | CLS-T3 | The header's hide and reveal on airport and corporate pages and the footer's two renderings cause no layout shift; "Show all 214" shifts nothing above the button |
 | CLS-T4 | Every existing CLS test passes at its current threshold (round-14 W-T3 list); `scripts/qa/layout-shift.mjs` max ≤ round 14's |
@@ -2393,7 +2415,7 @@ article, `/en/about-this-prototype`, `/en/accessibility`, `/en/accessibility/sta
 | SU-T1 | `tsc`, `eslint`, `vitest` pass with 0 errors; the full Playwright suite passes in both projects. **No spec file is deleted.** Every assertion removed because its block is gone is replaced by one that checks the block's new home or its absence on purpose; the mapping (old file:line → new file:line) is in the fix logs |
 | SU-T2 | No existing threshold is relaxed except those this spec changes on purpose (A-T6 demonstration line count; round-14 alert tests that assert the demonstration on every page, now run with `MA_DEMO_ALERT=on` or rewritten to the default; the round-14 P-T1 grid list; S-T7 measured after "Show all"; F-T13 re-measured under the local nav); each is listed in `round15.md` |
 | SU-T3 | The `next build` route table shows every page route with the same marker as at HEAD; the three new routes are static (`○` or `●`); no route becomes dynamic; `shop-dine` stays `ensureStatic = 'navigation'` |
-| SU-T4 | First-load JS per route not above HEAD's + 6 KB gzip (the menus' client component, shared); routes that lose the concierge button and the mode tabs should fall; each crossing is listed |
+| SU-T4 | First-load JS per route not above HEAD's + 6 KB gzip (the menus' client component, shared); routes that lose the concierge button and the mode tabs should fall; each crossing is listed. HEAD is `93494fd` (line 6). **Lead amendment L-6 (2026-12-14):** the Flights picker's +24.7 KB is fixed by loading its field lazily, as the home's hero search does; for the routes at +6.1 to +7.0 KB the shared cause is found and trimmed where reasonable, else documented with its numbers; dead CSS is removed and the first-load CSS figure reported |
 | SU-T5 | Lighthouse on the 6 `lighthouserc.json` URLs, 3 runs each: median performance and LCP not worse than round 14's report by more than 3 points / 150 ms; CLS ≤ 0.1; TBT ≤ 200 ms |
 | SU-T6 | `scripts/qa/crawl-static.py` and `crawl-rendered.mjs`: no broken internal link; `canonical.py`: canonical and hreflang on the new routes; the sitemap lists `/accessibility/statement`, `/transit` and the meeting pages and drops the 4 redirect sources, every not-offered page and every one-airport picker (expected to pass from I1); `search-index.mjs` finds every guide, topic and corporate page |
 | W-T1 | Reviewers' visual pass at 390 and 1440, both languages, both themes: home, KLIA hub, Penang hub, Pangkor hub, a picker, transport, parking (phone switch and desktop table), the directory, a menu open, the phone Menu levels 1 and 2, Sections open, the phone footer, Help, Travel guides, Company overview. Retaken as `docs/design/redesign-preview/round15-*.jpg` beside the round-14 set |
@@ -2424,7 +2446,7 @@ article, `/en/about-this-prototype`, `/en/accessibility`, `/en/accessibility/sta
 
 | # | Decision | Default in this spec | Alternative |
 |---|---|---|---|
-| D-1 | Where the demonstration alert shows | Home and notices pages only (`MA_DEMO_ALERT=home`), one line on phones that says what the strip is for: "Critical alerts show here." / "Amaran kritikal di sini."; real critical alerts on every page | `MA_DEMO_ALERT=on`: every page, as in round 14 |
+| D-1 | Where the demonstration alert shows | Home and notices pages only (`MA_DEMO_ALERT=home`), one line on phones that says what the strip is for: "Critical alerts show here." / "Amaran kritikal di sini."; real critical alerts on every page | `MA_DEMO_ALERT=on`: every page, as in round 14. *Note (round 15 verify, V3-10; D-1 unchanged):* the variable is read **at build time** (`next.config.ts` inlines it and every page is prerendered), so switching needs a rebuild and redeploy with it set; setting it on `next start` or as a runtime variable changes nothing |
 | D-2 | Shops directory first view | First 24 tiles + "Show all 214", all in the static HTML; letters, filters and search show every match | Round 14's D-14: all 214 at once (32,109 px on a phone) |
 | D-3 | Video | Only on the home hero, at 48 rem and wider; phones and hubs show stills; 7 Pause controls go | Video on hubs and on phones too, each with Pause |
 | D-4 | Photo and video credits | One end-of-page line naming every CC BY / BY-SA asset on the page (or "Photo credits for this page ›" to its group on `/credits`); nothing printed on the photograph | Keep the credit on the photograph, or credits page only |

@@ -120,6 +120,10 @@ export default async function CorporateLeadershipPage() {
           <h2 id="management-title" className="sr-only">
             {t('corporatePages.leadership.managementTitle')}
           </h2>
+          {/* V3-06: the team's size, counted from the records (the Managing Director and the others). */}
+          <p className="type-body mb-4 text-ink" data-fact="management-size">
+            {t('corporatePages.round15.managementLead', { count: MANAGEMENT.length - 1 })}
+          </p>
           <div className="@container">
             <ul data-proportion="leadership-management" className={GRID}>
               {MANAGEMENT.map((leader) => {

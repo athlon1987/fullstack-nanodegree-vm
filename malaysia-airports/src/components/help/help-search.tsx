@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { localeHref } from '@/lib/locale';
 import { useLang } from '@/lib/i18n/client';
 import { cn } from '@/lib/cn';
@@ -74,11 +74,20 @@ export function HelpSearch({ items, words, label, placeholder, placeholderShort,
   const lang = useLang();
   const [query, setQuery] = useState('');
   const results = useMemo(() => searchHelp(items, query), [items, query]);
+  // V1-01: text typed before hydration stays in the field (React does not overwrite it while
+  // hydrating) but not in the state, so the results stayed empty and typing the same text again
+  // changed nothing. Adopt it once after mount, as `SearchField` does (A-09).
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const early = input.current?.value ?? '';
+    if (early) setQuery(early);
+  }, []);
   const active = query.trim().length > 1;
 
   return (
     <div className={cn('help-search', className)}>
-      <form role="search" action={localeHref(lang, '/search')} method="get" onSubmit={(event) => event.preventDefault()} className="help-find">
+      {/* AX-T2 (V4-10): the search landmark is named, as the other search landmarks of the site are. */}
+      <form role="search" aria-label={label} action={localeHref(lang, '/search')} method="get" onSubmit={(event) => event.preventDefault()} className="help-find">
         <Icon name="search" strokeWidth={2} className="help-find-icon" />
         <label htmlFor="help-search-field" className="sr-only">
           {label}
@@ -86,6 +95,7 @@ export function HelpSearch({ items, words, label, placeholder, placeholderShort,
         <span className="help-find-field">
           {/* A single space keeps :placeholder-shown working; the visible placeholder is the span (two lengths, by field width). */}
           <input
+            ref={input}
             id="help-search-field"
             type="search"
             name="q"

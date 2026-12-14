@@ -8,13 +8,12 @@ import { DemoDataBanner } from '@/components/common/demo-data-banner';
 import { ExternalLink } from '@/components/common/external-link';
 import { Freshness } from '@/components/common/freshness';
 import { LocaleLink } from '@/components/common/locale-link';
-import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { SourceNote } from '@/components/common/source-note';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { Button } from '@/components/ui/button';
 import { Callout } from '@/components/ui/callout';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { ConciergeCards } from './concierge-cards';
+import { AnswerTag, ConciergeCards, DemoBannerShown } from './concierge-cards';
 
 const CONTACT_ICONS: Record<AnswerContact['kind'], IconName> = { phone: 'phone', email: 'mail', web: 'globe', chat: 'messages-square', app: 'smartphone' };
 
@@ -76,7 +75,7 @@ function Statements({ statements, lang }: { statements: ConciergeAnswer['stateme
           {statement.title ? <p className="type-title-sm text-ink" lang={lang}>{statement.title}</p> : null}
           <p className="type-body text-ink-2" lang={lang}>{statement.text}</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <ProvenanceTag provenance={statement.provenance} length="short" />
+            <AnswerTag provenance={statement.provenance} length="short" />
             {statement.href ? (
               <LocaleLink
                 href={statement.href}
@@ -141,12 +140,15 @@ export function ConciergeAnswerView({ answer, mode, note, onAsk, busy }: Concier
   const hiddenCount = moreCards.length + moreStatements.length + answer.limits.length + (answer.escalation && !escalationFirst ? 1 : 0) + (answer.actions.length > 0 ? 1 : 0);
 
   return (
+    // HO-2 (V3-03): the answer's demonstration banner is its one Demo label; the cards and details
+    // inside it leave their own Demo tags out.
+    <DemoBannerShown.Provider value={Boolean(answer.demo)}>
     <div className="@container flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-2.5">
         <p lang={partLang} className="type-body-lg self-start rounded-3xl rounded-tl-md bg-page-subtle px-4 py-3 text-ink @md:px-5 @md:py-3.5">{answer.text}</p>
         {leadSource ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <ProvenanceTag provenance={leadSource.provenance} length="short" />
+            <AnswerTag provenance={leadSource.provenance} length="short" />
             {leadOnly && leadSource.href ? (
               <LocaleLink
                 href={leadSource.href}
@@ -260,5 +262,6 @@ export function ConciergeAnswerView({ answer, mode, note, onAsk, busy }: Concier
         {answer.translationFallback ? <TranslationNotice /> : null}
       </div>
     </div>
+    </DemoBannerShown.Provider>
   );
 }

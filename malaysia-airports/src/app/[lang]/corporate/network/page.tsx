@@ -103,6 +103,19 @@ export default async function CorporateNetworkPage() {
             </div>
           ) : null}
         </dl>
+        {/* V3-06 (HC-NW3): each figure's note ("Up 10.8%, about 61% of all passengers in Malaysia"), in ink
+            under the row of figures, so the four figures keep equal boxes. */}
+        {figures.some((fact) => fact.note) ? (
+          <ul aria-label={t('corporatePages.round15.figureNotes')} className="corp-figure-notes mt-3 flex flex-col gap-1">
+            {figures
+              .filter((fact) => fact.note)
+              .map((fact) => (
+                <li key={fact.id} className="type-body-sm text-ink" data-fact-note={fact.id}>
+                  <span className="font-semibold">{fact.label}:</span> {fact.note}
+                </li>
+              ))}
+          </ul>
+        ) : null}
         <LocaleLink href="/corporate/news#statistics" className="link-action corp-more">
           {t('corporatePages.network.trafficAction')}
           <Icon name="chevron-right" strokeWidth={2} className="size-4" />
@@ -120,6 +133,8 @@ export default async function CorporateNetworkPage() {
               {project.facts.map((fact) => (
                 <p key={fact.id} className="corp-row-value" data-fact={fact.id}>
                   <span className="text-ink-2">{fact.label}:</span> {fact.value}
+                  {/* V3-06 (HC-NW4): the fact's note (the Aerotrain's trains, the baggage system's store). */}
+                  {fact.note ? <span className="text-ink"> {fact.note}</span> : null}
                 </p>
               ))}
               <ProvenanceTagView provenance={provenanceOf(project.facts.flatMap((fact) => fact.sources))} label={t(`provenance.${provenanceOf(project.facts.flatMap((fact) => fact.sources))}.short`)} className="corp-row-tag" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, lazy, useId, useRef } from 'react';
+import { Suspense, lazy, useEffect, useId, useRef } from 'react';
 import { getAirport, localizeAirport } from '@/content/airports';
 import { pick } from '@/content/values';
 import { cn } from '@/lib/cn';
@@ -14,6 +14,7 @@ import { AirportCode } from '@/components/common/airport-code';
 import { Icon } from '@/components/ui/icon';
 import { closeOverlay, overlays, useOverlayOpen } from './overlay-store';
 import type { AirportSectionId } from './sections';
+import { FIRST_PAINT_AIRPORT_ATTRIBUTES } from './first-paint-attributes';
 
 /**
  * Stream B's Sections sheet (spec 2.3, LN-2), the same component as the airport local nav's. It is
@@ -62,6 +63,15 @@ export function AirportSwitcherButton({ variant = 'header', then, className }: A
   const terminal = selection?.terminal;
   const label = choice ? (terminal || !airport ? pick(choice.label, lang) : localizeAirport(airport, lang).shortName) : t('airportSwitcher.none');
   const unset = hydrated && !choice;
+  // The first-paint script's airport facts (L-9, V4-08) bridge the time before this button knows the
+  // path and the stored choice; once it renders its real state they would only go stale on the next
+  // client navigation, so they are cleared.
+  const settled = variant === 'header' && pathname !== null && hydrated;
+  useEffect(() => {
+    if (!settled) return;
+    for (const name of FIRST_PAINT_AIRPORT_ATTRIBUTES) document.documentElement.removeAttribute(name);
+    document.documentElement.style.removeProperty('--chosen-airport-label');
+  }, [settled]);
   const common = {
     type: 'button' as const,
     'aria-haspopup': 'dialog' as const,

@@ -99,9 +99,13 @@ test.describe('concierge page', () => {
     await expectNoAxeViolations(page);
     await expectNoHorizontalOverflow(page);
 
-    // Opting in to the service is a separate, explained step.
+    // Opting in to the service is a separate, explained step, inside "How answers are put together"
+    // (lead amendment L-2: not a first-screen choice); the consent step takes focus.
+    await expect(page.getByRole('button', { name: 'AI wording and saved flight' })).toBeHidden();
+    await page.locator('summary', { hasText: 'How answers are put together' }).click();
     await page.getByRole('button', { name: 'AI wording and saved flight' }).click();
     await expect(page.getByRole('heading', { name: 'Turn on AI wording and saved-flight help' })).toBeVisible();
+    await expect(page.locator(':focus')).toContainText('Turn on AI wording and saved-flight help');
     await page.getByRole('button', { name: 'Agree and start' }).click();
     await expect(page.getByText('Your questions go to the concierge service', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Answer on this device only' })).toBeVisible();
@@ -127,6 +131,7 @@ test.describe('concierge page', () => {
     await page.route('**/api/concierge', (route) => route.abort('internetdisconnected'));
     await page.goto('/en/concierge');
     // The service is used only after opting in.
+    await page.locator('summary', { hasText: 'How answers are put together' }).click();
     await expect(async () => {
       await page.getByRole('button', { name: 'AI wording and saved flight' }).click({ timeout: 3000 });
       await expect(page.getByRole('button', { name: 'Agree and start' })).toBeVisible({ timeout: 3000 });
@@ -149,7 +154,8 @@ test.describe('concierge page', () => {
       await expect(answerIn(page).getByRole('heading', { level: 3 })).toHaveCount(1, { timeout: 3000 });
     }).toPass({ timeout: 30_000 });
     await expect(answerIn(page).getByText('This answer includes simulated flight data', { exact: false })).toBeVisible({ timeout: 30_000 });
-    await expect(answerIn(page).getByText('Demo', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    // HO-2 (V3-03): the banner is the answer's one Demo label; the flight card carries none of its own.
+    await expect(answerIn(page).locator('li[data-turn]').last().locator('[data-demo-marker], [data-demo-banner]')).toHaveCount(1);
   });
 
   test('works in Bahasa Malaysia', async ({ page }) => {
@@ -157,6 +163,9 @@ test.describe('concierge page', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'ms');
     // Round 4 (6.1.10), intended change: the concierge has a Malay name, "Tanya Kami".
     await expect(page.getByRole('heading', { level: 1, name: 'Tanya Kami' })).toBeVisible();
+    // L-2: the opt-in is inside "How answers are put together" (closed), not beside the conversation.
+    await expect(page.getByRole('button', { name: 'Susunan kata AI dan penerbangan simpanan' })).toBeHidden();
+    await page.locator('summary', { hasText: 'Bagaimana jawapan disusun' }).click();
     await expect(page.getByRole('button', { name: 'Susunan kata AI dan penerbangan simpanan' })).toBeVisible();
     await expect(async () => {
       await page.getByRole('button', { name: 'Bagaimana saya pergi dari Terminal 1 ke Terminal 2?' }).click({ timeout: 3000 });
@@ -165,6 +174,39 @@ test.describe('concierge page', () => {
     await expect(page.getByRole('log', { name: 'Perbualan' }).getByText(/sumber kami/).first()).toBeVisible({ timeout: 30_000 });
     await expectNoAxeViolations(page);
   });
+});
+
+/**
+ * HO-T2 (spec 5, HO-2 row "Concierge answers about flights and queues"; V3-03): an answer built on
+ * simulated data carries exactly one Demo label, its demonstration banner; the flight card, the fact
+ * and the queue estimate inside it carry none of their own. Both languages, 390 and 1440.
+ */
+test.describe('HO-T2 one Demo label per concierge answer', () => {
+  for (const lang of ['en', 'ms'] as const) {
+    for (const width of [390, 1440] as const) {
+      test(`flight and queue answers carry one Demo label (${lang}, ${width})`, async ({ page, request }) => {
+        const board = await request.get('/api/flights?airport=kul&direction=d&limit=1');
+        const { flights } = (await board.json()) as { flights: { number: string }[] };
+        test.skip(flights.length === 0, 'no demo departures');
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await page.goto(`/${lang}/concierge`);
+        const log = page.getByRole('log', { name: lang === 'en' ? 'Conversation' : 'Perbualan' });
+        const field = page.locator('[data-composer] input');
+        const questions = [`Is ${flights[0].number} on time?`, 'How long is the security queue at KLIA Terminal 1?'];
+        for (const [index, question] of questions.entries()) {
+          await expect(async () => {
+            await field.fill(question, { timeout: 3000 });
+            await field.press('Enter', { timeout: 3000 });
+            await expect(log.locator('li[data-turn]')).toHaveCount(index + 1, { timeout: 3000 });
+          }).toPass({ timeout: 30_000 });
+          const turn = log.locator('li[data-turn]').nth(index);
+          await expect(turn.locator('[data-demo-banner]')).toHaveCount(1, { timeout: 30_000 });
+          // The banner is the one label; what waits behind "More" on a phone (in the DOM, hidden) has none either.
+          await expect(turn.locator('[data-demo-marker], [data-demo-banner]')).toHaveCount(1);
+        }
+      });
+    }
+  }
 });
 
 test.describe('concierge panel', () => {
@@ -185,7 +227,8 @@ test.describe('fix round B: concierge', () => {
     const html = await (await request.get('/en/concierge')).text();
     // Round 15 (spec 3.22): the page's privacy line is the panel's one line.
     expect(html).toContain('Nothing you type is stored.');
-    expect(html).toMatch(/<input[^>]*placeholder="Type your question"/);
+    // V3-05: a placeholder that fits the field at 320 px in both languages.
+    expect(html).toMatch(/<input[^>]*placeholder="Your question"/);
     // The opt-in is not rendered (its words are only in the client dictionary).
     expect(html).not.toMatch(/>Agree and start</);
   });

@@ -341,7 +341,10 @@ test.describe('round 15 home and utility pages', () => {
     await expect(how).not.toHaveAttribute('open', '');
     await expect(how.locator('a[href="/en/about-this-prototype#labels"]')).toHaveCount(1);
     await expect(how.locator('a[href="/en/privacy"]')).toHaveCount(1);
-    await expect(main.locator('[data-block="contact"] a')).toHaveAttribute('href', '/en/help/contact');
+    // V2-03 (L-1): the one contact row is the last row inside "How answers are put together"; the
+    // opt-in to AI wording sits there too (lead amendment L-2).
+    await expect(how.locator('[data-concierge-contact] a')).toHaveAttribute('href', '/en/help/contact');
+    await expect(how.locator('[data-concierge-opt-in] button')).toHaveCount(1);
     await expect(main.locator('aside')).toHaveCount(0);
     await expect(main.getByRole('heading', { name: 'How sure we are' })).toHaveCount(0);
     await expect(main.getByRole('heading', { name: 'Speak to Malaysia Airports' })).toHaveCount(0);
@@ -410,3 +413,65 @@ test.describe('round 15 home and utility pages', () => {
 });
 
 export type { Lang };
+
+/**
+ * Round 15 verify, stream A's findings (docs/qa/fixes/round15-verify.md, FX-AC): no first-screen
+ * spacers (lead amendment L-1; V2-01, V2-02, V5-02) and Offline access capped (V5-07).
+ */
+test.describe('round 15 verify: no first-screen spacers, Offline access (FX-AC)', () => {
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'opens its own 390 and 1440 contexts');
+  });
+
+  test('V2-02: on the phone the departures follow the tiles at the normal 40 px block gap', async ({ browser }) => {
+    for (const lang of LANGS) {
+      for (const airport of [null, 'kul'] as const) {
+        const { context, page } = await newPage(browser, 390, { airport });
+        await page.goto(localised('/', lang));
+        const gap = await page.evaluate(() => {
+          const grid = document.querySelector('[data-block="explore"]')!.getBoundingClientRect();
+          const departures = document.querySelector('[data-block="departures-preview"]')!.getBoundingClientRect();
+          return Math.round(departures.top - grid.bottom);
+        });
+        expect(gap, `${lang} ${airport ?? 'nothing chosen'}`).toBe(40);
+        await context.close();
+      }
+    }
+  });
+
+  test('V2-01, V5-02: no box of <main> keeps a viewport-sized minimum height; short pages end at the normal gap above the footer', async ({ browser }) => {
+    for (const width of [390, 1440] as const) {
+      const { context, page } = await newPage(browser, width);
+      for (const path of ['/search', '/concierge', '/help', '/corporate', '/does-not-exist']) {
+        const measured = await measurePage(page, { path: localised(path, 'en'), width });
+        expect(measured.viewportMinHeights, `${path} at ${width}`).toEqual([]);
+        expect(measured.blankBeforeFooter ?? 0, `${path} at ${width}: blank band above the footer`).toBeLessThanOrEqual(128);
+      }
+      await context.close();
+    }
+  });
+
+  test('V5-07: Offline access shows the two newest saved pages; the rest wait in one closed row, and the page stays within 2,300 px', async ({ browser }) => {
+    const { context, page } = await newPage(browser, 390);
+    await page.goto('/en/offline');
+    const worker = await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return false;
+      const registration = await Promise.race([navigator.serviceWorker.ready, new Promise((resolve) => setTimeout(() => resolve(null), 10_000))]);
+      return Boolean(registration);
+    });
+    test.skip(!worker, 'no service worker in this browser');
+    for (const path of ['/en', '/en/help', '/en/guides', '/en/kul', '/en/kul/transport', '/en/kul/parking', '/en/notices', '/en/corporate', '/en/search', '/en/journey', '/en/privacy', '/en/terms']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle').catch(() => {});
+    }
+    await page.goto('/en/offline');
+    const shown = page.locator('[data-saved-pages] > li');
+    await expect.poll(() => shown.count(), { timeout: 20_000 }).toBe(2);
+    const more = page.locator('[data-saved-pages-more]');
+    await expect(more).toHaveCount(1);
+    await expect(more).not.toHaveAttribute('open', '');
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(height).toBeLessThanOrEqual(2300);
+    await context.close();
+  });
+});

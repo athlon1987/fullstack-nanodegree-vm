@@ -46,7 +46,7 @@ export function FooterSectionLink({ section, href, label, className }: { section
 /**
  * The Meeting someone row (spec 2.2, 2.7): "Meeting someone at: KLIA · Penang · Kota Kinabalu" with
  * none chosen (or with an airport that has no meeting page), "Meeting someone at KLIA" with KLIA,
- * Penang or Kota Kinabalu chosen. Each airport keeps its separator on its own line.
+ * Penang or Kota Kinabalu chosen. Each separator stays on the line of the airport before it.
  */
 export function FooterMeetingRow({ rowClass }: { rowClass: string }) {
   const t = useT();
@@ -66,16 +66,18 @@ export function FooterMeetingRow({ rowClass }: { rowClass: string }) {
   return (
     <li className="flex flex-wrap items-center gap-x-1.5">
       <span className={cn(rowClass, 'text-ink-2')}>{link.label}</span>
-      {link.links.map((entry, position) => (
+      {/* V5-05: each separator stays with the airport before it ("Penang ·"), so a wrapped line
+          never starts with "·". */}
+      {link.links.map((entry, position, all) => (
         <span key={entry.airport} className="inline-flex items-center gap-x-1.5 whitespace-nowrap">
-          {position > 0 ? (
-            <span aria-hidden="true" className="text-ink-3">
-              ·
-            </span>
-          ) : null}
           <LocaleLink href={entry.href} className={cn(FOOTER_LINK, rowClass)}>
             {entry.label}
           </LocaleLink>
+          {position < all.length - 1 ? (
+            <span aria-hidden="true" data-separator="" className="text-ink-3">
+              ·
+            </span>
+          ) : null}
         </span>
       ))}
     </li>

@@ -247,10 +247,22 @@ export function firstScreenClass(type) {
   if (type === 'hub-full' || type === 'hub-short') return 'hub';
   if (['picker', 'flights-picker', 'coming-soon', 'hub-directory'].includes(type)) return 'picker';
   if (['help', 'guides', 'corporate'].includes(type)) return 'index';
-  if (['board', 'shop-dine', 'map'].includes(type)) return 'list-section';
-  if (['facilities', 'transport', 'parking', 'lounges', 'transit-klia', 'transit-short', 'flight-detail', 'outlet', 'meeting'].includes(type)) return 'section';
+  // Lead amendment L-3 (2026-12-14): Facilities uses the list-page budget (24 / 34): its answer is a
+  // list of kinds.
+  if (['board', 'shop-dine', 'map', 'facilities'].includes(type)) return 'list-section';
+  if (['transport', 'parking', 'lounges', 'transit-klia', 'transit-short', 'flight-detail', 'outlet', 'meeting'].includes(type)) return 'section';
   return 'document';
 }
+
+/** Lead amendments L-4 and L-5 (2026-12-14): Leadership is exempt from BU-7b, the terminal map from BU-1r. */
+export const BU7B_EXEMPT = new Set(['corp-leadership']);
+export const BU1R_EXEMPT = new Set(['map']);
+/**
+ * Lead amendment L-1 (2026-12-14): the largest blank band allowed between the last content of <main>
+ * and the footer, in px: the section's bottom padding (`pb-section`, 64 px on phones and 96 px from
+ * 48rem) plus the 32 px of a block's own bottom margin. A first-screen spacer leaves 200 to 500 px.
+ */
+export const BLANK_BEFORE_FOOTER = 128;
 
 /** BU-2a and BU-2b. */
 export const GROUPS_MAX = 4;
@@ -442,15 +454,49 @@ export function collectMetrics(options) {
     const box = rectOf(el);
     return box.top < vh && box.bottom > 0 && box.left < vw && box.right > 0;
   };
+  // Lead amendment L-1 (2026-12-14), spec 1.2: a choice counts on the first screen only when at least
+  // half of its box is inside the first screen and above the phone's bottom bar (a block that only
+  // peeks over the fold, or sits behind the bar, is not counted). The bar's own items count as before.
+  const barEl = document.querySelector('[data-mobile-bar]');
+  const firstLimit = () => {
+    if (!barEl || hiddenByAncestor(barEl)) return vh;
+    const top = barEl.getBoundingClientRect().top;
+    return top > 0 && top < vh ? top : vh;
+  };
+  const onFirstChoice = (el) => {
+    if (barEl && barEl.contains(el)) return onFirst(el);
+    const box = rectOf(el);
+    const area = box.width * box.height;
+    if (area <= 0) return false;
+    const w = Math.max(0, Math.min(box.right, vw) - Math.max(box.left, 0));
+    const h = Math.max(0, Math.min(box.bottom, firstLimit()) - Math.max(box.top, 0));
+    return w * h >= area / 2;
+  };
   const absTop = (el) => el.getBoundingClientRect().top + scrollY;
   const label = (el) => (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || el.getAttribute('placeholder') || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 70);
   const pathKey = (href) => {
     const url = new URL(href, location.href);
     return url.origin === location.origin ? url.pathname.replace(/\/$/, '') + url.search : url.href.split('#')[0];
   };
+  // Lead amendment L-2 (2026-12-14), spec 1.2: a search or ask field and its own submit button count as
+  // one choice, on every page: the submit button of a form that holds a visible text field is keyed as
+  // that field.
+  const FIELD = 'input[type=search], input[type=text], input:not([type]), textarea, [role=combobox], [role=searchbox]';
+  const fieldOfSubmit = (el) => {
+    if (!el.matches('button, input[type=submit], input[type=image]')) return null;
+    if (el.type !== 'submit' && el.type !== 'image') return null;
+    const form = el.form;
+    if (!form) return null;
+    return [...form.querySelectorAll(FIELD)].find((field) => field !== el && !hiddenByAncestor(field)) || null;
+  };
   const keyOf = (el) => {
     if (el.matches('a[href]')) return 'a:' + pathKey(el.href);
-    if (el.matches('input[type=radio],input[type=checkbox]')) return 'i:' + el.name + '=' + (el.value || label(labelFor(el) || el));
+    const field = fieldOfSubmit(el);
+    if (field) return keyOf(field);
+    // A radio or checkbox counts once per visible option (spec 1.2, V2-04): a segmented switch such as
+    // Parking's stay or Facilities' side shows each option as its own choice. `el.value` reads "on" for
+    // an input without a value attribute, so the attribute is read and the label is the fallback.
+    if (el.matches('input[type=radio],input[type=checkbox]')) return 'i:' + el.name + '=' + (el.getAttribute('value') ?? label(labelFor(el) || el));
     if (el.matches('input,select,textarea')) return 'i:' + (el.name || el.getAttribute('aria-label') || el.placeholder || el.type);
     return 'b:' + label(el);
   };
@@ -461,7 +507,7 @@ export function collectMetrics(options) {
   const banner =
     document.querySelector('[data-concept-banner]') ||
     [...document.querySelectorAll('body > div')].find((div) => div.querySelector('a[href$="/about-this-prototype"]') && !div.querySelector('header') && !div.querySelector('main'));
-  const bar = document.querySelector('[data-mobile-bar]');
+  const bar = barEl;
   const footer = document.querySelector('[data-site-footer]') || document.querySelector('body > footer');
   const declaredLocalNav = qa('[data-local-nav]');
   const localNav = declaredLocalNav.length
@@ -487,7 +533,7 @@ export function collectMetrics(options) {
   // I4: a language switch's current language (`a[hreflang][aria-current]`) names where the reader
   // is, not a destination: the spec's shell counts (3.3: desktop "shell 10") hold one language link.
   const shown = outer.filter(visible).filter((el) => !el.matches('a[hreflang][aria-current]'));
-  const first = shown.filter(onFirst);
+  const first = shown.filter(onFirstChoice);
   const firstKeys = [...new Set(first.map(keyOf))];
   const firstList = [...new Map(first.map((el) => [keyOf(el), label(el)])).entries()].map(([key, name]) => `${name} => ${key}`);
 
@@ -701,6 +747,70 @@ export function collectMetrics(options) {
     return { key: `${index}:${summary ? text(summary).slice(0, 40) : ''}`, open: el.open, shown: summary ? visible(summary) : false };
   });
 
+  /* -- First-screen spacers (lead amendment L-1, V2-01, V5-02) -- */
+  // No element of <main> may carry a min-height in viewport units (vh, svh, dvh, lvh): such a box
+  // pushes the next block, or the footer, below the fold and leaves a blank band that reads as the
+  // end of the page. Every applying style rule and inline style is read; a rule inside a media query
+  // counts only while the query matches.
+  const VIEWPORT_UNIT = /\d(?:\.\d+)?(?:s|d|l)?v(?:h|b|min|max)\b/i;
+  const mainBoxes = [main, ...main.querySelectorAll('*')];
+  const viewportMinHeights = [];
+  const seenSpacer = new Set();
+  const noteSpacer = (el, source) => {
+    if (seenSpacer.has(el) || hiddenByAncestor(el) || !(parseFloat(getComputedStyle(el).minHeight) > 0)) return;
+    seenSpacer.add(el);
+    const name = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : '');
+    viewportMinHeights.push(`${name.slice(0, 90)} (${source})`);
+  };
+  const scanRules = (rules) => {
+    for (const rule of rules) {
+      try {
+        if (rule.media && rule.media.mediaText && !matchMedia(rule.media.mediaText).matches) continue;
+        if (rule.conditionText && rule.constructor && rule.constructor.name === 'CSSContainerRule') continue;
+        if (rule.style && rule.selectorText) {
+          const value = rule.style.getPropertyValue('min-height');
+          if (value && VIEWPORT_UNIT.test(value)) for (const el of mainBoxes) if (el.matches(rule.selectorText)) noteSpacer(el, value.trim());
+        }
+        if (rule.cssRules && rule.cssRules.length) scanRules(rule.cssRules);
+      } catch {
+        // A nested selector (`&`) or an unreadable rule: skip it.
+      }
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    try {
+      scanRules(sheet.cssRules);
+    } catch {
+      // A cross-origin sheet: none on this site.
+    }
+  }
+  for (const el of mainBoxes) if (el.style && VIEWPORT_UNIT.test(el.style.minHeight || '')) noteSpacer(el, el.style.minHeight);
+  // The blank band between the last visible content of <main> (text, a control, an image, a drawn box)
+  // and the footer's top, in px (negative never: 0 when the footer follows at once).
+  let contentBottom = main.getBoundingClientRect().top;
+  const contentWalker = document.createTreeWalker(main, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let node = contentWalker.nextNode(); node; node = contentWalker.nextNode()) {
+    const el = node.nodeType === 3 ? node.parentElement : node;
+    if (!el) continue;
+    let box = null;
+    if (node.nodeType === 3) {
+      if (!node.textContent.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      box = range.getBoundingClientRect();
+    } else if (el.matches('img, svg, video, picture, canvas, iframe, input, button, select, textarea, hr, [role=img]')) {
+      box = el.getBoundingClientRect();
+    } else {
+      const cs = getComputedStyle(el);
+      const drawn = (cs.borderBottomStyle !== 'none' && parseFloat(cs.borderBottomWidth) > 0) || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none';
+      if (drawn) box = el.getBoundingClientRect();
+    }
+    if (!box || box.width <= 1.5 || box.height <= 1.5) continue;
+    if (el.closest('.sr-only, script, style, template') || hiddenByAncestor(el)) continue;
+    contentBottom = Math.max(contentBottom, box.bottom);
+  }
+  const blankBeforeFooter = footer ? Math.max(0, Math.round(footer.getBoundingClientRect().top - contentBottom)) : null;
+
   /* -- Navigation sizes -- */
   const menuButtons = qa('[data-site-menu]').filter((el) => el.matches('button') || el.querySelector('button')).filter(visible).length;
   const headerChoices = header ? [...new Set(shown.filter((el) => header.contains(el)).map(keyOf))].length : 0;
@@ -761,6 +871,8 @@ export function collectMetrics(options) {
     typeSizes: sizes.length,
     typeSizeList: sizes,
     details,
+    viewportMinHeights,
+    blankBeforeFooter,
     menuButtons,
     headerChoices,
     localNavChoices,
@@ -835,6 +947,39 @@ export async function measureInBrowser(browser, job) {
 }
 
 /**
+ * Wait until the page has its settled layout (V2-08, V5-07): the blocks that mount on the client are
+ * there and the page height has stopped changing. The flight page's journey block mounts about a second
+ * after load (it is 900 to 1,400 px tall), the departures preview of the home and the hubs shows
+ * placeholder rows until the feed answers, and Offline access lists the pages saved on this device after
+ * hydration. Then `scrollHeight` must be unchanged over two 500 ms polls (at most about 6 s in all).
+ * @param {import('@playwright/test').Page} page
+ */
+export async function settle(page) {
+  await page.waitForTimeout(400);
+  await page
+    .waitForFunction(
+      () => {
+        const path = location.pathname;
+        if (/\/flights\/[^/]+$/.test(path) && document.querySelector('[data-block="flight-card"]') && !document.querySelector('[data-block="journey"]')) return false;
+        if (document.querySelector('[data-block="departures-preview"] [role=status]')) return false;
+        if (/\/offline\/?$/.test(path) && document.querySelector('[data-offline-saved-pending]')) return false;
+        return true;
+      },
+      null,
+      { timeout: 8_000 },
+    )
+    .catch(() => {});
+  let last = -1;
+  let stable = 0;
+  for (let poll = 0; poll < 12 && stable < 2; poll++) {
+    const height = await page.evaluate(() => document.documentElement.scrollHeight).catch(() => -1);
+    stable = height === last ? stable + 1 : 0;
+    last = height;
+    if (stable < 2) await page.waitForTimeout(500);
+  }
+}
+
+/**
  * Measure an already configured page (the e2e tests call this with their own context): load, settle,
  * measure at scroll 0, then scroll 600 px down for the sticky chrome.
  * @param {import('@playwright/test').Page} page
@@ -845,7 +990,7 @@ export async function measurePage(page, job) {
   const response = await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
   await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
   await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-  await page.waitForTimeout(400);
+  await settle(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   const metrics = await page.evaluate(collectMetrics, { airport: job.airport ?? null });
   // The sticky chrome is read once the page's scripts run: on a page with a local nav, `ScrollChrome`
@@ -893,6 +1038,15 @@ export function checkPage(m, options = {}) {
 
   if (exempt) return checks;
 
+  // Lead amendment L-1 (2026-12-14): no first-screen spacers. No box of <main> carries a viewport-based
+  // min-height, and the footer follows the last content at the normal block gap (V2-01, V5-02).
+  if (Array.isArray(m.viewportMinHeights)) add('BU-1s', 'viewport min-height in main', m.viewportMinHeights.length, 0, m.viewportMinHeights.length === 0, { detail: m.viewportMinHeights.slice(0, 3).join('; ') });
+  if (typeof m.blankBeforeFooter === 'number') add('BU-1b', 'blank band before footer', m.blankBeforeFooter, BLANK_BEFORE_FOOTER, m.blankBeforeFooter <= BLANK_BEFORE_FOOTER);
+
+  // BU-T4's second run (V2-07): MA_DEMO_ALERT is read at build time, so a run with --demo-alert=on
+  // against a build made without it would pass vacuously. Every page must show the strip.
+  if (options.demoAlert === 'on') add('BU-5a', 'alert strip shown (MA_DEMO_ALERT=on)', m.alertShown ? 'shown' : 'build without MA_DEMO_ALERT=on', 'shown', m.alertShown === true);
+
   // BU-2: first-screen choices, groups, search fields.
   const fsClass = firstScreenClass(type);
   const fsMax = FIRST_SCREEN[fsClass][col];
@@ -931,7 +1085,9 @@ export function checkPage(m, options = {}) {
   add('BU-7a', 'video', m.videos, videoMax, m.videos <= videoMax);
   add('BU-7a', 'Pause', m.pauses, MEDIA.pause, m.pauses <= MEDIA.pause);
   const photoMax = SECTION_TYPES.includes(type) ? 0 : MEDIA.firstScreenPhotos;
-  add('BU-7b', 'photos 1st', m.photosFirst, photoMax, m.photosFirst <= photoMax);
+  // Lead amendment L-4 (2026-12-14): Leadership is exempt from BU-7b; its 4:5 portraits are the page's
+  // content (spec 3.26, C1 decision 6).
+  if (!BU7B_EXEMPT.has(type)) add('BU-7b', 'photos 1st', m.photosFirst, photoMax, m.photosFirst <= photoMax);
 
   // BU-8: type sizes (hubs and pickers "should" use at most 6).
   add('BU-8', 'type sizes', m.typeSizes, TYPE_SIZES.max, m.typeSizes <= TYPE_SIZES.max);
@@ -954,10 +1110,13 @@ export function checkPage(m, options = {}) {
 export function checkPair(phone, desktop) {
   if (!phone || !desktop || phone.type === 'design-system' || phone.type === 'not-found' || desktop.status >= 400 || phone.status >= 400) return [];
   const ratio = desktop.height / phone.height;
+  // Lead amendment L-5 (2026-12-14): the terminal map is exempt from BU-1r; the round-12 rule (the
+  // drawing is the page, full width, at least 72vh, map.spec.ts:85) wins.
+  const ratioExempt = BU1R_EXEMPT.has(phone.type);
   const closedOnPhone = new Set(phone.details.filter((entry) => !entry.open).map((entry) => entry.key.replace(/^\d+:/, '')));
   const openedOnDesktop = desktop.details.filter((entry) => entry.open && closedOnPhone.has(entry.key.replace(/^\d+:/, '')) && entry.shown).map((entry) => entry.key);
   return [
-    { id: 'BU-1r', label: '1440/390 height', value: Number(ratio.toFixed(2)), max: DESKTOP.ratio, pass: ratio <= DESKTOP.ratio },
+    ...(ratioExempt ? [] : [{ id: 'BU-1r', label: '1440/390 height', value: Number(ratio.toFixed(2)), max: DESKTOP.ratio, pass: ratio <= DESKTOP.ratio }]),
     { id: 'BU-1d', label: 'details open only at 1440', value: openedOnDesktop.length, max: 0, pass: openedOnDesktop.length === 0, detail: openedOnDesktop.slice(0, 3).join('; ') },
   ];
 }
@@ -1002,6 +1161,9 @@ const COLUMNS = [
   ['type', (c) => c.find((x) => x.id === 'BU-8')],
   ['ans', (c) => c.find((x) => x.id === 'BU-T9')],
   ['ratio', (c) => c.find((x) => x.id === 'BU-1r')],
+  ['vhmin', (c) => c.find((x) => x.id === 'BU-1s')],
+  ['blank', (c) => c.find((x) => x.id === 'BU-1b')],
+  ['strip', (c) => c.find((x) => x.id === 'BU-5a')],
 ];
 
 async function main() {

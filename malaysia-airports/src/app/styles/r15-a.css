@@ -118,10 +118,11 @@ dialog[data-menu-sheet]::backdrop {
  * --------------------------------------------------------------------------------------- */
 
 /* Before hydration the shared header cannot know the path, so it renders "Choose airport". On a
-   page under /[airport] (the page type marker B1's airport layout renders, before any claim on
-   <html>) the first paint is already the quiet "Change" (the mockups' `.apt.quiet`): nothing swaps
-   or shifts when the script arrives, and without JavaScript the page says the same. */
-html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory']) [data-airport-switcher='header'][data-airport-state='choose'] {
+   page under /[airport] the first paint is already the quiet "Change" (the mockups' `.apt.quiet`):
+   nothing swaps or shifts when the script arrives. The head script marks the page
+   (`html[data-airport-path]`, before the header is parsed: L-9); without JavaScript the page type
+   marker B1's airport layout renders says the same once it has streamed in. */
+:is(html[data-airport-path], html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory'])) [data-airport-switcher='header'][data-airport-state='choose'] {
   min-height: 2.25rem;
   border-width: 1px;
   border-color: var(--color-line-strong);
@@ -129,14 +130,28 @@ html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory
   color: var(--color-ink-2);
   font-weight: 500;
 }
-html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory']) [data-airport-switcher='header'][data-airport-state='choose'] :is([data-airport-label='choose'], [data-airport-chevron]) {
+:is(html[data-airport-path], html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory'])) [data-airport-switcher='header'][data-airport-state='choose'] :is([data-airport-label='choose'], [data-airport-chevron]) {
   display: none;
 }
-html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory']) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-label='change'] {
+:is(html[data-airport-path], html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory'])) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-label='change'] {
   display: inline;
 }
-html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory']) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-pin] {
+:is(html[data-airport-path], html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory'])) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-pin] {
   color: var(--color-ink-3);
+}
+
+/* V4-08: off airport pages with an airport remembered, the first paint already names it ("KLIA",
+   "KLIA · T1"): the head script writes the name to `--chosen-airport-label` before the header is
+   parsed, and the button shows it in place of "Choose airport" until it renders its own label (the
+   same text, so nothing moves). */
+html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-label='choose'] {
+  display: none;
+}
+html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-label='sections'] {
+  display: inline;
+}
+html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='header'][data-airport-state='choose'] [data-airport-label='sections']:empty::before {
+  content: var(--chosen-airport-label);
 }
 
 /* ------------------------------------------------------------------------------------------
@@ -432,17 +447,13 @@ html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory
 }
 
 /* Explore (the glance), the departures preview and Choose your airport: one idea per screen, with
-   the mockup's spacing (16 / 32 px under the hero; 40 / 80 px between blocks). On phones the
-   departures start 120 px below the tiles: spec 3.2's first screen ends with the grid and "≈ 97 px to
-   spare" above the bar, and BU-2a (4 groups: strip, shell, hero search, grid) counts any choice whose
-   top is inside the 844 px window, the bar's 59 px included. At 40 px the Demo line's link sat at
-   773 px and the first row at 828 px; at 120 px the first choice starts at 853 px (A8). */
+   the mockup's spacing (16 / 32 px under the hero; 40 / 80 px between blocks). The departures follow
+   the tiles at the normal block gap, as Choose your airport follows them (no first-screen spacer, lead
+   amendment L-1); a heading that only peeks above the bar is not counted (spec 1.2's half-box rule). */
 .home-explore {
   margin-top: 1rem;
 }
-.home-departures {
-  margin-top: 7.5rem;
-}
+.home-departures,
 .home-airports {
   margin-top: 2.5rem;
 }
@@ -570,11 +581,3 @@ html[data-saved-flight] [data-journey-saved] {
   z-index: 45;
 }
 
-/*
- * I4 (spec 3.22: phone ≤ 15, desktop ≤ 18 first-screen choices): the title and the conversation fill
- * the first screen; "How answers are put together" and the contact row begin on the next one. The
- * window less the chrome above (88 / 92 px) and the next block's 40 px margin.
- */
-.concierge-first {
-  min-height: calc(100svh - 8rem);
-}

@@ -130,6 +130,11 @@ export interface Measurement {
   menuButtons: number;
   localNavChoices: number;
   localNavDeclared: boolean;
+  /** Lead amendment L-1: boxes of <main> with a viewport-based min-height (none allowed). */
+  viewportMinHeights: string[];
+  /** Lead amendment L-1: the blank band between the last content of <main> and the footer, in px. */
+  blankBeforeFooter: number | null;
+  alertShown: boolean;
 }
 
 /** The script's checks of one measurement (BU-1 to BU-8, BU-T9), typed for the tests. */
