@@ -167,13 +167,19 @@ export function JourneyTimeline({ flight, content, sources, now, notices, title,
               state={step.state}
               stateLabel={step.flightStatus ? t('flightPages.timeline.flightStatus') : stateLabel[step.state]}
               time={step.time ? <time dateTime={step.time}>{formatTime(step.time, zone)}</time> : undefined}
+              timeInTitle={step.time ? pick(step.title, lang).includes(formatTime(step.time, zone)) : false}
               eyebrow={step.relative ? t(step.relative) : undefined}
               title={pick(step.title, lang)}
+              // A folded step is a one-line title (spec 3.7 block 7): its Official, Estimated or
+              // Suggestion tag shows once "Show all steps" opens it (tags stay on each open step); a
+              // simulated step keeps its Demo label in every view (HO-2). I4, BU-1 flight detail.
               meta={
+                fold && step.provenance !== 'demo' ? null : (
                 <>
                   {step.optional ? <span className="type-caption rounded-xs border border-dashed border-line-control px-1.5 py-0.5 font-semibold text-ink-2">{t('flightPages.timeline.optional')}</span> : null}
                   {demoAbove ? null : <ProvenanceTag provenance={step.provenance} length="short" className={leading ? leadingDemoTagClassName : undefined} />}
                 </>
+                )
               }
               actions={
                 !fold && actions.length > 0
@@ -290,6 +296,8 @@ interface JourneyStepItemProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'ti
   nowLabel: string;
   nextLabel: string;
   time?: ReactNode;
+  /** The title already says the time ("Board from 23:20"): phones, where the time sits above the title, do not print it twice. */
+  timeInTitle?: boolean;
   eyebrow?: ReactNode;
   title: ReactNode;
   meta?: ReactNode;
@@ -304,7 +312,7 @@ interface JourneyStepItemProps extends Omit<LiHTMLAttributes<HTMLLIElement>, 'ti
  * gold-ringed node and a raised card with a "Now" pill; `aria-current="step"`), next (an ink ring
  * and a "Next" pill) and upcoming (an open circle on a dotted thread).
  */
-function JourneyStepItem({ state, next, folded = false, stateLabel, nowLabel, nextLabel, time, eyebrow, title, meta, actions, className, children, ...rest }: JourneyStepItemProps) {
+function JourneyStepItem({ state, next, folded = false, stateLabel, nowLabel, nextLabel, time, timeInTitle = false, eyebrow, title, meta, actions, className, children, ...rest }: JourneyStepItemProps) {
   const current = state === 'current';
   const gone = state === 'done' || state === 'past';
   return (
@@ -321,6 +329,8 @@ function JourneyStepItem({ state, next, folded = false, stateLabel, nowLabel, ne
           'type-data-lg text-right [font-variant-numeric:tabular-nums] max-sm:col-start-2 max-sm:row-start-1 max-sm:pb-1 max-sm:text-left max-sm:text-[0.875rem] max-sm:leading-[1.6] max-sm:empty:hidden sm:pt-2',
           gone ? 'text-ink-3' : 'text-ink',
           current && 'sm:pt-5',
+          // I4 (BU-1, flight detail): "23:20" over "Board from 23:20" was the same time twice on a phone.
+          timeInTitle && 'max-sm:hidden',
         )}
       >
         {time}
@@ -366,7 +376,7 @@ function JourneyStepItem({ state, next, folded = false, stateLabel, nowLabel, ne
               {nextLabel}
             </span>
           ) : null}
-          {eyebrow && !folded ? <span className="type-body-sm text-ink-2">{eyebrow}</span> : null}
+          {eyebrow && !folded ? <span className="type-body-sm font-medium text-ink">{eyebrow}</span> : null}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <h3 className={cn('type-title-md', gone ? 'text-ink-2' : 'text-ink')}>{title}</h3>

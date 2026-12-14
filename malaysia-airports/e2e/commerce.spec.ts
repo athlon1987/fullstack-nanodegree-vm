@@ -306,7 +306,9 @@ test.describe('outlet page', () => {
     await page.goto('/en/kul/shop-dine/7-eleven-cafe', { timeout: 90_000 });
     const main = page.getByRole('main');
     await expect(main.getByText('Convenience · KLIA Terminal 1', { exact: true })).toBeVisible();
-    await expect(main.locator('[data-tile-status]').first()).toHaveText('Hours not published');
+    // I4 (spec 3.9 outlet: one meta line, "Open until 00:00" only where hours are known): the missing
+    // hours are said once, in the Hours row, not again as a status in the meta line.
+    await expect(main.locator('[data-tile-status]')).toHaveCount(0);
     // No point on the floor plan: no "Show on floor plan"; the Where row says so and links the plan.
     await expect(main.getByRole('link', { name: 'Show on floor plan', exact: true })).toHaveCount(0);
     const facts = main.locator('[data-outlet-facts]');
@@ -314,9 +316,9 @@ test.describe('outlet page', () => {
     await expect(facts.locator('[data-fact="where"] dd')).toContainText('Not confirmed.');
     await expect(facts.locator('[data-fact="where"] dd')).toContainText('Not on the floor plan yet.');
     await expect(facts.locator('[data-fact="where"]').getByRole('link', { name: 'Open the terminal map' })).toHaveAttribute('href', '/en/kul/map?t=T1');
-    // Hours not published, with where to check them right under the facts (BU-6h).
-    await expect(facts.locator('[data-fact="hours"] dd')).toHaveText('Not published');
-    await expect(main.getByRole('link', { name: /Official directory/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
+    // Hours not published, with where to check them in the same row (BU-6h, I4).
+    await expect(facts.locator('[data-fact="hours"] dd')).toContainText('Not published');
+    await expect(facts.locator('[data-fact="hours"]').getByRole('link', { name: /Official directory/ })).toHaveAttribute('href', /malaysiaairports\.com\.my/);
     // A mark the pipeline has not built yet: the name in type (the 7-Eleven file is still pending).
     await expect(main.locator('[data-block="outlet-card"] [data-logo-plate]')).toHaveAttribute('data-logo-plate', /^(type|mark)$/);
   });
@@ -327,9 +329,10 @@ test.describe('outlet page', () => {
     await expect(main.getByRole('heading', { level: 1, name: 'gateway@klia2' })).toBeVisible();
     await expect(main.getByRole('heading', { level: 2, name: 'Butiran' })).toBeVisible();
     await expect(main.locator('[data-outlet-facts] dt')).toHaveText(['Lokasi', 'Waktu']);
-    // Hours not published: said once, in the Hours row, with the official directory to check right under it.
+    // Hours not published: said once, in the Hours row, with the official directory to check in that row.
     await expect(main.getByText('Tidak diterbitkan', { exact: true })).toHaveCount(1);
-    await expect(main.locator('[data-fact="hours"] dd')).toHaveText('Tidak diterbitkan');
+    await expect(main.locator('[data-fact="hours"] dd')).toContainText('Tidak diterbitkan');
+    await expect(main.locator('[data-fact="hours"] dd a[href*="malaysiaairports.com.my"]')).toHaveCount(1);
     // The only shopping mall: no "More in" link, the way back to the directory instead.
     await expect(main.getByRole('link', { name: /^Lagi dalam/ })).toHaveCount(0);
     await expect(main.locator('a.sec-back')).toHaveAttribute('href', '/ms/kul/shop-dine');

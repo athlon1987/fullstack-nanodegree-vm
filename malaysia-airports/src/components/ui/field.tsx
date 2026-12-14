@@ -39,7 +39,7 @@ export function Field({ id, label, hideLabel = false, hint, error, optionalLabel
       </label>
       {children}
       {hint ? (
-        <p id={`${id}-hint`} className="type-caption text-ink-2">
+        <p id={`${id}-hint`} className="type-body-sm text-ink-2">
           {hint}
         </p>
       ) : null}

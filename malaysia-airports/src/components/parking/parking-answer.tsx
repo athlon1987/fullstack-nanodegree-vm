@@ -134,7 +134,7 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
                   <dl className="sec-facts">
                     <div className="sec-fact">
                       <dt className="type-body-sm font-semibold text-ink">{t('transportPages.r15.parking.toTerminal')}</dt>
-                      <dd className="type-body-sm mt-0.5 text-ink-2">{walkText(carPark, t) ?? carPark.features[0] ?? '–'}</dd>
+                      <dd className="type-body-sm mt-0.5 text-ink">{walkText(carPark, t) ?? carPark.features[0] ?? '–'}</dd>
                     </div>
                     <div className="sec-fact">
                       <dt className="type-body-sm flex items-center gap-2 font-semibold text-ink">
@@ -189,7 +189,7 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
                 <tr key={carPark.id} data-car-park={carPark.id} data-anchor={`car-park-${carPark.id}`} >
                   <th scope="row">
                     <span className="block font-semibold text-ink">{carPark.name}</span>
-                    <span className="type-body-sm block text-ink-2">{t(`transportPages.parking.types.${carPark.type}`)}</span>
+                    <span className="type-body-sm block text-ink">{t(`transportPages.parking.types.${carPark.type}`)}</span>
                     <Warning carPark={carPark} data={data} />
                   </th>
                   {cells.map((cell, index) => (
@@ -197,7 +197,7 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
                       <PriceText cell={cell} money={money} t={t} />
                     </td>
                   ))}
-                  <td className="type-body-sm text-ink-2">{walkText(carPark, t) ?? carPark.features[0] ?? '–'}</td>
+                  <td className="type-body-sm text-ink">{walkText(carPark, t) ?? carPark.features[0] ?? '–'}</td>
                   <td>
                     <AvailabilityValue availability={spaceFor(carPark.id)} />
                   </td>

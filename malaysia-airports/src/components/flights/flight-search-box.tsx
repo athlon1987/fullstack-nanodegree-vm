@@ -245,7 +245,7 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
     <section id={id} aria-label={t('home.deskLabel')} className={cn('group/desk relative scroll-mt-24', className)}>
       <div className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-xl">
         <div className="flex flex-col gap-2 p-2.5 sm:gap-3 sm:p-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+          <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 px-1', compact && !showAirportSelector && 'hidden')}>
             {showAirportSelector ? <AirportSwitcherButton variant="desk" className="w-full sm:w-auto sm:min-w-72 sm:flex-none" /> : null}
             {/* The journey mode sets the direction (A-17); one small link switches it. */}
             {compact ? null : (
@@ -253,6 +253,9 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
                 {scopeSentence}
               </p>
             )}
+            {/* Compact (the Flights picker, spec 3.12): the field alone; arrivals are on each board's
+                Arrivals view (I4: the picker's first screen keeps to the field and its airports). */}
+            {compact ? null : (
             <button
               type="button"
               onClick={() => setDirection(direction === 'd' ? 'a' : 'd')}
@@ -263,6 +266,7 @@ export function FlightSearchBox({ airport, terminal, showAirportSelector = false
               <Icon name={direction === 'd' ? 'plane-landing' : 'plane-takeoff'} size="sm" strokeWidth={1.75} />
               {direction === 'd' ? t('shellExtras.homeSearch.arrivalsInstead') : t('shellExtras.homeSearch.departuresInstead')}
             </button>
+            )}
           </div>
 
           {/* Without JavaScript (or before hydration) the form still submits to the site search. */}

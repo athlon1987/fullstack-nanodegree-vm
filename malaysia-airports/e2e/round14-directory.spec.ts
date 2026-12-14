@@ -90,7 +90,9 @@ function hiddenInView(page: Page) {
       .filter((element) => {
         if (element.closest('[data-logo-plate] img')) return false;
         const box = element.getBoundingClientRect();
-        if (box.bottom <= 0 || box.top >= window.innerHeight || box.width === 0) return false;
+        // "Below the fold" is below the reveal's line, the window less its bottom 12 % (reveal-engine
+        // `REVEAL_AT`): a row whose top peeks 1 px into the window is held there by design (I4).
+        if (box.bottom <= 0 || box.top >= window.innerHeight * 0.88 || box.width === 0) return false;
         return Number(getComputedStyle(element).opacity) < 1;
       })
       .map((element) => element.getAttribute('data-outlet-tile') ?? element.tagName),

@@ -71,10 +71,14 @@ export function SectionPicker({ lang, section, field }: { lang: Lang; section: P
     <>
       <SectionHead title={sectionLabel(section, t)} line={field ? undefined : t('comingSoonPages.r15.picker.choose')} className="picker-head" />
       <SectionMain className="picker-main">
+        {/* On /flights the field and the six main boards fill the first screen; the other boards
+            begin on the next (spec 3.12: phone ≤ 14, desktop ≤ 18; I4). */}
+        <div className={field ? 'picker-first' : undefined}>
         {field ? (
           <>
-            {/* The flight field first ("Find a flight", the menu's form of this page): its results carry one Demo line. */}
-            {field}
+            {/* The flight field first ("Find a flight", the menu's form of this page): its results carry one Demo line.
+                One named block (BU-2a). */}
+            <div data-block="find-a-flight">{field}</div>
             <p className="type-body text-ink-2 picker-choose">{t('comingSoonPages.r15.picker.choose')}</p>
           </>
         ) : null}
@@ -83,6 +87,7 @@ export function SectionPicker({ lang, section, field }: { lang: Lang; section: P
             <PickerTile key={entry.airport} entry={entry} section={section} lang={lang} />
           ))}
         </ul>
+        </div>
         {rows.length > 0 ? (
           <section aria-labelledby="picker-more-title" className="picker-more" data-block="picker-rows">
             <h2 id="picker-more-title" className="type-title-md text-ink">

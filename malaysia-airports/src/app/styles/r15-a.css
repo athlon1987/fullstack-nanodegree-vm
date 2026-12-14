@@ -201,7 +201,9 @@ html:not([data-page]):has([data-page-type='airport'], [data-page-type='directory
    (28 px) to stay on two lines at 390 px, as the English does at 34 px (spec 3.2 block 1). */
 @media (width < 48rem) {
   .home-hero-title:lang(ms) {
-    font-size: 1.75rem;
+    /* I4: at 200 % device text (56 px) "penerbangan," was wider than a 390 px phone and broke inside the
+       word; the cap (11.5vw, 45 px at 390) keeps every word whole and changes nothing at 100 %. */
+    font-size: min(1.75rem, 11.5vw);
     line-height: 1.1;
     letter-spacing: var(--tracking-display-md);
   }
@@ -566,4 +568,13 @@ html[data-saved-flight] [data-journey-saved] {
  * --------------------------------------------------------------------------------------- */
 [data-site-header]:has(> * [data-sections-panel]:not([hidden])) {
   z-index: 45;
+}
+
+/*
+ * I4 (spec 3.22: phone ≤ 15, desktop ≤ 18 first-screen choices): the title and the conversation fill
+ * the first screen; "How answers are put together" and the contact row begin on the next one. The
+ * window less the chrome above (88 / 92 px) and the next block's 40 px margin.
+ */
+.concierge-first {
+  min-height: calc(100svh - 8rem);
 }

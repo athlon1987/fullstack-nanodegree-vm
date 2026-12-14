@@ -59,51 +59,55 @@ export default async function CorporateGovernancePage() {
 
   return (
     <Container className="corp-wrap">
-      <CorporateTitle lang={lang} title={title} lead={t('corporatePages.governance.lead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }, { name: title, path: '/corporate/governance' }]} />
-      <div className="corp-cards" data-block="integrity">
-        <section aria-labelledby="whistle-title" className="corp-card">
-          <h2 id="whistle-title" className="type-display-sm text-ink">
-            {t('corporatePages.governance.whistleTitle')}
-          </h2>
-          <p className="type-body mt-1.5 text-ink-2">{t('corporatePages.governance.whistleBody')}</p>
-          <ul className="corp-card-links">
-            <li>
-              <ExternalLink variant="action" href={INTEGRITY_LINKS.whistleblowingProgram} className="type-body-sm text-ink">
-                {t('corporatePages.governance.whistleProgram')}
-              </ExternalLink>
-            </li>
-            <li>
-              <ExternalLink variant="action" href={INTEGRITY_LINKS.whistleblowingPolicy} className="type-body-sm text-ink">
-                {t('corporatePages.governance.whistlePolicy')}
-              </ExternalLink>
-            </li>
-            <li>
-              <ExternalLink variant="action" href={INTEGRITY_LINKS.reportConcern} className="type-body-sm text-ink">
-                {t('corporatePages.governance.whistleForm')}
-              </ExternalLink>
-            </li>
-          </ul>
-          {tag}
-        </section>
-        <section aria-labelledby="bribery-title" className="corp-card">
-          <h2 id="bribery-title" className="type-display-sm text-ink">
-            {t('corporatePages.governance.briberyTitle')}
-          </h2>
-          <p className="type-body mt-1.5 text-ink-2">{t('corporatePages.governance.briberyBody')}</p>
-          <ul className="corp-card-links">
-            <li>
-              <ExternalLink variant="action" href={INTEGRITY_LINKS.antiBribery} className="type-body-sm text-ink">
-                {t('corporatePages.governance.briberyStatement')}
-              </ExternalLink>
-            </li>
-            <li>
-              <ExternalLink variant="action" href={INTEGRITY_LINKS.managementMessage} className="type-body-sm text-ink">
-                {t('corporatePages.governance.briberyMessage')}
-              </ExternalLink>
-            </li>
-          </ul>
-          {tag}
-        </section>
+      {/* I4: from 48rem the title and the integrity cards fill the first screen, so the two rows into
+          About (one path, two anchors: BU-6e) and the reports (BU-2, 18 at 1440) start on the second. */}
+      <div className="corp-gov-first">
+        <CorporateTitle lang={lang} title={title} lead={t('corporatePages.governance.lead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }, { name: title, path: '/corporate/governance' }]} />
+        <div className="corp-cards" data-block="integrity">
+          <section aria-labelledby="whistle-title" className="corp-card">
+            <h2 id="whistle-title" className="type-display-sm text-ink">
+              {t('corporatePages.governance.whistleTitle')}
+            </h2>
+            <p className="type-body mt-1.5 text-ink-2">{t('corporatePages.governance.whistleBody')}</p>
+            <ul className="corp-card-links">
+              <li>
+                <ExternalLink variant="action" href={INTEGRITY_LINKS.whistleblowingProgram} className="type-body-sm text-ink">
+                  {t('corporatePages.governance.whistleProgram')}
+                </ExternalLink>
+              </li>
+              <li>
+                <ExternalLink variant="action" href={INTEGRITY_LINKS.whistleblowingPolicy} className="type-body-sm text-ink">
+                  {t('corporatePages.governance.whistlePolicy')}
+                </ExternalLink>
+              </li>
+              <li>
+                <ExternalLink variant="action" href={INTEGRITY_LINKS.reportConcern} className="type-body-sm text-ink">
+                  {t('corporatePages.governance.whistleForm')}
+                </ExternalLink>
+              </li>
+            </ul>
+            {tag}
+          </section>
+          <section aria-labelledby="bribery-title" className="corp-card">
+            <h2 id="bribery-title" className="type-display-sm text-ink">
+              {t('corporatePages.governance.briberyTitle')}
+            </h2>
+            <p className="type-body mt-1.5 text-ink-2">{t('corporatePages.governance.briberyBody')}</p>
+            <ul className="corp-card-links">
+              <li>
+                <ExternalLink variant="action" href={INTEGRITY_LINKS.antiBribery} className="type-body-sm text-ink">
+                  {t('corporatePages.governance.briberyStatement')}
+                </ExternalLink>
+              </li>
+              <li>
+                <ExternalLink variant="action" href={INTEGRITY_LINKS.managementMessage} className="type-body-sm text-ink">
+                  {t('corporatePages.governance.briberyMessage')}
+                </ExternalLink>
+              </li>
+            </ul>
+            {tag}
+          </section>
+        </div>
       </div>
       <ul className="corp-rows corp-links" data-block="governance-links">
         <li>

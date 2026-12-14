@@ -44,6 +44,10 @@ export default async function HelpPage() {
     <div className="help-page" data-help-centre="">
       <JsonLd data={breadcrumbJsonLd(lang, [{ name: label, path: '/help' }])} />
       <Container className="help-wrap">
+        {/* The first screen is the search and the nine topics (spec 3.14: phone 18 = shell, search, 9
+            tiles); the common questions, deep links into the same topics, begin on the next screen
+            (BU-6e, I4). */}
+        <div className="help-first">
         <div data-block="help-title">
           <h1 className="help-title type-display-lg text-ink">
             <span className="help-title-phone">{label}</span>
@@ -76,6 +80,7 @@ export default async function HelpPage() {
             ))}
           </TileGrid>
         </section>
+        </div>
         <CommonQuestions
           title={t('helpPages.centre.commonTitle')}
           questions={common.map((faq, index) =>

@@ -100,6 +100,9 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
       ...(extras.places ?? []).flatMap((place) => place.sources),
       ...Object.values(extras.airlineAssistance ?? {}).flatMap((service) => service.sources),
       ...(extras.fastTrack?.sources ?? []),
+      // The airline's published check-in times (the status card's line) are cited here, in the
+      // page's one Sources disclosure, not by a per-card "1 source" toggle (BU-6c, I4).
+      ...(flight.direction === 'd' ? (content.airlines.find((item) => item.code === flight.airline.code)?.sources ?? []) : []),
     ]),
   ];
   const sources: Record<string, Source> = Object.fromEntries(resolveSources(sourceIds).map((source) => [source.id, source]));
@@ -142,7 +145,8 @@ async function Flight({ params }: { params: FlightPageProps['params'] }) {
                 {t('nav.flights')}
               </LocaleLink>
             </div>
-            <p className="type-caption font-semibold text-on-midnight-dim">{airlineLabel}</p>
+            {/* 14 px (BU-6a, I4): the board line's date is the screen's one 12 px run. */}
+            <p className="type-body-sm font-semibold text-on-midnight-dim">{airlineLabel}</p>
             {/* Lining, tabular figures for the flight number in the display face (ux-frequent-20). */}
             <h1 className="type-display-md mt-2 text-balance text-ink">
               <span className="[font-variant-numeric:lining-nums_tabular-nums]">{title}</span>

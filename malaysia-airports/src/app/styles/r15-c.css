@@ -189,6 +189,31 @@
   }
 }
 
+/*
+ * I4 (spec 3.14's first-screen count, BU-6e): the title, the search and the nine topics fill the first
+ * screen, so the common questions (deep links into the same topics) start on the next one. The
+ * minimum height is the window less the chrome above (banner and header, 88 / 92 px) and the next
+ * block's margin and heading, so its first row sits just below the fold.
+ */
+.help-first {
+  min-height: calc(100svh - 11.5rem);
+}
+@media (width >= 48rem) {
+  .help-first {
+    min-height: calc(100svh - 14.5rem);
+  }
+}
+
+/*
+ * I4 (spec 3.15: phone ≤ 14, desktop ≤ 18): a help topic's title and questions fill the first screen;
+ * the Related line, the exit row and the sources begin on the next one (a short topic leaves space
+ * under its questions; a long one is unchanged). The window less the chrome above (88 / 92 px) and the
+ * Related line's margin.
+ */
+.help-topic-first {
+  min-height: calc(100svh - 6.5rem);
+}
+
 /* Blocks below the first screen: 56 px apart on phones, 88 px from 48rem (the mockup's `.blk`). */
 .help-block {
   margin-top: 3.5rem;
@@ -644,6 +669,20 @@
 }
 
 /* Blocks: 56 px apart on phones, 88 px from 48rem (the help centre's rhythm). */
+/*
+ * I4 (spec 3.25's first-screen count, BU-6e): on the company overview the title and the nine sections
+ * fill the first screen; "In numbers" (with its "Our airports ›", the same page as a tile) starts on the
+ * next. The window less the chrome above (banner, header and the local nav: 136 / 144 px) and the next
+ * block's margin.
+ */
+.corp-overview-first {
+  min-height: calc(100svh - 12rem);
+}
+@media (width >= 48rem) {
+  .corp-overview-first {
+    min-height: calc(100svh - 14rem);
+  }
+}
 .corp-block {
   margin-top: 3.5rem;
 }
@@ -1091,6 +1130,13 @@
 }
 .corp-links {
   margin-top: 0.75rem;
+}
+/* I4 (governance): the title and the integrity cards fill the first screen from 48rem (the window less
+   the chrome above, 144 px, and the next row's 12 px margin). */
+@media (width >= 48rem) {
+  .corp-gov-first {
+    min-height: calc(100svh - 9.5rem);
+  }
 }
 .corp-reports {
   display: grid;
@@ -1632,6 +1678,18 @@ section > .corp-reports {
 .guide-wrap {
   padding-bottom: 2.5rem;
 }
+/* I4 (BU-1 "other guides", Malay immigration and customs 4,890 of 4,850 px at 390): the blocks of a
+   guide follow each other 4 px closer on phones and the sources row sits 24 px above the footer. */
+@media (width < 48rem) {
+  .guide-wrap {
+    padding-bottom: 1.5rem;
+  }
+  .guide-wrap > .guide-section,
+  .guide-wrap > .guide-next,
+  .guide-wrap > .guide-sources {
+    margin-top: 1.75rem;
+  }
+}
 @media (width >= 48rem) {
   .guide-wrap {
     max-width: calc(52rem + 2 * var(--spacing-gutter));
@@ -1717,6 +1775,56 @@ section > .corp-reports {
 }
 .guide-steps > li + li {
   border-top: 1px solid var(--color-line);
+}
+/* I4: steps only for domestic journeys to Sabah and Sarawak, one row that opens in place. */
+.guide-step-more > summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 2.75rem 0.75rem 1rem;
+  position: relative;
+  list-style: none;
+  cursor: pointer;
+}
+.guide-step-more > summary::-webkit-details-marker {
+  display: none;
+}
+.guide-step-more > summary::after {
+  content: '';
+  position: absolute;
+  right: 1.125rem;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--color-ink-2);
+  border-bottom: 2px solid var(--color-ink-2);
+  translate: 0 -70%;
+  rotate: 45deg;
+}
+.guide-step-more[open] > summary::after {
+  translate: 0 -30%;
+  rotate: 225deg;
+}
+.guide-step-more > summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.guide-step-more-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.guide-steps-inner {
+  list-style: none;
+}
+.guide-steps-inner > .guide-step {
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 48rem) {
+  .guide-step-more > summary {
+    padding: 1rem 3.25rem 1rem 1.5rem;
+  }
 }
 .guide-step {
   display: grid;

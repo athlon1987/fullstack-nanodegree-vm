@@ -156,7 +156,7 @@ export function SearchField({
         {trailing ? <div className="relative mr-1.5 flex shrink-0 items-center">{trailing}</div> : null}
       </div>
       {hint ? (
-        <p id={`${inputId}-hint`} className="type-caption text-ink-2">
+        <p id={`${inputId}-hint`} className="type-body-sm text-ink-2">
           {hint}
         </p>
       ) : null}

@@ -30,7 +30,7 @@ export function SavePlaceButton({ id, airport, title, href }: SavePlaceButtonPro
       >
         {saved ? t('commercePages.outlet.saved') : t('commercePages.outlet.save')}
       </Button>
-      <p className="type-caption text-ink-2">{t('commercePages.outlet.savedHint')}</p>
+      <p className="type-body-sm text-ink">{t('commercePages.outlet.savedHint')}</p>
     </div>
   );
 }

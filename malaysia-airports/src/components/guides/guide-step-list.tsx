@@ -46,12 +46,11 @@ export interface GuideStepListProps {
  */
 export function GuideStepList({ section, start, t, extras = {} }: GuideStepListProps) {
   const shared = sectionScopes(section);
-  return (
-    <ol className="guide-steps" start={start} aria-label={t('guidePages.guide.stepsLabel', { section: section.title })}>
-      {section.steps.map((step, index) => {
+  type Step = GuideSectionView['steps'][number];
+  const renderStep = (step: Step, index: number) => {
         const extra = extras[step.id];
         return (
-          <li key={step.id} id={step.id} className="guide-step" data-step={start + index}>
+          <li key={step.id} id={step.id} value={start + index} className="guide-step" data-step={start + index}>
             <div className="guide-step-head">
               <span aria-hidden="true" className="guide-step-number tabular">
                 {start + index}
@@ -84,7 +83,36 @@ export function GuideStepList({ section, start, t, extras = {} }: GuideStepListP
             </div>
           </li>
         );
-      })}
+  };
+  // I4 (BU-1, Arriving and Immigration and customs): in a section whose steps differ in who they apply
+  // to, a run of steps only for domestic journeys to Sabah and Sarawak is one row that opens in place,
+  // numbers kept (P5: details open on a tap). Links to those steps open it (`OpenTarget`).
+  const runs: { borneo: boolean; items: { step: Step; index: number }[] }[] = [];
+  section.steps.forEach((step, index) => {
+    const borneo = shared.length === 0 && step.scopes.includes('sabah-sarawak');
+    const last = runs[runs.length - 1];
+    if (last && last.borneo === borneo) last.items.push({ step, index });
+    else runs.push({ borneo, items: [{ step, index }] });
+  });
+  return (
+    <ol className="guide-steps" start={start} aria-label={t('guidePages.guide.stepsLabel', { section: section.title })}>
+      {runs.flatMap((run) =>
+        run.borneo ? (
+          <li key={run.items[0].step.id + '-group'} value={start + run.items[0].index} className="guide-step-group">
+            <details className="guide-step-more">
+              <summary>
+                <AppliesTo scopes={run.items[0].step.scopes} t={t} inline />
+                <span className="guide-step-more-title">{t('guidePages.guide.borneoGroup', { count: run.items.length })}</span>
+              </summary>
+              <ol className="guide-steps-inner" start={start + run.items[0].index}>
+                {run.items.map(({ step, index }) => renderStep(step, index))}
+              </ol>
+            </details>
+          </li>
+        ) : (
+          run.items.map(({ step, index }) => renderStep(step, index))
+        ),
+      )}
     </ol>
   );
 }

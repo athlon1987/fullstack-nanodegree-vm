@@ -15,6 +15,8 @@ export interface CorporateTitleProps {
   back?: ReactNode;
   /** Under the lead: a date line, chips. */
   children?: ReactNode;
+  /** The `data-block` name (budget groups, block order); `null` when the title sits inside a block of the page's own (a news article's story). */
+  block?: string | null;
   className?: string;
 }
 
@@ -23,9 +25,9 @@ export interface CorporateTitleProps {
  * breadcrumb in the content area (the footer carries it on desktop; the JSON-LD stays in the page)
  * and no disclaimer card (the concept banner and the footer's legal paragraph say it once).
  */
-export function CorporateTitle({ lang, title, lead, trail, back, children, className }: CorporateTitleProps) {
+export function CorporateTitle({ lang, title, lead, trail, back, children, block = 'title', className }: CorporateTitleProps) {
   return (
-    <div className={cn('corp-title', className)} data-block="title">
+    <div className={cn('corp-title', className)} data-block={block ?? undefined}>
       <JsonLd data={breadcrumbJsonLd(lang, [...trail])} />
       {back}
       <h1 className="type-display-lg corp-title-h1 text-ink">{title}</h1>

@@ -16,6 +16,7 @@ const en = {
     media: 'Photography, glass and media',
     flight: 'Flight status',
     directory: 'Shops directory',
+    navigation: 'Navigation',
   },
   intro: {
     colour: 'Midnight navy is the base, gold is used sparingly, surfaces are white and cool grey, and the status colours are tuned for flights. Each swatch shows its light and dark value.',
@@ -26,6 +27,8 @@ const en = {
       'Full-bleed photography behind scrims, frosted glass panels and rounded media. Words over a photograph always sit on a scrim or a glass panel, so they meet 4.5:1 even over a white picture.',
     flight: 'Seven tones tuned for flight status, as soft and solid pills, readable on light, dark and the board. Words and an icon or dot always carry the meaning, never colour alone.',
     directory: 'Shops and restaurants as a store directory: equal logo tiles in A to Z groups, a sticky A to Z bar and quick filters. A brand mark in one ink, or the name in type where there is no usable mark.',
+    navigation:
+      'One system on every page, drawn from one site tree: four menus that name every destination of their category, a sticky local nav with Sections on airport and corporate pages, equal tiles that show a level’s whole set before any content, and a footer that is the complete directory.',
   },
   groups: {
     surfaces: 'Surfaces and fills',
@@ -51,8 +54,18 @@ const en = {
     tiles: 'Directory plates',
     equalBoxes: 'Equal boxes',
     ornaments: 'Labels without ornaments',
+    menus: 'Menus: every destination at a glance',
+    localNav: 'Local nav',
+    sectionsPanel: 'Sections panel',
+    equalTiles: 'Equal tiles',
+    footer: 'Footer: the complete directory',
   },
   notes: {
+    menus: 'Disclosure buttons, not ARIA menus. Each panel names every item of its category in at most three columns, the first in large type; items never disappear, so a panel keeps its shape for any chosen airport.',
+    localNav: 'One 48 px bar (52 px on desktop) on every airport page: the place’s name to its hub, Sections, and on desktop a Flights pill. The header scrolls away above it and returns on the way up.',
+    sectionsPanel: 'Every section the airport offers, in the one display order, then Meeting someone where that page exists and Change airport. The same list as the hub’s grid, on every page of the airport.',
+    equalTiles: 'An icon and a name, nothing else: 88 px on phones in a 3 by 3 grid, one row on desktop. Every tile of a grid is the same size; a long Malay word breaks at its soft hyphen.',
+    footer: 'Six columns that name every page type and the index that lists the rest. On phones each column is a heading that opens on tap; the one legal paragraph is its only small print.',
     gold: 'Gold is an accent, never a status or a label: the one premium action of a view, a badge or chip, a code pill. Never a dash, diamond, bar or rule beside a label.',
     focus: 'The focus ring is orchid, never a brand or status colour; over media it turns light orchid.',
     scrims: 'The text zone of each scrim holds 78 % midnight, so white text meets 4.5:1 over a pure white picture. Beyond it the photograph breathes.',
@@ -121,6 +134,8 @@ const ms: Copy = {
     flight: 'Status penerbangan',
     // Draft (round 14).
     directory: 'Direktori kedai',
+    // Draft (round 15).
+    navigation: 'Navigasi',
   },
   intro: {
     colour: 'Biru tengah malam ialah asasnya, emas digunakan dengan berhemat, permukaan putih dan kelabu sejuk, dan warna status ditala untuk penerbangan. Setiap sampel menunjukkan nilai cerah dan gelapnya.',
@@ -132,6 +147,9 @@ const ms: Copy = {
     flight: 'Tujuh ton yang ditala untuk status penerbangan, sebagai pil lembut dan padu, mudah dibaca pada latar cerah, gelap dan papan. Perkataan dan ikon atau titik sentiasa membawa maksudnya, bukan warna sahaja.',
     // Draft (round 14).
     directory: 'Kedai dan restoran sebagai direktori: jubin logo yang sama saiz dalam kumpulan A hingga Z, bar A hingga Z yang melekat dan penapis pantas. Tanda jenama dalam satu warna dakwat, atau nama dalam huruf jika tiada tanda yang boleh digunakan.',
+    // Draft (round 15).
+    navigation:
+      'Satu sistem pada setiap halaman, daripada satu pokok laman: empat menu yang menamakan setiap destinasi kategorinya, navigasi tempatan yang melekat dengan Bahagian pada halaman lapangan terbang dan korporat, jubin sama saiz yang menunjukkan set penuh sesuatu peringkat sebelum kandungan, dan pengaki yang menjadi direktori lengkap.',
   },
   groups: {
     surfaces: 'Permukaan dan isian',
@@ -160,8 +178,20 @@ const ms: Copy = {
     tiles: 'Plat direktori',
     equalBoxes: 'Kotak yang sama saiz',
     ornaments: 'Label tanpa hiasan',
+    // Draft (round 15).
+    menus: 'Menu: setiap destinasi sepintas lalu',
+    localNav: 'Navigasi tempatan',
+    sectionsPanel: 'Panel Bahagian',
+    equalTiles: 'Jubin sama saiz',
+    footer: 'Pengaki: direktori lengkap',
   },
   notes: {
+    // Draft (round 15).
+    menus: 'Butang pendedahan, bukan menu ARIA. Setiap panel menamakan setiap item kategorinya dalam paling banyak tiga lajur, yang pertama dalam huruf besar; item tidak pernah hilang, jadi panel kekal bentuknya bagi mana-mana lapangan terbang yang dipilih.',
+    localNav: 'Satu bar 48 px (52 px pada desktop) pada setiap halaman lapangan terbang: nama tempat ke halaman utamanya, Bahagian, dan pada desktop pil Penerbangan. Pengepala menggulung hilang di atasnya dan kembali apabila menatal ke atas.',
+    sectionsPanel: 'Setiap bahagian yang ditawarkan lapangan terbang, dalam satu susunan paparan, kemudian Menjemput seseorang jika halaman itu ada dan Tukar lapangan terbang. Senarai yang sama dengan grid halaman utamanya, pada setiap halaman lapangan terbang itu.',
+    equalTiles: 'Ikon dan nama, tiada yang lain: 88 px pada telefon dalam grid 3 kali 3, satu baris pada desktop. Setiap jubin dalam grid sama saiz; perkataan Melayu yang panjang dipecahkan pada tanda sempang lembutnya.',
+    footer: 'Enam lajur yang menamakan setiap jenis halaman dan indeks yang menyenaraikan selebihnya. Pada telefon setiap lajur ialah tajuk yang dibuka apabila diketik; satu perenggan undang-undang ialah satu-satunya cetakan kecilnya.',
     // Draft (round 14).
     gold: 'Emas ialah aksen, bukan status atau label: satu tindakan premium bagi setiap paparan, lencana atau cip, pil kod. Tidak sekali-kali sengkang, berlian, bar atau garis di sebelah label.',
     focus: 'Gelang fokus berwarna orkid, bukan warna jenama atau status; di atas media ia menjadi orkid cerah.',

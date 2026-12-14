@@ -32,6 +32,9 @@ export default async function ConciergePage() {
   return (
     <Container className="pb-section">
       <div className="max-w-[52rem]">
+        {/* The first screen is the conversation (spec 3.22: phone ≤ 15, desktop ≤ 18); "How answers are
+            put together" and the contact row begin on the next screen (I4). */}
+        <div className="concierge-first">
         <UtilityTitle title={t('conciergePage.pageTitle')} lead={t('conciergePage.shortLead')} />
 
         <section aria-labelledby="concierge-conversation" data-block="conversation" className="relative z-10 min-w-0">
@@ -46,6 +49,7 @@ export default async function ConciergePage() {
             <ConciergeChat variant="page" />
           </I18nPageScope>
         </section>
+        </div>
 
         <div className="mt-10 flex flex-col gap-3">
           <HowAnswers id="concierge-how" title={t('conciergePage.aside.howTitle')} lead={t('conciergePage.lead')} steps={how} privacy={t('conciergePage.aside.privacy')} privacyLink={nodeLabel('privacy', t)} labelsLink={t('siteNav.shared.labelsMeaning')} />

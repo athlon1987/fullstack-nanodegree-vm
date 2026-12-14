@@ -211,8 +211,11 @@ test.describe('my journey', () => {
     await page.goto('/en/journey');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'My journey' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'Keep your whole journey in one place' })).toBeVisible();
-    await expect(main.getByText('Saved on this device only. Nothing is sent to a server.')).toBeVisible();
+    // Round 15 (spec 3.20, intended change): no teaching panel; the empty Saved flights block says how
+    // to save one, and the page ends with one line about where it is kept.
+    const empty = main.getByRole('region', { name: 'Saved flights' }).getByText(/^No saved flights yet\./);
+    await expect(empty).toBeVisible();
+    await expect(main.getByText('Saved on this device only.', { exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
 
     await page.goto(FLIGHT);
@@ -233,7 +236,7 @@ test.describe('my journey', () => {
     await main.getByRole('button', { name: 'Clear my journey' }).click();
     const dialog = page.getByRole('dialog', { name: 'Clear everything in My journey?' });
     await dialog.getByRole('button', { name: 'Clear everything' }).click();
-    await expect(main.getByRole('heading', { name: 'Keep your whole journey in one place' })).toBeVisible();
+    await expect(empty).toBeVisible();
     await expect(main.getByRole('button', { name: 'Note where you parked' })).toBeVisible();
   });
 });
@@ -500,6 +503,7 @@ test.describe('fix round B: flight page', () => {
 test.describe('fix round B: my journey', () => {
   test('the empty state is in the server HTML', async ({ request }) => {
     const html = await (await request.get('/en/journey')).text();
-    expect(html).toContain('Keep your whole journey in one place');
+    // Round 15 (spec 3.20): the empty Saved flights line.
+    expect(html).toContain('No saved flights yet.');
   });
 });

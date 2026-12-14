@@ -256,6 +256,13 @@
   flex-direction: column;
   padding-bottom: 4rem;
 }
+/* I4: on phones the last closed row ("Sources and dates") sits 48 px above the footer, as in the
+   KLIA mockup (BU-1: Shops and food and Lounges were 2 to 62 px over at 390). */
+@media (width < 48rem) {
+  .sec-main {
+    padding-bottom: 3rem;
+  }
+}
 /* The board's phone layout: the h1 is read but not shown, so the head takes no room. */
 @media (width < 48rem) {
   .sec-head-quiet {
@@ -352,6 +359,11 @@
   letter-spacing: var(--tracking-body-sm);
   font-weight: 600;
   color: var(--color-ink-2);
+}
+/* A fare's dates change what the figure means, so they read in ink beside it (spec 5; BU-6a, I4:
+   "Journey" stays the card's one secondary label). */
+.sec-answer-figs > [data-fare] dt {
+  color: var(--color-ink);
 }
 /* Phones: the later fare is one line under the two figures (accepted mockup deviation 3). */
 @media (width < 48rem) {
@@ -995,7 +1007,8 @@ html:where([data-motion='reduce'], [data-motion='reduced']) .sec-sheet {
   background-color: var(--color-page-subtle);
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-ink-2);
+  /* Ink, not the secondary colour (BU-6a, I4): six 14 px headers are not small print. */
+  color: var(--color-ink);
   white-space: nowrap;
 }
 .park-table tbody th {
@@ -1236,7 +1249,9 @@ a.sec-line .sec-row-chev,
   min-width: 0;
   flex-direction: column;
   gap: 0.375rem;
-  padding: 0.875rem;
+  /* I4 (BU-1 Lounges, 4,162 of 4,100 px at 390): less below, where the links' 44 px row already
+     leaves 12 px under their text. */
+  padding: 0.875rem 0.875rem 0.625rem;
   border-radius: 1.25rem;
   background-color: var(--color-surface);
   box-shadow: var(--shadow-tile);
@@ -1250,7 +1265,6 @@ a.sec-line .sec-row-chev,
   grid-template-columns: clamp(4.5rem, 28%, 6.5rem) minmax(0, 1fr);
   align-items: center;
   gap: 0.875rem;
-  margin-bottom: 0.25rem;
 }
 /* The plate keeps a margin inside its tile at every width (the DaySleeper badge sat 1 px from the edge at 320). */
 .lounge-plate {
@@ -1911,6 +1925,18 @@ a.sec-line .sec-row-chev,
 .picker-more {
   margin-top: 2.5rem;
   max-width: 60rem;
+}
+/* I4: /flights' field and six main boards fill the first screen; "More airports with a board" begins
+   on the next (the window less the chrome, the title and the next block's margin and heading). */
+.picker-first {
+  min-height: calc(100svh - 16rem);
+}
+/* Phones: the next block's heading began at 793 px, so its first two rows sat under the bottom bar on
+   the 844 px first screen (they counted as choices there, BU-2). */
+@media (width < 48rem) {
+  .picker-first {
+    min-height: calc(100svh - 12rem);
+  }
 }
 .picker-more > h2 {
   margin-bottom: 0.75rem;

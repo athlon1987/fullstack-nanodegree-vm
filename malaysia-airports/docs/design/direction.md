@@ -24,6 +24,15 @@ current screens in `docs/prototype/screenshots/`. The living specification is
   surfaces and controls below are unchanged; type, ornament, proportion and motion change. The
   binding spec is `docs/design/round14-spec.md`; what was built and measured is in
   `docs/qa/fixes/round14.md`. The sections changed in v2.3 say so.
+- **v2.4 (round 15, 14 December 2026)** answers the owner's verdict on round 14 live: "the web feels
+  so busy … i dont really know where to navigate … 1. Really remove what is unnecessary 2. … get at a
+  glance of all the sections first before making the next choice … 3. It still has to be complete".
+  The look of v2.3 is unchanged; the structure changes: four menus that name every destination of
+  their category, one sticky local nav with a Sections panel per airport, equal icon-and-name tiles
+  as the first screen of every level, one idea per screen below it, little small print up front and
+  a footer that is the complete directory (section "v2.4 additions" below). The binding spec is
+  `docs/design/round15-spec.md`; what was built and measured is in `docs/qa/fixes/round15.md`; the
+  navigation system is section 24 of `design-system.md`.
 
 ## The idea in one line
 
@@ -170,7 +179,10 @@ settings make everything static. This relaxes the earlier "no scroll-triggered r
 - **Critical alert strip.** A server-rendered pink band above the concept banner on every page, for
   `critical` notices only: the octagon, "Alert", one line of text never cut, "Details ›" to the
   notice. Not sticky, not dismissible, no live region. A labelled demonstration alert ("Example
-  only", Demo tag) shows what it looks like while `MA_DEMO_ALERT` is on (the default).
+  only", Demo tag) shows what it looks like. Round 15 (D-1): the demonstration shows on the home and
+  the notices page only (`MA_DEMO_ALERT=home`, the default; "Critical alerts show here." on phones);
+  `MA_DEMO_ALERT=on` brings back the every-page demonstration, `off` hides it. A real critical alert
+  still shows on every page in every setting.
 - **The board as a timetable.** One row per flight (64 px and one line on desktop, 92 px and three
   lines on phones), the airline's logo in full colour on a white plate first (or its name where
   there is no usable public mark), the whole day in time order in pages of 30 under sticky hour
@@ -178,6 +190,36 @@ settings make everything static. This relaxes the earlier "no scroll-triggered r
 - **Shops as a store directory.** Equal 3:2 logo tiles in A to Z groups with a sticky A to Z bar,
   quick filters and search. Shop marks in one ink (colour on hover); brands without a usable mark
   show their name in type. Every mark is credited as a trademark of its owner.
+
+## v2.4 additions (round 15): calm structure
+
+The owner asked for "apple type web design". What that means here is Apple's structure, not its
+look: no Apple layout, wording or asset is copied.
+
+- **Four doors, then everything.** The header holds four menus (Flights, At the airport, Travel
+  guides, Help; Malay: Penerbangan, Di lapangan terbang, Panduan perjalanan, Bantuan), the airport
+  button, Search and My journey. Each menu opens a full-width panel that names every destination of
+  its category in at most three columns, the first in large type. Items never disappear, so a panel
+  keeps its shape whatever airport is chosen. BM / EN sit in the concept banner.
+- **Airports are products.** Every airport page carries one sticky local nav: the airport's name (to
+  its hub), **Sections** (a panel of every section the airport offers, the same list as the hub's
+  grid) and, on desktop, a Flights pill. The header scrolls away above it on airport and corporate
+  pages and comes back on the way up.
+- **A glance before a choice.** Every level opens with its complete set as equal tiles: the home's
+  3 × 3 grid of nine, each hub's sections, Help's nine topics, the company overview's nine pages,
+  the Sections panel. A tile is an icon and a name, nothing else (no answer line, no tag, no count).
+- **One idea per screen.** Below the first screen, a screen is one headline with one line and one or
+  two links, or one tool, or one list. Blocks that follow a level's tiles start on the next screen.
+- **Little small print up front.** At most one run of 12 px text and two runs of 14 px secondary
+  text per screen; facts in rows read in ink; one provenance tag per row and at most three on a first
+  screen; sources in one "Sources and dates" disclosure per page; label definitions and gaps in one
+  place (About this prototype).
+- **The footer is the directory.** Six columns that name every page type and the index that lists
+  the rest; on phones each column is a heading that opens on tap. The legal paragraph is its only
+  small print.
+- **Complete by construction.** One site tree (`src/lib/nav/site-tree.ts`) drives the menus, the
+  phone Menu, the footer, the Sections panel, the hub grids and the pickers, and a test proves every
+  page is in it.
 
 ## Keep (non-negotiable)
 

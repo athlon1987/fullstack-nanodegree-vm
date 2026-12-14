@@ -35,7 +35,8 @@ export interface GroupsProps {
 export const TILE_ITEM_CLASS = 'min-w-0 scroll-mt-[calc(var(--spacing-sticky)+3.5rem)]';
 
 /** One group's grid of equal tiles (spec 6.2): 2 columns on phones, 4 to 5 beside the rail. */
-export const GRID_CLASS = 'relative grid grid-uniform grid-cols-[repeat(auto-fill,minmax(min(var(--size-tile-min),calc(50%-0.375rem)),1fr))] gap-3 sm:gap-4';
+// I4 (BU-1, the first view at 390): rows 10 px apart on phones, columns 12.
+export const GRID_CLASS = 'relative grid grid-uniform grid-cols-[repeat(auto-fill,minmax(min(var(--size-tile-min),calc(50%-0.375rem)),1fr))] gap-x-3 gap-y-2.5 sm:gap-4';
 
 /** Proximity groups are titled sections (round 13); letter and terminal groups are plain blocks (no 27 region landmarks). */
 export function GroupFrame({ group, children }: { group: Group; children: ReactNode }) {
@@ -49,12 +50,12 @@ export function GroupHeading({ group }: { group: Group }) {
       id={group.headingId}
       tabIndex={-1}
       className={cn(
-        'mb-4 flex scroll-mt-[calc(var(--spacing-sticky)+3.5rem)] flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md text-ink outline-none focus-visible:focus-ring',
+        'mb-3 flex scroll-mt-[calc(var(--spacing-sticky)+3.5rem)] flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md text-ink outline-none focus-visible:focus-ring',
         group.estimated ? 'type-title-md' : 'type-display-sm',
       )}
     >
       {group.title}
-      <span className="type-body-sm font-normal text-ink-2">{t.count('commercePages.directory.groupCount', group.items.length)}</span>
+      <span className="type-body-sm font-normal text-ink">{t.count('commercePages.directory.groupCount', group.items.length)}</span>
       {group.estimated ? <ProvenanceTag provenance="estimated" length="short" className="ml-auto" /> : null}
     </h3>
   );
@@ -68,7 +69,7 @@ export function GroupHeading({ group }: { group: Group }) {
  */
 export const PlainGroups = memo(function PlainGroups({ groups, showTerminal, defaultProvenance }: GroupsProps) {
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8 sm:gap-10">
       {groups.map((group) => (
         <div key={group.id} data-directory-group={group.id} data-continued={group.continued ? '' : undefined} className="relative">
           <GroupFrame group={group}>

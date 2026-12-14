@@ -184,8 +184,8 @@ export function FlightDetail({ flightId, airport, title, identity, journeyConten
         {failed ? null : <FlightSummary flight={live} steps={live ? summarySteps : null} now={now?.getTime() ?? 0} />}
         <FeedNotice feed={feed} timeZone={zone} />
       </Band>
-      <Container className="relative flex flex-col gap-10 pb-section lg:gap-14">
-      <div className={cn('flex flex-col gap-4', failed ? 'pt-8' : '-mt-20 sm:-mt-24')}>
+      <Container className="relative flex flex-col gap-8 pb-section sm:gap-10 lg:gap-14">
+      <div data-block="flight-card" className={cn('flex flex-col gap-4', failed ? 'pt-8' : '-mt-20 sm:-mt-24')}>
         {failed ? null : live ? (
           <FlightStatusHero flight={live} updatedAt={feed.updatedAt} refreshSeconds={feed.refreshSeconds} publishedCheckIn={publishedCheckIn} />
         ) : (
@@ -205,7 +205,7 @@ export function FlightDetail({ flightId, airport, title, identity, journeyConten
           }}
         >
         <Suspense fallback={<LowerPlaceholder />}>
-          <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:gap-y-5">
+          <div data-block="journey" className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:gap-y-5">
             {/* Round 15 (spec 3.7 block 6): "Personalise these steps", closed (it is "My needs", also on My journey). */}
             <details id={NEEDS_CONTROL_ID} className="flight-personalise lg:col-start-2 lg:row-start-1" data-personalise="">
               <summary>{t('flightPages.r15.personalise')}</summary>
@@ -245,7 +245,9 @@ export function FlightDetail({ flightId, airport, title, identity, journeyConten
  */
 function Band({ band, overlap, children }: { band: FlightDetailProps['band']; overlap: boolean; children?: ReactNode }) {
   return (
-    <div className="on-media relative isolate overflow-hidden bg-midnight text-ink">
+    // `data-block`: the page's three blocks (title and next step, the flight card and its actions, the
+    // journey) are the first screen's groups (BU-2a, I4: without them the card's parts counted apart).
+    <div data-block="flight-title" className="on-media relative isolate overflow-hidden bg-midnight text-ink">
       {band.backdrop}
       {/* Redesign round one (critique item 4): from lg the next step sits beside the title, so the
           status card under them (time, status, gate) starts in the first view. */}

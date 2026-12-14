@@ -347,10 +347,12 @@ test.describe('notice semantics (9.1 item 6)', () => {
     await page.clock.setFixedTime(new Date('2026-11-22T06:40:00+08:00'));
   });
 
+  // Round 15 (spec 3.3 block 2 and 3.17, intended change): the hub lists no notices (its status line
+  // shows only one in effect), so the 2027 fare card is read on the notices page in both languages, and
+  // the hubs are checked for not calling it "in effect" (below).
   for (const { path, announced } of [
-    { path: '/en/kul', announced: 'Announced; applies from 1 January 2027' },
     { path: '/en/notices', announced: 'Announced; applies from 1 January 2027' },
-    { path: '/ms/kul', announced: 'Diumumkan; berkuat kuasa mulai 1 Januari 2027' },
+    { path: '/ms/notices', announced: 'Diumumkan; berkuat kuasa mulai 1 Januari 2027' },
   ]) {
     test(`${path}: the 2027 fare reads "${announced}", never "In effect now", and no notice has an "Estimated" chip`, async ({ page }) => {
       await page.goto(path);
@@ -362,17 +364,37 @@ test.describe('notice semantics (9.1 item 6)', () => {
     });
   }
 
-  test('a directory-only airport says there are no notices in our sources, not "right now"', async ({ page }) => {
+  for (const path of ['/en/kul', '/ms/kul']) {
+    test(`${path}: the hub shows no notice card and never calls the announced 2027 fare "in effect"`, async ({ page }) => {
+      await page.goto(path);
+      const main = page.getByRole('main');
+      await expect(main.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+      await expect(main.locator('#kul-klia-ekspres-fare-rise-2027')).toHaveCount(0);
+      await expect(main.getByText(/In effect now|Berkuat kuasa sekarang/)).toHaveCount(0);
+    });
+  }
+
+  // Round 15 (spec 3.5, intended change): a directory-only hub has no notices block (its sentence came
+  // out of the dictionary in I2); it still never claims "no notices right now", and says where to check.
+  test('a directory-only airport never says "no notices right now", and names where to check today', async ({ page }) => {
     await page.goto('/en/lwy');
-    await expect(page.getByText('No notices in our sources for this airport.', { exact: true })).toBeVisible({ timeout: 30_000 });
+    const main = page.getByRole('main');
+    await expect(main.locator('[data-where-to-check]')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/no notices for this airport right now/i)).toHaveCount(0);
   });
 
+  // Round 15 (spec 3.7 block 7, intended change): the queue estimates moved from the hub to the flight
+  // page's security step. A Kuching flight page (one terminal, id MAIN) never prints "MAIN".
   test('queue lines at a one-terminal airport do not print "MAIN"', async ({ page }) => {
-    await page.goto('/en/kch');
-    // Round 15: within main (the header's menus name a "Security" guide, hidden until opened).
-    await expect(page.getByRole('main').getByText(/Immigration|Security/).first()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('main').getByText(/\bMAIN\b/)).toHaveCount(0);
+    await page.goto('/en/kch/flights');
+    const first = page.getByRole('main').locator('[data-flight-row] a[href*="/kch/flights/"]').first();
+    await expect(first).toBeVisible({ timeout: 30_000 });
+    await page.goto((await first.getAttribute('href'))!);
+    const main = page.getByRole('main');
+    const all = main.getByRole('button', { name: 'Show all steps' });
+    if (await all.count()) await all.first().click();
+    await expect(main.getByText(/Immigration|Security/).first()).toBeVisible({ timeout: 30_000 });
+    await expect(main.getByText(/\bMAIN\b/)).toHaveCount(0);
   });
 
   test("the concierge's long-stay parking card carries its \"not verified\" qualifier", async ({ page }) => {

@@ -99,7 +99,7 @@ export function PlaceList({
             </h2>
             <p className="type-body-sm mt-1 max-w-reading text-ink-2">{t('mapPages.list.lead')}</p>
           </div>
-          <p className="type-data-sm text-ink-2" aria-live="polite">
+          <p className="type-data-sm text-ink" aria-live="polite">
             {t.count('mapPages.list.count', shown.length)}
             {shown.length !== total ? ` / ${total}` : null}
           </p>
@@ -152,7 +152,7 @@ export function PlaceList({
                 {shared ? <ProvenanceDefault provenance={shared} className="mt-1.5" /> : null}
                 {[...groups].map(([zone, group]) => (
                   <div key={zone} className="mt-3">
-                    {groups.size > 1 || zone !== level.name ? <h4 className="type-body-sm font-semibold text-ink-2">{zone}</h4> : null}
+                    {groups.size > 1 || zone !== level.name ? <h4 className="type-body-sm font-semibold text-ink">{zone}</h4> : null}
                     <ul className="mt-1.5 overflow-hidden rounded-2xl border border-line bg-surface px-3 shadow-xs sm:px-4">
                       {group.map((poi) => (
                         <PlaceItem key={poi.id} poi={poi} shared={shared} selected={poi.id === selectedId} onShow={onShow} onRouteHere={onRouteHere} onHighlight={onHighlight} />
@@ -206,10 +206,12 @@ function PlaceItem({
       </span>
       <div className="min-w-0 flex-1">
         <p className="type-body font-semibold text-ink">{poi.name}</p>
-        <p className="type-body-sm text-ink-2">{kind}</p>
-        {poi.location ? <p className="type-body-sm text-ink-2">{poi.location}</p> : null}
+        {/* Round 15 (BU-6a, I4): a row's facts in 14 px ink, as the lounge tiles and the facility rows
+            set them; only notes and dates are secondary text. */}
+        <p className="type-body-sm text-ink">{kind}</p>
+        {poi.location ? <p className="type-body-sm text-ink">{poi.location}</p> : null}
         {poi.hours ? (
-          <p className="type-body-sm inline-flex items-start gap-1.5 text-ink-2">
+          <p className="type-body-sm inline-flex items-start gap-1.5 text-ink">
             <Icon name="clock" size="xs" className="mt-1 shrink-0" />
             <HoursValue hours={poi.hours} />
           </p>

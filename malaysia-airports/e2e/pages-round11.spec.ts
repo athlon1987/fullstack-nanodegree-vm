@@ -97,7 +97,10 @@ test.describe('page defects (round 11)', () => {
   test('Kuching lists Transit as offered in its Sections panel and on its hub (item 4)', async ({ page }) => {
     await page.goto('/en/kch/parking');
     await expect(page.locator('#ready-now')).toHaveCount(0);
+    // The panel renders its tiles once opened (I1: SectionsSheet keeps them out of the first load).
+    await page.locator('[data-local-nav] button.local-nav-sections').first().click();
     const panel = page.locator('[data-sections-panel]');
+    await expect(panel).toBeVisible();
     await expect(panel.locator('a[href="/en/kch/transit"]')).toHaveCount(1);
     await expect(panel.locator('a[href="/en/kch/transit"]')).toHaveAttribute('data-section', 'transit');
     await page.goto('/en/kch');

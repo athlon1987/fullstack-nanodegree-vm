@@ -20,6 +20,9 @@ async function playMap(page: Page) {
   const map = page.locator('.reveal-scope:has(.network-marker)').first();
   // The airports directory is a client component: its map can be replaced once while it hydrates.
   await page.waitForLoadState('networkidle');
+  // Round 15 (spec 3.13, intended change): on a phone the map is closed ("Show on a map"); open it first.
+  const closed = page.locator('details:not([open]):has(.network-marker)');
+  if (await closed.count()) await closed.first().locator('summary').first().click();
   await expect(async () => {
     await map.evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().top - 80));
   }).toPass({ timeout: 15_000 });

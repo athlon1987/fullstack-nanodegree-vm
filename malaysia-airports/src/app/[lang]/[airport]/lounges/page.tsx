@@ -74,6 +74,15 @@ async function Lounges({ params }: { params: AirportPageParams }) {
     lang,
   );
   const items = groups.flatMap((group) => group.entries.map((entry) => ({ name: entry.name, ids: entry.sourceIds })));
+  // One operator link per address on the page (BU-6e, I4): the three Malaysia Airlines Golden Lounges
+  // share one operator page, so the first carries it in its row and the others inside "Details".
+  const operatorInRow = new Set<string>();
+  const operatorSeen = new Set<string>();
+  for (const entry of groups.flatMap((group) => group.entries)) {
+    if (!entry.operatorUrl || operatorSeen.has(entry.operatorUrl)) continue;
+    operatorSeen.add(entry.operatorUrl);
+    operatorInRow.add(entry.id);
+  }
 
   return (
     <>
@@ -96,13 +105,13 @@ async function Lounges({ params }: { params: AirportPageParams }) {
               {group.side === 'unknown' ? (
                 <ul className="sec-list">
                   {group.entries.map((entry) => (
-                    <LoungeRow key={entry.id} entry={entry} lang={lang} />
+                    <LoungeRow key={entry.id} entry={entry} lang={lang} operatorInRow={operatorInRow.has(entry.id)} />
                   ))}
                 </ul>
               ) : (
                 <ul className="lounge-grid">
                   {group.entries.map((entry) => (
-                    <LoungeTile key={entry.id} entry={entry} lang={lang} />
+                    <LoungeTile key={entry.id} entry={entry} lang={lang} operatorInRow={operatorInRow.has(entry.id)} />
                   ))}
                 </ul>
               )}
@@ -133,7 +142,7 @@ async function Lounges({ params }: { params: AirportPageParams }) {
  * B6 (say it once, P6; BU-1 Lounges): the kind is not repeated under a name that already says it
  * ("Plaza Premium Lounge" was followed by "Lounge"); "Plaza Premium First" still says "Lounge".
  */
-function LoungeTile({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
+function LoungeTile({ entry, lang, operatorInRow }: { entry: LoungeEntry; lang: Lang; operatorInRow: boolean }) {
   const kindInName = entry.name.toLocaleLowerCase(lang).includes(entry.kind.toLocaleLowerCase(lang));
   return (
     <li id={entry.id} className="lounge-tile" data-lounge-tile="">
@@ -144,27 +153,33 @@ function LoungeTile({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
           {kindInName ? null : <p className="type-body-sm mt-0.5 text-ink-2">{entry.kind}</p>}
         </div>
       </div>
-      <LoungeFacts entry={entry} lang={lang} />
+      <LoungeFacts entry={entry} lang={lang} operatorInRow={operatorInRow} />
     </li>
   );
 }
 
 /** A place whose side of security is not confirmed, as a row (Kepler, DaySleeper). */
-function LoungeRow({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
+function LoungeRow({ entry, lang, operatorInRow }: { entry: LoungeEntry; lang: Lang; operatorInRow: boolean }) {
   return (
     <li id={entry.id} className="lounge-row" data-row="">
       <div className="fac-entry-head">
         <h3 className="type-title-sm text-ink">{entry.name}</h3>
         <span className="type-body-sm text-ink-2">{entry.kind}</span>
       </div>
-      <LoungeFacts entry={entry} lang={lang} />
+      <LoungeFacts entry={entry} lang={lang} operatorInRow={operatorInRow} />
     </li>
   );
 }
 
 /** Where, hours, the listing's other side, links, and the details behind a tap (description, access, operator, tag). */
-function LoungeFacts({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
+function LoungeFacts({ entry, lang, operatorInRow }: { entry: LoungeEntry; lang: Lang; operatorInRow: boolean }) {
   const t = getT(lang);
+  const operatorLink = entry.operatorUrl ? (
+    <ExternalLink href={entry.operatorUrl} variant="action" data-handoff="lounge-operator">
+      {t('commercePages.r15.operator')}
+    </ExternalLink>
+  ) : null;
+  const operatorInDetails = Boolean(operatorLink) && !operatorInRow;
   return (
     <>
       {entry.where ? <p className="type-body-sm text-ink">{entry.where}</p> : null}
@@ -182,17 +197,13 @@ function LoungeFacts({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
             <span className="sr-only"> ({entry.name})</span>
           </LocaleLink>
         ) : null}
-        {entry.operatorUrl ? (
-          <ExternalLink href={entry.operatorUrl} variant="action" data-handoff="lounge-operator">
-            {t('commercePages.r15.operator')}
-          </ExternalLink>
-        ) : null}
+        {operatorInRow ? operatorLink : null}
         {entry.bookingUrl ? (
           <ExternalLink href={entry.bookingUrl} variant="action" data-handoff="lounge-booking">
             {t('commercePages.r15.book')}
           </ExternalLink>
         ) : null}
-      {entry.description || entry.access || entry.listedSide || entry.listedAt?.length ? (
+      {entry.description || entry.access || entry.listedSide || entry.listedAt?.length || operatorInDetails ? (
         <details className="lounge-more">
           <summary>{t('commercePages.r15.details')}</summary>
           <div className="lounge-more-body">
@@ -210,6 +221,7 @@ function LoungeFacts({ entry, lang }: { entry: LoungeEntry; lang: Lang }) {
                 {t('commercePages.lounges.operator')}: {entry.operator}
               </p>
             ) : null}
+            {operatorInDetails ? <p className="type-body-sm">{operatorLink}</p> : null}
             <ProvenanceTagView provenance={entry.provenance} label={t(`provenance.${entry.provenance}.short`)} />
           </div>
         </details>

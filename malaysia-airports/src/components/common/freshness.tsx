@@ -31,10 +31,13 @@ export interface FreshnessProps {
 export function Freshness({ updatedAt, refreshSeconds, intervalClassName, context, live = 'polite', className }: FreshnessProps) {
   const t = useT();
   return (
-    <p className={cn('type-caption flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-ink-2', className)}>
-      {context ? <span className="text-ink">{context}</span> : null}
-      <span className="inline-flex items-center gap-1.5" role={live === 'polite' ? 'status' : undefined} aria-live={live} aria-atomic="true">
-        <Icon name="refresh-cw" size="xs" strokeWidth={2} />
+    // One line of inline text (round 15, BU-6a: at most one run of 12 px text per screen): the
+    // context, the time and the interval read as one run, not three blocks.
+    <p className={cn('type-caption flex min-w-0 items-center text-ink-2', className)}>
+      <span className="min-w-0">
+      {context ? <span className="mr-3 text-ink">{context}</span> : null}
+      <span className="mr-3 whitespace-nowrap" role={live === 'polite' ? 'status' : undefined} aria-live={live} aria-atomic="true">
+        <Icon name="refresh-cw" size="xs" strokeWidth={2} className="mr-1.5 inline-block align-[-0.125em]" />
         {updatedAt === null ? (
           <span>{t('common.labels.loading')}</span>
         ) : (
@@ -44,6 +47,7 @@ export function Freshness({ updatedAt, refreshSeconds, intervalClassName, contex
         )}
       </span>
       {refreshSeconds ? <span className={intervalClassName}>{t('freshness.refreshesEvery', { seconds: refreshSeconds })}</span> : null}
+      </span>
     </p>
   );
 }

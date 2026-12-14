@@ -16,10 +16,11 @@ export interface DisruptionHelpProps {
 export function DisruptionLine({ lang, airline }: DisruptionHelpProps) {
   const t = getT(lang);
   return (
-    <p data-disruption-line="" className="type-body flex flex-wrap items-baseline gap-x-2 gap-y-1 text-ink">
-      <Icon name="circle-alert" size="sm" className="self-center text-ink-2" />
-      <span>{t('flightPages.r15.contactAirline', { airline })}</span>
-      <LocaleLink href="/help/flights" className="link-action whitespace-nowrap">
+    // One running line (I4): as flex items the icon, the sentence and the link took three rows on a phone.
+    <p data-disruption-line="" className="type-body text-ink">
+      <Icon name="circle-alert" size="sm" className="mr-2 inline-block align-[-0.1875em] text-ink-2" />
+      <span>{t('flightPages.r15.contactAirline', { airline })}</span>{' '}
+      <LocaleLink href="/help/flights" className="link-action min-h-6 whitespace-nowrap">
         {t('flightPages.r15.whatToDo')}
         <Icon name="chevron-right" size="xs" strokeWidth={2.25} />
       </LocaleLink>

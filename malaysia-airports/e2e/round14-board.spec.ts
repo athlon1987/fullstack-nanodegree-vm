@@ -262,13 +262,17 @@ test.describe('replacements for round-13 board tests', () => {
   });
 
   // smoke.spec.ts:101.
+  // Round 15 (spec 3.2 block 1, intended change): the home has one search, "Find a flight"; its results
+  // list departures and arrivals as demo-labelled rows that read in full.
   test('the home flight search lists demo-labelled rows that read in full', async ({ page }) => {
     await page.goto('/en');
-    const desk = page.getByRole('main').getByRole('region', { name: 'Flight search' });
-    await desk.getByRole('searchbox', { name: 'Search flights' }).fill('MH');
-    const results = desk.getByRole('list', { name: 'Matching flights' });
+    const search = page.getByRole('main').getByRole('search', { name: 'Find a flight' });
+    await search.getByRole('searchbox', { name: 'Find a flight' }).fill('MH');
+    const desk = search.locator('xpath=../..');
+    const results = desk.getByRole('list', { name: 'Departures' });
     await expect(results.getByRole('link', { name: /^MH \d+, Malaysia Airlines, to .+ \([A-Z]{3}\), / }).first()).toBeVisible();
-    await expect(desk.getByText('Demo', { exact: true })).toBeVisible();
+    // One Demo line over the results (its short word on a phone, "Demonstration data" in a wide panel).
+    await expect(desk.getByText(/^(Demo|Demonstration data)$/).filter({ visible: true })).toHaveCount(1);
     await expect(results.locator('[data-flight-row] [data-airline-plate="MH"]').first()).toBeVisible();
   });
 

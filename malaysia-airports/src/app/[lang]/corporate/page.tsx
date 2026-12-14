@@ -54,6 +54,9 @@ export default async function CorporateOverviewPage() {
     <>
       <JsonLd data={organizationJsonLd(lang)} />
       <Container className="corp-wrap corp-overview">
+        {/* The first screen is the title and the nine sections (spec 3.25: phone 19 = shell, local nav,
+            9 tiles); "In numbers" and its "Our airports ›" begin on the next screen (BU-6e, I4). */}
+        <div className="corp-overview-first">
         <div className="corp-overview-head">
           <CorporateTitle lang={lang} title={name} lead={t('corporatePages.round15.overviewLead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }]} />
           <div className="corp-overview-still">
@@ -70,6 +73,7 @@ export default async function CorporateOverviewPage() {
             ))}
           </TileGrid>
         </section>
+        </div>
         {airports && passengers && klia ? (
           <section aria-labelledby="corp-numbers-title" className="corp-block" data-block="in-numbers">
             <h2 id="corp-numbers-title" className="type-display-sm corp-block-title text-ink">

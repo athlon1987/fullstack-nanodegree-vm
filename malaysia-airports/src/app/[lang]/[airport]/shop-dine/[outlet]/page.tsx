@@ -123,8 +123,13 @@ async function Outlet({ params }: { params: OutletPageProps['params'] }) {
         line={
           <span className="flex flex-wrap items-baseline gap-x-1.5">
             <span>{meta}</span>
-            <span aria-hidden="true">·</span>
-            <StatusLine hours={outlet.hours} size="body" className="inline-flex" />
+            {/* Hours not published are said once, in the Hours row with where to check (BU-6h, I4). */}
+            {outlet.hours ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <StatusLine hours={outlet.hours} size="body" className="inline-flex" />
+              </>
+            ) : null}
           </span>
         }
       />
@@ -176,20 +181,34 @@ async function Outlet({ params }: { params: OutletPageProps['params'] }) {
             </div>
             <div data-fact="hours">
               <dt>{t('commercePages.r15.hoursTitle')}</dt>
-              <dd>{outlet.hours ? <HoursText hours={outlet.hours} /> : <NotPublished />}</dd>
+              {/* Not published: the row itself says where to look (BU-6h, I4). */}
+              <dd>
+                {outlet.hours ? (
+                  <HoursText hours={outlet.hours} />
+                ) : (
+                  <>
+                    <NotPublished />{' '}
+                    <ExternalLink href={officialUrl} className="type-body-sm">
+                      {t('commercePages.partial.officialTitle')}
+                    </ExternalLink>
+                  </>
+                )}
+              </dd>
             </div>
           </dl>
-          <p className="type-body-sm mt-3 text-ink-2">
-            {t('commercePages.outlet.checkOfficial')}{' '}
-            <ExternalLink href={officialUrl}>{t('commercePages.partial.officialTitle')}</ExternalLink>
-          </p>
+          {outlet.hours ? (
+            <p className="type-body-sm mt-3 text-ink-2">
+              {t('commercePages.outlet.checkOfficial')}{' '}
+              <ExternalLink href={officialUrl}>{t('commercePages.partial.officialTitle')}</ExternalLink>
+            </p>
+          ) : null}
+          {/* "More in {category}" closes the details block (one group with it, BU-2a, I4). */}
+          {more.length > 0 ? (
+            <SectionRowLink href={`${shopDine}?cat=${encodeURIComponent(outlet.categoryKey)}`} icon="shopping-bag" className="mt-8">
+              {t('commercePages.r15.moreIn', { category: categoryName })} <span className="text-ink-2">({more.length})</span>
+            </SectionRowLink>
+          ) : null}
         </SectionBlock>
-
-        {more.length > 0 ? (
-          <SectionRowLink href={`${shopDine}?cat=${encodeURIComponent(outlet.categoryKey)}`} icon="shopping-bag" className="mt-8">
-            {t('commercePages.r15.moreIn', { category: categoryName })} <span className="text-ink-2">({more.length})</span>
-          </SectionRowLink>
-        ) : null}
 
         <SourcesDisclosure t={t} airport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }} groups={[{ sources: resolveSources(record.sources) }]} id="outlet-sources" className="sec-sources" />
       </SectionMain>

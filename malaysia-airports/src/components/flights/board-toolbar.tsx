@@ -1,14 +1,13 @@
 'use client';
 
-import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { terminalLabel } from '@/content/airports';
 import type { Airport, TerminalId } from '@/content/types';
 import type { FlightDirection } from '@/lib/flights';
 import { useLang, useT } from '@/lib/i18n/client';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/dialog';
+import { retryableLazy } from '@/lib/retrying-import';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { SearchField } from '@/components/ui/search-field';
 import { STATUS_GROUPS, readQueryKind, type StatusGroupId } from './board-model';
@@ -140,6 +139,13 @@ function BoardSearchField({ initial, onQueryChange }: { initial: string; onQuery
   );
 }
 
+/** The popover and sheet (Radix) load on the first press of Filter, or when the pointer or focus reaches it. */
+const loadFilterShell = () => import('./board-filter-shell').then((module) => module.BoardFilterShell);
+const BoardFilterShell = retryableLazy(loadFilterShell);
+const preloadFilterShell = () => {
+  void loadFilterShell();
+};
+
 const WIDE = '(min-width: 48rem)';
 function subscribeWide(callback: () => void) {
   const query = window.matchMedia(WIDE);
@@ -172,6 +178,8 @@ function BoardFilter({ airport, direction, terminal, onTerminalChange, groups, o
   const t = useT();
   const lang = useLang();
   const [open, setOpen] = useState(false);
+  // Until the first press the button is plain; then the Radix shell takes it over as its trigger.
+  const [armed, setArmed] = useState(false);
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
   const active = groups.length + (terminal ? 1 : 0);
   const multi = airport.terminals.length > 1;
@@ -230,8 +238,8 @@ function BoardFilter({ airport, direction, terminal, onTerminalChange, groups, o
     </div>
   );
 
-  const trigger = (
-    <button type="button" className="board-filter-button" aria-haspopup="dialog" aria-expanded={open} data-board-filter="">
+  const label = (
+    <>
       <Icon name="sliders-horizontal" size="sm" />
       <span>{t('flightPages.r15.filter')}</span>
       {active > 0 ? (
@@ -239,26 +247,39 @@ function BoardFilter({ airport, direction, terminal, onTerminalChange, groups, o
           {active}
         </span>
       ) : null}
+    </>
+  );
+  const trigger = (
+    <button type="button" className="board-filter-button" aria-haspopup="dialog" aria-expanded={open} data-board-filter="">
+      {label}
     </button>
   );
 
-  if (wide) {
+  if (!armed) {
+    // The same button, before the shell has loaded: its first press loads it and opens the panel.
     return (
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-        <PopoverContent align="end" aria-label={t('flightPages.r15.filterTitle')} className="sec-sheet w-[24rem]">
-          {body}
-        </PopoverContent>
-      </Popover>
+      <button
+        type="button"
+        className="board-filter-button"
+        aria-haspopup="dialog"
+        aria-expanded={false}
+        data-board-filter=""
+        onPointerEnter={preloadFilterShell}
+        onFocus={preloadFilterShell}
+        onClick={() => {
+          setArmed(true);
+          setOpen(true);
+        }}
+      >
+        {label}
+      </button>
     );
   }
   return (
-    // The sheet's own trigger, so Escape and "Show flights" return focus to Filter.
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
-      <SheetContent title={t('flightPages.r15.filterTitle')} className="sec-sheet">
+    <Suspense fallback={trigger}>
+      <BoardFilterShell wide={wide} open={open} onOpenChange={setOpen} title={t('flightPages.r15.filterTitle')} trigger={trigger}>
         {body}
-      </SheetContent>
-    </Sheet>
+      </BoardFilterShell>
+    </Suspense>
   );
 }

@@ -1,7 +1,7 @@
 # Malaysia Airports design system
 
-Version 2.3 ("Direction v2: premium, clean, app-like", with the round-ten, round-eleven and
-round-fourteen additions), 8 December 2026. Concept prototype; not an official Malaysia Airports Holdings Berhad
+Version 2.4 ("Direction v2: premium, clean, app-like", with the round-ten, round-eleven,
+round-fourteen and round-fifteen additions), 14 December 2026. Concept prototype; not an official Malaysia Airports Holdings Berhad
 (MAHB) property. The
 living version of this document is the style guide at `/en/design-system` (and `/ms/design-system`),
 which renders every token and component below in the light, dark and high-contrast themes. The
@@ -50,6 +50,19 @@ with every logo credited (section 23.4). **Motion** moves to the Motion library 
 scroll reveals and the board's and directory's list motion (section 7, rewritten). Binding spec:
 `docs/design/round14-spec.md`; build logs `docs/qa/fixes/round14-a.md` and `round14-b.md`; the
 integration and every measurement in `docs/qa/fixes/round14.md`.
+
+Version 2.4 (round fifteen, 14 December 2026) answers the owner's verdict on round 14 live ("the web
+feels so busy … i dont really know where to navigate"): the look of 2.3 is unchanged and the
+**structure** changes. One navigation system on every page, drawn from one site tree: four header
+menus that name every destination of their category, a sticky local nav with a **Sections** panel on
+airport and corporate pages, the unchanged phone bar with a two-level Menu, and a footer that is the
+complete directory (section 24, new). Every level opens with its complete set as **equal tiles**
+(icon and name) before any content; below the first screen, one idea per screen. Small print, tags,
+sources and repeated blocks have budgets (section 12). Coming-soon pages leave the navigation and the
+network pages become one-screen pickers (section 16, rewritten). Binding spec:
+`docs/design/round15-spec.md`; build logs `docs/qa/fixes/round15-s0.md`, `round15-a.md`,
+`round15-b.md`, `round15-c.md`; the integration, the acceptance run and every measurement in
+`docs/qa/fixes/round15.md`.
 
 ## 1. Principles
 
@@ -1069,12 +1082,13 @@ selected, error. Props did not change in v2 except where a new variant or primit
 
 ### 11.2 Domain components (`src/components/common`)
 
-Owned by the page and shell teams; they inherit the v2 tokens automatically. PageHeader,
-Breadcrumbs, SectionHeading, QuickAction, NoticeCard, ProvenanceTag, ProvenanceLegend, SourceNote,
-KeyFact, NotPublished, DemoDataBanner, Freshness, FlightStatusChip, TerminalBadge, AirportCode,
-LocalTime, EmptyState, LocaleLink, ExternalLink and TranslationNotice keep their behaviour. Next
-steps for those teams: QuickAction tiles with photographs (`CardMedia` or `MediaCard`), the board
-on `StatusPill`, `PageHeader` over `HeroMedia` on landing pages.
+Owned by the page and shell teams; they inherit the v2 tokens automatically. Breadcrumbs,
+SectionHeading, QuickAction, NoticeCard, ProvenanceTag (and `ProvenanceDefault`, "[Official] unless
+marked otherwise", 14 px ink since round 15), SourceNote, KeyFact, NotPublished, DemoDataBanner,
+Freshness (one inline run since round 15), FlightStatusChip, TerminalBadge, AirportCode, LocalTime,
+EmptyState, LocaleLink, ExternalLink and TranslationNotice keep their behaviour. Round 15 retired
+PageHeader, ProvenanceLegend (BU-6c: no legend outside About this prototype), AllDetails,
+MoreOnPhones and PrototypeGapsLink; the round-15 shared parts are in section 11.5.
 
 ### 11.3 Added in round 10
 
@@ -1084,7 +1098,7 @@ on `StatusPill`, `PageHeader` over `HeroMedia` on landing pages.
 | **NetworkMap** (`src/components/airport/network-map.tsx`) | Airports directory (`codes="all"`, `linkMarkers`), home network band, network pages' coming-soon band | Two `<svg role="img">` panels with alternative text; `highlight` for a subset, with `dim="filter"` (the rest at `dimOpacity`, default 0.22, their codes hidden until lit) or, since round 11, `dim="soon"` (the rest as dashed outlines, codes at full ink). Never interactive on its own: the list beside it is the control. Section 17. |
 | **NetworkMapBackdrop** (`network-map-backdrop.tsx`, server only) | Passed to `NetworkMap` as `backdrops` | Draws the coastlines with `<use href>` into the static coast file, so they are in neither the HTML nor the JavaScript. |
 | **ComingSoonPage**, `ComingSoonRoute` (`src/components/coming-soon/coming-soon-page.tsx`) | Every airport section route without content | Server only. A section route renders `ComingSoonRoute` when the airport has no page of its own: the coming-soon page for a known airport, the 404 otherwise. Section 16. |
-| **SectionHub** (`section-hub.tsx`) | The seven network pages (`/flights` and the others) | Server only; the only client code is the shared airport picker. Section 16.3. |
+| ~~SectionHub~~ (`section-hub.tsx`) | Retired in round 15 | The network pages became one-screen pickers (`SectionPicker`, section 16.3). |
 | **ComingSoonBadge** | Coming-soon heroes | A gold pill with a breathing dot (`motion-ok:` only). Words always present. |
 | **HeroMedia** `phoneBand` (new prop) | Coming-soon and network pages | On phones the photograph becomes a clear 240 px band above the words, which start on midnight. Section 13. |
 | **AirportVignette** `kind="stolport"` (new drawing) | STOLports without a drawing of their own | Section 10.1. |
@@ -1102,6 +1116,30 @@ on `StatusPill`, `PageHeader` over `HeroMedia` on landing pages.
 | **PlaceList**, **PlaceDetails**, **MapLegend** `floorPlan` (`place-list.tsx`, `place-details.tsx`, `map-legend.tsx`) | The same pages | The synchronised list (the screen-reader path to every place), the details card with the precision words and the source, and the key for area kinds. Section 18. |
 | Zone badge ("+22 places") | Plan areas whose places are not all named | A pill in the surface colour with a strong hairline; a tap zooms to the area; a pointer convenience, never the only way to a place. Section 18.4. |
 | "Ready now" panel | Coming-soon pages of airports with one or two ready pages | A tinted panel (`page-subtle`) beside "Where this page is ready" from `lg` (a 24 rem column), instead of a lone wide card. Section 16.2. |
+
+### 11.5 Added in round 15
+
+Shared parts are S0's (`src/components/common`, frozen after S0); the navigation parts are the
+shell's and the airport team's. Every one is server-rendered unless marked "client".
+
+| Component | Where | Usage rules |
+|---|---|---|
+| **HeaderMenus** (`shell/header-menus.tsx`, client) | Desktop header, from 60rem (English) / 70rem (Malay) | Four disclosure buttons (`aria-expanded`, `aria-controls`), never ARIA menus. Each panel is a `<nav>` named after its button, rendered from `menuModel(id)` and hidden in the server HTML (every item a plain link). Click, Enter or Space open; a mouse opens after 150 ms and closes 300 ms after leaving; Escape, outside click and Tab past the last item close and return focus. At most 3 columns and 9 items a column; the first column in `type-display-sm`. Section 24.2 |
+| **MenuSheet** (`shell/menu-sheet.tsx`, client) | Phone bar's Menu | A modal sheet in two levels: level 1 (airport row, 4 menu titles with a preview line, More from Malaysia Airports, About this site, the other language), level 2 one 52 px header row ("‹ Menu", title, close) and 48 px single-column rows. Focus trapped, page `inert`, Escape closes, "‹ Menu" returns focus to its row. Section 24.5 |
+| **FooterDirectory** (`shell/footer-directory.tsx`) | Every page | Six columns from `footerModel()`; one `[data-footer-directory]` per width: columns from 48rem, closed `<details>` per column on phones (≤ 700 px folded). The `[data-legal]` paragraph is its only small print. Section 24.6 |
+| **AirportSwitcher** (`shell/airport-switcher.tsx`, client) | Header | Three states: "Choose airport" (opens the chooser), "KLIA · Sections" off airport pages with an airport chosen (opens `SectionsSheet`), a quiet "Change" on airport pages (opens the chooser). Choosing navigates (D-7) |
+| **LocalNav** (`airport/local-nav.tsx`, client) | Every airport page (`[airport]/layout.tsx`) | `nav[data-local-nav]`, 48 / 52 px, sticky: the place's name to its hub, **Sections**, and from 48rem a Flights pill. No code chip, no tabs. A directory-only airport has no Sections button. Section 24.3 |
+| **CorporateLocalNav** (`corporate/corporate-local-nav.tsx`, client) | Every corporate page, the overview included | "Malaysia Airports" and Sections (the 9 pages and the official site). The same bar rules (`:is(.local-nav, .corp-nav)` in `globals.css`) |
+| **SectionsSheet** (`airport/sections-sheet.tsx`, client) | The local nav's Sections, the airport button off airport pages | Overview, `airportNav(slug)`'s tiles in display order, Meeting someone where that page exists, Change airport; the current page `aria-current`. A modal sheet on phones, a panel under the bar on desktop. The same list as the hub's grid. Section 24.4 |
+| **TileGrid** / **Tile** (`common/tile-grid.tsx`) | Home grid, hub grids, Sections panel, Help, Company overview, Travel guides | Icon over name, nothing else. 3 columns on phones, 88 px tall (106 px with `lines={3}`); `desktop="row"` one row from 64rem, `desktop={3}` three columns. Equal heights; a name breaks only at its soft hyphen, or inside a word when the tile is under three of its ems. `aria-label` only when the name differs from the visible label ignoring soft hyphens |
+| **AnswerList** / **AnswerRow** (`common/answer-row.tsx`) | Good to know, meeting rows, contact rows | One card of rows; the fact is the link; at most one tag under it; a chevron |
+| **SourcesDisclosure** (`common/sources-disclosure.tsx`) | Every page with facts | `<details data-sources>`, closed: "Sources and dates (n)", the sources grouped by the page's headings, a `#labels` link and the airport's gaps link. One per page (BU-6c) |
+| **PageCredits**, `creditAnchor` (`common/page-credits.tsx`, `credit-anchor.ts`) | End of a page with CC BY / BY-SA assets | One line naming every such asset, or "Photo credits for this page ›" to its `/credits#for-{page}` group. Nothing is printed on a photograph (D-4) |
+| **PageType** (`common/page-type.tsx`) | Each layout or page | Sets `<html data-page>` (`home`, `notices`, `airport`, `directory`, `corporate`) for scroll padding and the scroll-away header |
+| **DeparturesPreview** (`flights/departures-preview.tsx`, client) | Home (follows the chosen airport, else KLIA), every hub | Heading, one Demo line, 5 board rows, "All {airport} departures ›". At most once per page (BU-6g). `demoLink={false}` where the hub's "Not in this prototype yet" line is the page's third link to About this prototype |
+| **SectionPicker** (`coming-soon/section-picker.tsx`) | `/flights`, `/map`, `/facilities`, `/transport`, `/parking`, `/shop-dine`, `/lounges`, `/transit` | h1, "Choose an airport.", equal tiles with one value line (a count of what the site lists, untagged), one plain sentence for the rest. `/flights` adds the compact flight field, six tiles and the other boards as rows on the next screen. Section 16.3 |
+| **MeetingRow** (`airport/meeting-row.tsx`) | Hub grids, Sections panel | "Meeting someone at {airport} ›", one full-width row under the tiles, only where `hasMeetingPage` |
+| **NavigationSample** (`design-system/navigation-sample.tsx`) | `/design-system#navigation` | The specimens of section 24, drawn from the site tree (no live `data-local-nav`, `data-sections-panel` or `data-footer-directory`) |
 
 ## 12. Data density
 
@@ -1128,6 +1166,30 @@ Operational data follows the board language everywhere, not only on the board.
 - Every data view has one `Freshness` row (airport, day, "Updated 09:30", refresh interval) and,
   for demo data, the banner directly above it.
 - A missing value is an en dash with a spoken explanation ("Gate not assigned yet"), never blank.
+
+### 12.1 Round 15: small print, tags and repetition (spec 1.2, BU-6)
+
+Measured by `scripts/qa/round15-budgets.mjs` (the e2e budgets import it, so the two cannot disagree).
+
+- **Small print.** At most **one** run of 12 px text and **two** runs of 14 px secondary-colour
+  (`ink-2`, `ink-3`) non-link text per screen (844 px phone, 900 px desktop). Tags, the alert strip,
+  the concept banner, the phone bar's labels and the footer's `[data-legal]` paragraph do not count.
+  So a row's facts (location, kind, hours, notes in a table) read in 14 px **ink**; only one lead or
+  one note per screen is secondary. A data line (`Freshness`: "KUL · 14 Dec · Updated 20:52") is one
+  inline run, not three blocks. Field hints are 14 px.
+- **Tags.** At most one provenance or Demo tag per card or row, and at most **three** on a first
+  screen. A list whose rows share one provenance says it once ("[Official] unless marked otherwise");
+  a row whose details open on a tap (Transport's options) carries its tag inside, where its details
+  are (P5); a folded journey step keeps only a Demo label. Tiles carry no tag.
+- **Sources** move into one closed "Sources and dates" per page (no per-card "N sources" toggle);
+  the label definitions and the gaps live on About this prototype.
+- **"Not published"** appears only in a row that also says who to ask or where to look (a link or
+  "check"/"ask"), at most three times a page.
+- **No repeats.** Within `<main>` on a first screen no two controls lead to the same path (a fragment
+  does not make a path distinct): one operator link per address on Lounges, the hub's Flights tile
+  and the phone bar's Flights are the same destination on airport pages. The departures preview is at
+  most once a page; a notice at most once.
+- **Headed blocks.** At most six visible `h2` on a section page; anything more opens on a tap.
 
 ## 13. Responsive rules
 
@@ -1162,9 +1224,30 @@ Mobile first. Breakpoints: `xs` 400 px, `sm` 640 px, `md` 768 px, `lg` 1024 px, 
   (310 x 204 against 155 x 191 px at 390); small marks grow and every code that fits is drawn
   (section 17.3). A floor plan's card is the height of the screen between the sticky header and the
   phone bar, with the list and filters in a bottom sheet over it (section 18.6).
-- **Corporate navigation (round 11).** Ten sections fit one row only from 1280 px; below that they
-  sit in a "Sections" menu. The Malay labels "Ringkasan" and "Lapangan terbang" keep the Malay row
-  to one line at 1280 and 1440.
+- **Corporate navigation (round 11, replaced in round 15).** The ten-pill row is gone: every
+  corporate page carries the corporate local nav ("Malaysia Airports" and Sections), as airport pages
+  do (section 24.3).
+- **Round 15: the header.** The full desktop bar (logo, four menus, airport button, Search, My
+  journey) shows from **60rem** in English and **70rem** in Malay (measured label widths; at 200 %
+  zoom on a 1440 px screen the Menu-button layout applies). Below it, and on every phone: logo and
+  airport button in a 56 px header, with the five-item bottom bar. BM / EN live in the concept banner
+  (phones show only the other language).
+- **Round 15: sticky chrome.** On airport and corporate pages the header scrolls away and the local
+  nav sticks (48 px phone, 52 px desktop); scrolling up brings the header back above it
+  (`data-scroll-chrome`, transform only, no transition under reduced motion). Elsewhere the header
+  stays at top 0. No "On this page" bar is sticky. Scroll padding follows `data-page-type`.
+- **Round 15: the first screen is a complete set.** The home's nine tiles fit above the bar at
+  390 × 844 with the demonstration strip shown (88 px tiles, 3 × 3, about 97 px to spare); a hub's
+  sections and Meeting row fit its first screen in both languages. Where a level's set is shorter than
+  the screen (Help, the company overview, a short help topic, the concierge, the Flights picker), the
+  next block starts on the next screen (a `min-height` of the window less the chrome), so the first
+  screen is the set and nothing that repeats it.
+- **Round 15: tiles.** 3 columns on phones (88 px; 106 px with room for three lines on Help, an
+  accepted mockup deviation), one row on desktop for the home and hub grids (`desktop="row"`), three
+  columns for Help and the company overview. Malay tile words carry soft hyphens ("Pener­bangan").
+- **Round 15: phones never rely on the footer.** Every footer link is also in the phone Menu (Search
+  through the bar's Search › "Open the search page"); the footer's columns are closed `<details>` on
+  phones.
 
 ## 14. Interaction states
 
@@ -1206,153 +1289,65 @@ WCAG 2.2 level AA is the floor. How the system meets it:
 Also supported: Windows forced-colours mode, `prefers-reduced-transparency`, a stylesheet-only
 dark theme for visitors without JavaScript, and print styles for guidance pages.
 
-## 16. Coming-soon and network page patterns (round 10, revised in round 11)
+## 16. Coming-soon pages and national pickers (round 10, rewritten in round 15)
 
-Client request 4 asked for a page wherever a link was broken or led nowhere, saying what it will
-show, marked "coming soon", with a striking photograph. The build log is
-`docs/qa/fixes/round10-pages.md`.
+Round 10 gave every airport section without content a coming-soon page and every section a network
+page; round 11 refined both (history: `docs/qa/fixes/round10-pages.md`, `round11.md`). Round 15
+(spec 2.5, 3.11, 3.12) keeps every URL and changes what the navigation shows.
 
-### 16.1 The coming-soon notion
+### 16.1 Show only what exists, and never move the doors
 
-- **Content exists** keeps its old meaning: `hasSection` and `SectionAvailability`
-  (`src/components/shell/sections.ts`) say a section has content at an airport. The navigation,
-  the concierge, search and the sitemap all use it. Round 11: one rule, `sectionsForContent`,
-  decides it for the section bar, the airport bar's "Sections" list, the overview cards, search,
-  the sitemap and "Ready now", so they cannot disagree; transit is a section at every airport with
-  a content file (KLIA, Penang, Kota Kinabalu, Langkawi, Kuching, Subang), and the "At the airport"
-  menu no longer falls back to transit.
-- **Coming soon** is a separate state: `isComingSoon(availability, airport, section)` is true for a
-  known airport without that section's content. The overview is never coming soon.
-- **Every URL is a page.** Each section route prerenders all 39 airports. An airport with content
-  renders its page; any other known airport renders the coming-soon page at the same, real URL
-  (`/en/kch/parking`); an unknown code is still a 404. The old notice URL
-  (`/[lang]/airports/not-published?airport=…&section=…`) answers 308 to the real URL, and since
-  round 11 an airport code with a capital (`/en/KUL/parking?t=T1`) answers 308 to the lower-case
-  URL with its path and query.
-- **Navigation shows every section.** The airport's section navigation lists the ready sections
-  first, then a hairline and the coming-soon ones: each a dashed pill (shape, not colour alone)
-  that reads ", Coming soon" to screen readers, under a "Coming soon" caption on phones and tablets
-  (from `lg` the hairline alone, so the Malay bar fits). The overview's cards and the airport bar's
-  sections panel mark coming-soon sections the same way (dashed, `data-coming-soon`), and the phone menu adds "Coming soon
-  for {airport}" under an item with no content at the chosen airport. Changing airport keeps the
-  section.
-- **With no airport chosen**, the header, the phone bar and the home tiles lead to the section's
-  network page (`PRIMARY_NAV[].hub`), not to the bare airport chooser.
-- **Typed addresses** (`/contact`, `/faq`, `/klia`, `/ms/parkir`, `/kul/departures` and the others)
-  answer 307 to the page that answers them: 35 network shortcuts and 9 airport shortcuts
-  (`src/lib/seo/shortcut-redirects.ts`).
+- **Offered sections.** `offeredSections(slug)` (`src/components/shell/sections.server.ts`) decides,
+  per airport, which sections hold facts about it: KLIA 8, Penang 6 (no Shops and food, no Transit),
+  Kota Kinabalu 6 (no Terminal map, no Shops and food; Transit from its three immigration notes),
+  Kuching 2 (Flights, Transit), Langkawi and Subang 1, Pangkor and the other directory-only airports
+  0. Transit counts an inter-terminal option or a transit or immigration note (D-17).
+- **Inside an airport** (the hub's grid, the Sections panel) only offered sections appear, in the one
+  display order (`SECTION_DISPLAY_ORDER`: Flights · Terminal map, Facilities, Shops and food, Lounges,
+  Transit · Transport, Parking). The missing ones are named **once**, as one plain line on the hub:
+  "Not in this prototype yet: terminal map, shops and food. What we have so far ›" (to the airport's
+  gaps on About this prototype).
+- **Network surfaces** (the header menus, the phone Menu, the home grid, the footer) never drop an
+  item: a section the chosen airport lacks keeps its network link, so the panels never change shape.
+- **Coming-soon pages** still answer at their real URLs (`/en/pen/shop-dine`) for direct and legacy
+  traffic: `noindex, follow`, out of the sitemap, and linked from no menu, tile, Sections panel or
+  footer (LN-T6). They carry the local nav like every airport page and nothing more than a short
+  answer; no photo band, no promises band, no coming-soon map (spec 3.11).
 
-### 16.2 Anatomy of a coming-soon page
+### 16.2 Anatomy of a coming-soon page (round 15)
 
-One server component for every section, airport and language
-(`src/components/coming-soon/coming-soon-page.tsx`), in the airport layout like every airport
-page (header, airport bar, section navigation with this section current and marked, breadcrumbs,
-phone bar). From the top:
+1. Local nav (the section is not in its Sections panel).
+2. h1 ("Shops and food at Penang") and one line: "Not in this prototype yet."
+3. "Ready at:" the airports where the section is built (KLIA), as links.
+4. "Where to check today": the airport's own page on the official website where the source registry
+   has one (else the group site), the group line, and "Ask the concierge".
 
-1. **Hero** (`HeroMedia`, left scrim, preloaded and credited; `phoneBand` on phones). The words
-   hang from the top of the hero (`HERO_TOP`): anchored at the bottom, lines that arrived late
-   pushed the title up while a long page was still being parsed. The `ComingSoonBadge`; a kicker
-   with the airport's kind and place ("Domestic airport · Mukah, Sarawak"); the `h1` ("Parking at
-   Kuching"; Malay "Parkir di Kuching"); one honest line; a gold link to "What is ready now" and a
-   link to "Where to check today"; the illustrative-photograph caption where it applies (section
-   8.1).
-2. **Why it is not here yet**: one line with the prototype's rule (only first-hand, checked
-   content) and a link to the airport's own list of gaps on the about page where it has one.
-3. **What this page will show**: a midnight band (round 14: no gold rule), with four numbered
-   promises for the section, each with an icon, rising in turn. At a STOLport it says so, promises
-   two things that fit a rural airstrip (no car parks, kiosks or fuel are promised) and shows the
-   STOLport drawing (section 10.1). Round 11: the transport promise follows the airport's setting,
-   kinds of connection only, never an operator, time or fare: an island airport (Langkawi, Labuan,
-   Pangkor, Redang, Tioman, Penang) promises "To and from the island: ferry and boat
-   connections…", Mulu "By air, river and road", and an island STOLport names the ferry.
-4. **Ready now for {airport}** (`#ready-now`): the overview and exactly the airport's sections with
-   content (round 11: the same list as the section bar). The flight board is marked "Demonstration
-   data". With one or two pages ready it is a tinted panel (`page-subtle`) beside the cards from
-   `lg`, in a 24 rem column, rather than a lone wide card.
-5. **Where this page is ready**: the nearest three airports with that section, as photo cards
-   whose photographs turn across the pages (section 8.1).
-6. **Where to check today** (`#where-to-check`): the airport's own page on the official website
-   where the source registry has one (KLIA, Penang), otherwise the group site with "The group site,
-   not a page for this airport"; the group phone line from the content layer; "Ask a question"
-   (the concierge).
+The rules of round 10 stand: no facts about the airport the content layer does not hold, its own
+title and description, `noindex`, the static-shell rules.
 
-Rules:
+### 16.3 National pickers
 
-- **No facts.** A coming-soon page states nothing about the airport that the content layer does not
-  hold: its name, kind and place, what is ready, and where to ask. The promises describe the
-  finished page, not the airport.
-- **Out of search.** Its own title ("Parking at Kuching: coming soon"; Malay "…: akan datang") and
-  description, canonical and alternates like every page, `noindex, follow`, and not in the sitemap.
-- **Copy** lives in the `comingSoonPages` namespace (server only, scoped to these pages), with the
-  navigation's few words in `shellExtras.comingSoon`.
-- The static-shell rules hold: no clock, no random values, no page-level Suspense, the `h1` in the
-  first flush. The page has no client code of its own.
+`SectionPicker` (`src/components/coming-soon/section-picker.tsx`) serves `/flights`, `/map`,
+`/facilities`, `/transport`, `/parking`, `/shop-dine`, `/lounges` and the new `/transit`:
 
-### 16.3 Anatomy of a network page
-
-Seven pages, one component (`SectionHub` in `src/components/coming-soon/section-hub.tsx`): Flights
-(`/flights`), At the airport (`/facilities`: facilities, terminal maps, lounges and transit), Terminal
-maps (`/map`), Lounges (`/lounges`), Shops and food (`/shop-dine`), Transport and parking
-(`/transport`: both sections) and Parking (`/parking`). From the top:
-
-1. **Hero**: the network page's photograph (section 8.1), "Across Malaysia Airports", the title,
-   a lead and "Choose your airport": the shared airport picker, which continues to the section at
-   the chosen airport.
-2. On Flights, the demonstration-data callout.
-3. **Ready now**: photo cards for the ready airports the library has photographs of, in a bento
-   grid whose spans always fill rows of three, each with chips for its ready sections; the other
-   ready airports as compact cards under them. A phone shows three photo cards and moves the rest
-   into the compact list.
-4. **Coming soon**: a midnight band with the count, the network map (section 17) across the band at
-   the directory's size, with the ready airports at full strength and the others as dashed
-   outlines (their codes at full strength), and every other airport as a dashed chip right under
-   its own panel (Peninsular Malaysia; Sabah, Sarawak and Labuan), each opening its coming-soon page.
-   Hovering or focusing a chip lights that airport's marker (a CSS `:has()` rule; no script); from
-   1280 px the map and every chip fit one screen (round 11).
-5. **Why some airports are coming soon**.
-
-Network pages are indexable and in the sitemap. Their only client code is the airport picker the
-header already ships.
+- h1 equal to the section's label, one line "Choose an airport.", the airports that offer the section
+  as **equal tiles with one value line** (a count of what the site lists: "7 levels", "4 car parks",
+  "214 shops and restaurants"; untagged, it is not a claim about the world), then one plain sentence,
+  "Not yet at the other N airports." No video, no photograph, no coming-soon map, no list of
+  coming-soon links.
+- `/flights`: the compact flight field first ("Find a flight": the field alone, no examples, no
+  direction switch; its results carry one Demo label), the six main boards as tiles, and the other
+  boards as two-column rows on the next screen; "No board yet at N airports."
+- A section offered at one airport only (Shops and food today) skips its picker in navigation; the
+  picker still answers, `noindex`, with its one tile.
+- Choosing a tile remembers the airport and goes to that section (D-7).
 
 ### 16.4 Measured results
 
-From `docs/qa/verification.md`, round ten (build 2); round eleven's figures follow the list:
-
-- All 702 airport and section URLs in both languages answer 200; 538 of them are coming-soon pages
-  (269 per language). Static crawl: 1,028 pages and 3,482 links, 0 broken; rendered crawl: 301
-  pages and 1,791 links, 0 broken.
-- axe: 0 violations on 464 loads of 58 page types, coming-soon and network pages included, in both
-  languages and themes.
-- Text over the new heroes: 4,268 runs, none under 4.5:1, lowest 6.39:1 (section 8.1).
-- Lighthouse mobile, Kuching parking (a coming-soon page): performance 94, LCP 3.05 s (the hero
-  photograph), TBT 46 ms, CLS 0.
-- First-load JavaScript: 165.0 KB gzip on each network page, less than the corporate pages.
-- One coming-soon page is about 255 to 270 KB of HTML, 48 KB gzip, most of it the shell and the
-  airport layout every airport page carries. The 538 pages took the static HTML from 72.6 MB to
-  224.2 MB (907 files).
-
-Round eleven (R11-6 to R11-9, builds 2 and 3): 702 of 702 airport and section URLs answer 200 (538
-coming-soon pages) and "Ready now" lists exactly the content pages on every airport in both
-languages; capital codes answer 308; static crawl 1,034 pages and 3,530 links, rendered crawl 315
-pages and 1,948 links, 0 broken; axe 0 on 536 loads of 67 page types; Kuching parking LCP 3.48 s
-(simulated, median of 3), CLS 0 to 0.0006; the seven network pages carry 0.9 to 1.1 KB more
-first-load JavaScript than round ten's 165.0 KB (the shared hero button); static HTML 910 files,
-228.9 MB.
-
-### 16.5 Judgement and open items
-
-The critique after round ten's last polish (`docs/design/critique-round10-4.md`) scored the
-coming-soon pages 9.0 and the network pages 8.0 of 10. Round eleven took on its points; the
-critique after round eleven's polish (`critique-round11-1.md`) scores both 8.5, no blockers.
-
-- **Closed in round 11** (each measured in R11-11): the network pages' small map (now the
-  directory's size, section 17), KLIA's one card photograph on most pages (section 8.1), the
-  generic transport promise at island and remote airports, the lone "Ready now" card, transit
-  marked differently in different places, and the 404 for upper-case codes.
-- **Open, judgement:** Pangkor, Labuan and Sibu still open on the aviation photograph (8, 6 and 3
-  pages), waiting for licensed photographs and room in the photograph folder; Penang's heritage
-  photographs sit on its terminal-map, lounges and facilities cards; the library has no photograph
-  of KLIA's shops or restaurants, so KLIA's shops-and-food cards show the terminal buildings.
+Round 15's measurements (heights, first-screen choices, small print) are in `docs/qa/fixes/round15.md`;
+the round-10 and round-11 figures (702 airport and section URLs answering 200, axe, Lighthouse on
+Kuching parking) are in `docs/qa/verification.md`, rounds ten and eleven. Every URL that answered at
+HEAD `93494fd` still answers (CM-T3).
 
 ## 17. The network map (round 10; sizes, codes and phones revised in round 11)
 
@@ -1784,7 +1779,11 @@ Owner request 2: "Put an alert strip at the top so that anything critical is inf
   {time}. See notices." in the same grid cell (`AlertTimeState`), so the strip keeps its height.
 - **The demonstration.** `DEMO_ALERTS` ("Example only: a critical disruption would be announced
   here.", Demo tag) is outside the notice list, the counts, search and the concierge; the notices page
-  shows it as its own example panel. `MA_DEMO_ALERT=off` at build time removes it everywhere (D-1).
+  shows it as its own example panel. Round 15 (D-1): by default (`MA_DEMO_ALERT=home`) the
+demonstration shows on the home and the notices page only, one 44 px line on phones that says what
+the strip is for ("Critical alerts show here." / "Amaran kritikal di sini."); `on` restores the
+every-page demonstration and `off` removes it. A real critical alert shows on every page in every
+setting.
 - The design-system page shows the active and ended strips from one fixture, the same height.
 
 ## 21. Equal boxes: proportion (round 14, spec 4)
@@ -1800,7 +1799,8 @@ Owner request 3: "every single box is in proportion".
   `clamp-1/2/3` reserves and clamps, and is only for listing data names with a full-text target
   (`data-clamp="listing"`). Optional fields keep their slot with the "not published" wording. Media
   use fixed ratios (photographs and logo plates 3:2, portraits 4:5). A card shows at most three key
-  facts; the rest go to an "All details" disclosure below the grid (`AllDetails`) or a detail page.
+  facts; the rest open on a tap in its row (round 15: rows that open replace the cards and the
+  "All details" disclosure) or live on a detail page.
 - **Never clamped:** authored copy (titles, bodies, notes) and essential values (times, dates,
   hours, gates, belts, prices, phone numbers, e-mail and web addresses, figures, codes). Addresses
   wrap at their seams (`AddressText`: after the `@` or `/` first, then after a dot), never inside a
@@ -1874,8 +1874,11 @@ Royal Brunei show their names on the small plate, where their marks are not legi
 
 ### 23.3 Directory
 
-A to Z by default, one `div` per letter with its `h3` (no landmark per letter), every group shown
-(no "Show more", D-14), a sticky A to Z jump bar (letters without places are not focusable), kind
+A to Z by default, one `div` per letter with its `h3` (no landmark per letter). Round 15 (D-2): the
+first view is the first 24 tiles and "Show all 214, A to Z"; tiles 25 and on are in the static HTML
+inside one `hidden="until-found"` group (`data-reveal-group`) that the button, a letter link and
+find-in-page reveal, and that a `@media (scripting: none)` rule shows without JavaScript. Category
+sits beside Kind (chips from 64rem, a select on phones) and a new Area filter joins Filters. A sticky A to Z jump bar (letters without places are not focusable), kind
 (All / Shops / Eat) and terminal (Both / T1 / T2, from the URL only) segments, categories largest
 first, and the round-13 filters (zone, open now, halal, near my gate, price, level) in a rail on
 desktop and a native `<dialog>` sheet on phones. Equal tiles: `grid-cols-[repeat(auto-fill,
@@ -1889,3 +1892,124 @@ be protected elsewhere; always trademarks of their owners: D-6), fetched and che
 imported from `src/assets/logos/**` (served from `/_next/static/media/` with an immutable cache) and
 listed with their owner, file, tag and date on `/credits` ("Airline and shop logos"). The footer says
 "Airline and shop logos are trademarks of their owners, shown only to identify them."
+
+## 24. Navigation (round 15, spec 2)
+
+Owner, after round 14 live: "i dont really know where to navigate … get at a glance of all the
+sections first before making the next choice … It still has to be complete". One navigation system,
+the same on every page, built from one data module; the style guide shows each part at
+`/design-system#navigation` (specimens drawn from the same module).
+
+### 24.1 The site tree
+
+`src/lib/nav/site-tree.ts` names every destination once: its one label (English and Malay), its home
+menu and column, its footer column, its route (network, per airport, and the shortcut to the one
+airport that offers a section), and its availability (`offeredSections`, `hasMeetingPage`). The
+header menus (`siteMenuModels`), the phone Menu (`phoneMenuModel`), the footer (`footerModel`), the
+home grid (`homeGridModel`), a hub's grid and its Sections panel (`airportNav`) and the pickers all
+read it, and `site-tree.completeness.test.ts` proves every renderable page is in it within 4 taps of
+home on a phone and 3 clicks on desktop. Rules:
+
+- **One label per destination, one destination per label** (P11); a section's h1 is its label
+  ("Transport", not "Transport to and from KLIA"). Three fixed forms: "All {label}" for an index, "Find a
+  flight" for the Flights picker in menus, and a hub's h1 is the place's full name.
+- **One display order** everywhere sections are listed: Flights · Terminal map, Facilities, Shops and
+  food, Lounges, Transit · Transport, Parking (`SECTION_DISPLAY_ORDER`).
+- **Network rule:** network surfaces never drop an item; with an airport chosen, an offered item
+  points into it and any other keeps its network link. Inside an airport only what it offers appears.
+
+### 24.2 Header and menus
+
+```
+| [logo]  Flights  At the airport  Travel guides  Help        (o Choose airport v)  (Q)  [ ] |
+```
+
+- Desktop (from 60rem English, 70rem Malay): logo, four menu buttons, the airport button, Search,
+  My journey. Below that: logo and airport button; the phone bar carries the rest.
+- **Menus are disclosure buttons**, not ARIA menus: `<button aria-expanded aria-controls>` followed
+  in the DOM by its panel, a `<nav>` named after it; every item is a plain link in the server HTML.
+  Click, Enter or Space open; hover opens after 150 ms (never on touch) and a hover-opened panel stays
+  while the pointer is on the button or panel; Escape, an outside click and Tab past the last item
+  close it and return focus; moving to another button swaps panels at once.
+- **Panels** span the width under the header (`--menu-panel-*` tokens), at most three columns and nine
+  items a column, the first column in `type-display-sm` (Apple's "Explore" column): Flights (find,
+  meeting someone, My journey; the six boards), At the airport (choose an airport: KLIA … Subang and
+  All 39 airports; In the terminal; Getting here), Travel guides (all eleven, "All travel guides"),
+  Help ("Get help" in large type; Help topics; "More from Malaysia Airports", the company overview and
+  its eight pages). No cross-references between menus.
+- **The airport button** has three states and one gold-edged pin: "Choose airport" opens the chooser
+  (KLIA is one choice, "KLIA · Terminals 1 and 2"; choosing navigates, D-7); with an airport chosen,
+  off airport pages, "KLIA · Sections" opens the Sections panel; on airport pages a quiet "Change"
+  opens the chooser (the local nav carries the airport).
+- The panel opens over the page with a dimmed backdrop: nothing below moves (CLS 0). Under either
+  reduced-motion source the open and close have no transition.
+
+### 24.3 Local navs
+
+```
+Phone   | KLIA                               Sections v |  48 px, sticky
+Desktop | KLIA                    Sections v  ( Flights ) |  52 px, sticky
+```
+
+- Every airport page (hub, sections, flight detail, outlet, meeting, coming-soon) carries one
+  `nav[data-local-nav]`: the place's name (to its hub), **Sections**, and from 48rem a Flights pill.
+  No code chip, no tab strip, no band. A directory-only airport has its name and no Sections.
+- Every corporate page, the overview included, carries the corporate local nav: "Malaysia Airports"
+  and Sections (the company overview, its eight pages, Contact Malaysia Airports and the official
+  site ↗).
+- On these pages the header scrolls away and the local nav sticks to the top; scrolling up 100 px
+  brings the header back above it (`data-scroll-chrome`: `top`, `hidden`, `revealed`; a transform,
+  instant under reduced motion). Sticky chrome is then 48 + 59 px on a phone, 52 px on desktop.
+
+### 24.4 The Sections panel
+
+`SectionsSheet`: "{Airport} · Overview ›", the airport's offered sections as equal tiles in display
+order (the same list as the hub's grid), "Meeting someone at {airport} ›" where that page exists
+(KLIA, Penang, Kota Kinabalu), and "Change airport ›". At most 12 choices (KLIA 11). The current page
+is `aria-current="page"` and its tile underlined. A modal sheet on phones (focus trapped, Escape
+closes, focus returns to the button), a panel under the bar on desktop. No terminal switch inside:
+the terminal is set on the board, the map and the directory.
+
+### 24.5 Phone: bar and Menu
+
+- The bottom bar is unchanged (Home, Flights, Search, Journey, Menu). Flights is the board of the
+  airport whose pages you are on, else the chosen airport's, else the Flights picker.
+- **Menu, level 1** (one screen at 390 × 664 and 390 × 844, both languages): close, the airport row,
+  the four menu titles in 28 px with one 14 px preview line each, More from Malaysia Airports, About
+  this site, the other language. **Level 2**: one 52 px header row ("‹ Menu", title, close) and 48 px
+  single-column rows with an icon; at most 12 rows. "‹ Menu" returns focus to the row that opened it.
+- Phones never rely on the footer: every footer link is also in the Menu (Search through the bar).
+
+### 24.6 Footer: the complete directory
+
+Six columns from the site tree (Flights, At the airport, Travel guides, Help, Malaysia Airports,
+About this site) that name every page type and the index that lists the rest; the breadcrumb at its
+top on desktop; the group line, e-mail, language and Back to top in 14 px ink; then the one
+`[data-legal]` paragraph (the concept line and the trademark credit), the footer's only small print.
+On phones each column is a closed `<details>` heading (the footer is at most 700 px folded); from
+48rem the columns are open (at most 680 px). The design system is not in the footer (D-15).
+
+### 24.7 Tiles and the first screen
+
+- **Equal tiles** (`TileGrid` / `Tile`): an icon over a name, nothing else; 88 px on phones in three
+  columns, 112 px on desktop in one row (the home's nine, a hub's sections) or three columns (Help,
+  the company overview: 106 / 104 px with room for three lines). A grid's tiles are one size.
+- **The home**: the flight field over the photograph, then the nine tiles (Flights, Terminal map,
+  Facilities, Shops and food, Lounges, Transport, Parking, Travel guides, Help), all above the bar on
+  a 390 × 844 phone; then the departures preview, then the six airports, then the footer.
+- **A hub**: the title (a still photograph on desktop only), the offered sections and the Meeting
+  row on the first screen, then the next departures, "Good to know" (at most three facts, each its
+  own link with its tag), "About {airport}" closed and the one Sources disclosure.
+- A level whose set is shorter than the screen keeps the screen for it: the block after it starts on
+  the next screen (section 13).
+
+### 24.8 Budgets that keep it calm (spec 1.2)
+
+Page heights at 390 px per page type (home 3,300; a full hub 2,800; a picker 1,500; help 2,600 …);
+first-screen choices per type (home 20 / 24, hub 19 / 23, picker 15 / 18, section page 18 / 24, list
+pages 24 / 34); at most four groups on a first screen; navigation sizes (4 menus and 3 tools, a local
+nav of 3 / 2 items, a menu column of 9, a Menu level of 12 rows, a Sections panel of 12); chrome on
+the first screen (147 px phone, 92 px desktop; airport and corporate pages +48 / +52); and the small
+print, tag and repetition rules of section 12.1. All are measured by
+`scripts/qa/round15-budgets.mjs` and `e2e/round15-budgets.spec.ts`; the results are in
+`docs/qa/fixes/round15.md`.

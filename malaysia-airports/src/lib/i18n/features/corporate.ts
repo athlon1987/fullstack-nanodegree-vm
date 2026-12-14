@@ -230,7 +230,7 @@ export const corporatePagesEn = {
       placed: 'Published places, approximate positions',
       rows: {
         airports: { area: 'Airport names, codes and classification', label: 'Source notes; fields still unverified are marked' },
-        content: { area: 'Facilities, transport, parking, shops and guides', label: '“Not published” wherever a fact is missing' },
+        content: { area: 'Facilities, transport, parking, shops and guides', label: '“Not published” wherever a fact is missing, with where to check' },
         corporate: { area: 'Corporate facts and figures', label: 'Source and date beside every figure' },
         flights: { area: 'Flights, gates, times and statuses', label: '“Demonstration data” banner on every board and flight' },
         waits: { area: 'Wait times and car park availability', label: 'Demonstration label beside each value' },
@@ -834,7 +834,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
       placed: 'Tempat yang diterbitkan, kedudukan anggaran',
       rows: {
         airports: { area: 'Nama, kod dan klasifikasi lapangan terbang', label: 'Nota sumber; medan yang belum disahkan ditandakan' },
-        content: { area: 'Kemudahan, pengangkutan, letak kereta, kedai dan panduan', label: '“Tidak diterbitkan” di mana-mana fakta yang tiada' },
+        content: { area: 'Kemudahan, pengangkutan, letak kereta, kedai dan panduan', label: '“Tidak diterbitkan” di mana-mana fakta yang tiada, dengan saluran rasmi untuk semak' },
         corporate: { area: 'Fakta dan angka korporat', label: 'Sumber dan tarikh di sebelah setiap angka' },
         flights: { area: 'Penerbangan, pintu, waktu dan status', label: 'Sepanduk “Data demonstrasi” pada setiap papan dan penerbangan' },
         waits: { area: 'Masa menunggu dan kekosongan tempat letak kereta', label: 'Label demonstrasi di sebelah setiap nilai' },

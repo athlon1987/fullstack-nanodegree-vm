@@ -870,10 +870,10 @@ function MapWorkspace({
       </div>
       {unmapped.length > 0 ? (
         <div className="mt-3 rounded-lg border border-dashed border-line-strong p-3">
-          <p className="type-body-sm text-ink-2">{t('mapPages.filters.notMapped')}</p>
+          <p className="type-body-sm font-semibold text-ink">{t('mapPages.filters.notMapped')}</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {unmapped.map((filter) => (
-              <li key={filter.id} className="type-caption inline-flex items-center gap-1 rounded-sm bg-page-subtle px-2 py-1 text-ink-2">
+              <li key={filter.id} className="type-body-sm inline-flex items-center gap-1 rounded-sm bg-page-subtle px-2 py-1 text-ink">
                 <Icon name="circle-dashed" size="xs" />
                 {t(filter.labelKey)}
               </li>

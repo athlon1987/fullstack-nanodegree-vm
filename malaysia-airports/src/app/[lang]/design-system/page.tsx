@@ -5,6 +5,7 @@ import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { dsCopy } from '@/components/design-system/copy';
 import { BoardSample } from '@/components/design-system/board-sample';
 import { DirectorySample } from '@/components/design-system/directory-sample';
+import { NavigationSample } from '@/components/design-system/navigation-sample';
 import { ColourTokens, ContrastTables, IconSamples, LayoutTokens, TypeSpecimens } from '@/components/design-system/foundations';
 import { DsSection } from '@/components/design-system/parts';
 import { styleGuideMedia } from '@/components/design-system/sample-media';
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { alternates: languageAlternates(lang, '/design-system'), title: getT(lang)('designSystem.eyebrow'), description: c.lead };
 }
 
-const SECTIONS = ['principles', 'colour', 'contrast', 'type', 'layout', 'media', 'icons', 'actions', 'forms', 'containers', 'data', 'flight', 'status', 'board', 'directory', 'page', 'art'] as const;
+const SECTIONS = ['principles', 'colour', 'contrast', 'type', 'layout', 'media', 'icons', 'navigation', 'actions', 'forms', 'containers', 'data', 'flight', 'status', 'board', 'directory', 'page', 'art'] as const;
 type SectionId = (typeof SECTIONS)[number];
 
 const PRINCIPLES: { key: 'calm' | 'honest' | 'inclusive' | 'malaysian'; icon: IconName }[] = [
@@ -48,7 +49,7 @@ export default async function DesignSystemPage() {
   const t = getT(lang);
   const c = dsCopy(lang);
   const props = { t, lang, c };
-  const title = (id: SectionId) => (id === 'media' || id === 'flight' || id === 'directory' ? c.sections[id] : t(`designSystem.sections.${id}`));
+  const title = (id: SectionId) => (id === 'media' || id === 'flight' || id === 'directory' || id === 'navigation' ? c.sections[id] : t(`designSystem.sections.${id}`));
   const number = (id: SectionId) => SECTIONS.indexOf(id) + 1;
   const media = styleGuideMedia(lang);
   const lowestText = Math.min(...CONTRAST_PAIRS.filter((pair) => pair.kind === 'text').flatMap((pair) => Object.values(pair.ratios))).toFixed(2);
@@ -135,43 +136,48 @@ export default async function DesignSystemPage() {
         <IconSamples />
       </DsSection>
 
-      <DsSection id="actions" number={number('actions')} tone="subtle" title={title('actions')} intro={t('designSystem.intro.actions')}>
+      {/* Round 15 (I3): the navigation system, drawn from the site tree the shell reads. */}
+      <DsSection id="navigation" number={number('navigation')} tone="subtle" title={title('navigation')} intro={c.intro.navigation}>
+        <NavigationSample {...props} />
+      </DsSection>
+
+      <DsSection id="actions" number={number('actions')} title={title('actions')} intro={t('designSystem.intro.actions')}>
         <ActionsShowcase {...props} />
       </DsSection>
 
-      <DsSection id="forms" number={number('forms')} title={title('forms')} intro={t('designSystem.intro.forms')}>
+      <DsSection id="forms" number={number('forms')} tone="subtle" title={title('forms')} intro={t('designSystem.intro.forms')}>
         <FormsShowcase {...props} />
       </DsSection>
 
-      <DsSection id="containers" number={number('containers')} tone="subtle" title={title('containers')} intro={t('designSystem.intro.containers')}>
+      <DsSection id="containers" number={number('containers')} title={title('containers')} intro={t('designSystem.intro.containers')}>
         <ContainersShowcase {...props} />
       </DsSection>
 
-      <DsSection id="data" number={number('data')} title={title('data')} intro={t('designSystem.intro.data')}>
+      <DsSection id="data" number={number('data')} tone="subtle" title={title('data')} intro={t('designSystem.intro.data')}>
         <DataShowcase {...props} />
       </DsSection>
 
-      <DsSection id="flight" number={number('flight')} tone="subtle" title={title('flight')} intro={c.intro.flight}>
+      <DsSection id="flight" number={number('flight')} title={title('flight')} intro={c.intro.flight}>
         <FlightStatusShowcase {...props} />
       </DsSection>
 
-      <DsSection id="status" number={number('status')} title={title('status')} intro={t('designSystem.intro.status')}>
+      <DsSection id="status" number={number('status')} tone="subtle" title={title('status')} intro={t('designSystem.intro.status')}>
         <StatusShowcase {...props} />
       </DsSection>
 
-      <DsSection id="board" number={number('board')} tone="subtle" title={title('board')} intro={t('designSystem.intro.board')}>
+      <DsSection id="board" number={number('board')} title={title('board')} intro={t('designSystem.intro.board')}>
         <BoardSample {...props} />
       </DsSection>
 
-      <DsSection id="directory" number={number('directory')} title={title('directory')} intro={c.intro.directory}>
+      <DsSection id="directory" number={number('directory')} tone="subtle" title={title('directory')} intro={c.intro.directory}>
         <DirectorySample {...props} />
       </DsSection>
 
-      <DsSection id="page" number={number('page')} tone="subtle" title={title('page')} intro={t('designSystem.intro.page')}>
+      <DsSection id="page" number={number('page')} title={title('page')} intro={t('designSystem.intro.page')}>
         <PageFurnitureShowcase {...props} />
       </DsSection>
 
-      <DsSection id="art" number={number('art')} title={title('art')} intro={t('designSystem.intro.art')}>
+      <DsSection id="art" number={number('art')} tone="subtle" title={title('art')} intro={t('designSystem.intro.art')}>
         <ArtShowcase {...props} />
       </DsSection>
     </I18nScope>

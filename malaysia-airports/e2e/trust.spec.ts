@@ -45,17 +45,17 @@ test.describe('6.1.1 status lines from notices', () => {
     await expectNoAxeViolations(page);
   });
 
-  test('the home strip says the status is not available rather than "no disruption", in English and Malay', async ({ page }) => {
+  // Round 15 (spec 3.2 "Gone": "Services at KLIA now"; SH-H2d), intended change: the home has no
+  // services strip, so it can neither say "no disruption" nor print a status it does not have.
+  test('the home never says "no disruption" and has no services strip; nor has the Malay hub', async ({ page }) => {
     // 20 December: no KLIA notice about these services is in effect or planned.
     await page.clock.setFixedTime(new Date('2026-12-20T10:00:00+08:00'));
     await page.goto('/en');
-    const row = page.getByRole('main').locator('summary', { hasText: 'Services at KLIA now:' });
-    // Every summary is in the server HTML (hidden); the current one shows once the clock is read.
-    await expect(row.getByText('status not available (no live feed)')).toBeVisible();
-    await expect(row.locator(':visible', { hasText: /no disruption/i })).toHaveCount(0);
-    await row.click();
-    await expect(page.getByRole('main').locator('[data-ops-state="unknown"]').first()).toContainText('Status not available');
-    await expect(page.getByRole('main')).toContainText('From notices published up to 7 Oct 2026; no live feed.');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(main.locator('summary', { hasText: 'Services at KLIA now:' })).toHaveCount(0);
+    await expect(main).not.toContainText(/no disruption/i);
+    await expect(main.locator('[data-ops-state]')).toHaveCount(0);
 
     // Round 15 (spec 3.3; PG-T2): the Malay hub has no status rows either, and never a checked time.
     await page.goto('/ms/kul');
@@ -66,10 +66,14 @@ test.describe('6.1.1 status lines from notices', () => {
 });
 
 test.describe('6.1.2 day of travel', () => {
-  test('the home card names the deadline that still matters once the arrive-by time has passed', async ({ page }) => {
+  // Round 15 (spec 3.2 "Gone": the journey section; 3.20), intended change: the home shows no saved-flight
+  // card; the saved flight's card is on My journey, and it names the deadline that still matters.
+  test('the saved flight names the deadline that still matters once the arrive-by time has passed', async ({ page }) => {
     await saveFlightAndNeeds(page, []);
     await page.goto('/en');
-    const card = page.getByRole('main').getByRole('region', { name: 'Your saved flight' });
+    await expect(page.getByRole('main').getByRole('region', { name: 'Your saved flight' })).toHaveCount(0);
+    await page.goto('/en/journey');
+    const card = page.getByRole('main').locator('li', { has: page.getByRole('link', { name: /MH 2626/ }) }).first();
     await expect(card).toContainText('Check-in closes');
     await expect(card).toContainText('11:00');
     // Neither the old scheduled-basis arrive-by (07:50) nor the new one (09:00, already past).
@@ -218,8 +222,10 @@ test.describe('6.1.10 and 6.1.5 home', () => {
     const field = page.getByRole('main').getByRole('searchbox').first();
     await field.fill('parking');
     const status = page.getByRole('main').getByRole('status').filter({ hasText: /parking/ }).first();
-    await expect(status).toContainText('No flights match “parking”.');
-    await expect(status).toContainText('Pages that do are listed below, first:', { timeout: 15_000 });
+    await expect(status).toContainText('No flights match “parking”');
+    // Round 15 (spec 3.2 block 1, intended change): the home's one field finds flights; the pages that
+    // match the word are one link away on the search page.
+    await expect(page.getByRole('main').getByRole('link', { name: 'All results for “parking”' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('main').getByRole('status').filter({ hasText: /0 flights found/ })).toHaveCount(0);
   });
 });

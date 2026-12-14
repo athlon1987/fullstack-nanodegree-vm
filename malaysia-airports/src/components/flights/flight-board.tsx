@@ -364,7 +364,7 @@ export function FlightBoard({
                           >
                             <span className="flex min-w-0 items-baseline gap-2.5">
                               <span className="type-data-sm font-semibold whitespace-nowrap text-board-accent">{groupLabel(group)}</span>
-                              <span className="type-caption truncate text-ink-2">{groupCount(group)}</span>
+                              <span className="type-body-sm truncate text-ink">{groupCount(group)}</span>
                             </span>
                             {markerSpace}
                           </GroupHeading>

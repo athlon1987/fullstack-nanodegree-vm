@@ -113,7 +113,9 @@ export function FlightActions({ flight, title }: FlightActionsProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label={t('flightPages.detail.actionsLabel')} className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+      {/* I4 (BU-1 flight detail): on a 390 px phone Save, Follow and More share one row (the quiet
+          buttons' side padding 10 px there); "More" took a second 44 px row. */}
+      <div role="group" aria-label={t('flightPages.detail.actionsLabel')} className="flex flex-wrap items-center gap-2 sm:gap-3">
         <Button
           variant={saved ? 'secondary' : 'primary'}
           iconStart={saved ? 'bookmark-check' : 'bookmark'}
@@ -132,12 +134,13 @@ export function FlightActions({ flight, title }: FlightActionsProps) {
           aria-expanded={followOpen}
           aria-controls={FOLLOW_PANEL_ID}
           onClick={() => setFollowOpen((value) => !value)}
+          className="max-sm:px-2.5"
         >
           {following ? t('flightPages.follow.following') : t('flightPages.follow.button')}
         </Button>
         {/* Round 15 (spec 3.7 block 5): Save, Follow and More (Share, Add to calendar). The "My
             needs" button goes: it only jumped to "Personalise these steps" below. */}
-        <Button variant="quiet" iconStart="ellipsis" aria-expanded={moreOpen} aria-controls={MORE_ID} onClick={() => setMoreOpen((value) => !value)} data-more-actions="">
+        <Button variant="quiet" iconStart="ellipsis" aria-expanded={moreOpen} aria-controls={MORE_ID} onClick={() => setMoreOpen((value) => !value)} data-more-actions="" className="max-sm:px-2.5">
           {t('flightPages.r15.more')}
         </Button>
         <span id={MORE_ID} hidden={!moreOpen} className="contents">

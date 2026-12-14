@@ -38,6 +38,8 @@ export const guidePagesEn = {
   guide: {
     checked: 'Checked {date}',
     stepsLabel: 'Steps: {section}',
+    // I4: the steps for domestic journeys to Sabah and Sarawak, as one row that opens in place.
+    borneoGroup: 'Flying within Malaysia to Sabah or Sarawak ({count})',
     airportNotesTitle: 'At specific airports',
     sourcesTitle: 'Where this guide comes from',
   },
@@ -384,6 +386,8 @@ export const guidePagesMs: typeof guidePagesEn = {
   guide: {
     checked: 'Disemak {date}',
     stepsLabel: 'Langkah: {section}',
+    // Draft (I4).
+    borneoGroup: 'Penerbangan dalam Malaysia ke Sabah atau Sarawak ({count})',
     airportNotesTitle: 'Di lapangan terbang tertentu',
     sourcesTitle: 'Sumber panduan ini',
   },

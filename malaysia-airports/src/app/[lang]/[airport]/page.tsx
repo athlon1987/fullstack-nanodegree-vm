@@ -115,7 +115,9 @@ async function Hub({ params }: { params: AirportPageParams }) {
     nav.missing.length > 0 ? (
       <p data-block="not-yet" className="type-body-sm text-ink-2">
         {t('siteNav.localNav.missing', { sections: nav.missing.map((id) => t(siteNode(SECTION_NODE[id]).labelKey).toLocaleLowerCase(lang)).join(', ') })}{' '}
-        <LocaleLink href={gaps} className="link-action whitespace-nowrap">
+        {/* `min-h-6`: the link ends the sentence (an inline target, 24 px tall), so its line is not a
+            44 px box on phones (BU-1, I4). */}
+        <LocaleLink href={gaps} className="link-action min-h-6 whitespace-nowrap">
           {t('siteNav.localNav.soFar')}
           <Icon name="chevron-right" size="xs" strokeWidth={2} />
         </LocaleLink>
@@ -167,13 +169,15 @@ async function Hub({ params }: { params: AirportPageParams }) {
       )}
 
       {hasFlights ? (
-        <Container className={template === 'short' ? 'mt-10 md:mt-18' : 'mt-14 md:mt-18'}>
-          <DeparturesPreview airport={airport.slug} heading="next" />
+        <Container className={template === 'short' ? 'mt-6 md:mt-18' : 'mt-14 md:mt-18'}>
+          {/* With the "Not in this prototype yet" line below, that line's link is the hub's one link to
+              About this prototype besides the banner and the footer (BU-6d, I4). */}
+          <DeparturesPreview airport={airport.slug} heading="next" demoLink={!missing} />
         </Container>
       ) : null}
 
       {/* After the departures on every template (spec 3.4 block 5), so the first phone screen keeps to
-          the airport's own sections and its one link to About this prototype is the Demo line's. */}
+          the airport's own sections. */}
       {missing && template !== 'directory' ? <Container className="mt-6 md:mt-10">{missing}</Container> : null}
 
       {facts.length > 0 ? (
@@ -189,7 +193,11 @@ async function Hub({ params }: { params: AirportPageParams }) {
         </Container>
       ) : null}
 
-      <Container data-block="closers" className={cn('flex flex-col gap-2 pb-8 md:pb-6', template === 'full' ? 'mt-14 md:mt-16' : 'mt-10 md:mt-14')}>
+      {/* A short hub's About follows its not-yet line closely (I4: BU-1, 1,800 px at 390). */}
+      <Container
+        data-block="closers"
+        className={cn('flex flex-col gap-2 md:pb-6', template === 'full' ? 'mt-14 pb-8 md:mt-16' : template === 'short' ? cn(missing ? 'mt-3' : 'mt-6', 'pb-2 md:mt-14') : 'mt-8 pb-6 md:mt-14')}
+      >
         <AboutAirport
           t={t}
           lang={lang}
@@ -199,8 +207,12 @@ async function Hub({ params }: { params: AirportPageParams }) {
           template={template}
           airlineNames={airlineNames}
           airlinesOfficial={content.airlines.length > 0 && content.airlines.every((airline) => airline.basis !== 'third-party')}
-        />
-        <SourcesDisclosure t={t} airport={{ name, gapsHref: gaps }} groups={sources} id="hub-sources" />
+        >
+          {/* A short or directory-only hub has a few facts (codes, place, airlines), so their sources sit
+              inside "About {airport}": one closed row, not two (spec 3.5's drawing; BU-1 and BU-2, I4). */}
+          {template !== 'full' ? <SourcesDisclosure t={t} airport={{ name, gapsHref: gaps }} groups={sources} id="hub-sources" className="mt-4" /> : null}
+        </AboutAirport>
+        {template !== 'full' ? null : <SourcesDisclosure t={t} airport={{ name, gapsHref: gaps }} groups={sources} id="hub-sources" />}
         {still ? <PageCredits lang={lang} ids={[still.credit]} className="mt-4 max-md:hidden" /> : null}
       </Container>
     </>
@@ -312,6 +324,7 @@ function AboutAirport({
   template,
   airlineNames,
   airlinesOfficial,
+  children,
 }: {
   t: Translator;
   lang: Lang;
@@ -321,6 +334,7 @@ function AboutAirport({
   template: Template;
   airlineNames: string[];
   airlinesOfficial: boolean;
+  children?: ReactNode;
 }) {
   type Field = (typeof airport.unverifiedFields)[number];
   const provenanceOf = (...fields: Field[]): Provenance => (fields.some((field) => airport.unverifiedFields.includes(field)) ? 'estimated' : 'official');
@@ -410,6 +424,7 @@ function AboutAirport({
             <Icon name="chevron-right" size="xs" strokeWidth={2} />
           </LocaleLink>
         ) : null}
+        {children}
       </div>
     </details>
   );

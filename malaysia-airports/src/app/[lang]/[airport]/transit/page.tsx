@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { airportsWithContent, pick, resolveSources, type Lang } from '@/content';
+import { OpenTarget } from '@/components/airport/open-target';
 import { getT, toLang } from '@/lib/i18n';
 import type { Translator } from '@/lib/i18n/translate';
 import { gapsHref } from '@/lib/nav/gaps-href.server';
@@ -159,6 +160,7 @@ async function Transit({ params }: { params: AirportPageParams }) {
         </SectionBlock>
 
         <RestExplainer t={t} lang={lang} />
+        <OpenTarget />
 
         {data.late.length > 0 ? (
           <SectionBlock id="transit-late" titleId="transit-late-title" title={t('guidePages.transit.late.title')} block="transit-late">
@@ -244,11 +246,18 @@ const EXPLAINER: readonly { id: 'airside' | 'landside'; icon: IconKey; title: st
   { id: 'landside', icon: 'door-open', title: 'commercePages.lounges.explainer.landsideTitle', points: ['commercePages.lounges.explainer.landside1', 'commercePages.lounges.explainer.landside2', 'commercePages.lounges.explainer.landside3'] },
 ];
 
-/** "Rest airside or landside?" (moved from Lounges, spec 3.8 Transit block 6): general advice, a suggestion. */
+/**
+ * "Rest airside or landside?" (moved from Lounges, spec 3.8 Transit block 6): general advice, a
+ * suggestion, as one row that opens (I4: BU-1, the KLIA Transit page was 400 px over at 390; P5,
+ * details open on a tap). Links to `#rest-airside-or-landside` open it (`OpenTarget`).
+ */
 function RestExplainer({ t }: { t: Translator; lang: Lang }) {
   return (
-    <SectionBlock id="rest-airside-or-landside" titleId="rest-explainer-title" title={t('commercePages.lounges.explainer.title')} block="rest-explainer">
-      <div className="sec-answer rest-explainer">
+    <details id="rest-airside-or-landside" className="sec-more mt-10" data-block="rest-explainer">
+      <summary>
+        <span id="rest-explainer-title">{t('commercePages.lounges.explainer.title')}</span>
+      </summary>
+      <div className="sec-more-body rest-explainer">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="type-body text-ink-2">{t('commercePages.lounges.explainer.lead')}</p>
           <ProvenanceTagView provenance="suggestion" label={t('provenance.suggestion.short')} />
@@ -262,7 +271,7 @@ function RestExplainer({ t }: { t: Translator; lang: Lang }) {
               </h3>
               <ul className="mt-2 flex flex-col gap-1.5">
                 {side.points.map((point) => (
-                  <li key={point} className="type-body-sm text-ink-2">
+                  <li key={point} className="type-body-sm text-ink">
                     {t(point as never)}
                   </li>
                 ))}
@@ -272,6 +281,6 @@ function RestExplainer({ t }: { t: Translator; lang: Lang }) {
         </div>
         <p className="type-body-sm text-ink">{t('commercePages.lounges.explainer.tip')}</p>
       </div>
-    </SectionBlock>
+    </details>
   );
 }

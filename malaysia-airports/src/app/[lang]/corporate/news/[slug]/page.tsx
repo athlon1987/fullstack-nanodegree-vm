@@ -53,7 +53,11 @@ export default async function CorporateNewsItemPage({ params }: { params: Params
 
   return (
     <Container className="corp-wrap corp-article">
+      {/* The title, the story and the airports it names are one block: one group on the first screen
+          (BU-2a; at 1440 a short story, its sources and More news all fit one screen, I4). */}
+      <article data-block="story">
       <CorporateTitle
+        block={null}
         lang={lang}
         title={item.title}
         trail={[
@@ -67,8 +71,7 @@ export default async function CorporateNewsItemPage({ params }: { params: Params
           <time dateTime={item.date}>{item.dateLabel}</time> · {t(`corporatePages.media.kind.${item.kind}`)}
         </p>
       </CorporateTitle>
-      {/* The story and the airports it names are one block (one group on the first screen, BU-2a). */}
-      <article className="corp-article-body" data-block="story">
+      <div className="corp-article-body">
         <p className="type-body-lg max-w-reading text-ink">{item.summary}</p>
         <ProvenanceTagView provenance={item.provenance} label={t(`provenance.${item.provenance}.short`)} className="mt-4" />
         {airports.length > 0 ? (
@@ -87,6 +90,7 @@ export default async function CorporateNewsItemPage({ params }: { params: Params
             </ul>
           </section>
         ) : null}
+      </div>
       </article>
       <PageSources t={t} className="corp-sources corp-sources-article" groups={[sourcesGroup(undefined, [{ label: item.title, sources: item.sources }])]} />
       {more.length > 0 ? (

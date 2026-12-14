@@ -204,7 +204,7 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
               <Icon name={caseCopy.icon} />
             </span>
             <div className="min-w-0">
-              <p className="type-body-sm text-ink-2">
+              <p className="type-body-sm text-ink">
                 {terminalName(input.from)}
                 <Icon name="arrow-right" size="xs" className="mx-1.5 inline" />
                 {terminalName(input.to)}
@@ -246,7 +246,7 @@ export function TransitPlanner({ data, initial }: TransitPlannerProps) {
                           <li key={option.id} className="type-body-sm flex min-w-0 flex-wrap items-baseline gap-x-2 text-ink">
                             <Icon name="inter-terminal" size="xs" className="self-center text-ink-2" />
                             <span className="font-semibold">{option.title}</span>
-                            {option.details?.[0] ? <span className="text-ink-2">{option.details[0].value}</span> : null}
+                            {option.details?.[0] ? <span className="text-ink">{option.details[0].value}</span> : null}
                           </li>
                         ))}
                         {kind === 'landside-change' ? (
@@ -365,7 +365,7 @@ function VerdictCard({ verdict, estimate, layover, self, late }: { verdict: Time
     // the word and a 2 px edge, never in colour alone.
     <section aria-labelledby="transit-verdict-title" data-transit-verdict={verdict} className={cn('flex min-w-0 flex-col gap-5 rounded-3xl border-2 bg-surface p-5 shadow-md sm:p-6', border)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="type-body-sm font-semibold text-ink-2">{t('guidePages.transit.time.title')}</p>
+        <p className="type-body-sm font-semibold text-ink">{t('guidePages.transit.time.title')}</p>
         <ProvenanceTag provenance="estimated" length="short" />
       </div>
       <div className="flex min-w-0 items-start gap-4">
@@ -385,11 +385,11 @@ function VerdictCard({ verdict, estimate, layover, self, late }: { verdict: Time
           broke over three lines in a 119 px box), and a duration never breaks inside itself. */}
       <dl className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
         <div className="min-w-0 rounded-2xl bg-page-subtle p-4">
-          <dt className="type-caption text-ink-2">{t('guidePages.transit.time.estimate')}</dt>
+          <dt className="type-body-sm text-ink">{t('guidePages.transit.time.estimate')}</dt>
           <dd className="type-data-lg mt-1.5 text-ink">{t('guidePages.transit.time.range', { min: unbroken(formatDuration(estimate.min, lang)), max: unbroken(formatDuration(estimate.max, lang)) })}</dd>
         </div>
         <div className="min-w-0 rounded-2xl bg-page-subtle p-4">
-          <dt className="type-caption text-ink-2">{t('guidePages.transit.time.yours')}</dt>
+          <dt className="type-body-sm text-ink">{t('guidePages.transit.time.yours')}</dt>
           <dd className="type-data-lg mt-1.5 text-ink">{unbroken(formatDuration(layover, lang))}</dd>
         </div>
       </dl>

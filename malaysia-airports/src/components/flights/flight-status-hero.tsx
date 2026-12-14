@@ -14,7 +14,6 @@ import { AirportCode } from '@/components/common/airport-code';
 import { DemoDataBanner } from '@/components/common/demo-data-banner';
 import { Freshness } from '@/components/common/freshness';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
-import { SourceNote } from '@/components/common/source-note';
 import { TerminalBadge } from '@/components/common/terminal-badge';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -305,7 +304,6 @@ export function FlightStatusHero({ flight, pending = false, updatedAt, refreshSe
                         <span className="type-caption text-ink-2">
                           {t('flightPages.checkInCard.published', { airline: publishedCheckIn.airline })} · {t('flightPages.checkInCard.notLive')}
                         </span>
-                        <SourceNote sources={publishedCheckIn.sources} />
                       </div>
                     </div>
                   ) : (

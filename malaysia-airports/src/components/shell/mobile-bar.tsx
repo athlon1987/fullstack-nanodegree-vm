@@ -7,12 +7,13 @@ import { useAirportContext } from '@/lib/hooks';
 import { useUrlPathname } from '@/lib/hooks/use-url';
 import { useT } from '@/lib/i18n/client';
 import { stripLocale } from '@/lib/locale';
+import { useNavData } from '@/lib/nav/nav-data-context';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { useSavedCount } from './header-tools';
 import { ScrollChrome } from './scroll-chrome';
 import { overlays, useOverlayOpen } from './overlay-store';
-import { sectionHref } from './sections';
+import { sectionHref, sectionPath } from './sections';
 import { useSectionAvailability } from './shell-context';
 
 // Round 6 (review-3 9.1 item 9): no minimum width of its own (44 px became 88 px at 200% device
@@ -90,6 +91,12 @@ function Bar() {
   // Round 10: the network flights page (`/flights`) is Flights too.
   const onFlights = Boolean((first && getAirport(first) && second === 'flights') || (first === 'flights' && !second));
   const onJourney = first === 'journey';
+  // Round 15 (spec 3.3's first-screen count, BU-6e): on an airport's own pages Flights is that
+  // airport's board, the same path as the hub's Flights tile and the local nav's pill; elsewhere it
+  // follows the chosen airport, else the Flights picker (spec 2.6).
+  const nav = useNavData();
+  const pageAirport = first && getAirport(first) && (nav.offered[first] ?? []).includes('flights') ? first : undefined;
+  const flightsHref = pageAirport ? sectionPath(pageAirport, 'flights') : sectionHref('flights', selection, availability);
 
   return (
     <nav
@@ -113,7 +120,7 @@ function Bar() {
         <li>
           {/* One of the few likely next steps that is prefetched before the click (A-19), once the
               page has loaded; until then on intent, like every other link. */}
-          <LocaleLink prefetch={prefetch} href={sectionHref('flights', selection, availability)} aria-current={onFlights ? 'true' : undefined} className={ITEM}>
+          <LocaleLink prefetch={prefetch} href={flightsHref} aria-current={onFlights ? 'true' : undefined} className={ITEM}>
             <Label icon="plane-takeoff">{t('shellExtras.bottomBar.flights')}</Label>
           </LocaleLink>
         </li>

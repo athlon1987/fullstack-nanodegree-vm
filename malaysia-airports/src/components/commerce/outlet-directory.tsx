@@ -572,7 +572,8 @@ function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}
         {t('commercePages.directory.title')}
       </h2>
 
-      <div className="dir-controls">
+      {/* Named blocks (BU-2a, I4): the controls, the A–Z bar and the list are three groups. */}
+      <div className="dir-controls" data-block="directory-controls">
         <SearchField
           label={t('commercePages.search.label')}
           value={query}
@@ -692,7 +693,7 @@ function Directory({ airport, items, terminals, loungesHref, categoryLabels = {}
         <p data-directory-pending="" className="type-body-sm hidden py-1.5 text-ink-2">
           {t('commercePages.directory.applying')}
         </p>
-        <div data-directory-results="">
+        <div data-directory-results="" data-block="directory-list">
           {dropped.length > 0 ? (
             <p data-dropped-filters="" className="type-body-sm mb-4 flex gap-2 rounded-lg border border-line-strong bg-page-subtle p-3 text-ink">
               <Icon name="info" size="sm" className="mt-0.5 shrink-0 text-ink-2" />
@@ -828,7 +829,8 @@ function Counted({ label, labelText, count }: { label: string; labelText?: strin
       ) : (
         <span>{label}</span>
       )}
-      {count !== undefined ? <span className="type-caption tabular font-medium">{count}</span> : null}
+      {/* The label's own size (BU-6a, I4: no 12 px run in the controls). */}
+      {count !== undefined ? <span className="tabular font-medium">{count}</span> : null}
     </span>
   );
 }
@@ -900,6 +902,7 @@ function AzJumpBar({ present, onReveal }: { present: ReadonlySet<AzKey>; onRevea
       ref={bar}
       aria-label={t('commercePages.directory.jumpLabel')}
       data-az-bar=""
+      data-block="az-bar"
       className="sticky top-sticky z-20 -mx-1 mt-4 border-b border-line bg-page/95 px-1 [backdrop-filter:blur(8px)] [html[data-compact-chrome]_&]:static"
     >
       <ol className="flex h-11 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:overflow-visible">

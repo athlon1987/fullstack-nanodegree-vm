@@ -416,6 +416,9 @@ export function collectMetrics(options) {
       if (node.tagName === 'DETAILS' && !node.open && child && child.tagName !== 'SUMMARY') return true;
       const cs = getComputedStyle(node);
       if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+      // Visually hidden by a variant (`max-sm:sr-only`): a 1 px clipped box is read out, not seen (I4:
+      // the board's phone freshness line counted its screen-reader-only context as a second 12 px run).
+      if (cs.position === 'absolute' && node.offsetWidth <= 1 && node.offsetHeight <= 1 && cs.overflow === 'hidden') return true;
     }
     return false;
   };
@@ -481,7 +484,9 @@ export function collectMetrics(options) {
     for (let parent = el.parentElement; parent; parent = parent.parentElement) if (set.has(parent)) return false;
     return true;
   });
-  const shown = outer.filter(visible);
+  // I4: a language switch's current language (`a[hreflang][aria-current]`) names where the reader
+  // is, not a destination: the spec's shell counts (3.3: desktop "shell 10") hold one language link.
+  const shown = outer.filter(visible).filter((el) => !el.matches('a[hreflang][aria-current]'));
   const first = shown.filter(onFirst);
   const firstKeys = [...new Set(first.map(keyOf))];
   const firstList = [...new Map(first.map((el) => [keyOf(el), label(el)])).entries()].map(([key, name]) => `${name} => ${key}`);
@@ -648,7 +653,11 @@ export function collectMetrics(options) {
   const sourceToggles = qa('button, summary, [role=button]').filter((el) => /^\d+\s+(sources?|sumber)$/i.test(text(el))).length;
   const sourcesDisclosures = qa('[data-sources]').length;
   const sectionSources = qa('[data-section-sources]').length;
-  const aboutLinks = qa('a[href*="/about-this-prototype"]').filter(visible).length;
+  // I4: links to the page being read (its language switch, on About this prototype itself) are not
+  // links *to* About this prototype from another page (BU-6d).
+  const unlocalised = (pathname) => pathname.replace(/^\/(en|ms)(?=\/|$)/, '');
+  const toThisPage = (el) => unlocalised(new URL(el.href, location.href).pathname) === unlocalised(location.pathname);
+  const aboutLinks = qa('a[href*="/about-this-prototype"]').filter(visible).filter((el) => !toThisPage(el)).length;
   const NOT_PUBLISHED = /not published|tidak diterbitkan/i;
   const notPublishedHosts = [];
   const npSeen = new Set();
@@ -839,6 +848,12 @@ export async function measurePage(page, job) {
   await page.waitForTimeout(400);
   await page.evaluate(() => window.scrollTo(0, 0));
   const metrics = await page.evaluate(collectMetrics, { airport: job.airport ?? null });
+  // The sticky chrome is read once the page's scripts run: on a page with a local nav, `ScrollChrome`
+  // marks `<html data-scroll-chrome>` when it mounts; a scroll made before that is never seen (I4: three
+  // corporate pages read "top" at 600 px under three workers, "hidden" when measured alone).
+  await page
+    .waitForFunction(() => !document.querySelector('[data-local-nav]') || document.documentElement.hasAttribute('data-scroll-chrome'), null, { timeout: 5_000 })
+    .catch(() => {});
   await page.evaluate(() => window.scrollTo(0, Math.min(600, document.documentElement.scrollHeight)));
   await page.waitForTimeout(350);
   const sticky = await page.evaluate(collectSticky);

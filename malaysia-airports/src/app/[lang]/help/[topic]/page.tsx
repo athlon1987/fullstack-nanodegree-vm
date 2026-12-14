@@ -78,13 +78,15 @@ function HelpTopic({ topic, summary, lang, t }: { topic: string; summary: string
   return (
     <Container className="help-wrap help-topic">
       <JsonLd data={breadcrumbJsonLd(lang, [{ name: help, path: '/help' }, { name: title, path: `/help/${topic}` }])} />
+      {/* The first screen is the topic's title and its questions (spec 3.15: phone ≤ 14); where next
+          (the Related line and the one exit row) and the sources begin on the next screen (I4). */}
+      <div className="help-topic-first">
       <div data-block="topic-title">
         <BackLink href="/help" label={help} name={t('helpPages.topic.backName', { parent: help })} />
         <h1 className="type-display-md help-topic-title text-ink">{title}</h1>
         <p className="type-body-lg help-topic-lead text-ink-2">{summary}</p>
       </div>
-      {/* One block (BU-2a): the topic's content (the escalation steps on Feedback), the questions, then where
-          next (the Related line and the one exit row, as the help centre's contact row follows its list). */}
+      {/* One block (BU-2a): the topic's content (the escalation steps on Feedback) and the questions. */}
       <div data-block="questions">
         {topic === 'feedback' ? <Escalation t={t} /> : null}
         <section aria-labelledby="topic-questions-title" className="help-topic-questions">
@@ -93,6 +95,10 @@ function HelpTopic({ topic, summary, lang, t }: { topic: string; summary: string
           </h2>
           <FaqList faqs={faqs} t={t} labelledBy="topic-questions-title" links={inAnswers} />
         </section>
+      </div>
+      </div>
+      {/* Where next: the Related line and the one exit row, as the help centre's contact row follows its list. */}
+      <div data-block="where-next">
         {related.length > 0 || onRelated.length > 0 ? (
           <p className="help-related">
             <span className="font-semibold text-ink">{t('helpPages.topic.related')}</span>{' '}

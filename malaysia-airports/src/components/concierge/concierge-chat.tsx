@@ -97,10 +97,14 @@ function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { co
         <p className="type-body-sm flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-x-2 text-ink-2">
           <Icon name="shield-check" size="sm" className="shrink-0" />
           <span>{t('conciergePage.panelPrivacy')}</span>
-          <LocaleLink href="/privacy" className="link-action">
-            {t('siteNav.labels.privacy')}
-            <Icon name="chevron-right" size="sm" strokeWidth={2} />
-          </LocaleLink>
+          {/* On the full page the privacy detail and its link are in "How answers are put together",
+              right under the conversation (spec 3.22; I4: one link, not two, BU-2). */}
+          {compact ? (
+            <LocaleLink href="/privacy" className="link-action">
+              {t('siteNav.labels.privacy')}
+              <Icon name="chevron-right" size="sm" strokeWidth={2} />
+            </LocaleLink>
+          ) : null}
         </p>
         {consent ? (
           <Button variant="quiet" size="sm" iconStart="shield-check" onClick={onTurnOff}>

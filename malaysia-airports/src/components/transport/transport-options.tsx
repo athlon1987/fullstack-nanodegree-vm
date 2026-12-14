@@ -231,12 +231,16 @@ export function OptionRow({ option, info, context, t, lang, unlistedFor, title, 
               {unlistedFor ? t('transportPages.r15.noPlace', { place: unlistedFor }) : softFare(option, t)}
             </span>
           )}
-          <span className="sec-row-tag">
-            <ProvenanceTag provenance={option.provenance} length="short" />
-          </span>
+          {/* The tag opens with the row (P5: details and estimates open on a tap; BU-6b, I4: a
+              first screen shows at most 3 tags, and the answer card above already carries one). The
+              empty cell keeps the desktop columns. */}
+          <span className="sec-row-tag" />
           <Icon name="chevron-down" strokeWidth={2} className="sec-row-chev size-[1.125rem]" />
         </summary>
         <div className="sec-row-body">
+          <p data-row-tag="">
+            <ProvenanceTag provenance={option.provenance} length="short" />
+          </p>
           {option.description ? <p className="type-body-sm max-w-reading text-ink-2">{pick(option.description, lang)}</p> : null}
           <dl className="sec-facts">
             {places.length > 0 && !isDoorToDoor(option) ? <Fact label={t('transportPages.r15.details.route')}>{formatList(places, lang)}</Fact> : null}

@@ -53,13 +53,13 @@ export function TransportAnswer({ answer, t, lang, timeZone }: { answer: Transpo
           </div>
         ) : null}
         {first ? (
-          <div>
+          <div data-fare="">
             <dt>{fareLabel(first, t, lang, timeZone)}</dt>
             <dd className="tabular">{money(first.amount)}</dd>
           </div>
         ) : null}
         {later.map((fare) => (
-          <div key={`${fare.from ?? ''}${fare.until ?? ''}${fare.amount}`} data-later="">
+          <div key={`${fare.from ?? ''}${fare.until ?? ''}${fare.amount}`} data-fare="" data-later="">
             <dt>{fareLabel(fare, t, lang, timeZone)}</dt>
             <dd className="tabular">{money(fare.amount)}</dd>
           </div>

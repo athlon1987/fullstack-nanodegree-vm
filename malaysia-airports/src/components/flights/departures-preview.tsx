@@ -31,6 +31,12 @@ export interface DeparturesPreviewProps {
   headingLevel?: 2 | 3;
   /** Rows shown (spec: 5). */
   rows?: number;
+  /**
+   * The Demo line's "About ›" link (default on). A hub that already names its missing sections with
+   * a link to About this prototype leaves it out, so the page keeps to 3 visible links there (BU-6d:
+   * concept banner, footer, and one more). The Demo label itself always shows (HO-2).
+   */
+  demoLink?: boolean;
   className?: string;
 }
 
@@ -58,7 +64,7 @@ const ROW_H = 'row-h-narrow @min-[17rem]/board:row-h-stacked @min-[58rem]/board:
  * @example <DeparturesPreview follow heading="at" />          // home: "Departures at KLIA"
  * @example <DeparturesPreview airport="kul" heading="next" />  // hub: "Next departures."
  */
-export function DeparturesPreview({ airport, follow = false, heading = 'next', headingLevel = 2, rows = 5, className }: DeparturesPreviewProps) {
+export function DeparturesPreview({ airport, follow = false, heading = 'next', headingLevel = 2, rows = 5, demoLink = true, className }: DeparturesPreviewProps) {
   const t = useT();
   const lang = useLang();
   const nav = useNavData();
@@ -100,7 +106,7 @@ export function DeparturesPreview({ airport, follow = false, heading = 'next', h
         {title}
       </Heading>
       <div className="overflow-clip rounded-2xl shadow-lg dark:shadow-xl dark:ring-1 dark:ring-line-strong">
-        <DemoDataBanner attached compact />
+        <DemoDataBanner attached compact hideLink={!demoLink} />
         <div className="surface-board @container/board relative overflow-clip rounded-b-2xl border border-t-0 border-line">
           {flights === null && !failed ? (
             <div role="status" className={cn('relative flex flex-col', ROW_H)} style={block}>

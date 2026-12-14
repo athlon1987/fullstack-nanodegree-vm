@@ -40,8 +40,11 @@ export function AvailabilityValue({ availability }: { availability: ParkingAvail
       ? t.count('transportPages.availability.freeBays', availability.availableBays)
       : t('transportPages.availability.percentFull', { percent: availability.percentFull });
   return (
+    // 14 px (BU-6a, I4): one Space now value per car park would be four 12 px runs on one screen.
     <Chip tone={form.tone} icon={form.icon}>
-      {t(`transportPages.availability.levels.${availability.level}`)} · {detail}
+      <span className="type-body-sm">
+        {t(`transportPages.availability.levels.${availability.level}`)} · {detail}
+      </span>
     </Chip>
   );
 }

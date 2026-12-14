@@ -31,7 +31,8 @@ export function ProvenanceTag({ provenance, length = 'full', ...rest }: Provenan
 export function ProvenanceDefault({ provenance, className }: { provenance: Provenance; className?: string }) {
   const t = useT();
   return (
-    <p data-provenance-default={provenance} className={cn('type-caption flex flex-wrap items-center gap-x-1.5 gap-y-1 text-ink-2', className)}>
+    // 14 px ink (round 15, BU-6a): said once above a list, it is not small print.
+    <p data-provenance-default={provenance} className={cn('type-body-sm flex flex-wrap items-center gap-x-1.5 gap-y-1 text-ink', className)}>
       <ProvenanceTag provenance={provenance} length="short" />
       <span>{t('provenance.unlessMarked')}</span>
     </p>

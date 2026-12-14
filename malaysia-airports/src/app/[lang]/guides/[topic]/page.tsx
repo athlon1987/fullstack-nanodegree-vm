@@ -17,6 +17,7 @@ import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
 import { SourcesDisclosure, type SourcesGroup } from '@/components/common/sources-disclosure';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { GUIDE_IMAGES, RELATED_GUIDES } from '@/components/guides/guide-meta';
+import { OpenTarget } from '@/components/airport/open-target';
 import { AppliesTo, GuideStepList, sectionScopes, type GuideStepListProps } from '@/components/guides/guide-step-list';
 import { airportNoteGroups, guideAirports, guideLabel, toGuideView, type AirportNoteGroup, type GuideView } from '@/components/guides/guide-views.server';
 import { BackLink } from '@/components/help/back-link';
@@ -121,6 +122,8 @@ function Guide({ view, label, lang, t }: { view: GuideView; label: string; lang:
         </section>
       ))}
       {notes.length > 0 ? <AirportNotes groups={notes} t={t} /> : null}
+      {/* A link to a step inside a closed row (the Sabah and Sarawak steps) opens it (I4). */}
+      <OpenTarget />
       <div className="guide-next" data-block="guide-next">
         {airports.length > 0 ? (
           <p className="guide-line" data-for-your-airport="">
