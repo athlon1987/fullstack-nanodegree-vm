@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { getAirport } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
 import { airportName } from '@/lib/nav/site-tree';
@@ -14,10 +13,13 @@ import { PageType } from '@/components/common/page-type';
  * section, coming-soon pages, outlets and flight details. Round 14's airport band and section tab
  * strip are gone (`airport-bar.tsx`, `section-nav.tsx`, `airport-header.tsx` are no longer used).
  *
- * `params` is awaited inside the Suspense child, never at the top (Next.js notes, section 5): flight
- * detail pages under this layout are rendered on request. Every other airport page lists its params,
- * so the bar is in its static HTML and the fallback (the bar's empty frame, the same height) is only
- * seen on a flight detail page while it streams.
+ * Round 15 verify (L-8; polish2-round10): the bar is not inside a `<Suspense>` boundary any more.
+ * Inside one, React outlined it in every page's HTML (`<template id="B:2">` and a hidden `<div
+ * id="S:2">` moved by the inline `$RC` script), because the boundary reads `params` and so resolved
+ * after the shell: without JavaScript the bar was an empty frame. Every airport page awaits `params`
+ * at its top already (each lists its params, `ensureStatic`), and the flight detail page, which
+ * renders on request, opts out of the static-shell check (`instant = false`), so the bar now renders
+ * in place, in the static HTML, as the rest of the page does.
  *
  * `NavDataProvider` hands the site tree's availability data to the local nav and its Sections panel
  * (stream A mounts the same provider in the root layout for the header; nested providers with the
@@ -26,9 +28,7 @@ import { PageType } from '@/components/common/page-type';
 export default function AirportLayout({ children, params }: LayoutProps<'/[lang]/[airport]'>) {
   return (
     <NavDataProvider value={navData()}>
-      <Suspense fallback={<LocalNavFrame />}>
-        <LocalNav params={params} />
-      </Suspense>
+      <LocalNav params={params} />
       {/* Marks airport pages for the rules that still read it (the phone breadcrumb rule in globals.css). */}
       <div data-airport-page="" className="contents">
         {children}
@@ -55,9 +55,4 @@ async function LocalNav({ params }: { params: AirportPageParams }) {
       </nav>
     </>
   );
-}
-
-/** The bar's frame while a flight detail page streams: the same height, so nothing moves when it fills in. */
-function LocalNavFrame() {
-  return <div data-local-nav="" aria-hidden="true" className="local-nav" />;
 }

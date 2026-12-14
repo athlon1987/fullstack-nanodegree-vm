@@ -71,9 +71,8 @@ export function SectionPicker({ lang, section, field }: { lang: Lang; section: P
     <>
       <SectionHead title={sectionLabel(section, t)} line={field ? undefined : t('comingSoonPages.r15.picker.choose')} className="picker-head" />
       <SectionMain className="picker-main">
-        {/* On /flights the field and the six main boards fill the first screen; the other boards
-            begin on the next (spec 3.12: phone ≤ 14, desktop ≤ 18; I4). */}
-        <div className={field ? 'picker-first' : undefined}>
+        {/* Round 15 verify (L-1): no first-screen spacer; the other boards follow at the block gap. */}
+        <div>
         {field ? (
           <>
             {/* The flight field first ("Find a flight", the menu's form of this page): its results carry one Demo line.
@@ -89,10 +88,18 @@ export function SectionPicker({ lang, section, field }: { lang: Lang; section: P
         </ul>
         </div>
         {rows.length > 0 ? (
-          <section aria-labelledby="picker-more-title" className="picker-more" data-block="picker-rows">
-            <h2 id="picker-more-title" className="type-title-md text-ink">
-              {t('comingSoonPages.r15.picker.moreBoards')}
-            </h2>
+          // Round 15 verify (lead amendment L-1): without the first-screen spacer the 15 rows came up into
+          // the first screen (BU-2 at 1440: 33 choices, budget 18). L-1: "change the page (merge or cut),
+          // never the spacing": the rows are one closed disclosure, whose summary is one choice; open, the
+          // rows are as before. Native <details>: no script, and find-in-page opens it.
+          <details className="picker-more" data-block="picker-rows">
+            <summary className="picker-more-summary">
+              <h2 id="picker-more-title" className="type-title-md text-ink">
+                {t('comingSoonPages.r15.picker.moreBoards')}
+              </h2>
+              <span className="picker-more-count type-body tabular text-ink-2">{rows.length}</span>
+              <Icon name="chevron-down" strokeWidth={2} className="picker-more-chev size-[1.125rem]" />
+            </summary>
             <ul className="picker-rows">
               {rows.map((entry) => (
                 <li key={entry.airport}>
@@ -106,7 +113,7 @@ export function SectionPicker({ lang, section, field }: { lang: Lang; section: P
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         ) : null}
         {rest > 0 ? (
           <p className="picker-note type-body text-ink-2" data-picker-rest="">

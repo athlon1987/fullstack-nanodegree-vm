@@ -57,12 +57,23 @@ describe('meetingRows (spec 3.10)', () => {
         const first = row.records[0];
         if (row.provenance) {
           const source = first ? recordOf(slug, first) : undefined;
-          // A parking figure from a rate card we could not verify is an estimate (as on the Parking page).
-          const unverified = source && 'rateStatus' in source && source.rateStatus !== 'published';
-          expect(unverified ? 'estimated' : source && 'provenance' in source ? source.provenance : undefined, `${slug} ${row.id}`).toBe(row.provenance);
+          // Round 15 verify (V2-05): a parking figure carries the Parking page's tag (Estimated, the
+          // heading of every figure there), whatever the car park record says.
+          const parking = first?.kind === 'car-park';
+          expect(parking ? 'estimated' : source && 'provenance' in source ? source.provenance : undefined, `${slug} ${row.id}`).toBe(row.provenance);
         }
       }
     }
+  });
+
+  // Round 15 verify (V2-05): the meeting page printed "Terminal 1 Car Park: at most RM 52 a day" without
+  // the Parking page's "(not verified)".
+  it('KLIA: the short-stay figure says "(not verified)", as the Parking page does, in both languages', () => {
+    const en = meetingRows('kul', getT('en')).find((row) => row.id === 'short-stay-parking');
+    const ms = meetingRows('kul', getT('ms')).find((row) => row.id === 'short-stay-parking');
+    expect(en?.text.replace(/\u00a0/g, ' ')).toBe('Terminal 1 Car Park: at most RM 52 a day (not verified)');
+    expect(ms?.text.replace(/\u00a0/g, ' ')).toMatch(/\(belum disahkan\)$/);
+    expect(en?.provenance).toBe('estimated');
   });
 
   it('KLIA: the words of the spec, drawn from the records (English and Malay)', () => {

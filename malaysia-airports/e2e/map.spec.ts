@@ -141,12 +141,18 @@ test.describe('terminal map', () => {
   });
 
   // Round 11 (floor plans): Penang's plan is switched on; Kota Kinabalu (facilities, no plan) says so.
-  test('an airport without a map says so and points elsewhere', async ({ page }) => {
+  // Round 15 verify (V2-06; spec 3.9, 3.11), intended change: Kota Kinabalu's map page is the one
+  // coming-soon template (round 14's own "No map for … yet" empty state is gone), noindex.
+  test('an airport without a map says so with the coming-soon template and points elsewhere', async ({ page, request }) => {
+    const html = await (await request.get('/en/bki/map')).text();
+    expect(html).toMatch(/<meta name="robots" content="noindex, follow"/);
     await page.goto('/en/bki/map');
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'Terminal map' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'No map for Kota Kinabalu International Airport yet' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Open the facilities directory' })).toHaveAttribute('href', '/en/bki/facilities');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(/^Terminal map (at|of) Kota Kinabalu/);
+    await expect(main.getByText('Not in this prototype yet.', { exact: true })).toBeVisible();
+    await expect(main.locator('[data-block="ready-at"] a[href="/en/kul/map"]')).toHaveCount(1);
+    await expect(main.locator('[data-where-to-check] li').first()).toBeVisible();
+    await expect(main.getByText('No map for Kota Kinabalu International Airport yet')).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
 
@@ -208,18 +214,25 @@ test.describe('facilities: one list of kinds', () => {
     await expect(main.locator('details#kind-fast-track')).toHaveCount(1);
     await expect(main.getByRole('link', { name: /Lounges and hotel/ })).toHaveAttribute('href', '/en/kul/lounges');
 
-    // After security: the prayer rooms before security (none published at KLIA) and the other side's
-    // places leave the rows; the count follows.
-    const prayer = main.locator('details#kind-prayer-room');
-    const before = Number(await prayer.locator('summary').innerText().then((text) => /(\d+)\s*$/.exec(text)?.[1] ?? 'NaN'));
+    // Round 15 verify (V1-07): a kind whose count changes with the side, asserted strictly, so a dead
+    // switch fails. KLIA lists 11 ATM entries: 8 before security, 2 after, and one with no side
+    // published, which shows under each setting (9 before, 3 after).
+    // (Prayer rooms are 4 before and 5 after security, 5 in all: they could not tell a dead switch.)
+    const atm = main.locator('details#kind-atm');
+    const atmCount = async () => Number(/(\d+)\s*$/.exec(await atm.locator('summary').innerText())?.[1] ?? 'NaN');
+    const both = await atmCount();
+    expect(both).toBe(11);
     await main.locator('label', { hasText: /^After security$/ }).click();
     await expect(main.locator('input[data-switch-option="2"]')).toBeChecked();
-    await expect.poll(async () => Number(/(\d+)\s*$/.exec(await prayer.locator('summary').innerText())?.[1] ?? 'NaN')).toBeLessThanOrEqual(before);
+    await expect.poll(atmCount).toBe(3);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);
+    await main.locator('label', { hasText: /^Before security$/ }).click();
+    await expect.poll(atmCount).toBe(9);
 
-    // Both again; the Calm Room's row opens to its place, which opens the floor plan on it.
+    // Both again (every ATM back); the Calm Room's row opens to its place, which opens the floor plan on it.
     await main.locator('label', { hasText: /^Both$/ }).click();
+    await expect.poll(atmCount).toBe(both);
     const calm = main.locator('details#kind-calm-room');
     await calm.locator('summary').click();
     await expect(calm).toHaveAttribute('open', '');
@@ -355,5 +368,77 @@ test.describe('missing airport sections (C-06)', () => {
     expect(failures).toEqual([]);
     expect(comingSoon).toBeGreaterThan(200);
     for (const path of ['/en/zzz/parking', '/ms/zzz/transport']) expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15 verify (V5-06, V4-11): the viewer bar's level tabs at 1440, and keyboard focus on the plan
+ * at 390.
+ * ---------------------------------------------------------------------------------------------- */
+test.describe('round 15 verify: the plan’s level tabs and keyboard focus', () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  // V5-06: at 1440 the seven KLIA level tabs ran in one scrolling row under the plan chip and the zoom
+  // buttons ("Level 3 / arriv…" cut, no cue). From 640 px they wrap: every tab is whole and visible.
+  test('at 1440 every level tab is whole and inside the bar, none under the plan chip or the zoom buttons', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/en/kul/map', { waitUntil: 'networkidle' });
+    const group = page.getByRole('main').getByRole('group', { name: 'Level', exact: true });
+    const tabs = group.locator('label');
+    expect(await tabs.count()).toBeGreaterThanOrEqual(7);
+    const { cut, covered } = await group.evaluate((element) => {
+      const row = element.querySelector('div') ?? element;
+      const rowBox = row.getBoundingClientRect();
+      const blockers = [...document.querySelectorAll('main [data-map-disclaimer], main [role="group"][aria-label]')].filter((node) => !element.contains(node) && node !== element).map((node) => node.getBoundingClientRect());
+      const labels = [...element.querySelectorAll('label')].map((label) => ({ text: label.textContent?.trim() ?? '', box: label.getBoundingClientRect() }));
+      return {
+        cut: labels.filter(({ box }) => box.left < rowBox.left - 0.5 || box.right > rowBox.right + 0.5).map(({ text }) => text),
+        covered: labels.filter(({ box }) => blockers.some((other) => other.width > 0 && !(box.right <= other.left || box.left >= other.right || box.bottom <= other.top || box.top >= other.bottom))).map(({ text }) => text),
+      };
+    });
+    expect(cut, 'tabs cut by the bar').toEqual([]);
+    expect(covered, 'tabs under the chip or the controls').toEqual([]);
+  });
+
+  // V1-04 (one line each): on phones neither the terminal switch nor a level tab shows its hint, so each
+  // takes one line ("T1 | T2", "Level 5"); the hints are still read with each option.
+  test('at 390 the terminal switch and the level tabs take one line each, their hints read but not shown', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/en/kul/map', { waitUntil: 'networkidle' });
+    const main = page.getByRole('main');
+    for (const name of ['Terminal', 'Level']) {
+      const group = main.getByRole('group', { name, exact: true });
+      const heights = await group.locator('label').evaluateAll((labels) => labels.filter((label) => label.getClientRects().length > 0).map((label) => Math.round(label.getBoundingClientRect().height)));
+      expect(heights.length, name).toBeGreaterThan(1);
+      for (const height of heights) expect(height, `${name}: one line`).toBeLessThanOrEqual(48);
+    }
+  });
+
+  // V4-11 (WCAG 2.4.7): a place on the plan reached from the keyboard was off the drawing (x −43 at 390)
+  // and the plan did not move. Each focused place is now inside the drawing's frame.
+  test('at 390 every place reached from the keyboard is inside the drawing', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en/kul/map', { waitUntil: 'networkidle' });
+    const frame = page.locator('main [data-plan-frame]');
+    const stop = page.locator('main [data-poi][tabindex="0"]');
+    await stop.focus();
+    const outside: string[] = [];
+    for (let index = 0; index < 40; index += 1) {
+      await page.waitForTimeout(60);
+      const result = await page.evaluate(() => {
+        const active = document.activeElement as Element | null;
+        if (!active?.matches('[data-poi]')) return null;
+        const mark = (active.querySelector('circle, rect') ?? active).getBoundingClientRect();
+        const box = document.querySelector('main [data-plan-frame]')!.getBoundingClientRect();
+        const inside = mark.right > box.left && mark.left < box.right && mark.bottom > box.top && mark.top < box.bottom;
+        return { id: active.getAttribute('data-poi'), inside };
+      });
+      if (!result) break;
+      if (!result.inside) outside.push(result.id ?? '?');
+      await page.keyboard.press(index % 10 < 5 ? 'ArrowRight' : 'ArrowDown');
+    }
+    await expect(frame).toBeVisible();
+    expect(outside, 'focused places outside the drawing').toEqual([]);
   });
 });

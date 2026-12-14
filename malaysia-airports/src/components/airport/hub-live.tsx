@@ -9,8 +9,13 @@ import { Icon } from '@/components/ui/icon';
 
 /**
  * Round 15 (spec 3.3 block 2): "{time} airport time" on the hub's place line. The server never reads
- * the clock: until the browser does, the airport's fixed zone ("UTC+8") stands in, in a slot as wide
- * as "00:00" (tabular figures), so nothing on the line moves when the time arrives.
+ * the clock: until the browser does, a placeholder stands in, in a slot as wide as "00:00" (tabular
+ * figures), so nothing on the line moves when the time arrives.
+ *
+ * Round 15 verify (L-9, V2-12): the placeholder was the zone ("UTC+8"), wider than "00:00", so the slot
+ * took its width and narrowed when the time replaced it: " airport time" moved left by a few pixels
+ * at every width (CLS 0.0001 to 0.0002, failing LN-T2's 0 under load). The placeholder is now "--:--",
+ * narrower than the "00:00" that sizes the slot, so the slot is the time's width before and after.
  */
 export function HubClock({ timeZone = DEFAULT_TIMEZONE, lead }: { timeZone?: string; lead?: string }) {
   const t = useT();
@@ -24,7 +29,7 @@ export function HubClock({ timeZone = DEFAULT_TIMEZONE, lead }: { timeZone?: str
         </span>
         {now === null ? (
           <span aria-hidden="true" className="col-start-1 row-start-1">
-            {timeZone === DEFAULT_TIMEZONE ? 'UTC+8' : '--:--'}
+            --:--
           </span>
         ) : (
           <time dateTime={toIsoWithOffset(now, timeZone)} className="col-start-1 row-start-1">

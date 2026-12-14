@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/axe';
 import { MORNING } from './support/round14-b';
-import { SAMPLE_FLIGHT, SAMPLE_OUTLET } from './support/round15';
+import { SAMPLE_FLIGHT, SAMPLE_OUTLET, htmlText, normaliseText } from './support/round15';
 
 /**
  * Round 15, stream B, step B4 (docs/design/round15-spec.md 3.6 to 3.9, 4.5; mockups transport-*):
@@ -94,6 +94,18 @@ test.describe('PG-T5, BU-T9, BU-T13, HO-5: the section template', () => {
 });
 
 test.describe('PG-T11: Transport', () => {
+  // Round 15 verify (V5-13): "Lowest price" listed the RM 55 train, then the taxi, then the coach (the
+  // options without a published fare by name). The coach comes second, as in the approved mockup.
+  test('KLIA, All options by lowest price: KLIA Ekspres, then Buses and coaches, the taxi after e-hailing', async ({ page }) => {
+    await page.goto('/en/kul/transport');
+    await settle(page);
+    const ids = await page.locator('main details[id^="transport-"]').evaluateAll((rows) => rows.filter((row) => row.getClientRects().length > 0).map((row) => row.id.replace(/^transport-/, '')));
+    const first = ids.indexOf('kul-klia-ekspres');
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(ids[first + 1]).toBe('kul-t1-buses');
+    expect(ids.indexOf('kul-e-hailing')).toBeLessThan(ids.indexOf('kul-coupon-taxi'));
+  });
+
   test('KLIA: the answer card, the one scam rule, rows with record ids, and the only copy of the terminal change', async ({ page }, info) => {
     await page.goto('/en/kul/transport');
     await settle(page);
@@ -195,6 +207,69 @@ test.describe('PG-T7: Parking', () => {
     await expect(page.locator('main').getByText('Rates not verified: check the official page before you park.')).toHaveCount(1);
   });
 
+  // Round 15 verify (V3-01; spec 4.5 AP-PK5 "Merge"): the facts round 14's car-park cards carried (bays,
+  // every feature, Penang's announced rate bands) are on the page again, in the server HTML (outside
+  // the RSC payload), inside each phone row and the desktop "Car park details".
+  test('every car park’s bays, features and announced rate bands are on the page, and show when opened', async ({ page, request }, info) => {
+    const pageText = (html: string) => normaliseText(htmlText(html));
+    const kul = pageText(await (await request.get('/en/kul/parking')).text());
+    for (const fact of ['over 5,700', 'over 300', 'over 5,200', '24/7 CCTV', 'Air-conditioned waiting lounge', 'Restaurants and cafes nearby', 'Dedicated bays for families and ladies']) {
+      expect(kul, `/en/kul/parking: ${fact}`).toContain(fact);
+    }
+    const pen = pageText(await (await request.get('/en/pen/parking')).text());
+    for (const fact of ['First 4 hours: RM6 an hour', 'Hours 5 to 12: RM4 an hour', 'Hours 13 to 22: RM2 an hour', 'As announced by Malaysia Airports, 9 Oct 2025']) {
+      expect(pen, `/en/pen/parking: ${fact}`).toContain(fact);
+    }
+    // A labelled band states its amount once (round 14 printed "…: RM6 an hour: RM 6 each 1 h").
+    expect(pen).not.toContain('each 1 h');
+    const penMs = pageText(await (await request.get('/ms/pen/parking')).text());
+    for (const fact of ['4 jam pertama: RM6 sejam', 'Jam 5 hingga 12: RM4 sejam', 'Jam 13 hingga 22: RM2 sejam']) expect(penMs, `/ms/pen/parking: ${fact}`).toContain(fact);
+
+    await page.goto('/en/kul/parking');
+    await settle(page);
+    if (isPhone(info.project.name)) {
+      const row = page.locator('[data-parking-answer-r15] details#car-park-kul-t1-car-park');
+      await row.locator('summary').click();
+      await expect(row.locator('[data-fact="bays"]')).toBeVisible();
+      await expect(row.locator('[data-fact="bays"]')).toContainText('over 5,700');
+      await expect(row.locator('[data-fact="features"] li')).toHaveCount(4);
+    } else {
+      const details = page.locator('[data-car-park-details]');
+      await expect(details).not.toHaveAttribute('open', '');
+      await details.locator('summary').click();
+      const t1 = details.locator('[data-car-park-facts="kul-t1-car-park"]');
+      await expect(t1).toBeVisible();
+      await expect(t1.locator('[data-fact="bays"]')).toContainText('over 5,700');
+      await expect(t1.locator('[data-fact="features"] li')).toHaveCount(4);
+    }
+  });
+
+  // Round 15 verify (V5-04): "To the terminal" read "24/7 CCTV" (the car park's first feature), and
+  // Preferred Parking was a row of dashes.
+  test('"To the terminal" is never a car-park feature, and a car park with no price has one cell saying so', async ({ page }, info) => {
+    await page.goto('/en/kul/parking');
+    await settle(page);
+    const answer = page.locator('[data-parking-answer-r15]');
+    const walks = (await answer.locator('[data-to-terminal]').allTextContents()).map((text) => text.trim());
+    expect(walks.length).toBeGreaterThan(0);
+    for (const walk of walks) expect(walk).not.toContain('CCTV');
+    expect(walks).toContain('Complimentary shuttle to the terminals every 10 minutes.');
+    if (isPhone(info.project.name)) {
+      const preferred = answer.locator('details#car-park-kul-t1-preferred-parking');
+      await expect(preferred.locator('[data-no-price]')).toHaveCount(1);
+      await expect(preferred.locator('[data-no-price]')).toBeVisible();
+      await expect(preferred.locator('[data-no-price]')).toHaveText('No price published');
+      await expect(preferred.locator('.park-row-price')).toHaveCount(1);
+    } else {
+      const preferred = answer.locator('tr[data-car-park="kul-t1-preferred-parking"]');
+      const cell = preferred.locator('td[data-no-price]');
+      await expect(cell).toHaveCount(1);
+      await expect(cell).toHaveAttribute('colspan', '3');
+      await expect(cell).toHaveText('No price published: ask at the car park');
+      await expect(preferred.locator('td.park-num')).toHaveCount(0);
+    }
+  });
+
   test('"Where I parked" opens its sheet; Escape closes it and returns focus', async ({ page }) => {
     await page.goto('/en/kul/parking');
     await settle(page);
@@ -252,6 +327,69 @@ test.describe('PG-T9: Facilities', () => {
     await expect(kind.locator('[data-switch-show="1 3"]').first()).toBeHidden();
   });
 
+  // Round 15 verify (V1-02): the search's list follows the switch, and its count is the list's length.
+  test('a search under After security lists only that side’s places, as many as the count says', async ({ page }) => {
+    await page.goto('/en/kul/facilities');
+    await settle(page);
+    const answer = page.locator('[data-block="facility-kinds"]');
+    await answer.locator('label', { hasText: /^After security$/ }).click();
+    await answer.locator('input[type="search"]').fill('atm');
+    const status = answer.locator('[data-match-count]');
+    await expect(status).toHaveText('3 places match');
+    const rows = answer.locator('ul.fac-entries-flat > li').filter({ visible: true });
+    await expect(rows).toHaveCount(3);
+    for (const text of await rows.allInnerTexts()) expect(text).not.toContain('Before security');
+    // Both again: every ATM match is back, and the count still agrees with the list.
+    await answer.locator('label', { hasText: /^Both$/ }).click();
+    const both = Number(await status.getAttribute('data-match-count'));
+    expect(both).toBeGreaterThan(3);
+    await expect(rows).toHaveCount(both);
+  });
+
+  // Round 15 verify (V1-02): with the page's scripts held, a side chosen and text typed take effect
+  // once the page hydrates (before, the radio stayed checked but the counts were those of Both, and
+  // the typed text did not filter).
+  test.describe('choices made before hydration', () => {
+    async function holdScripts(page: Page) {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
+        await gate;
+        await route.continue().catch(() => {});
+      });
+      return release;
+    }
+
+    test('a side tapped before hydration sets the counts', async ({ page }) => {
+      const release = await holdScripts(page);
+      await page.goto('/en/kul/facilities', { waitUntil: 'domcontentloaded' });
+      const answer = page.locator('[data-block="facility-kinds"]');
+      await answer.locator('label', { hasText: /^After security$/ }).click();
+      await expect(answer.locator('input[data-switch-option="2"]')).toBeChecked();
+      release();
+      await page.waitForLoadState('networkidle');
+      await expect(answer.locator('details[data-kind="atm"] .sec-line-count')).toHaveText('3');
+      await expect(answer.locator('details[data-kind="money-changer"] .sec-line-count')).toHaveText('12');
+      await expect(answer.locator('input[data-switch-option="2"]')).toBeChecked();
+    });
+
+    test('text typed before hydration filters the list', async ({ page }) => {
+      const release = await holdScripts(page);
+      await page.goto('/en/kul/facilities', { waitUntil: 'domcontentloaded' });
+      const answer = page.locator('[data-block="facility-kinds"]');
+      await answer.locator('input[type="search"]').fill('atm');
+      release();
+      await page.waitForLoadState('networkidle');
+      await expect(answer.locator('input[type="search"]')).toHaveValue('atm');
+      const status = answer.locator('[data-match-count]');
+      await expect(status).toBeVisible();
+      const count = Number(await status.getAttribute('data-match-count'));
+      expect(count).toBeGreaterThan(0);
+      await expect(answer.locator('ul.fac-entries-flat > li').filter({ visible: true })).toHaveCount(count);
+      await expect(answer.locator('details[data-kind]').filter({ visible: true })).toHaveCount(0);
+    });
+  });
+
   test('/en/kul/facilities?t=T1#kul-t1-fast-track opens the Fast Track row in view (spec 2.10)', async ({ page }) => {
     await page.goto('/en/kul/facilities?t=T1#kul-t1-fast-track');
     await settle(page);
@@ -278,6 +416,28 @@ test.describe('PG-T9: Facilities', () => {
 });
 
 test.describe('PG-T12: Lounges', () => {
+  // Round 15 verify (V5-08; BU-3): Terminal 2's lounges were about two phone screens down with no way
+  // to jump. One line of links (one per terminal) takes one tap to each terminal's first group.
+  test('KLIA: a link per terminal; one tap brings Terminal 2’s group into view', async ({ page }) => {
+    await page.goto('/en/kul/lounges');
+    await settle(page);
+    const jump = page.locator('main [data-lounge-jump] a');
+    await expect(jump).toHaveCount(2);
+    await expect(jump.first()).toContainText('Terminal 1');
+    const t2 = jump.filter({ hasText: 'Terminal 2' });
+    const target = (await t2.getAttribute('href'))!;
+    expect(target).toMatch(/^#/);
+    const box = await jump.first().boundingBox();
+    expect(box!.y + box!.height, 'the links are on the first screen').toBeLessThan(page.viewportSize()!.height);
+    await t2.click();
+    const heading = page.locator(`${target} h2`).first();
+    await expect(heading).toContainText('Terminal 2');
+    await expect(heading).toBeInViewport();
+    // Not hidden under the sticky local nav.
+    const navBottom = await page.locator('[data-local-nav]').evaluate((nav) => nav.getBoundingClientRect().bottom);
+    expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(navBottom - 1);
+  });
+
   test('one list: every name of both of round 14’s lists once, no "Also described above", the four extra entries placed', async ({ page }) => {
     await page.goto('/en/kul/lounges');
     await settle(page);
@@ -544,9 +704,14 @@ test.describe('AX-T1 (B4 pages): axe at the top of each page', () => {
  * ---------------------------------------------------------------------------------------------- */
 
 const SHOPS = '/en/kul/shop-dine';
-/** Tiles drawn on screen (not inside the closed `hidden="until-found"` group). */
+/**
+ * Tiles shown to the reader (not inside the closed `hidden="until-found"` group, whose
+ * `content-visibility: hidden` `checkVisibility()` always counts as hidden). Round 15 verify (L-7):
+ * not `contentVisibilityAuto: true` any more: the letter groups are `content-visibility: auto`, so a
+ * tile below the fold is shown but not yet painted, and that option counted it as hidden.
+ */
 const visibleTiles = (page: Page) =>
-  page.locator('[data-outlet-tile]').evaluateAll((tiles) => tiles.filter((tile) => tile.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })).length);
+  page.locator('[data-outlet-tile]').evaluateAll((tiles) => tiles.filter((tile) => tile.checkVisibility({ visibilityProperty: true })).length);
 
 test.describe('PG-T8: the shops directory (first 24, "Show all", Category beside Kind, Area)', () => {
   test('h1 "Shops and food" (EN, MS), the answer on the first screen, one Sources disclosure, no glance panel, chip or coverage block', async ({ page }, info) => {
@@ -843,5 +1008,103 @@ test.describe('B6: one fact, one answer for the Long Term Car Park (6.1.3)', () 
     }).toPass({ timeout: 45_000 });
     const turn = log.locator('ol > li').filter({ has: page.getByRole('heading', { level: 3, name: question }) });
     await expect(turn.locator('[data-rate-line]').first()).toHaveText(pageLine);
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15 verify (V3-08, V5-12; spec HO-4, HO-T5, BU-6c): every airport page of stream B that
+ * carries any provenance tag has exactly one Sources and dates disclosure, and no "[Official] unless
+ * marked otherwise" line is left in <main> outside it (the KLIA and Penang map lists and the shops
+ * directory printed one; the short transit pages had a tag and no disclosure).
+ * ---------------------------------------------------------------------------------------------- */
+
+const TAGGED_PAGES = [
+  '/kul',
+  '/pen',
+  '/bki',
+  '/kul/map',
+  '/pen/map',
+  '/kul/facilities',
+  '/kul/shop-dine',
+  '/kul/lounges',
+  '/kul/transport',
+  '/kul/parking',
+  '/kul/transit',
+  '/bki/transit',
+  '/kch/transit',
+  '/pen/transit',
+  '/lgk/transit',
+  '/szb/transit',
+  '/kul/meeting',
+];
+
+test.describe('HO-T5: one Sources and dates wherever a tag is shown; no "unless marked otherwise" lines', () => {
+  test.describe.configure({ timeout: 180_000 });
+  for (const lang of ['en', 'ms'] as const) {
+    test(`B's airport pages (${lang})`, async ({ request }) => {
+      const unless = lang === 'en' ? 'unless marked otherwise' : 'melainkan ditanda sebaliknya';
+      for (const path of TAGGED_PAGES) {
+        const html = await (await request.get(`/${lang}${path}`)).text();
+        const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+        const tags = (main.match(/data-provenance="/g) ?? []).length;
+        const sources = (main.match(/data-sources=""/g) ?? []).length;
+        if (tags > 0) expect(sources, `${lang}${path}: ${tags} tags, ${sources} Sources disclosures`).toBe(1);
+        expect(main.includes('data-provenance-default'), `${lang}${path}: a provenance default line`).toBe(false);
+        const outside = main.replace(/<details[^>]*data-sources=""[\s\S]*$/, '');
+        expect(htmlText(outside).includes(unless), `${lang}${path}: "${unless}" outside Sources and dates`).toBe(false);
+      }
+    });
+  }
+
+  test('the map list and the shops directory say their label rule once, in Sources and dates', async ({ request }) => {
+    const map = htmlText(await (await request.get('/en/kul/map')).text());
+    expect(map).toContain('In the list, a label shows only on a place whose details are not Official.');
+    const shops = htmlText(await (await request.get('/en/kul/shop-dine')).text());
+    expect(shops).toContain("On the tiles, a label shows only where that page's details are not Official.");
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15 verify (V5-01): the shops directory's Kind and Category did nothing when the page was
+ * reached by an in-app link (the URL changed, the list did not). Every earlier filter test started
+ * with page.goto, so none caught it. Here the directory is reached by client navigation: from the
+ * hub's tile, from the Sections panel and from the header's At the airport menu (desktop).
+ * ---------------------------------------------------------------------------------------------- */
+
+test.describe('V5-01: the shops directory filters after a client navigation', () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  async function filterAndRead(page: Page, phone: boolean) {
+    await expect(page).toHaveURL(/\/en\/kul\/shop-dine$/);
+    await expect(page.locator('main [data-outlet-tile]').first()).toBeVisible({ timeout: 30_000 });
+    await page.waitForLoadState('networkidle');
+    const status = page.locator('main [data-directory-count]');
+    if (phone) {
+      await page.locator('main select[data-category-select]').selectOption('cafes');
+      await expect(page).toHaveURL(/cat=cafes/);
+      await expect(status).toHaveText('37 of 214 places');
+      await expect(page.locator('main select[data-category-select]')).toHaveValue('cafes');
+    } else {
+      await page.getByRole('main').getByRole('radio', { name: /^Dining/ }).locator('xpath=..').click();
+      await expect(page).toHaveURL(/kind=dine/);
+      await expect(status).toHaveText('94 of 214 places');
+    }
+    await expect.poll(() => page.locator('main [data-outlet-tile]').filter({ visible: true }).count()).toBeLessThan(100);
+  }
+
+  test('from the hub’s Shops and food tile', async ({ page }, info) => {
+    await page.goto('/en/kul');
+    await page.waitForLoadState('networkidle');
+    await page.locator('main [data-tile-grid] a[href="/en/kul/shop-dine"]').click();
+    await filterAndRead(page, isPhone(info.project.name));
+  });
+
+  test('from the Sections panel', async ({ page }, info) => {
+    await page.goto('/en/kul/transport');
+    await page.waitForLoadState('networkidle');
+    await page.locator('[data-local-nav] button.local-nav-sections').click();
+    const panel = page.locator('[data-sections-panel]').filter({ visible: true });
+    await panel.locator('a[href="/en/kul/shop-dine"]').click();
+    await filterAndRead(page, isPhone(info.project.name));
   });
 });

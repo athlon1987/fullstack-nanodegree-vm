@@ -120,7 +120,10 @@ export function BoardRowItem({ flightId, values, className, children, ...data }:
   }, [entry]);
   useChangeCue(ref, values);
   return (
-    <li ref={ref} className={className} data-flight-row={data['data-flight-row']} data-flight-id={data['data-flight-id']}>
+    // Round 15 verify (V3-11): the row carries the flight's id as its element id too, so the flight
+    // page's way back (`/kul/flights?dir=d#mh2074-20261215-d`) names an element once the board has
+    // rendered the row (the board still finds it by `data-flight-id` and centres and focuses it).
+    <li ref={ref} id={flightId} className={className} data-flight-row={data['data-flight-row']} data-flight-id={data['data-flight-id']}>
       {children}
     </li>
   );

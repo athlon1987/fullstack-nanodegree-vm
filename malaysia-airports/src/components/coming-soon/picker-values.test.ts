@@ -77,7 +77,9 @@ describe('pickerValues (spec 3.12, HO-T4)', () => {
     expect(pickerValues('transit', getT('en'))[0].text).toBe('Connection planner');
     expect(pickerValues('transit', getT('en'))[1].text).toBe('3 notes on documents');
     expect(pickerValues('transit', getT('ms'))[2].text).toBe('1 nota tentang dokumen');
-    expect(pickerValues('flights', getT('en')).find((entry) => entry.airport === 'kul')?.text).toBe('KUL');
+    // Round 15 verify (V5-17): a value line on every Flights tile too, the code as secondary text.
+    expect(pickerValues('flights', getT('en')).find((entry) => entry.airport === 'kul')?.text).toBe('Departures and arrivals · KUL');
+    expect(pickerValues('flights', getT('ms')).find((entry) => entry.airport === 'pen')?.text).toBe('Berlepas dan ketibaan · PEN');
   });
 
   it('the Flights picker lists the 21 airports with a board, the six main airports among them', () => {

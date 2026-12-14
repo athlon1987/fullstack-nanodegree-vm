@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AIRPORTS, getAirportContent, getNotices } from '@/content';
 import { getT } from '@/lib/i18n';
 import { offeredSections } from '@/components/shell/sections.server';
+import { PARKING_FIGURE_PROVENANCE, rateFacts } from '@/lib/parking';
+import type { CarPark, Provenance } from '@/content/types';
 import { HUB_FACTS_MAX, HUB_FACT_SPECS, hubFacts, shortName, type HubFactRecord } from './hub-facts';
 
 /** The text with its no-break spaces as plain spaces (`formatCurrency` keeps "RM" and the amount together). */
@@ -23,16 +25,25 @@ function recordOf(slug: string, record: HubFactRecord) {
   }
 }
 
+/**
+ * Round 15 verify (V2-05): the tag the page that owns a fact gives it. The Parking page heads every
+ * figure "The most a stay can cost [Estimated]" (`parking-answer.tsx`, `PARKING_FIGURE_PROVENANCE`),
+ * whatever the car park record's provenance; the other pages tag a record with its own provenance.
+ */
+function ownerTag(record: HubFactRecord, found: { provenance: Provenance } | undefined): Provenance | undefined {
+  return record.kind === 'car-park' ? PARKING_FIGURE_PROVENANCE : found?.provenance;
+}
+
 describe('hubFacts (spec 3.3 block 5, HO-3, HO-T4)', () => {
   it('KLIA: the three rows of the spec, from their records, in English and Malay', () => {
     expect(hubFacts('kul', getT('en')).map((fact) => plain(fact.text))).toEqual([
       'KL Sentral in 28 min by KLIA Ekspres: RM 55, RM 65 from 1 Jan 2027',
-      'Long Term Car Park: at most RM 32 a day',
+      'Long Term Car Park: at most RM 32 a day (not verified)',
       'Changing terminals means leaving the secure area',
     ]);
     const ms = hubFacts('kul', getT('ms')).map((fact) => plain(fact.text));
     expect(ms[0]).toBe('KL Sentral dalam 28 minit dengan KLIA Ekspres: RM 55, RM 65 mulai 1 Jan 2027');
-    expect(ms[1]).toBe('Tempat Letak Kereta Jangka Panjang: paling banyak RM 32 sehari');
+    expect(ms[1]).toBe('Tempat Letak Kereta Jangka Panjang: paling banyak RM 32 sehari (belum disahkan)');
     expect(ms[2]).toBe('Bertukar terminal bermakna keluar dari kawasan udara');
   });
 
@@ -60,7 +71,7 @@ describe('hubFacts (spec 3.3 block 5, HO-3, HO-T4)', () => {
     ]);
   });
 
-  it('every row resolves to a record of its airport, and its tag is that record’s provenance (HO-T4)', () => {
+  it('every row resolves to a record of its airport, and its tag is the one the owning page gives it (HO-T4, V2-05)', () => {
     for (const slug of Object.keys(HUB_FACT_SPECS)) {
       for (const lang of ['en', 'ms'] as const) {
         const facts = hubFacts(slug, getT(lang));
@@ -68,7 +79,7 @@ describe('hubFacts (spec 3.3 block 5, HO-3, HO-T4)', () => {
         for (const fact of facts) {
           const record = recordOf(slug, fact.record);
           expect(record, `${slug}: ${fact.record.kind} ${fact.record.id}`).toBeDefined();
-          expect(fact.provenance, `${slug}: ${fact.id}`).toBe(record?.provenance);
+          expect(fact.provenance, `${slug}: ${fact.id}`).toBe(ownerTag(fact.record, record));
           expect(fact.id).toBe(fact.record.id);
           for (const extra of fact.also) expect(recordOf(slug, extra), `${slug}: ${extra.id}`).toBeDefined();
           // Its sources are the records' own (Sources and dates lists them).
@@ -79,6 +90,23 @@ describe('hubFacts (spec 3.3 block 5, HO-3, HO-T4)', () => {
         }
       }
     }
+  });
+
+  // Round 15 verify (V2-05): the hub labelled KLIA's RM 32 "Official" (the record's provenance) while
+  // the Parking page labels it "Estimated" and "(not verified)".
+  it('a parking figure carries the Parking page’s tag, and its "(not verified)" when the rates are not verified', () => {
+    for (const slug of Object.keys(HUB_FACT_SPECS)) {
+      for (const lang of ['en', 'ms'] as const) {
+        for (const fact of hubFacts(slug, getT(lang)).filter((item) => item.record.kind === 'car-park')) {
+          const carPark = recordOf(slug, fact.record) as CarPark;
+          expect(fact.provenance, `${slug} ${fact.id}`).toBe('estimated');
+          const qualified = /\((not verified|belum disahkan)\)$/.test(fact.text);
+          expect(qualified, `${slug} ${lang} ${fact.text}`).toBe(!rateFacts(carPark).verified);
+        }
+      }
+    }
+    // Penang's Premium Parking publishes its tariff (as announced): no qualifier, still Estimated.
+    expect(plain(hubFacts('pen', getT('en'))[1].text)).toBe('Premium Parking: at most RM 76 a day');
   });
 
   it('at most 3 rows, each linking into a section the airport offers, never twice to the same record', () => {

@@ -85,6 +85,24 @@ describe('compareTransport', () => {
     expect(compareTransport([], { priority: 'price' })).toEqual([]);
   });
 
+  // Round 15 verify (V5-13): "Lowest price" put the RM 55 train first, then "Airport taxi" and "Buses and
+  // coaches" by name; the coach (about RM 12 to 18, unpublished) is cheaper than a taxi.
+  it('orders options without a published fare by the mode’s usual cost, never above a priced one', () => {
+    const coach = option('coach', 'bus');
+    const cab = option('cab', 'taxi');
+    const app = option('app', 'e-hailing');
+    expect(order(compareTransport([cab, app, coach, rail], { priority: 'price' }))).toEqual(['rail', 'coach', 'app', 'cab']);
+    for (const row of compareTransport([cab, app, coach], { priority: 'price' })) expect(row.labels).toContain('fare-not-published');
+  });
+
+  it('KLIA to KL Sentral by lowest price: KLIA Ekspres, then the buses and coaches, then e-hailing before the taxi', () => {
+    const rows = compareTransport(getAirportContent('kul')?.transport ?? [], { priority: 'price', destination: 'KL Sentral' });
+    const ids = rows.filter((row) => !row.labels.includes('destination-not-listed')).map((row) => row.option.id);
+    expect(ids.slice(0, 2)).toEqual(['kul-klia-ekspres', 'kul-t1-buses']);
+    const all = rows.map((row) => row.option.id);
+    if (all.includes('kul-e-hailing') && all.includes('kul-coupon-taxi')) expect(all.indexOf('kul-e-hailing')).toBeLessThan(all.indexOf('kul-coupon-taxi'));
+  });
+
   it('works on the real KLIA content: free shuttles first, unpublished fares last and labelled', () => {
     const rows = compareTransport(getAirportContent('kul')?.transport ?? [], { priority: 'price' });
     expect(rows[0]).toMatchObject({ fare: 0, score: 100 });

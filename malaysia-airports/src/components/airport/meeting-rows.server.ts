@@ -20,7 +20,7 @@ import { facilityKinds } from '@/components/facilities/facility-kinds.server';
 import type { AirportContent, FacilityCategory, Lang, Provenance } from '@/content/types';
 import { formatCurrency } from '@/lib/format';
 import type { Translator } from '@/lib/i18n/translate';
-import { calculateParking } from '@/lib/parking';
+import { PARKING_FIGURE_PROVENANCE, calculateParking, rateFacts } from '@/lib/parking';
 import { MEETING_ROW_IDS, dinePlacesBeforeSecurity, meetingRowFacts, type MeetingRowId } from '@/lib/nav/has-meeting-page';
 import { airportName } from '@/lib/nav/site-tree';
 import { offeredSections } from '@/components/shell/sections.server';
@@ -80,14 +80,15 @@ function shortStay(content: AirportContent, t: Translator, lang: Lang): Omit<Mee
   const hour = calculateParking(carPark, 60);
   const reported = (carPark.reportedDailyMax ?? []).filter((figure) => carPark.sources.includes(figure.source)).map((figure) => figure.amount);
   const dailyMax = carPark.dailyMax ?? (reported.length > 0 ? Math.max(...reported) : undefined);
-  const text = !hour.unavailable
+  const figure = !hour.unavailable
     ? t('comingSoonPages.r15.meeting.parking.hour', { carPark: name, amount: formatCurrency(hour.total, lang) })
     : dailyMax !== undefined
       ? t('comingSoonPages.r15.meeting.parking.dailyMax', { carPark: name, amount: formatCurrency(dailyMax, lang) })
-      : name;
-  // A figure from a rate card we could not verify (a source's quoted daily maximum) is an estimate,
-  // as on the Parking page ("The most a stay can cost", Estimated), whatever the car park record says.
-  const provenance = carPark.rateStatus === 'published' ? carPark.provenance : 'estimated';
+      : undefined;
+  // Round 15 verify (V2-05): the Parking page's tag ("The most a stay can cost", Estimated) and, for a
+  // figure from a rate card we could not verify, its "(not verified)", whatever the car park record says.
+  const text = figure === undefined ? name : rateFacts(carPark).verified ? figure : t('comingSoonPages.r15.meeting.parking.notVerified', { fact: figure });
+  const provenance = PARKING_FIGURE_PROVENANCE;
   return { text, href: sectionPath(content.airport.slug, 'parking'), provenance, records: [{ kind: 'car-park', id: carPark.id }], sources: [...carPark.sources] };
 }
 

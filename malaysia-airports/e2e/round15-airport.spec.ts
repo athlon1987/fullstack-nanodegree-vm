@@ -266,6 +266,60 @@ test.describe('LN-T2: the Sections panel', () => {
     expect(await page.evaluate(() => (window as unknown as { shifts: number }).shifts)).toBe(0);
   });
 
+  // Round 15 verify (L-9, V2-12): the hub clock's placeholder ("UTC+8") was wider than the time that
+  // replaced it, so " airport time" moved at load, at 390 and at 1440 (and failed the test above under
+  // load). The slot now keeps the time's width: nothing in the hub's title block moves while it loads,
+  // even at 6x CPU. (The header's "Choose airport" → "Change" is stream A's half of L-9.)
+  test('the hub clock moves nothing at load (L-9), at 6x CPU', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { titleShifts: { value: number; nodes: string[] }[] };
+      w.titleShifts = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources?: { node?: Node | null }[] }[]) {
+          if (entry.hadRecentInput) continue;
+          const nodes = (entry.sources ?? []).map((source) => source.node).filter((node): node is Node => Boolean(node));
+          const inTitle = nodes.filter((node) => (node instanceof Element ? node : node.parentElement)?.closest('[data-block="hub-title"]'));
+          if (inTitle.length > 0) w.titleShifts.push({ value: entry.value, nodes: inTitle.map((node) => node.textContent?.trim().slice(0, 40) ?? node.nodeName) });
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await page.goto('/en/kul');
+    await expect(page.locator('[data-block="hub-title"] time')).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(1_500);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    expect(await page.evaluate(() => (window as unknown as { titleShifts: unknown[] }).titleShifts)).toEqual([]);
+  });
+
+  // Round 15 verify (lead decision L-8; polish2-round10:42): without JavaScript the local nav is in
+  // the page (it was an empty frame: the layout's Suspense boundary was outlined), and Sections is a
+  // link to the hub's sections grid in place of the button, which cannot open its panel.
+  test('without JavaScript: the local nav names the airport and Sections links to the hub’s sections grid', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    for (const lang of ['en', 'ms'] as const) {
+      await page.goto(`/${lang}/kul/transport`);
+      const nav = page.locator('[data-local-nav]');
+      await expect(nav.locator(`a[href="/${lang}/kul"]`).filter({ visible: true })).toHaveCount(1);
+      await expect(nav.locator('button.local-nav-sections')).toBeHidden();
+      const fallback = nav.locator('a[data-sections-fallback]');
+      await expect(fallback).toBeVisible();
+      await expect(fallback).toHaveAttribute('href', `/${lang}/kul#hub-everything`);
+      await fallback.click();
+      await expect(page).toHaveURL(new RegExp(`/${lang}/kul#hub-everything$`));
+      await expect(page.locator('main [data-tile-grid] a[href$="/kul/transport"]')).toBeVisible();
+    }
+    await context.close();
+  });
+
+  test('with JavaScript the Sections button opens its panel and no fallback link shows', async ({ page }) => {
+    await page.goto('/en/kul/transport');
+    await settle(page);
+    await expect(page.locator('[data-local-nav] a[data-sections-fallback]')).toHaveCount(0);
+    await expect(page.locator('[data-local-nav] button.local-nav-sections')).toBeVisible();
+  });
+
   test('Pangkor-type airports have no Sections button and no panel', async ({ page }) => {
     await page.goto('/en/pkg');
     await expect(page.locator('[data-local-nav] button')).toHaveCount(0);
@@ -465,6 +519,28 @@ test.describe('PG-T4 and HO-T3: the hub templates', () => {
     await expect(page.locator('main input[type="search"], main [role="search"]')).toHaveCount(0);
   });
 
+  // Round 15 verify (V2-05): the hub tagged KLIA's RM 32 "Official" while the Parking page labels the
+  // same figure "Estimated" and "(not verified)". One figure, one tag, on every page (HO-3).
+  test('KLIA: the Long Term Car Park’s RM 32 carries the same tag on the hub (EN, MS) as on the Parking page', async ({ page }) => {
+    const hubRow = async (path: string) => {
+      await page.goto(path);
+      const row = page.locator('[data-block="good-to-know"] li').filter({ has: page.locator('a[href$="/kul/parking"]') });
+      await expect(row).toHaveCount(1);
+      return { text: (await row.innerText()).replace(/\s+/g, ' '), tag: (await row.locator('[data-tag]').innerText()).trim() };
+    };
+    const en = await hubRow('/en/kul');
+    expect(en.text).toContain('RM 32');
+    expect(en.text).toContain('(not verified)');
+    const ms = await hubRow('/ms/kul');
+    expect(ms.text).toContain('(belum disahkan)');
+    await page.goto('/en/kul/parking');
+    // The Parking page heads its figures "The most a stay can cost" with one tag (one per rendering).
+    const parkingTag = (await page.locator('[data-parking-answer-r15] h2 + [data-tag], [data-parking-answer-r15] h2 ~ [data-tag]').filter({ visible: true }).first().innerText()).trim();
+    expect(parkingTag).toBe('Estimated');
+    expect(en.tag).toBe(parkingTag);
+    expect(ms.tag).toBe('Anggaran');
+  });
+
   test('Penang: the not-yet line follows the departures (one About this prototype link on the first screen)', async ({ page }) => {
     await page.goto('/en/pen');
     const blocks = await page.locator('main [data-block]').evaluateAll((items) => items.map((item) => item.getAttribute('data-block')));
@@ -477,6 +553,27 @@ test.describe('PG-T4 and HO-T3: the hub templates', () => {
     expect(blocks.filter((name) => ['hub-title', 'hub-grid', 'departures-preview', 'not-yet', 'closers'].includes(name!))).toEqual(['hub-title', 'hub-grid', 'departures-preview', 'not-yet', 'closers']);
     await expect(page.locator('[data-block="good-to-know"]')).toHaveCount(0);
     await expect(page.locator('[data-block="hub-grid"] [data-tile-grid] li')).toHaveCount(2);
+  });
+
+  // Round 15 verify (V5-14): a one-section hub showed one third-width Flights tile beside two empty
+  // cells, right above the departures. One or two tiles fill the row, at 390 and 1440.
+  test('short hubs with one or two sections: the tiles fill the row (Langkawi 1, Kuching 2)', async ({ page }) => {
+    for (const [path, count] of [
+      ['/en/lgk', 1],
+      ['/en/kch', 2],
+    ] as const) {
+      await page.goto(path);
+      const grid = page.locator('main [data-tile-grid]');
+      const tiles = grid.locator('.tile');
+      await expect(tiles).toHaveCount(count);
+      const box = (await grid.boundingBox())!;
+      const boxes = await tiles.evaluateAll((items) => items.map((item) => item.getBoundingClientRect()).map((rect) => ({ left: rect.left, right: rect.right, top: rect.top })));
+      const left = Math.min(...boxes.map((item) => item.left));
+      const right = Math.max(...boxes.map((item) => item.right));
+      expect(Math.abs(left - box.x), `${path}: tiles start at the grid's edge`).toBeLessThanOrEqual(16);
+      expect(Math.abs(right - (box.x + box.width)), `${path}: tiles reach the grid's other edge`).toBeLessThanOrEqual(16);
+      expect(new Set(boxes.map((item) => Math.round(item.top))).size, `${path}: one row`).toBe(1);
+    }
   });
 
   test('directory-only hub (Pangkor): the honest sentence, where to check, the full guides, About; nothing else', async ({ page }) => {
@@ -597,9 +694,69 @@ test.describe('PG-11: the national pickers', () => {
     await expect(main.locator('#flight-search input[type="search"]')).toBeVisible();
     expect(await main.locator('[data-picker] a[data-picker-airport]').evaluateAll((links) => links.map((link) => link.getAttribute('data-picker-airport')))).toEqual(['kul', 'pen', 'bki', 'kch', 'lgk', 'szb']);
     await expect(main.locator('.picker-rows a[data-picker-airport]')).toHaveCount(15);
+    // Round 15 verify (lead amendment L-1, BU-2): the 15 rows are one closed disclosure, one choice on
+    // the first screen; opening it shows every row.
+    const more = main.locator('details[data-block="picker-rows"]');
+    await expect(more).not.toHaveAttribute('open', /.*/);
+    await expect(main.locator('.picker-rows a[data-picker-airport]').first()).toBeHidden();
+    await more.locator('summary').click();
+    await expect(main.locator('.picker-rows a[data-picker-airport]').last()).toBeVisible();
     await expect(main.locator('[data-picker-rest]')).toHaveText('No board yet at 18 airports.');
     // The field alone: no scope sentence or example searches before the reader types.
     await expect(main.locator('[data-flight-scope]')).toHaveCount(0);
+  });
+
+  // Round 15 verify (V5-17): picker tiles were 128 px tall at 1440 with about 50 px empty under two
+  // lines, and the Flights tiles showed only a code. Tiles size to their content (equal per row), and
+  // every Flights tile has a value line besides its code.
+  test('picker tiles are as tall as their content, and every Flights tile has a value line', async ({ page }) => {
+    for (const path of ['/en/transport', '/en/flights', '/en/parking']) {
+      await page.goto(path);
+      const tiles = page.locator('main [data-picker] a[data-picker-airport]');
+      expect(await tiles.count()).toBeGreaterThan(0);
+      const blank = await tiles.evaluateAll((links) =>
+        links.map((link) => {
+          const box = link.getBoundingClientRect();
+          const style = getComputedStyle(link);
+          const inner = [...link.querySelectorAll('.picker-name, .picker-value')].map((child) => child.getBoundingClientRect());
+          const content = Math.max(...inner.map((rect) => rect.bottom)) - Math.min(...inner.map((rect) => rect.top));
+          return Math.round(box.height - content - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
+        }),
+      );
+      // Equal heights per row can add a line's height to a shorter tile; never a fixed empty band.
+      for (const extra of blank) expect(extra, `${path}: empty space inside a tile`).toBeLessThanOrEqual(24);
+    }
+    await page.goto('/en/flights');
+    const values = await page.locator('main [data-picker] [data-picker-value]').allTextContents();
+    expect(values).toHaveLength(6);
+    for (const value of values) expect(value).toMatch(/^Departures and arrivals · [A-Z]{3}$/);
+  });
+
+  // Round 15 verify (L-6): the field is a lazy chunk; its server fallback (a plain search form, what a
+  // reader without JavaScript gets) has the field's own box, so nothing moves when the field takes its place.
+  test('/flights: the field and its no-JavaScript form are the same size, and the form searches the site', async ({ browser }, info) => {
+    const width = info.project.name === 'phone' ? 390 : 1440;
+    const box = async (javaScriptEnabled: boolean) => {
+      const context = await browser.newContext({ javaScriptEnabled, viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      await page.goto('/en/flights', { waitUntil: 'load' });
+      if (javaScriptEnabled) await page.waitForLoadState('networkidle');
+      const field = page.locator('main #flight-search');
+      await expect(field.locator('input[type="search"]')).toBeVisible();
+      const rect = (await field.boundingBox())!;
+      const tile = (await page.locator('main [data-picker] a').first().boundingBox())!;
+      if (!javaScriptEnabled) {
+        await field.locator('input[type="search"]').fill('MH');
+        await field.locator('button[type="submit"]').click();
+        await expect(page).toHaveURL(/\/en\/search\?q=MH$/);
+      }
+      await context.close();
+      return { height: Math.round(rect.height), tile: Math.round(tile.y) };
+    };
+    const live = await box(true);
+    const plain = await box(false);
+    expect(Math.abs(live.height - plain.height), 'field height with and without JavaScript').toBeLessThanOrEqual(1);
+    expect(Math.abs(live.tile - plain.tile), 'the first tile does not move').toBeLessThanOrEqual(1);
   });
 
   test('choosing an airport on a picker remembers it and goes to that section there', async ({ page }) => {
@@ -644,6 +801,30 @@ test.describe('PG-10: the one coming-soon template', () => {
     const hub = await (await request.get('/en/pen')).text();
     expect(hub).not.toContain('href="/en/pen/shop-dine"');
   });
+
+  // Round 15 verify (V2-06): Kota Kinabalu's map page rendered round 14's "No map for … yet" (h1
+  // "Terminal map", no [data-answer]) instead of the one template.
+  for (const lang of ['en', 'ms'] as const) {
+    test(`/${lang}/bki/map is the one coming-soon template, noindex, as /${lang}/kch/map is`, async ({ page, request }) => {
+      for (const path of [`/${lang}/bki/map`, `/${lang}/kch/map`]) {
+        const html = await (await request.get(path)).text();
+        expect(html, path).toMatch(/<meta name="robots" content="noindex, follow"/);
+        await page.goto(path);
+        const main = page.locator('main');
+        await expect(main.locator('h1')).toHaveCount(1);
+        await expect(main.getByText(lang === 'en' ? 'Not in this prototype yet.' : /^Belum ada dalam prototaip ini\.?$/, { exact: true })).toBeVisible();
+        await expect(main.locator('[data-block="ready-at"]')).toHaveCount(1);
+        await expect(main.locator('[data-where-to-check] li').first()).toBeVisible();
+        await expect(main.locator('img, video, [data-coming-soon]')).toHaveCount(0);
+      }
+      const h1 = async (path: string) => {
+        await page.goto(path);
+        return (await page.locator('main h1').innerText()).replace(/\s+/g, ' ');
+      };
+      // The same frame of words on both: "{Section} at/of {Airport}".
+      expect((await h1(`/${lang}/bki/map`)).replace(/Kota Kinabalu.*$/, '')).toBe((await h1(`/${lang}/kch/map`)).replace(/Kuching.*$/, ''));
+    });
+  }
 
   test('a flights coming-soon page names the main airports first and the rest as one link to the picker', async ({ page }) => {
     await page.goto('/en/pkg/flights');
@@ -718,4 +899,133 @@ test.describe('PG-12: All 39 airports', () => {
     await page.waitForLoadState('networkidle');
     await expectNoAxeViolations(page);
   });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15 verify (V4-01; SU-T5, CLS-T4): on 412 to 470 px phones the board's toolbar wrapped onto
+ * two rows in the server HTML (the Pause placeholder was 80 px, the button 44) and one after
+ * hydration, so the board jumped 52 px (CLS 0.22, Lighthouse performance 73). No CLS test ran at
+ * those widths. Here: the Filter control and the board stay where the server put them, at 412 × 839
+ * (Pixel 7) and 430 × 932, before and after hydration, and the load's CLS stays at most 0.01 at 4x CPU.
+ * ---------------------------------------------------------------------------------------------- */
+
+test.describe('V4-01: the board does not move at hydration on 412 to 430 px phones', () => {
+  // Its own phone contexts at the two widths: run once, from the desktop project.
+  test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'CPU throttling through CDP; own phone contexts');
+  for (const viewport of [
+    { width: 412, height: 839 },
+    { width: 430, height: 932 },
+  ]) {
+    test(`${viewport.width} × ${viewport.height}: the toolbar's rows are the same before and after hydration, CLS ≤ 0.01 at 4x CPU`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1, extraHTTPHeaders: { 'x-e2e-client-ip': `10.9.4.${viewport.width % 250}` } });
+      const page = await context.newPage();
+      // Before hydration: the page's scripts held.
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
+        await gate;
+        await route.continue().catch(() => {});
+      });
+      await page.goto('/en/kul/flights', { waitUntil: 'domcontentloaded' });
+      const filter = page.locator('main [data-board-filter]').first();
+      await expect(filter).toBeVisible();
+      const before = await filter.boundingBox();
+      release();
+      await expect(page.locator('main [data-board-pause]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+      await page.waitForLoadState('networkidle');
+      const after = await filter.boundingBox();
+      expect(Math.round(after!.y), 'the Filter control stays on its row').toBe(Math.round(before!.y));
+      await context.close();
+
+      // The whole load at 4x CPU, scripts free: CLS at most 0.01.
+      const throttled = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1, extraHTTPHeaders: { 'x-e2e-client-ip': `10.9.5.${viewport.width % 250}` } });
+      const slow = await throttled.newPage();
+      await slow.addInitScript(() => {
+        const w = window as unknown as { cls: number };
+        w.cls = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!entry.hadRecentInput) w.cls += entry.value;
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      const session = await throttled.newCDPSession(slow);
+      await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      await slow.goto('/en/kul/flights');
+      await expect(slow.locator('main [data-board-pause]').filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+      await slow.waitForTimeout(3_000);
+      await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      expect(await slow.evaluate(() => (window as unknown as { cls: number }).cls)).toBeLessThanOrEqual(0.01);
+      await throttled.close();
+    });
+  }
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * Round 15 verify (V1-06; LG-T3, WCAG 1.4.12): round14-proportion's P-T2 (125 % text) and P-T5 (text
+ * spacing) covered the hubs and sections; round 15 removed them there and pointed at tests of this
+ * file that did not exist. These are those tests, on both projects (390 and 1440): with the text-spacing
+ * style and with 125 % text, no page scrolls sideways, no text is cut, and a tile grid's tiles stay
+ * equal. Cut text follows round14-proportion's rules (spec 4.3): a scroll container cuts nothing (its
+ * content scrolls); a name may be cut where its card's link names it whole (P-T5, P-T6: the airline
+ * plates and the lounge plates, both `aria-hidden`); a time, a price, an e-mail address or a phone
+ * number is never cut (P-T7). The plan's card on the map pages is left out: the drawing and the phone's
+ * level strip are scroll containers by design (round 12).
+ * ---------------------------------------------------------------------------------------------- */
+
+const TEXT_SPACING = `*{line-height:1.5!important;letter-spacing:0.12em!important;word-spacing:0.16em!important}p{margin-bottom:2em!important}`;
+
+test.describe('LG-T3 and WCAG 1.4.12 on the hubs and sections: text spacing and 125 % text', () => {
+  test.use({ reducedMotion: 'reduce' });
+  const PATHS = ['/en/kul', '/ms/pen', '/en/kch', '/ms/pkg', '/en/kul/parking', '/ms/kul/transit', '/ms/kul/transport', '/en/kul/facilities', '/ms/kul/lounges', '/en/kul/map', '/ms/pen/parking', '/en/pen/facilities', '/ms/bki/transit'];
+  for (const [path, mode] of PATHS.flatMap((item) => [[item, 'spacing'], [item, '125']] as const)) {
+    test(`${path} (${mode === 'spacing' ? 'text spacing' : '125 % text'}): no sideways scroll, no clipped text, equal tiles`, async ({ page }) => {
+      if (mode === '125') await page.addInitScript(() => localStorage.setItem('ma:preferences:v1', JSON.stringify({ textSize: 125 })));
+      await page.goto(path);
+      await settle(page);
+      if (mode === '125') await expect(page.locator('html')).toHaveAttribute('data-text-size', '125');
+      else await page.addStyleTag({ content: TEXT_SPACING });
+      await page.waitForTimeout(250);
+      const report = await page.evaluate(() => {
+        const shown = (element: Element) => element.getClientRects().length > 0;
+        const norm = (text: string | null) => (text ?? '').replace(/\s+/g, ' ').trim();
+        const essential = /\b\d{1,2}:\d{2}\b|\bRM\s?\d|[\w.+-]+@[\w-]+\.[\w.-]+|\+?\d[\d -]{6,}\d/;
+        // P-T5, P-T6: the card's link (the element's own, or its row's or tile's first) names it whole.
+        const named = (element: Element, text: string) => {
+          const link = element.closest('a') ?? element.closest('li, tr, article')?.querySelector('a');
+          return link ? norm(link.getAttribute('aria-label') ?? link.textContent).includes(text) : false;
+        };
+        const ownText = (element: Element) => [...element.childNodes].some((child) => child.nodeType === 3 && child.textContent?.trim());
+        const clipped: string[] = [];
+        for (const node of document.querySelectorAll<HTMLElement>('main *')) {
+          if (!shown(node) || !node.textContent?.trim()) continue;
+          if (node.closest('[data-plan-card], .sr-only') || node.closest('details:not([open]) > :not(summary)')) continue;
+          if (['IMG', 'VIDEO', 'svg', 'INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName)) continue;
+          // Visually hidden by a variant (`@max-lg:sr-only`, `max-lg:[&_label_.type-body-sm]:sr-only`): a 1 px box.
+          const own = node.getBoundingClientRect();
+          if (own.width <= 1 && own.height <= 1) continue;
+          const style = getComputedStyle(node);
+          if (/auto|scroll/.test(`${style.overflowX} ${style.overflowY}`)) continue;
+          const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible' || (style.webkitLineClamp !== '' && style.webkitLineClamp !== 'none');
+          if (!clips || (node.scrollHeight <= node.clientHeight + 1 && node.scrollWidth <= node.clientWidth + 1)) continue;
+          // What is cut: the text that runs past the box, or the element's own text (a clamp, an ellipsis).
+          const box = node.getBoundingClientRect();
+          const outside = [...node.querySelectorAll('*')].filter((child) => {
+            if (!shown(child) || !ownText(child) || child.closest('.sr-only')) return false;
+            const rect = child.getBoundingClientRect();
+            if (rect.width <= 1 && rect.height <= 1) return false;
+            return rect.right > box.right + 1 || rect.bottom > box.bottom + 1 || rect.left < box.left - 1 || rect.top < box.top - 1;
+          });
+          for (const element of outside.length > 0 ? outside : [node]) {
+            const text = norm(element.textContent);
+            if (!text || (!essential.test(text) && named(element, text))) continue;
+            clipped.push(`${element.tagName}.${element.className}: ${text.slice(0, 40)}`);
+          }
+        }
+        const grids = [...document.querySelectorAll('main [data-tile-grid]')].map((grid) => [...grid.querySelectorAll('.tile')].filter(shown).map((tile) => Math.round(tile.getBoundingClientRect().height)));
+        return { clipped, grids, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      expect(report.overflow, 'page scrolls sideways').toBeLessThanOrEqual(0);
+      expect(report.clipped).toEqual([]);
+      for (const heights of report.grids) expect(new Set(heights).size, `tiles: ${heights.join(', ')}`).toBeLessThanOrEqual(1);
+    });
+  }
 });

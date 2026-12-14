@@ -16,10 +16,6 @@ export const mapPagesEn = {
   terminalNoMapTitle: 'There is no schematic map for {terminal} yet',
   terminalNoMapBody: 'Our sources do not describe its layout well enough to draw one. Use the facilities directory, the official website or the signs in the terminal.',
   showTerminalMap: 'Show the {terminal} map',
-  noneTitle: 'No map for {airport} yet',
-  noneBody: 'We only draw a schematic map where our sources describe the terminal layout.',
-  nonePointerFacilities: 'For what is published about this airport, use the facilities directory. For its own maps, use the official website.',
-  nonePointerOfficial: 'For the airport’s own maps and facilities, use the official website.',
   openFacilities: 'Open the facilities directory',
   search: {
     label: 'Search this map',
@@ -231,6 +227,10 @@ export const mapPagesEn = {
   },
   // Round 15 (spec 3.8 Facilities and Terminal map): the section pages' new copy.
   r15: {
+    // Round 15 verify (V3-08; HO-4): the list's labels, said once in Sources and dates instead of an
+    // "[Official] unless marked otherwise" line above each level.
+    labelsHeading: 'Labels in the list',
+    labelsNote: 'Each place’s own details carry its label. In the list, a label shows only on a place whose details are not Official.',
     kindsLabel: 'Facilities by kind',
     searchLabel: 'Search facilities',
     searchPlaceholder: 'Prayer room, ATM, baby care',
@@ -262,10 +262,6 @@ export const mapPagesMs: typeof mapPagesEn = {
   terminalNoMapTitle: 'Belum ada peta skematik untuk {terminal}',
   terminalNoMapBody: 'Sumber kami belum menerangkan susun aturnya dengan cukup untuk dilukis. Gunakan direktori kemudahan, laman web rasmi atau papan tanda di terminal.',
   showTerminalMap: 'Tunjukkan peta {terminal}',
-  noneTitle: 'Belum ada peta untuk {airport}',
-  noneBody: 'Kami hanya melukis peta skematik apabila sumber kami menerangkan susun atur terminal.',
-  nonePointerFacilities: 'Untuk maklumat yang diterbitkan tentang lapangan terbang ini, gunakan direktori kemudahan. Untuk petanya sendiri, gunakan laman web rasmi.',
-  nonePointerOfficial: 'Untuk peta dan kemudahan lapangan terbang ini, gunakan laman web rasmi.',
   openFacilities: 'Buka direktori kemudahan',
   search: {
     label: 'Cari dalam peta ini',
@@ -463,6 +459,8 @@ export const mapPagesMs: typeof mapPagesEn = {
     mapPlaces: { one: '{count} tempat', other: '{count} tempat' },
   },
   r15: {
+    labelsHeading: 'Label dalam senarai',
+    labelsNote: 'Butiran setiap tempat membawa labelnya sendiri. Dalam senarai, label hanya ditunjukkan pada tempat yang butirannya bukan Rasmi.',
     kindsLabel: 'Kemudahan mengikut jenis',
     searchLabel: 'Cari kemudahan',
     searchPlaceholder: 'Surau, ATM, penjagaan bayi',

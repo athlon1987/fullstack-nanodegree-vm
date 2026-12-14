@@ -64,7 +64,9 @@ export function walkText(carPark: CarParkView, t: Translator): string | undefine
 
 /** One tariff band in words: "Up to 1 h: RM 4", "After 1 h: RM 3 each 1 h". */
 export function rateBandText(band: RateBand, lang: Lang, t: Translator): string {
-  if (band.label) return `${pick(band.label, lang)}: ${bandAmount(band, lang, t)}`;
+  // A band with its own label states its amount ("First 4 hours: RM6 an hour"): round 14 printed it
+  // twice ("…: RM6 an hour: RM 6 each 1 h"). Round 15 verify (V3-01).
+  if (band.label) return pick(band.label, lang);
   const range =
     band.fromMinute === 0 && band.toMinute !== undefined
       ? t('transportPages.parking.rates.upTo', { duration: formatDuration(band.toMinute, lang) })

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useId, useMemo, useState } from 'react';
+import { Fragment, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import { useT } from '@/lib/i18n/client';
 import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -49,14 +49,33 @@ export function FacilityKinds({ kinds, askAt, loungesHref, airport }: FacilityKi
   const id = useId();
   const [side, setSide] = useState<Side>('both');
   const [query, setQuery] = useState('');
+  const sectionRef = useRef<HTMLElement>(null);
   const term = normal(query.trim());
+  // Round 15 verify (V1-02): a search lists only the places of the chosen side, and the count is the
+  // list's own length (before, the count followed the switch and the list did not).
   const matches = useMemo(
     () =>
       term
-        ? kinds.flatMap((kind) => kind.entries.filter((entry) => normal(`${entry.name} ${kind.label} ${entry.where ?? ''}`).includes(term)).map((entry) => ({ kind, entry })))
+        ? kinds.flatMap((kind) =>
+            kind.entries.filter((entry) => visibleOn(entry, side) && normal(`${entry.name} ${kind.label} ${entry.where ?? ''}`).includes(term)).map((entry) => ({ kind, entry })),
+          )
         : [],
-    [kinds, term],
+    [kinds, term, side],
   );
+
+  // Round 15 verify (V1-02): a side tapped or text typed before hydration stays in the DOM (the radios
+  // are uncontrolled; React leaves a typed value alone while hydrating) but no handler saw it. Adopt
+  // both once, as `SearchField` and the home's flight field do.
+  const adoptEarlyInput = useEffectEvent(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const checked = section.querySelector<HTMLInputElement>('input[data-switch-option]:checked');
+    const chosen = checked ? SIDES[Number(checked.dataset.switchOption) - 1] : undefined;
+    if (chosen && chosen !== side) setSide(chosen);
+    const typed = section.querySelector<HTMLInputElement>('input[type="search"]')?.value ?? '';
+    if (typed !== query) setQuery(typed);
+  });
+  useEffect(() => adoptEarlyInput(), []);
   const informationHref = kinds.some((kind) => kind.id === 'information') ? `/${airport}/facilities#kind-information` : undefined;
 
   const askLine = (kind: { id: string; label: string }) => (
@@ -81,7 +100,7 @@ export function FacilityKinds({ kinds, askAt, loungesHref, airport }: FacilityKi
   );
 
   return (
-    <section data-answer="" data-block="facility-kinds" aria-label={t('mapPages.r15.kindsLabel')} className="switch-group">
+    <section ref={sectionRef} data-answer="" data-block="facility-kinds" aria-label={t('mapPages.r15.kindsLabel')} className="switch-group">
       <div className="fac-tools">
         <label className="sec-search js-only">
           <Icon name="search" size="sm" className="text-ink-2" />
@@ -101,7 +120,9 @@ export function FacilityKinds({ kinds, askAt, loungesHref, airport }: FacilityKi
 
       {term ? (
         <div className="mt-3" aria-live="polite">
-          <p className="type-body-sm mb-2 text-ink-2">{t.count('mapPages.r15.matches', matches.filter(({ entry }) => visibleOn(entry, side)).length)}</p>
+          <p className="type-body-sm mb-2 text-ink-2" data-match-count={matches.length}>
+            {t.count('mapPages.r15.matches', matches.length)}
+          </p>
           {matches.length > 0 ? (
             <ul className="sec-list fac-entries-flat">
               {matches.map(({ kind, entry }) => (

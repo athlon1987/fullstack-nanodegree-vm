@@ -98,6 +98,8 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
           t={t}
           airport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }}
           groups={[{ sources: resolveSources([...listingIds, ...content.outlets.flatMap((outlet) => outlet.sources)]), supports }]}
+          // Round 15 verify (V3-08, V5-12; HO-4): the tiles' labels said once here, not in a line above the logo wall.
+          notes={{ heading: t('commercePages.r15.labelsHeading'), id: 'shop-dine-labels-note', content: <p className="type-body-sm mt-1 text-ink-2">{t('commercePages.r15.labelsNote')}</p> }}
           id="shop-dine-sources"
           className="sec-sources"
         />

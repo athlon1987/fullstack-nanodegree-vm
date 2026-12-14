@@ -3,7 +3,11 @@
  * without ever inventing a fare or a journey time.
  *
  * - `price` and `time` rank only on published numbers. Options that lack the number sort after
- *   those that have it and are labelled, so the gap is visible.
+ *   those that have it and are labelled, so the gap is visible. Round 15 verify (V5-13): among the
+ *   options without a published fare, `price` orders by the mode's usual cost (a coach before
+ *   e-hailing before a taxi, `TYPICAL_COST_BY_MODE`), never by name, so "Lowest price" does not
+ *   read as wrong ("Airport taxi" sat above "Buses and coaches" alphabetically). No figure is
+ *   invented: those options keep score 0 and their "fare not published" label.
  * - `convenience` is a transparent heuristic by mode (door-to-door first), nudged by frequency
  *   and 24-hour service. It is `basis: 'heuristic'`: present it as estimated guidance.
  * - `accessibility` puts options confirmed step-free first, unknown next, not step-free last.
@@ -61,6 +65,22 @@ const CONVENIENCE_BY_MODE: Record<TransportMode, number> = {
   shuttle: 55,
   bus: 50,
   'inter-terminal': 40,
+};
+
+/**
+ * Round 15 verify (V5-13): how dear a mode usually is, lowest first, to order the options that publish
+ * no fare under "Lowest price" (a transparent rule of thumb, like `CONVENIENCE_BY_MODE`; it never
+ * places an unpriced option above a priced one).
+ */
+const TYPICAL_COST_BY_MODE: Record<TransportMode, number> = {
+  'inter-terminal': 0,
+  shuttle: 1,
+  bus: 2,
+  rail: 3,
+  'e-hailing': 4,
+  'car-rental': 5,
+  taxi: 6,
+  'private-car': 7,
 };
 
 const normalise = (value: string): string => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -141,6 +161,10 @@ export function compareTransport(options: readonly TransportOption[], settings: 
     if (byMissing !== 0) return byMissing;
     if (settings.priority === 'price' && a.fare !== undefined && b.fare !== undefined && a.fare !== b.fare) return a.fare - b.fare;
     if (settings.priority === 'time' && a.minutes !== undefined && b.minutes !== undefined && a.minutes !== b.minutes) return a.minutes - b.minutes;
+    if (settings.priority === 'price' && a.fare === undefined && b.fare === undefined) {
+      const byCost = TYPICAL_COST_BY_MODE[a.option.mode] - TYPICAL_COST_BY_MODE[b.option.mode];
+      if (byCost !== 0) return byCost;
+    }
     if (b.score !== a.score) return b.score - a.score;
     return pick(a.option.name, 'en').localeCompare(pick(b.option.name, 'en'));
   });

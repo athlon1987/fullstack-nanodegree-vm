@@ -118,7 +118,19 @@ async function Transit({ params }: { params: AirportPageParams }) {
             {t('transportPages.r15.transit.late')}
           </SectionRowLink>
           <Basics t={t} />
-          {facts.length > 0 ? <SourcesDisclosure t={t} airport={gaps} groups={[factSources(facts)]} id="transit-sources" className="mt-3" /> : null}
+          {/* Round 15 verify (V3-08; HO-T5): the basics carry a tag (Estimated, from the prototype's
+              method), so every short page has its one Sources and dates, with that source, even where
+              the airport has no transfer facts (Penang, Langkawi, Senai). */}
+          <SourcesDisclosure
+            t={t}
+            airport={gaps}
+            groups={[
+              ...(facts.length > 0 ? [factSources(facts)] : []),
+              { sources: data.methodSources, supports: sourceSupports([{ name: t('guidePages.transit.simple.basicsTitle'), ids: data.methodSources.map((source) => source.id) }]) },
+            ]}
+            id="transit-sources"
+            className="mt-3"
+          />
         </SectionMain>
       </>
     );

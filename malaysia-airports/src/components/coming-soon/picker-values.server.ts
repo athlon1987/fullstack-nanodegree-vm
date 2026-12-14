@@ -29,8 +29,8 @@ export interface PickerValue {
   airport: string;
   /** The value line, in the page language. */
   text: string;
-  /** `count`: `records.length` things this site lists; `feature`: a tool the page has (KLIA's planner); `code`: the airport's code. */
-  kind: 'count' | 'feature' | 'code';
+  /** `count`: `records.length` things this site lists; `feature`: a tool the page has (KLIA's planner, an airport's board). */
+  kind: 'count' | 'feature';
   /** The records the value counts or rests on: `{ kind, id }`, each a record of this airport's content. */
   records: { kind: PickerRecordKind; id: string }[];
 }
@@ -48,7 +48,9 @@ function value(content: AirportContent, section: PickerSection, t: Translator): 
   });
   switch (section) {
     case 'flights':
-      return { airport, kind: 'code', text: content.airport.code, records: [{ kind: 'airport', id: airport }] };
+      // Round 15 verify (V5-17): a value line like every other picker's, not the code alone: what the
+      // tile opens (the airport's board), with the code as secondary text.
+      return { airport, kind: 'feature', text: t('comingSoonPages.r15.picker.values.board', { code: content.airport.code }), records: [{ kind: 'airport', id: airport }] };
     case 'map':
       return count(
         'map-level',

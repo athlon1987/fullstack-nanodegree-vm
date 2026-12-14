@@ -1,14 +1,13 @@
 import { terminalLabel } from '@/content';
 import { ComingSoonRoute, comingSoonMetadata, isComingSoonRoute } from '@/components/coming-soon/coming-soon-page';
 import { getT, toLang } from '@/lib/i18n';
-import { localAirport, airportSectionMetadata, loadAirportPageFor, mapEmptyState, type AirportPageParams } from '@/components/airport/section-page';
+import { localAirport, airportSectionMetadata, loadAirportPage, type AirportPageParams } from '@/components/airport/section-page';
 import { OpenTarget } from '@/components/airport/open-target';
 import { SectionHead, sectionLabel } from '@/components/airport/section-frame';
 import { gapsHref } from '@/lib/nav/gaps-href.server';
 import { airportName } from '@/lib/nav/site-tree';
 import { TranslationNotice } from '@/components/common/translation-notice';
 import { MapExplorer, MapTerminalSwitch } from '@/components/map/map-explorer';
-import { MapUnavailable } from '@/components/map/map-unavailable';
 import { buildMapView, mapSourceIds, needsTranslationNotice, officialPages, sourceLookup } from '@/components/map/map-view.server';
 import { airportsWithSection, allAirportParams } from '@/components/shell/sections.server';
 import { ServiceBody } from '@/components/facilities/service-frame';
@@ -16,11 +15,13 @@ import { I18nPageScope } from '@/lib/i18n/page-scope';
 import { MAP_ROUTE_NAMES_SCRIPT, MAP_ROUTE_STRIP_SCRIPT } from '@/lib/inline-scripts-map';
 
 /**
- * Airports with a schematic map, plus those with a facilities directory: the latter get the
- * honest "no map yet" page that points to the directory and the official site.
+ * Airports with a schematic map. Round 15 verify (V2-06; spec 3.9): an airport with a facilities
+ * directory but no map (Kota Kinabalu) no longer gets round 14's own "No map yet" empty state: its map
+ * page is a not-offered section and renders the one coming-soon template (3.11), as every other
+ * section an airport does not offer.
  */
 function ownPageParams() {
-  const slugs = new Set([...airportsWithSection('map'), ...airportsWithSection('facilities')]);
+  const slugs = new Set(airportsWithSection('map'));
   return [...(slugs.size > 0 ? slugs : new Set(['kul']))].map((airport) => ({
     airport,
   }));
@@ -46,7 +47,6 @@ export async function generateMetadata({ params }: PageProps<'/[lang]/[airport]/
           description: t('mapPages.metaDescription', { airport: airport.name }),
         }
       : {},
-    { emptyState: mapEmptyState },
   );
 }
 
@@ -68,8 +68,9 @@ export default function MapPage({ params }: PageProps<'/[lang]/[airport]/map'>) 
 async function TerminalMap({ params }: { params: AirportPageParams }) {
   const { lang: rawLang, airport: slug } = await params;
   if (!hasOwnPage(slug)) return <ComingSoonRoute lang={rawLang} slug={slug} section="map" />;
-  const { lang, t, airport, content, sections } = await loadAirportPageFor(params, (has) => has.includes('map') || mapEmptyState(has));
+  const { lang, t, airport, content, sections } = await loadAirportPage(params, 'map');
   const maps = content.maps.map((model) => buildMapView(model, content, lang));
+  if (maps.length === 0) return <ComingSoonRoute lang={rawLang} slug={slug} section="map" />;
   const official = officialPages(content);
   const facilitiesHref = sections.includes('facilities') ? `/${airport.slug}/facilities` : undefined;
   const translationMissing = needsTranslationNotice(
@@ -101,8 +102,7 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
       />
       <ServiceBody>
         {translationMissing ? <TranslationNotice className="-mb-8 sm:-mb-12" /> : null}
-        {maps.length > 0 ? (
-          <MapExplorer
+        <MapExplorer
             // Round 11: the page carries the first terminal's plan; the others load when asked for
             // (`map/plan/[terminal]`), so a terminal's 130 to 200 places are not in every page.
             maps={maps.slice(0, 1)}
@@ -116,9 +116,6 @@ async function TerminalMap({ params }: { params: AirportPageParams }) {
             inlineScripts={{ routeNames: MAP_ROUTE_NAMES_SCRIPT, routeStrip: MAP_ROUTE_STRIP_SCRIPT }}
             sourcesAirport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }}
           />
-        ) : (
-          <MapUnavailable t={t} airportName={airport.name} facilitiesHref={facilitiesHref} officialAirportUrl={official.airport} />
-        )}
         <OpenTarget />
       </ServiceBody>
     </>

@@ -1,7 +1,9 @@
 'use client';
 
 import { useId, useMemo, useState, useSyncExternalStore } from 'react';
-import { formatCurrency } from '@/lib/format';
+import { pick } from '@/content/values';
+import { formatCurrency, formatDuration } from '@/lib/format';
+import { PARKING_FIGURE_PROVENANCE } from '@/lib/parking';
 import { useNow } from '@/lib/hooks';
 import { useLang, useT } from '@/lib/i18n/client';
 import type { Translator } from '@/lib/i18n/translate';
@@ -11,7 +13,8 @@ import { DemoTag } from '@/components/common/demo-tag';
 import { ExternalLink } from '@/components/common/external-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { Icon } from '@/components/ui/icon';
-import { AvailabilityValue, walkText } from './car-park-values';
+import { formatDate } from '@/lib/time';
+import { AvailabilityValue, baysText, rateBandText, walkText } from './car-park-values';
 import { MATRIX_DAYS, priceRow, type PriceCell } from './parking-logic';
 import { ParkingCalculator, type CalculatorInitial } from './parking-calculator';
 import { stampFromIso } from './parking-logic';
@@ -98,7 +101,7 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
           <h2 id={`${id}-phone`} className="type-body-sm font-semibold text-ink-2">
             {label}
           </h2>
-          <ProvenanceTag provenance="estimated" length="short" />
+          <ProvenanceTag provenance={PARKING_FIGURE_PROVENANCE} length="short" />
         </div>
         <fieldset className="park-switch">
           <legend className="sr-only">{t('transportPages.r15.parking.stay')}</legend>
@@ -123,18 +126,27 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
                     <span className="sec-row-sub">{t(`transportPages.parking.types.${carPark.type}`)}</span>
                     <Warning carPark={carPark} data={data} />
                   </span>
-                  {cells.map((cell, index) => (
-                    <span key={MATRIX_DAYS[index]} className="park-row-price tabular" data-switch-show={index + 1}>
-                      <PriceText cell={cell} money={money} t={t} />
+                  {/* Round 15 verify (V5-04): a car park with no price at all says so once, not as three dashes. */}
+                  {noPrice(cells) ? (
+                    <span className="park-row-price park-row-none" data-switch-show="1 2 3" data-no-price="">
+                      {t('transportPages.r15.parking.noPriceShort')}
                     </span>
-                  ))}
+                  ) : (
+                    cells.map((cell, index) => (
+                      <span key={MATRIX_DAYS[index]} className="park-row-price tabular" data-switch-show={index + 1}>
+                        <PriceText cell={cell} money={money} t={t} />
+                      </span>
+                    ))
+                  )}
                   <Icon name="chevron-down" strokeWidth={2} className="sec-row-chev size-[1.125rem]" />
                 </summary>
                 <div className="park-row-body">
                   <dl className="sec-facts">
                     <div className="sec-fact">
                       <dt className="type-body-sm font-semibold text-ink">{t('transportPages.r15.parking.toTerminal')}</dt>
-                      <dd className="type-body-sm mt-0.5 text-ink">{walkText(carPark, t) ?? carPark.features[0] ?? '–'}</dd>
+                      <dd className="type-body-sm mt-0.5 text-ink" data-to-terminal="">
+                        <WalkValue carPark={carPark} t={t} />
+                      </dd>
                     </div>
                     <div className="sec-fact">
                       <dt className="type-body-sm flex items-center gap-2 font-semibold text-ink">
@@ -144,6 +156,7 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
                         <AvailabilityValue availability={spaceFor(carPark.id)} />
                       </dd>
                     </div>
+                    <CarParkFacts carPark={carPark} data={data} />
                   </dl>
                 </div>
               </details>
@@ -163,7 +176,7 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
           <h2 id={`${id}-desk`} className="type-body font-semibold text-ink-2">
             {label}
           </h2>
-          <ProvenanceTag provenance="estimated" length="short" />
+          <ProvenanceTag provenance={PARKING_FIGURE_PROVENANCE} length="short" />
         </div>
         <div className="park-table-card">
           <table className="park-table">
@@ -192,12 +205,20 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
                     <span className="type-body-sm block text-ink">{t(`transportPages.parking.types.${carPark.type}`)}</span>
                     <Warning carPark={carPark} data={data} />
                   </th>
-                  {cells.map((cell, index) => (
-                    <td key={MATRIX_DAYS[index]} className="park-num tabular">
-                      <PriceText cell={cell} money={money} t={t} />
+                  {noPrice(cells) ? (
+                    <td colSpan={MATRIX_DAYS.length} className="park-none type-body-sm text-ink" data-no-price="">
+                      {t('transportPages.r15.parking.noPrice')}
                     </td>
-                  ))}
-                  <td className="type-body-sm text-ink">{walkText(carPark, t) ?? carPark.features[0] ?? '–'}</td>
+                  ) : (
+                    cells.map((cell, index) => (
+                      <td key={MATRIX_DAYS[index]} className="park-num tabular">
+                        <PriceText cell={cell} money={money} t={t} />
+                      </td>
+                    ))
+                  )}
+                  <td className="type-body-sm text-ink" data-to-terminal="">
+                    <WalkValue carPark={carPark} t={t} />
+                  </td>
                   <td>
                     <AvailabilityValue availability={spaceFor(carPark.id)} />
                   </td>
@@ -215,6 +236,27 @@ export function ParkingAnswer({ data }: { data: ParkingPageData }) {
         <div id={`${id}-other`} hidden={!desktopOther} className="mt-4" data-other-dates="">
           <ParkingCalculator key={formKey} data={data} initial={initial} />
         </div>
+        {/* Round 15 verify (V3-01): what each car park publishes beyond the table (bays, features, the
+            announced rate bands), closed and in the server HTML, so find-in-page reaches it. On phones
+            the same facts are inside each car park's row. */}
+        {data.carParks.some(hasFacts) ? (
+          <details className="park-details sec-row-details mt-4" data-car-park-details="">
+            <summary className="sec-line">
+              <span className="sec-line-label">{t('transportPages.r15.parking.details')}</span>
+              <Icon name="chevron-down" strokeWidth={2} className="sec-row-chev size-[1.125rem]" />
+            </summary>
+            <div className="park-details-body">
+              {data.carParks.filter(hasFacts).map((carPark) => (
+                <section key={carPark.id} aria-label={t('transportPages.r15.parking.detailsOf', { carPark: carPark.name })} data-car-park-facts={carPark.id}>
+                  <p className="type-body font-semibold text-ink">{carPark.name}</p>
+                  <dl className="sec-facts mt-2">
+                    <CarParkFacts carPark={carPark} data={data} />
+                  </dl>
+                </section>
+              ))}
+            </div>
+          </details>
+        ) : null}
       </section>
       <InlineScript script={OTHER_DATES_SCRIPT} />
 
@@ -266,5 +308,98 @@ function Warning({ carPark, data }: { carPark: CarParkView; data: ParkingPageDat
       <Icon name="triangle-alert" size="sm" className="mt-0.5 shrink-0" />
       <span>{warning.title}</span>
     </span>
+  );
+}
+
+/** True when every length of stay has no price (Preferred Parking at KLIA). */
+function noPrice(cells: PriceCell[]): boolean {
+  return cells.every((cell) => cell.kind === 'none');
+}
+
+/**
+ * "To the terminal": the published way in ("3 min walk", "Complimentary shuttle…"), or a dash read out
+ * as "Not published". Round 15 verify (V5-04): never a car-park feature ("24/7 CCTV" is not a way to
+ * the terminal); the features are in the car park's details.
+ */
+function WalkValue({ carPark, t }: { carPark: CarParkView; t: Translator }) {
+  const walk = walkText(carPark, t);
+  if (walk) return <>{walk}</>;
+  return (
+    <>
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">{t('common.labels.notPublished')}</span>
+    </>
+  );
+}
+
+/** A tariff published as announced (Penang's Premium Parking): its bands are a fact worth showing. */
+function announcedRates(carPark: CarParkView): boolean {
+  return carPark.rateVerified && carPark.rates.length > 0;
+}
+
+function hasFacts(carPark: CarParkView): boolean {
+  return carPark.bays !== undefined || carPark.features.length > 0 || announcedRates(carPark);
+}
+
+/**
+ * Round 15 verify (V3-01; spec 4.5 AP-PK5 "Merge", not remove): what a car park publishes beyond its
+ * price and its way to the terminal, as `<dt>`/`<dd>` pairs for the surrounding `<dl>`: its bays
+ * ("over 5,700"), every feature, and a published tariff's bands with who announced them and when.
+ * Round 14 showed these in each card's "All details"; round 15's rows had dropped them.
+ */
+function CarParkFacts({ carPark, data }: { carPark: CarParkView; data: ParkingPageData }) {
+  const t = useT();
+  const lang = useLang();
+  const bays = baysText(carPark, lang);
+  const announced = announcedRates(carPark);
+  const source = announced ? carPark.sourceIds.map((sourceId) => data.sources[sourceId]).find((item) => item !== undefined) : undefined;
+  const publisher = source ? (source.localPublisher ? pick(source.localPublisher, lang) : source.publisher) : undefined;
+  return (
+    <>
+      {bays ? (
+        <div className="sec-fact" data-fact="bays">
+          <dt className="type-body-sm font-semibold text-ink">{t('transportPages.parking.fields.bays')}</dt>
+          <dd className="type-body-sm mt-0.5 text-ink">{bays}</dd>
+        </div>
+      ) : null}
+      {carPark.features.length > 0 ? (
+        <div className="sec-fact" data-fact="features">
+          <dt className="type-body-sm font-semibold text-ink">{t('transportPages.parking.fields.features')}</dt>
+          <dd className="mt-0.5">
+            <ul className="park-features">
+              {carPark.features.map((feature) => (
+                <li key={feature} className="type-body-sm text-ink">
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      ) : null}
+      {announced ? (
+        <div className="sec-fact" data-fact="rates">
+          <dt className="type-body-sm font-semibold text-ink">{t('transportPages.parking.fields.rates')}</dt>
+          <dd className="mt-0.5">
+            <ul className="park-features">
+              {carPark.rates.map((band) => (
+                <li key={`${band.fromMinute}-${band.kind}`} className="type-body-sm text-ink">
+                  {rateBandText(band, lang, t)}
+                </li>
+              ))}
+            </ul>
+            {carPark.graceMinutes ? (
+              <p className="type-body-sm mt-1 text-ink">
+                {t('transportPages.parking.fields.grace')}: {formatDuration(carPark.graceMinutes, lang)}
+              </p>
+            ) : null}
+            {publisher && carPark.asOf ? (
+              <p className="type-body-sm mt-1 text-ink-2" data-announced="">
+                {t('transportPages.r15.parking.asAnnounced', { publisher, date: formatDate(carPark.asOf, lang, 'medium', data.timezone) })}
+              </p>
+            ) : null}
+          </dd>
+        </div>
+      ) : null}
+    </>
   );
 }
