@@ -443,3 +443,200 @@ and `platform.spec.ts:212` (the sitemap lists routes other steps build).
 - CM-T7's search fragment `#prototype-demo-data` (Requests 1, A).
 - Every projected figure is for the new shell: re-measure at I1.
 - Malay strings in `guidePages.r15` and `helpPages.notices` are drafts for review.
+
+## C5 + C6: About this prototype, accessibility, the statement, privacy, terms, credits; specs and budgets
+
+14 December 2026 (Kuala Lumpur). Worktree `/home/user/r15-c` (branch `r15-c`, after C3 + C4's `8a97bb2`). Builds
+`NEXT_DIST_DIR=.next-r15c3 npx next build` (nine builds, all exit 0; the route table keeps every page `○` with its `◐`
+pattern row, and the new `/[lang]/accessibility/statement` is `○` for `/en` and `/ms`), served by `next start -p 3742`
+(`METRICS_STORE=memory TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`), `MA_DEMO_ALERT` unset. The shell is still round 14's
+on this branch, so heights are projected as before (H\* = page height − footer + 700 EN / 760 MS, the new footer's
+budget; A3 measured 650 / 666 folded, so the real figures will be about 50 to 95 px lower).
+
+### Files
+
+| Area | File | What |
+|---|---|---|
+| About this prototype | `src/app/[lang]/about-this-prototype/page.tsx` | Rewritten (spec 3.29): h1 (site-tree label), one line, "On this page" (5 chips, not sticky); What this is (one card, two lists) with "Names and marks" and the moved question `is-this-official`; Real and demonstration data (the table; the critical-alert row says where the demonstration shows, by `DEMO_ALERT_MODE`); **What the labels mean `#labels`**, the one legend (the four tags with what each means); How facts were sourced (5 short points, the source counts in the lead) and **Source coverage at KLIA** (moved from the shops page); **What we have not checked `#gaps`**: one closed row per airport (`#gaps-kul` … `#gaps-szb`, opened by their fragment), KLIA with its accessibility gaps and "Who to ask until then" (moved from `/accessibility`) and "Ways to travel not checked at KLIA: car rental" (AP-TR6), then one paragraph for the other 33 airports; What production would need: Integrations (6), the coming-soon roadmap, Personal data in a production service (6), each closed; Known limitations (bullets); How this prototype was built: "Design system ›", the one link to it; one Sources and dates |
+| | `src/components/corporate/prototype-model.server.ts` (new) + test | `gapAirports` (the same rule as S0's `gapsHref`; missing ways to travel from the transport options, private car left out where there are car parks), `airportsWithoutGapEntry`, `shopCoverage` (B's `directoryViews` and `coverage`) |
+| Assistance and accessibility | `src/app/[lang]/accessibility/page.tsx` | Rewritten (spec 3.27): h1, one line, "On this page" (4 chips: Ask for assistance, Guides, Accessible facilities, Display settings); Ask for assistance (airline steps 1 to 3 and the airport step 4 as C4's step rows, "Contact Malaysia Airports ›", "Tell us your needs: My journey › My needs" to `/journey#my-needs`); Guides as two rows; Accessible facilities (step-free routes, assistance services, "Accessible toilets: ask at an information counter" with the official special assistance page, "Calm rooms (2) ›" to `/kul/facilities#kind-calm-room`, Penang and Kota Kinabalu); Display settings `#settings`; the two moved questions; "Accessibility statement ›" (`#statement`); one Sources and dates |
+| | `src/components/guides/accessibility-data.server.ts` | Only what the hub shows (the Butterfly steps, Calm Rooms list and KLIA gaps fields went) |
+| Statement | `src/app/[lang]/accessibility/statement/page.tsx` (new route) | Spec 3.28: "‹ Assistance and accessibility"; h1; "Last reviewed 6 December 2026, …"; the WCAG 2.2 AA aim; keyboard focus; moving headings; terminal plans; "How we test, and known limitations" and "Accessibility and performance targets" (moved from About), both closed (`#testing`, `#targets`); Report a problem (no published accessibility contact, the group's e-mail and phone, "Contact Malaysia Airports ›"); one Sources and dates |
+| Privacy | `src/app/[lang]/privacy/page.tsx` | Spec 3.30: In short (4 bullets, `privacy-this-site`); Clear your data (the device list and button, the browser line, `privacy-clear-data`); What we measure (2 lines and the switch, `#measurement` kept); What the concierge sends (3 lines); "What is stored on this device (10 keys)" closed (`#stored-keys`); Malaysia Airports' own privacy notice ↗ with its Official tag (`privacy-malaysia-airports`); production intentions moved to About |
+| | `src/components/corporate/device-data.tsx`, `measurement-switch.tsx` | The calm card (`.legal-device`); the device list's 12 px lines in 14 / 17 px ink |
+| Terms | `src/app/[lang]/terms/page.tsx` | Spec 3.31: the text unchanged, numbered, without the card frame |
+| Credits | `src/app/[lang]/credits/page.tsx` | Spec 3.32: h1 "Photo and video credits", one line; the name and logo and the map data open; then every group closed behind its heading and count (7 photograph groups by place, the leadership portraits, the clips, the airline and shop logos, how to reuse the photographs), each asset with its anchor `creditAnchor(id)` (photographs, clips, `credit-portrait-{slug}`, `credit-logo-{id}`); **Credits by page**: closed `#for-home` and `#for-airports` listing each credited asset with a link to its anchor; the leadership portraits' group is `#for-corporate-leadership`; the typeface line; fragments open their group (`OpenOnHash prefixes`) |
+| | `src/app/[lang]/credits/credit-groups.server.ts` (new) + test | `homeMediaIds`, `airportsMediaIds` (the rules the home and `/airports` use, read from the shared manifests), `creditPageGroups` (pages with more than 2 credited assets), `portraitSlug` |
+| Leadership | `src/app/[lang]/corporate/leadership/page.tsx` | One end-of-page line "Photo credits for this page ›" to `/credits#for-corporate-leadership` |
+| Shared C part | `src/components/help/open-on-hash.tsx` | `prefixes`: a fragment inside a closed group opens every closed `<details>` around it, then scrolls it into view |
+| Words | `src/lib/i18n/features/corporate.ts` | `corporatePages.legal15` (About, Privacy) EN and MS (Malay drafts) |
+| | `src/lib/i18n/features/guides.ts` | `guidePages.accessibility.r15` EN and MS; the statement's focus sentence now says "the list at the top of the Assistance and accessibility page" |
+| | `src/lib/i18n/features/credits.ts` | `creditsPages.r15` EN and MS |
+| Styles | `src/app/styles/r15-c.css` | C5 section (documents, grouped closed rows `.legal-disclosures`, labels, steps, coverage, gaps, terms, accessibility rows, credits), forced-colours and contrast rules |
+| Tests | `e2e/round15-content.spec.ts`, `e2e/guides.spec.ts`, `e2e/corporate.spec.ts` | See Tests run and the mapping |
+
+### Decisions taken (spec "should" items and gaps)
+
+1. **Five chips on About**: Real or simulated, The labels, How facts were sourced, Not checked yet, For production (HC-AP2
+   asks for 5). "What this is" is right under them; Known limitations and How it was built are one scroll further.
+2. **Labels are written out on About, not through `ProvenanceLegend`** (I2 deletes that component): the four tags with the
+   main dictionary's `provenance.{kind}.description`; the heading is S0's `siteNav.shared.labelsMeaning`.
+3. **The status chips of the data table carry `data-tag`**: they are the provenance statuses of each area, the same kind
+   of label as a tag (one per row, BU-6b); without it they counted as 12 px small print.
+4. **Gaps by airport are one card of closed rows** (one `<details>` per airport, the airport's name as its summary); the
+   gap notes' sources are in the page's Sources and dates, not under each note (BU-6c). KLIA's accessibility note keeps
+   "Who to ask until then" with the CARE live chat link (it was only on `/accessibility`).
+5. **"Ways to travel not checked"** is computed for every listed airport from its transport options and the transport
+   page's planner modes (B's `PLANNER_MODES`): KLIA lists car rental (Penang has a car-rental option, so not there).
+6. **The coming-soon roadmap reads B's `comingSoonPages.points`** (the coming-soon page no longer shows them): one list per
+   section in `SECTION_DISPLAY_ORDER`, the four promises each, inside the closed row.
+7. **The statement's tests and targets are both closed rows**; the prose (aim, focus, motion, plans) and Report a problem
+   are open. With the targets open the page was 4,516 px against 4,150.
+8. **The accessibility hub keeps the airline and airport steps** (spec 3.27, HC-AC2 "steps kept") as C4's step rows with
+   one tag each; the Butterfly Effect and the Calm Rooms list are the guide's and Facilities' (one row each here).
+9. **"Calm rooms (2)" links B's Facilities row `#kind-calm-room`**, "Assistance services" `#kind-assistance` (the round-15
+   facilities page's row ids, B4); on this branch the round-14 facilities page answers without the anchor.
+10. **Credits groups the manifest's 12 photograph groups into 7 places** (KLIA with aircraft and the KLIA Ekspres; Kuala
+    Lumpur with Peninsular Malaysia; food with travel), each manifest group keeping its heading inside: 16 closed rows put
+    the page over 2,500 px. The name and logo and the map data stay open above them, stacked, so the closed rows start below
+    the first desktop screen's 18 choices. The logo plate shows from 48rem (the header shows the logo on phones).
+11. **Page groups** are computed for pages with more than 2 CC BY / BY-SA assets: the home (its clip, the photograph it
+    fades into, and 5 featured airports' photographs: 7) and All 39 airports (5). Leadership's portraits are Malaysia
+    Airports' own photographs, not Creative Commons, so their group on `/credits` doubles as Leadership's page group.
+12. **The counts in group headings are drawn with a CSS dot** (`content: '· ' / ''`), so the heading reads "Penang 5
+    photographs" to a screen reader.
+13. **Small print**: the display settings' 12 px hints and the measurement switch's hint are 14 px ink inside `.a11y-settings`
+    and `.legal-switch` (the shared controls are A's and S0's; see Requests 6); the device list's lines are 14 / 17 px ink.
+14. **Reveal (spec 3.1)** on About's sourcing points and limitations (below the fold); nothing on a first screen is hidden.
+15. **h1s are the site-tree labels** (P11): "Tentang prototaip ini" in Malay (the page title too), "Photo and video credits".
+16. **The left bar of the privacy disclaimer went** (T-T7 forbids a left-edge bar); it is a tinted box.
+
+### Measurements
+
+`round15-budgets.mjs` (the scratch copy with C1's closed-`<details>` fix) on build 8 (Terms re-measured on build 9, after its clause numbers moved beside the titles), `--pages=/about-this-prototype,
+/accessibility,/accessibility/statement,/privacy,/terms,/credits,/corporate/leadership --langs=en,ms --widths=390,1440
+--airports=none` (28 measurements, `budgets-c5-final.json`; the Terms figures from build 9's page heights). Today = the audit's figure (S0.1 baseline, EN 390).
+
+| Page | Today 390 EN | H\* 390 EN / MS | Budget EN / MS | Choices phone / desktop (projected, budget 15 / 18) | 1440/390 | 12 px / 14 px muted runs in main | Tags 1st screen |
+|---|---|---|---|---|---|---|---|
+| `/about-this-prototype` | 15,041 | **6,884 / 7,493** | 7,000 / 7,500 | 9 / 12 | 0.68 | 0 / 0 | 0 |
+| `/accessibility` | 13,002 | **4,333 / 4,741** | 4,850 / 5,200 | 9 / 11 | 0.74 | 0 / 0 | 0 / 2 |
+| `/accessibility/statement` | (new) | **3,721 / 4,206** | 4,150 / 4,450 | 9 / 11 | 0.61 | 0 / 0 | 0 |
+| `/privacy` | 9,272 | **3,763 / 4,159** | 4,600 / 4,950 | 9 / 11 | 0.63 | 0 / 0 | 0 |
+| `/terms` | 4,615 | **2,744 / 3,031** | 4,500 / 4,850 | 8 / 10 | 0.58 | 0 / 1 | 0 |
+| `/credits` | 34,573 | **2,483 / 2,608** | 2,500 / 2,700 | 11 / 16 (MS 11 / 15) | 0.63 | 0 / 0 | 0 |
+| `/corporate/leadership` | 12,428 | 3,878 / 3,939 | 4,150 / 4,450 | 14 / 18 | 0.56 | 0 / 0 | 0 |
+
+Every page: groups 1 to 3 (≤ 4), at most one tag per row, 4 to 6 type sizes, no `<details>` open at 1440 that is closed at
+390. Malay About is 7 px under its budget and English credits 17 px under: with A's footer (650 / 666) they are about 50 /
+94 px lower.
+
+Screenshots (390 × 844 and 1440 × 900, deviceScaleFactor 1, light, reduced motion), looked at: all six pages in English at
+both widths, `/ms/accessibility`, `/ms/credits`, `/ms/about-this-prototype`, and full-page phone sheets of About, credits,
+the statement, accessibility and privacy (`scratchpad/r15/build/c/c5shots/`, `c5full/`). No mockup exists for these pages;
+they follow the help mockup's language (title and one line, white cards of rows on the page colour, closed rows, one
+Sources and dates). Fixed after looking: the credits rows started flush under the map text at 1440 (a margin override), the
+Terms numbers stood on their own line above each clause on phones (now beside the title), the measurement switch and device
+list kept round 14's bordered boxes (now the calm card), the My needs link had a second chevron.
+
+### Tests run
+
+- `npx tsc --noEmit` (route types from `next typegen` into `.next-r15c3`): 0 errors. `npx eslint` on every new and changed
+  file: 0. `npx vitest run`: 87 files, **1,210 / 1,210** (+2 files, +8 tests: `prototype-model.server.test.ts` (4: the gaps
+  list agrees with `gapsHref` for all 39 airports, KLIA's two notes, car rental at KLIA and not Penang, EN and MS, every note
+  tagged and dated; KLIA's source coverage), `credit-groups.server.test.ts` (4: the two page groups, every entry credited
+  once; the home's clip, still and airport photographs; one photograph per international airport; unique anchors for every
+  photograph, clip and portrait)).
+- `e2e/round15-content.spec.ts` + `e2e/guides.spec.ts` + `e2e/corporate.spec.ts`, both projects, 2 workers, build 8:
+  **308 passed, 3 skipped** (project-only tests), 1 failed then fixed; on build 9 (the Terms numbers) the 20 Terms and About
+  tests of these specs and of `round14-type` / `round14-motion` passed again (an axe run while the limitations rose in; the test now
+  waits for the reveal, then passed 18 / 18 with `--repeat-each 3`). The C5 tests (64 per run): About's block order, 5 chips
+  that do not stick, the moved question in place; `#labels` is the one legend and no legend text is on any of C's 25 pages
+  (BU-6c); `#gaps` closed at both widths, `#gaps-kul` opened by its fragment below the header with car rental and the
+  accessibility gaps; the source counts and coverage (CM-T5); production's three closed rows, the roadmap's 8 sections in
+  display order, the personal-data intentions; the one design-system link, none in the main of any other C page; the targets
+  gone from About; Malay. Accessibility: 4 chips that move focus (EN, MS), the My needs line, the two guide rows, Calm rooms
+  (2), the toilets row, the questions, and what is gone (tel: links, `#not-published`, `#needs-control`, the legend, the
+  Butterfly heading; the h2s are exactly 5). The statement keeps every sentence round 6 and round 13 checked, in both
+  languages, with axe; `#targets` opens; the page answers and is in the sitemap. Privacy's block order and moved questions;
+  Terms without a frame. Credits: closed groups with counts, an anchor per asset (HO-T8's second half) and a fragment opening
+  its group in view, the page groups' entries resolving, Leadership's link, the logos group (L-T2, L-T4 after opening), Malay.
+  WCAG 1.4.12 text spacing and 125 % text on 5 C5 pages; **AX-T1: axe on C's 16 listed pages, light and dark, at 390 and
+  1440: 0 violations** (4 tests, 64 page scans).
+- Other streams' specs that read C5 pages, desktop, build 8: `access-round6`, `layout-round4`, `pages-round11`,
+  `round14-logos`, `handoffs`, `polish-round5`, `round15-completeness`, `logo-round11` (125 tests: 104 passed, 17 failed, 4
+  skipped) and the C5-page tests of `round14-type`, `round14-motion`, `motion-round11`, `screens-round13`, `ask-round6`,
+  `shell` (38: 33 passed, 5 failed, of which `round14-motion.spec.ts:320` and `round14-type.spec.ts:140` on About were mine
+  and are fixed: they pass on builds 8 and 9). The rest are listed below. `pages-round11.spec.ts:130` (About's table chips
+  fit the phone) and `handoffs.spec.ts:139` (`/privacy#measurement` and its switch) pass unchanged.
+- CM-T5: every C5 canary is found (About's labels, gaps, car rental, source coverage, production; the statement's targets;
+  accessibility's Display settings, Calm rooms, My needs, statement row, moved question); the 3 missing are `/journey` (A)
+  and `/kul/transit` (B).
+
+#### Test mapping (C's own specs, old → new)
+
+| Old (file:line before this step) | New |
+|---|---|
+| `guides.spec.ts:166` accessibility hub: Butterfly Effect heading, statement heading | `guides.spec.ts:168` the guides rows, Display settings, the statement row, no Butterfly heading |
+| `guides.spec.ts:205` D-04/D-11: no map link, "Not published yet" h2 and its paragraph on `/accessibility` | `guides.spec.ts:212` no map link, the toilets row says who to ask; the paragraph and CARE line on About `#gaps-kul` (opened) |
+| `guides.spec.ts:232` D-05 `#gaps-kul` | `guides.spec.ts:247` the same, and the row opens on its fragment |
+| `corporate.spec.ts:291` About: the integrations table | `corporate.spec.ts:292` the integrations open from their closed row |
+| `corporate.spec.ts:308` Privacy: the keys list or table | `corporate.spec.ts:313` the keys open from "What is stored on this device (10 keys)" |
+
+### Expected failures in other streams' specs
+
+| Test (owner) | Why it fails now | Replacement |
+|---|---|---|
+| `access-round6.spec.ts:144` ×3 (B): chips "Accessibility statement", "Penyata kebolehcapaian", "Not published yet" | The statement has its own page (3.28) and `#not-published` went (3.27, HC-AC5); the chips are the 4 sections | `round15-content.spec.ts:938` (4 chips move focus, EN and MS) and `:990` |
+| `access-round6.spec.ts:152` (B): the statement's words in `#statement` on `/accessibility` | Moved to `/accessibility/statement` | `round15-content.spec.ts:990` (the same sentences, both languages) |
+| `layout-round4.spec.ts:235` (B): `/accessibility#statement` text, contact, axe | Same | `round15-content.spec.ts:990` |
+| `round14-logos.spec.ts:128` ×2 (A, L-T2) | The logos are a closed group; its h3s and items are hidden until opened, and the h2 carries the count | `round15-content.spec.ts:1121` (opens the group: both h3s, 51 lines, the typeface line) |
+| `round14-logos.spec.ts:190` (A, L-T4) | A closed group's marks are not requested until it opens | `round15-content.spec.ts:1121` (every image loads once opened) |
+| `ask-round6.spec.ts:159` ×3 (A): "accessible toilet" → `/accessibility#not-published` focuses the anchor | The anchor went (3.27); A5 re-pointed the search link to `/about-this-prototype#gaps-kul` on A's branch | A8 to point the test at the new URL; C's `#gaps-kul` test (`round15-content.spec.ts`, "#gaps: one closed row per airport") |
+| `round15-completeness.spec.ts:343` en and ms (S0, CM-T7): `/accessibility#not-published` in the search index | Same (A5 on A's branch); `#prototype-demo-data` is C3's Requests 1 | From I1 |
+
+Also failing on this branch and not caused by C5: CM-T5's `/journey` (A) and `/kul/transit` (B) canaries, CM-T6
+"`/en/corporate`: not in `/en/search/index.json`" (Requests 3), CM-T7 `/en/kul/transport#between-the-terminals` (B),
+CM-T2 (expected from I1: the phone Menu's "About this site" reaches Terms, and the news articles need the new shell).
+
+### Requests for integration
+
+1. **I1, credits page groups**: `src/app/[lang]/credits/credit-groups.server.ts` repeats two pages' rules (the home's
+   `homeMediaIds()` from A's `src/components/home/home-sections.tsx`, and `/airports`' `photoIds`, B5). Replace them with
+   imports (B to export its rule), then add HO-T8's first half: every rendered CC BY / BY-SA `<img>` / `<video>` of `/en` and
+   `/en/airports` is named in `#for-home` / `#for-airports`.
+2. **A and B, exports C reads**: About this prototype reads B's `PLANNER_MODES` (`transport-logic.ts`), `officialSite`
+   (`transport-data.server.ts`), `directoryViews` and `coverage` (commerce), `SECTION_POINTS` and `SECTION_COPY_KEY`
+   (`coming-soon-model.ts`) and the `comingSoonPages.points.*` keys; `/accessibility` mounts A's `PreferencesControls`.
+   Keep them (I2: these keys are not dead).
+3. **A, search index**: the Company overview `/corporate` is not in `/search/index.json` (CM-T6; `documents.ts` lists
+   `CORPORATE_SECTIONS`, which has no overview row).
+4. **B, facilities anchors**: `/accessibility` links `/kul/facilities#kind-calm-room` and `#kind-assistance`; keep the ids and
+   open the row on its fragment.
+5. **A, the footer**: the Design system link leaves it (D-15; About's "How this prototype was built" is the one link). On
+   this branch the round-14 footer still shows it; C's test checks `main` only.
+6. **S0 / A, small print in shared controls**: `PreferencesControls`, `SegmentedControl` hints and `Switch` hints are 12 px
+   (`type-caption`); C lifts them to 14 px ink inside `.a11y-settings` and `.legal-switch` (r15-c.css). A 14 px hint in the
+   components themselves would let the panel and the phone Menu meet BU-6a too (then delete C's two overrides).
+7. **A, preferences**: `usePreferences` replaces a partial `ma:preferences:v1` record with the defaults when the display
+   settings mount (seen with `{ textSize: 125 }` on `/accessibility`); the app writes whole records, so tests write whole
+   records.
+8. **Integration, dead files** (no importer on this branch): `src/components/help/moved-questions.tsx`,
+   `contact-list.tsx`; `src/components/corporate/corporate-header.tsx`, `corporate-nav.tsx`, `tabs-scroller.tsx`,
+   `page-section.tsx`; `src/components/guides/guide-steps.tsx`, `scope-chips.tsx` (C1's and C3's lists still apply).
+9. **Integration, unused dictionary keys** (C's feature dictionaries): `corporatePages.prototype.title`, `.lead`, `.jump.*`,
+   `.sourcing.steps.*`, `.sourcing.countLabel`, `.corporateCountLabel`, `.legendTitle`, `.gaps.title`, `.gaps.lead`,
+   `.integrations.lead`, `.targets.title`, `.targets.lead`, `.targets.statementAction`, `.data.rows.criticalAlert.label`;
+   `corporatePages.privacy.title`, `.jump.*`, `.summary.title`, `.stored.title`, `.concierge.lead`, `.concierge.items.*`,
+   `.concierge.notificationsTitle`, `.notificationsBody`, `.measurement.lead`, `.measurement.items.*`, `.production.title`;
+   `guidePages.accessibility.lead`, `.nav.butterfly`, `.nav.settings`, `.nav.statement`, `.assistance.contactsTitle`,
+   `.guideAction`, `.olderAction`, `.needsLead`, `.gaps.title`, `.gaps.lead`, `.butterfly.*`, `.facilities.lead`,
+   `.stepFreeTitle/Body/Action`, `.assistanceTitle/Body/Action`, `.toiletsBody`, `.toiletsAction`, `.toiletsBodyUnpublished`,
+   `.settings.title`, `.statement.title`; `creditsPages.title`, `.lead`, `.notOfficial`, `.logos.typefaceHeading`.
+   CSS C no longer uses: none of `r15-c.css` (the round-14 utility classes these pages used are Tailwind's).
+
+### Unfinished
+
+- The heights are projected for the new shell; re-measure at I1 (A's footer is 50 to 95 px shorter than the budget).
+- Requests 1 (the page groups' two rules) and the other streams' tests above, for I1 and A8 / B6.
+- The Malay strings in `corporatePages.legal15`, `guidePages.accessibility.r15` and `creditsPages.r15` are drafts for review.

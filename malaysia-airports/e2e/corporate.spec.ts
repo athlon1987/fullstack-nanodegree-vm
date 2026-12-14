@@ -300,7 +300,13 @@ test.describe('transparency pages', () => {
     const maps = table.getByRole('row', { name: /^Terminal maps/ });
     await expect(maps).toContainText('Published places, approximate positions');
     await expect(maps).not.toContainText('Demonstration');
+    // Round 15 (spec 3.29 item 6): "What production would need" holds its lists closed; the integrations open on a tap.
+    const integrations = main.locator('details#integrations');
+    await expect(integrations).not.toHaveAttribute('open', '');
+    await integrations.locator('summary').click();
     await expect(main.getByRole('table', { name: 'Integrations needed for a production service' }).getByRole('rowheader', { name: 'Flight information' })).toBeVisible();
+    // Opening the row scrolled a block below the fold into view: let its rise-in finish (a row mid-fade is not a contrast failure).
+    await expect(page.locator('[data-reveal="playing"]')).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
 
@@ -313,10 +319,17 @@ test.describe('transparency pages', () => {
     await page.reload();
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+    // Round 15 (spec 3.30): the storage keys are developer detail, closed behind "What is stored on this device (10 keys)".
+    const stored = main.locator('details#stored-keys');
+    await expect(stored.locator('summary')).toHaveText('What is stored on this device (10 keys)');
+    await stored.locator('summary').click();
     const keysName = 'Data this site stores in your browser';
     const keys = isMobile ? main.getByRole('list', { name: keysName }) : main.getByRole('table', { name: keysName });
     await expect(keys).toContainText('ma:journey:v1');
     await expect(main.getByRole('list', { name: 'On this device now' }).getByRole('listitem').filter({ hasText: 'ma:recent-searches:v1' })).toBeVisible();
+    // Opening the keys scrolled the page; axe's target-size check counts a control under the sticky header
+    // as obscured, so check from the top of the page, as it loads.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expectNoAxeViolations(page);
 
     await expect(async () => {

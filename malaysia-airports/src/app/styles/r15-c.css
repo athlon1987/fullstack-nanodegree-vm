@@ -2046,3 +2046,667 @@ section > .corp-reports {
   border: 1px solid var(--color-line-strong);
   box-shadow: none;
 }
+
+/* ------------------------------------------------------------------------------------------
+ * C5: About this prototype, Assistance and accessibility, the accessibility statement, Privacy,
+ * Terms and the credits (spec 3.27 to 3.32). Documents in the corporate pages' calm: one column on
+ * the page colour (`corp-wrap`), title and one line, white cards of rows, closed lists, one Sources
+ * and dates at the end. No mockup exists for them; they follow the help mockup's language.
+ * --------------------------------------------------------------------------------------- */
+.legal-lead {
+  margin-top: -0.25rem;
+  margin-bottom: 0.75rem;
+  max-width: 42rem;
+}
+.legal-note {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.legal-para {
+  margin-top: 0.75rem;
+}
+.legal-intro {
+  margin-top: 1.5rem;
+  max-width: 42rem;
+}
+.legal-intro-note {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.legal-faqs {
+  margin-top: 1rem;
+}
+.legal-updated {
+  margin-top: 0.75rem;
+}
+
+/* Two cards side by side from 48rem (It is / It is not; the two targets lists). */
+.legal-pair {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (width >= 48rem) {
+  .legal-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+.legal-card {
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (width >= 48rem) {
+  .legal-card {
+    padding: 1.25rem 1.5rem;
+  }
+}
+.legal-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-lg);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-sm);
+  color: var(--color-ink);
+}
+.legal-card-icon {
+  flex: none;
+  color: var(--color-ink-2);
+}
+.legal-list {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+.legal-list > li {
+  display: flex;
+  gap: 0.625rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.legal-list-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-ink-2);
+}
+
+/* Plain bullets (limitations, In short, the concierge, the statement's tests). */
+.legal-bullets {
+  display: grid;
+  gap: 0.625rem;
+  max-width: 42rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.legal-bullets > li::marker {
+  color: var(--color-ink-2);
+}
+.legal-bullets-tight {
+  margin-top: 0.5rem;
+  gap: 0.375rem;
+}
+
+/* The data table and the stored keys: a white card, no frame of its own. */
+.legal-table {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+
+/* What the labels mean: the tag, then what it means (on phones the text runs on after the tag). */
+.legal-label-row {
+  padding: 0.75rem 1rem;
+}
+.legal-label-row > dt {
+  display: inline;
+  margin-right: 0.5rem;
+}
+.legal-label-row > dt > * {
+  vertical-align: 0.125em;
+}
+.legal-label-row > dd {
+  display: inline;
+}
+.legal-label-row + .legal-label-row {
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 48rem) {
+  .legal-label-row {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+  }
+  .legal-label-row > dt {
+    margin-right: 0;
+  }
+}
+
+/* Closed rows as one card (the gaps by airport, production, the credits groups): no gaps between rows,
+   a hairline between them, so a long list of headings reads at a glance in little height. */
+.legal-disclosures {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.legal-disclosures > .corp-disclosure {
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.legal-disclosures > .corp-disclosure + .corp-disclosure {
+  border-top: 1px solid var(--color-line);
+}
+.legal-disclosures > .corp-disclosure > summary {
+  border-radius: 0;
+}
+
+/* The documents keep 48 px between blocks on phones (they are long), 80 px from 48rem as elsewhere;
+   the credits, a short index, 40 px. */
+@media (width < 48rem) {
+  .legal-wrap .corp-block {
+    margin-top: 3rem;
+  }
+  .legal-wrap .credits-sources,
+  .legal-wrap .credits-groups,
+  .legal-wrap [data-block='credits-pages'] {
+    margin-top: 2.5rem;
+  }
+}
+
+/* How facts were sourced: five numbered points in one card. */
+.legal-steps {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  list-style: none;
+}
+.legal-steps > li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.legal-steps > li + li {
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 48rem) {
+  .legal-steps > li {
+    padding: 1rem 1.5rem;
+  }
+}
+.legal-step-number {
+  display: flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.0625rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-page-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Source coverage: five figures as rows, the count at the end. */
+.legal-coverage {
+  margin-top: 2rem;
+}
+.legal-coverage-lead {
+  margin-top: 0.25rem;
+  margin-bottom: 0.75rem;
+  max-width: 42rem;
+}
+.legal-coverage-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.legal-coverage-row + .legal-coverage-row {
+  border-top: 1px solid var(--color-line);
+}
+.legal-coverage-row > dd {
+  flex: none;
+  font-weight: 600;
+}
+@media (width >= 48rem) {
+  .legal-coverage-row {
+    padding: 0.875rem 1.5rem;
+  }
+}
+
+/* What we have not checked: one closed row per airport. */
+.legal-gap {
+  display: grid;
+  gap: 1.25rem;
+}
+.legal-gap-note {
+  max-width: 42rem;
+}
+.legal-gap-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin-top: 0.5rem;
+}
+.legal-ask {
+  margin-top: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-page-subtle);
+}
+.legal-ask-list {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.legal-gap-ways {
+  max-width: 42rem;
+}
+.legal-gap-open {
+  display: inline-flex;
+  justify-self: start;
+}
+
+/* What production would need: the roadmap and the intentions, inside their closed rows. */
+.legal-roadmap {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+.legal-roadmap-points {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+.legal-disclaimer {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-page-subtle);
+}
+.legal-intentions {
+  margin-top: 0.5rem;
+}
+
+/* The statement: plain prose sections; the targets inside their closed row; the report contacts as rows. */
+.legal-target {
+  margin-top: 1.25rem;
+}
+.legal-prose > p {
+  max-width: 42rem;
+}
+.legal-contacts {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.legal-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 1rem;
+}
+.legal-contact + .legal-contact {
+  border-top: 1px solid var(--color-line);
+}
+.legal-contact-value {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+/* Privacy: the switch and the official notice. */
+.legal-switch {
+  margin-top: 1rem;
+  max-width: 32rem;
+}
+.legal-official {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* Terms: the clauses as a document (no card frame), numbered in the margin from 48rem. */
+.legal-terms {
+  display: grid;
+  gap: 2rem;
+  max-width: 46rem;
+  margin-top: 2.5rem;
+  list-style: none;
+}
+.legal-term {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+}
+/* The number sits beside its clause's title, on the title's first line. */
+.legal-term-number {
+  font-size: var(--text-xl);
+  line-height: 1.24;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+@media (width >= 48rem) {
+  .legal-terms {
+    margin-top: 3rem;
+    gap: 2.5rem;
+  }
+  .legal-term {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+  .legal-term-number {
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+  }
+}
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 2.5rem;
+}
+
+/* Assistance and accessibility: sub-headings over the steps, rows with an icon, the toilets row. */
+.a11y-subtitle {
+  margin-top: 1.5rem;
+}
+.a11y-subtitle + .guide-steps {
+  margin-top: 0.5rem;
+}
+.a11y-rows {
+  margin-top: 1rem;
+}
+.a11y-row-icon {
+  flex: none;
+  color: var(--color-ink-2);
+}
+.a11y-row-label {
+  min-width: 0;
+}
+.a11y-row:hover > .a11y-row-label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.a11y-row-static {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+.a11y-row-static > .a11y-row-icon {
+  margin-top: 0.0625rem;
+}
+.a11y-row-text {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.a11y-row-link {
+  justify-self: start;
+  font-weight: 500;
+}
+@media (width >= 48rem) {
+  .a11y-row-static {
+    padding: 1rem 1.5rem;
+  }
+}
+.a11y-needs {
+  margin-top: 1rem;
+}
+.a11y-other {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.a11y-settings {
+  max-width: 32rem;
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (width >= 48rem) {
+  .a11y-settings {
+    padding: 1.5rem;
+  }
+}
+
+/* Credits: the name and logo, the map data, then the closed groups, the page groups and the typeface line. */
+.credits-typeface {
+  margin-top: 1.5rem;
+  max-width: 42rem;
+}
+.credits-brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.credits-source-line {
+  margin-top: 0.5rem;
+}
+.credits-group > summary {
+  min-height: 3rem;
+  padding-block: 0.625rem;
+}
+.credits-group-title {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.credits-group > summary:hover .credits-group-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.credits-group-count {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.credits-group-count::before {
+  content: '· ';
+  content: '· ' / '';
+}
+.credits-group-body > .credits-items:first-child {
+  margin-top: -0.25rem;
+}
+.credits-items {
+  display: grid;
+  margin-top: 0.5rem;
+}
+@media (width >= 64rem) {
+  .credits-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
+}
+.credits-item {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.credits-portraits,
+.credits-logos {
+  display: grid;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 64rem) {
+  .credits-portraits,
+  .credits-logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
+}
+.credits-portrait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.credits-logos > li {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.credits-page-entries {
+  display: grid;
+  gap: 0.5rem;
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+.credits-page-open {
+  display: inline-flex;
+  margin-top: 0.875rem;
+}
+.credits-item:target,
+.credits-portrait:target,
+.credits-logos > li:target {
+  box-shadow: inset 3px 0 0 var(--color-primary-ink);
+}
+
+@media (forced-colors: active) {
+  .legal-card,
+  .legal-steps,
+  .legal-table,
+  .legal-disclosures,
+  .a11y-settings {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.legal-card, .legal-steps, .legal-table, .legal-disclosures, .a11y-settings),
+[data-contrast='high'] :is(.legal-card, .legal-steps, .legal-table, .legal-disclosures, .a11y-settings) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+/* Inside one card the rows share its frame: only the hairlines between them show (forced colours and both contrast themes). */
+@media (forced-colors: active) {
+  .legal-disclosures > .corp-disclosure {
+    border: 0;
+  }
+  .legal-disclosures > .corp-disclosure + .corp-disclosure {
+    border-top: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] .legal-disclosures > .corp-disclosure,
+[data-contrast='high'] .legal-disclosures > .corp-disclosure {
+  border: 0;
+}
+[data-contrast='more'] .legal-disclosures > .corp-disclosure + .corp-disclosure,
+[data-contrast='high'] .legal-disclosures > .corp-disclosure + .corp-disclosure {
+  border-top: 1px solid var(--color-line-strong);
+}
+
+/* C5, second pass. Credits: the name and logo and the map data open, one above the other at a reading
+   width (side by side they let 7 closed rows into the first desktop screen: 19 choices against 18). */
+.credits-sources {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 42rem;
+}
+.credits-source {
+  min-width: 0;
+}
+.credits-source > .credits-brand,
+.credits-source-body {
+  margin-top: 0.5rem;
+}
+.credits-brand {
+  align-items: flex-start;
+}
+.credits-subgroup + .credits-subgroup {
+  margin-top: 1.25rem;
+}
+.credits-subgroup > h3 + .credits-items {
+  margin-top: 0.25rem;
+}
+
+/* About: "It is" and "It is not" in one card, side by side from 48rem. */
+.legal-what {
+  display: grid;
+  gap: 1rem;
+}
+@media (width >= 48rem) {
+  .legal-what {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
+.legal-what-part + .legal-what-part {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 48rem) {
+  .legal-what-part + .legal-what-part {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* The documents' table headings in 14 px ink (not 12 px small print, BU-6a). */
+.legal-table th {
+  font-size: var(--text-sm);
+  letter-spacing: normal;
+  color: var(--color-ink);
+}
+
+/* Privacy: what is on this device now, as one card of rows. */
+.legal-device {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+
+/* The display settings and the measurement switch: their hints in 14 px ink on these pages, so the
+   settings are not a block of 12 px small print (BU-6a); the panel elsewhere keeps its own sizes. */
+.a11y-settings .type-caption,
+.legal-switch .type-caption {
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+}
+@media (forced-colors: active) {
+  .legal-device {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] .legal-device,
+[data-contrast='high'] .legal-device {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoAxeViolations } from './support/axe';
 import { clientIp, fetchHtml, htmlIds, htmlText } from './support/round15';
 
 /**
@@ -22,6 +23,12 @@ import { clientIp, fetchHtml, htmlIds, htmlText } from './support/round15';
  * headings, all on the first screen at 1440, PG-T3); the guide template ("‹ Travel guides", numbered
  * steps with one tag each, the airport notes closed by airport, "For your airport", "Related", one
  * Sources and dates), "Packing and bags" (D-18), "Transit at KLIA" and "Meeting someone at" (D-10).
+ *
+ * Step C5 (spec 3.27 to 3.32): About this prototype (the one legend `#labels`, the gaps closed by airport
+ * `#gaps-{code}` with KLIA's car rental and accessibility gaps, source coverage, the roadmap, the one
+ * design-system link, the moved question); Assistance and accessibility as the short hub (4 chips, the My
+ * needs line, the Calm rooms row, `#settings`, `#statement`); the statement's own page; Privacy and Terms
+ * as documents; the credits with closed groups, an anchor per asset and page groups (HO-8, HO-T8).
  */
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1440) < 768;
@@ -830,4 +837,358 @@ test.describe('C3/C4 replacements for removed round-14 blocks', () => {
     expect(notes.length).toBeGreaterThan(1);
     expect(new Set(notes).size, 'rows keep their natural heights').toBeGreaterThan(1);
   });
+});
+
+/* ---- C5: About this prototype (spec 3.29) ------------------------------------------------------------ */
+
+const LEGEND_TEXTS = ['How to read this guidance', 'How sure we are', 'What the sources tell us'];
+const C_PAGES = ['/help', '/help/flights', '/help/contact', '/guides', '/guides/departing', '/notices', '/accessibility', '/accessibility/statement', '/privacy', '/terms', '/credits', ...CORPORATE_PAGES, NEWS_ARTICLE];
+
+test.describe('C5 About this prototype (spec 3.29)', () => {
+  test('block order, 5 chips that scroll with the page, the moved question in "What this is"', async ({ page }) => {
+    await page.goto('/en/about-this-prototype');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1, name: 'About this prototype' })).toBeVisible();
+    const blocks = await main.locator('[data-block]').evaluateAll((items) => items.map((item) => item.getAttribute('data-block')).filter((name) => name !== 'moved-questions'));
+    expect(blocks.filter((name) => ['title', 'what', 'data', 'labels', 'sourcing', 'gaps', 'production', 'limits', 'built', 'sources'].includes(name!))).toEqual(['title', 'what', 'data', 'labels', 'sourcing', 'gaps', 'production', 'limits', 'built', 'sources']);
+    const chips = main.getByRole('navigation', { name: 'On this page' }).getByRole('link');
+    expect(await chips.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(['#data', '#labels', '#sourcing', '#gaps', '#production']);
+    expect(await main.getByRole('navigation', { name: 'On this page' }).evaluate((nav) => getComputedStyle(nav).position)).not.toBe('sticky');
+    await expect(main.locator('#what details#is-this-official')).toHaveCount(1);
+    await expect(main.locator('[data-sources]')).toHaveCount(1);
+    await expectNoAxeViolations(page);
+  });
+
+  test('#labels is the one legend: the four labels with what each means; no legend on any other C page (BU-6c, HO-5)', async ({ page, request }) => {
+    await page.goto('/en/about-this-prototype#labels');
+    const labels = page.locator('#labels');
+    await expect(labels).toBeInViewport();
+    await expect(labels.getByRole('heading', { level: 2 })).toHaveText('What the labels mean');
+    expect(await labels.locator('[data-label-kind]').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-label-kind')))).toEqual(['official', 'estimated', 'suggestion', 'demo']);
+    await expect(labels.locator('[data-label-kind="official"]')).toContainText('An instruction or fact from the airport');
+    for (const path of C_PAGES) {
+      const { html } = await fetchHtml(request, `/en${path}`);
+      const text = htmlText(html);
+      for (const legend of LEGEND_TEXTS) expect(text, `${path}: "${legend}"`).not.toContain(legend.toLowerCase());
+    }
+  });
+
+  test('#gaps: one closed row per airport at both widths; a fragment opens its row in view, KLIA with car rental and its accessibility gaps', async ({ page }) => {
+    await page.goto('/en/about-this-prototype');
+    const rows = page.locator('#gaps details[id^="gaps-"]');
+    expect(await rows.evaluateAll((items) => items.map((item) => item.id))).toEqual(['gaps-kul', 'gaps-pen', 'gaps-bki', 'gaps-kch', 'gaps-lgk', 'gaps-szb']);
+    expect(await rows.evaluateAll((items) => items.filter((item) => (item as HTMLDetailsElement).open).length)).toBe(0);
+    await expect(page.locator('[data-gaps-others]')).toContainText('The other 33 airports');
+    await page.goto('/en/about-this-prototype#gaps-kul');
+    const kul = page.locator('#gaps-kul');
+    await expect(kul).toHaveAttribute('open', '');
+    const box = (await kul.boundingBox())!;
+    const stack = await page.evaluate(() => (document.querySelector('[data-site-header]')?.getBoundingClientRect().bottom ?? 0));
+    expect(box.y, 'below the sticky header').toBeGreaterThanOrEqual(stack - 1);
+    await expect(kul.locator('[data-gap-ways]')).toContainText('car rental');
+    await expect(kul.locator('[data-gap-note="kul-accessibility-gaps"]')).toContainText('CARE live chat hours: not published in our sources.');
+    await expect(kul.getByRole('link', { name: 'Open KLIA' })).toHaveAttribute('href', '/en/kul');
+  });
+
+  test('sourcing: the counts, and source coverage moved from the shops page (CM-T5)', async ({ page }) => {
+    await page.goto('/en/about-this-prototype');
+    await expect(page.locator('[data-source-counts]')).toContainText(/\d+ sources are cited across the site, \d+ of them on the corporate pages/);
+    const coverage = page.locator('[data-block="source-coverage"]');
+    await expect(coverage).toContainText('Filters can only work with what is published');
+    await expect(coverage.locator('.legal-coverage-row')).toHaveCount(5);
+  });
+
+  test('production: integrations, the coming-soon roadmap and the personal-data intentions, each closed; the design system linked once, here only', async ({ page, request }) => {
+    await page.goto('/en/about-this-prototype');
+    const production = page.locator('#production');
+    expect(await production.locator('details').evaluateAll((items) => items.map((item) => [item.id, (item as HTMLDetailsElement).open]))).toEqual([['integrations', false], ['roadmap', false], ['personal-data', false]]);
+    await production.locator('#roadmap > summary').click();
+    expect(await production.locator('[data-roadmap]').evaluateAll((items) => items.map((item) => item.getAttribute('data-roadmap')))).toEqual(['flights', 'map', 'facilities', 'shop-dine', 'lounges', 'transit', 'transport', 'parking']);
+    await production.locator('#personal-data > summary').click();
+    await expect(production.locator('#personal-data')).toContainText('Accountability');
+    await expect(page.getByRole('main').locator('a[href="/en/design-system"]')).toHaveCount(1);
+    for (const path of C_PAGES) {
+      const { html } = await fetchHtml(request, `/en${path}`);
+      const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+      expect(main.includes('href="/en/design-system"'), `${path} links the design system`).toBe(false);
+    }
+  });
+
+  test('the targets moved to the statement; the limitations are bullets', async ({ request }) => {
+    const { html } = await fetchHtml(request, '/en/about-this-prototype');
+    expect(htmlText(html)).not.toContain('WCAG 2.2 level AA on every page');
+    expect(htmlText(html)).toContain('Flight information on this site is simulated');
+  });
+
+  test('Malay: the page, its chips and its legend read in Malay', async ({ page }) => {
+    await page.goto('/ms/about-this-prototype');
+    const main = page.getByRole('main');
+    // The h1 is the destination's label in the site tree (P11).
+    await expect(main.getByRole('heading', { level: 1, name: 'Tentang prototaip ini' })).toBeVisible();
+    await expect(main.getByRole('navigation', { name: 'Dalam halaman ini' }).getByRole('link')).toHaveCount(5);
+    await expect(main.locator('#gaps details')).toHaveCount(6);
+    await expectNoAxeViolations(page);
+  });
+});
+
+/* ---- C5: Assistance and accessibility and the statement (spec 3.27, 3.28) ----------------------------- */
+
+test.describe('C5 Assistance and accessibility (spec 3.27)', () => {
+  for (const lang of ['en', 'ms'] as const) {
+    test(`4 chips that move focus to their sections; the hub's rows and lines (${lang})`, async ({ page }) => {
+      await page.goto(`/${lang}/accessibility`);
+      const main = page.getByRole('main');
+      await expect(main.getByRole('heading', { level: 1, name: lang === 'en' ? 'Assistance and accessibility' : 'Bantuan dan kebolehcapaian' })).toBeVisible();
+      const nav = main.getByRole('navigation', { name: lang === 'en' ? 'On this page' : 'Di halaman ini' });
+      expect(await nav.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(['#assistance', '#guides', '#facilities', '#settings']);
+      await nav.getByRole('link', { name: lang === 'en' ? 'Display settings' : 'Tetapan paparan' }).click();
+      await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('settings');
+      await expect(page.locator('#settings')).toBeInViewport();
+      await expect(main.locator('[data-my-needs-line] a')).toHaveAttribute('href', `/${lang}/journey#my-needs`);
+      await expect(main.locator('#statement a')).toHaveAttribute('href', `/${lang}/accessibility/statement`);
+      await expectNoAxeViolations(page);
+    });
+  }
+
+  test('PG-T13, CM-T5: the My needs line, the guides as two rows, the Calm rooms row, the toilets row, the questions', async ({ page }) => {
+    await page.goto('/en/accessibility');
+    const main = page.getByRole('main');
+    await expect(main.locator('[data-my-needs-line]')).toHaveText('Tell us your needs: My journey › My needs');
+    const guides = main.locator('#guides a');
+    expect(await guides.evaluateAll((links) => links.map((link) => [link.textContent?.trim(), link.getAttribute('href')]))).toEqual([
+      ['Reduced mobility and wheelchair assistance', '/en/guides/reduced-mobility'],
+      ['Autism, ADHD and other hidden disabilities', '/en/guides/neurodivergent'],
+    ]);
+    await expect(main.getByRole('link', { name: 'Calm rooms (2)' })).toHaveAttribute('href', '/en/kul/facilities#kind-calm-room');
+    await expect(main.locator('[data-toilets-row]')).toContainText('Accessible toilets: ask at an information counter');
+    await expect(main.getByRole('link', { name: 'Contact Malaysia Airports' })).toHaveAttribute('href', '/en/help/contact');
+    for (const id of ['klia-hidden-disabilities', 'wheelchair-request']) await expect(main.locator(`details#${id}`)).toHaveCount(1);
+    await expect(main.locator('[data-sources]')).toHaveCount(1);
+  });
+
+  test('gone: the contact cards, the copied gaps paragraph and #not-published, the Butterfly steps, My needs, the legend', async ({ page }) => {
+    await page.goto('/en/accessibility');
+    const main = page.getByRole('main');
+    await expect(main.locator('a[href^="tel:"]')).toHaveCount(0);
+    await expect(page.locator('#not-published')).toHaveCount(0);
+    await expect(main.locator('#needs-control')).toHaveCount(0);
+    await expect(main.getByText('How to read this guidance')).toHaveCount(0);
+    await expect(main.getByRole('heading', { name: /Butterfly Effect/ })).toHaveCount(0);
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Ask for assistance', 'Guides', 'Accessible facilities', 'Display settings', 'Common questions']);
+  });
+
+  test('a link to a moved question opens its answer', async ({ page }) => {
+    await page.goto('/en/accessibility#wheelchair-request');
+    await expect(page.locator('details#wheelchair-request')).toHaveAttribute('open', '');
+    await expect(page.locator('details#wheelchair-request')).toBeInViewport();
+  });
+});
+
+test.describe('C5 accessibility statement (spec 3.28)', () => {
+  // Replaces layout-round4.spec.ts:235 and access-round6.spec.ts:152 (the statement was #statement on
+  // /accessibility; it has its own page now): every sentence those tests read, on the new page.
+  test('the statement keeps its words, review date and contact, in both languages', async ({ page }) => {
+    await page.goto('/en/accessibility/statement');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'Back to Assistance and accessibility' })).toHaveAttribute('href', '/en/accessibility');
+    await expect(main.getByRole('heading', { level: 1, name: 'Accessibility statement' })).toBeVisible();
+    await expect(main).toContainText('Last reviewed 6 December 2026, against this build after the thirteenth round of fixes');
+    await expect(main).toContainText('visible Pause button');
+    await expect(main).toContainText('illustrative position');
+    await expect(main).toContainText('keyboard focus moves to that page');
+    await expect(main).toContainText('moves focus to that part');
+    await expect(main).toContainText('125 per cent browser zoom');
+    await expect(main).not.toContainText('focus stays where it was');
+    await expect(main).toContainText('200 and 400 per cent');
+    await expect(main).toContainText('Safari on iPhone and iPad (WebKit) has not been tested');
+    await expect(main).toContainText('A link to another part of the same page');
+    await expect(main.locator('[data-accessibility-contact]')).toContainText('does not publish an accessibility contact or a response time');
+    await expect(main.getByRole('link', { name: 'info@malaysiaairports.com.my' })).toHaveAttribute('href', /^mailto:/);
+    await expect(main.getByRole('link', { name: 'Contact Malaysia Airports' })).toHaveAttribute('href', '/en/help/contact');
+    expect(await main.locator('details').evaluateAll((items) => items.map((item) => [item.id, (item as HTMLDetailsElement).open]))).toEqual([['testing', false], ['targets', false], expect.anything()]);
+    await expectNoAxeViolations(page);
+
+    await page.goto('/ms/accessibility/statement');
+    const ms = page.getByRole('main');
+    await expect(ms).toContainText('6 Disember 2026, berdasarkan binaan ini selepas pusingan pembaikan ketiga belas');
+    await expect(ms).toContainText('butang Jeda yang kelihatan');
+    await expect(ms).toContainText('memindahkan fokus ke bahagian itu');
+    await expect(ms).toContainText('fokus papan kekunci berpindah ke tajuk utama');
+    await expect(ms).toContainText('200 dan 400 peratus');
+    await expect(ms.locator('[data-accessibility-contact]')).toContainText('tidak menerbitkan saluran kebolehcapaian');
+    await expectNoAxeViolations(page);
+  });
+
+  test('the targets moved here from About this prototype (CM-T5); #targets opens them', async ({ page }) => {
+    await page.goto('/en/accessibility/statement#targets');
+    const targets = page.locator('details#targets');
+    await expect(targets).toHaveAttribute('open', '');
+    await expect(targets).toContainText('Accessibility and performance targets');
+    await expect(targets).toContainText('WCAG 2.2 level AA on every page');
+    await expect(targets).toContainText('Largest Contentful Paint under 2.5 seconds');
+  });
+
+  test('a page that answers, in the sitemap, linked from /accessibility#statement', async ({ request }) => {
+    const { status } = await fetchHtml(request, '/en/accessibility/statement');
+    expect(status).toBe(200);
+    const hub = await fetchHtml(request, '/en/accessibility');
+    expect(hub.html).toMatch(/id="statement"[^]*?href="\/en\/accessibility\/statement"/);
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    expect(sitemap).toContain('/en/accessibility/statement');
+  });
+});
+
+/* ---- C5: Privacy and Terms (spec 3.30, 3.31) -------------------------------------------------------- */
+
+test.describe('C5 Privacy and Terms (spec 3.30, 3.31)', () => {
+  test('Privacy: block order, 4 bullets, 3 concierge lines, the keys closed, the moved questions where they answer', async ({ page }) => {
+    await page.goto('/en/privacy');
+    const main = page.getByRole('main');
+    const blocks = await main.locator('[data-block]').evaluateAll((items) => items.map((item) => item.getAttribute('data-block')));
+    expect(blocks.filter((name) => ['title', 'summary', 'clear', 'measurement', 'concierge', 'stored', 'official-notice', 'sources'].includes(name!))).toEqual(['title', 'summary', 'clear', 'measurement', 'concierge', 'stored', 'official-notice', 'sources']);
+    await expect(main.locator('#summary .legal-bullets > li')).toHaveCount(4);
+    await expect(main.locator('#concierge .legal-bullets > li')).toHaveCount(3);
+    await expect(main.locator('details#stored-keys')).not.toHaveAttribute('open', '');
+    await expect(main.locator('#summary details#privacy-this-site')).toHaveCount(1);
+    await expect(main.locator('#clear details#privacy-clear-data')).toHaveCount(1);
+    await expect(main.locator('#official details#privacy-malaysia-airports')).toHaveCount(1);
+    await expect(main.locator('#official .legal-official [data-tag]')).toHaveCount(1);
+    await expect(main.getByText('Accountability')).toHaveCount(0);
+    await expectNoAxeViolations(page);
+  });
+
+  test('Terms: the clauses read as a document, without a card frame', async ({ page }) => {
+    await page.goto('/en/terms');
+    const list = page.locator('ol[data-block="terms"]');
+    await expect(list.locator(':scope > li')).toHaveCount(9);
+    const frame = await list.evaluate((element) => ({ shadow: getComputedStyle(element).boxShadow, border: getComputedStyle(element).borderTopWidth, background: getComputedStyle(element).backgroundColor }));
+    expect(frame.shadow).toBe('none');
+    expect(frame.border).toBe('0px');
+    expect(frame.background).toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
+/* ---- C5: Photo and video credits (spec 3.32, HO-8) ------------------------------------------------- */
+
+test.describe('C5 credits (spec 3.32)', () => {
+  test('every group closed behind its heading and count; the name, logo and map open above them', async ({ page }) => {
+    await page.goto('/en/credits');
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1, name: 'Photo and video credits' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: 'The Malaysia Airports name and logo' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: 'Map data' })).toBeVisible();
+    const groups = main.locator('[data-block="credits-groups"] > details');
+    expect(await groups.count()).toBeGreaterThanOrEqual(10);
+    expect(await groups.evaluateAll((items) => items.filter((item) => (item as HTMLDetailsElement).open).length)).toBe(0);
+    for (const title of await main.locator('[data-block="credits-groups"] > details:not(#credits-reuse) > summary h2').allTextContents()) expect(title, 'heading and count').toMatch(/^.+ \d+ \S+/);
+    await expect(main.locator('[data-block="credits-groups"] > details#credits-logos h2')).toHaveText('Airline and shop logos 51 logos');
+    await expect(main.locator('#credits-penang h2')).toHaveText(/^Penang \d+ photographs?$/);
+    await expectNoAxeViolations(page);
+  });
+
+  test('an anchor per asset: every listed photograph, clip, portrait and logo; a fragment opens its group in view (HO-T8)', async ({ page, request }) => {
+    const { html } = await fetchHtml(request, '/en/credits');
+    const ids = [...html.matchAll(/ id="(credit-[^"]+)"/g)].map((match) => match[1]).filter((id) => !id.startsWith('credit-desc-'));
+    expect(new Set(ids).size, 'anchors are unique').toBe(ids.length);
+    const assets = [...html.matchAll(/data-credit-asset="([^"]+)"/g)].map((match) => match[1]);
+    for (const asset of assets) expect(ids, asset).toContain(`credit-${asset}`);
+    expect(assets.length).toBeGreaterThan(40);
+    expect(ids.filter((id) => id.startsWith('credit-portrait-')).length).toBeGreaterThanOrEqual(20);
+    expect(ids.filter((id) => id.startsWith('credit-logo-')).length).toBe(51);
+    const target = `credit-${assets.find((asset) => asset.startsWith('penang')) ?? assets[10]}`;
+    await page.goto(`/en/credits#${target}`);
+    await expect(page.locator(`#${target}`)).toBeInViewport();
+    await expect(page.locator(`#${target}`).locator('xpath=ancestor::details[1]')).toHaveAttribute('open', '');
+  });
+
+  test('page groups: the home and All 39 airports, closed, each entry linking to its asset; Leadership links its group', async ({ page, request }) => {
+    const { html } = await fetchHtml(request, '/en/credits');
+    const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]));
+    for (const id of ['for-home', 'for-airports', 'for-corporate-leadership']) expect(ids.has(id), id).toBe(true);
+    await page.goto('/en/credits');
+    const home = page.locator('details#for-home');
+    await expect(home).not.toHaveAttribute('open', '');
+    await home.locator('summary').click();
+    const entries = home.locator('[data-credit-entry] a');
+    expect(await entries.count()).toBeGreaterThan(2);
+    for (const href of await entries.evaluateAll((links) => links.map((link) => link.getAttribute('href')!))) expect(ids.has(href.slice(1)), href).toBe(true);
+    const leadership = await fetchHtml(request, '/en/corporate/leadership');
+    expect(leadership.html).toContain('href="/en/credits#for-corporate-leadership"');
+  });
+
+  // Replaces round14-logos.spec.ts:128 (L-T2) and :190 (L-T4) for the credits page: the logos are a closed
+  // group now, so the marks load and are read once it is opened.
+  test('the logos group opens to every mark with its line, and each image loads (L-T2, L-T4)', async ({ page }) => {
+    await page.goto('/en/credits');
+    const group = page.locator('[data-credits-logos]');
+    await group.locator('summary').click();
+    await expect(group.getByRole('heading', { level: 3 })).toHaveText(['Airlines', 'Shops and restaurants']);
+    const items = group.locator('[data-logo-credit]');
+    await expect(items).toHaveCount(51);
+    await expect(items.first()).toContainText('trademark of');
+    await items.last().scrollIntoViewIfNeeded();
+    await page.waitForLoadState('networkidle');
+    const broken = await group.locator('img').evaluateAll((images) => (images as HTMLImageElement[]).filter((image) => image.complete && image.naturalWidth === 0).map((image) => image.src));
+    expect(broken).toEqual([]);
+    await expect(page.locator('[data-credits-typeface]')).toBeVisible();
+  });
+
+  test('Malay: the groups read in Malay', async ({ page }) => {
+    await page.goto('/ms/credits');
+    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Kredit foto dan video' })).toBeVisible();
+    await expect(page.locator('#credits-logos h2')).toHaveText('Logo syarikat penerbangan dan kedai 51 logo');
+  });
+});
+
+/* ---- C5 replacements for round-14 tests of blocks that moved ----------------------------------------- */
+
+test.describe('C5 text spacing (WCAG 1.4.12) and 125 % text', () => {
+  test.use({ reducedMotion: 'reduce' });
+  for (const [path, mode] of ['/ms/about-this-prototype', '/en/accessibility', '/ms/accessibility/statement', '/ms/privacy', '/en/credits'].flatMap((item) => [[item, 'spacing'], [item, '125']] as const)) {
+    test(`${path} (${mode === 'spacing' ? 'text spacing' : '125 % text'}): no sideways scroll, no clipped text`, async ({ page }) => {
+      // The whole preferences record: /accessibility holds the display settings, which rewrite a partial one.
+      if (mode === '125') await page.addInitScript(() => localStorage.setItem('ma:preferences:v1', JSON.stringify({ theme: 'light', textSize: 125, highContrast: false, reducedMotion: true })));
+      await page.goto(path);
+      await settle(page);
+      if (mode === '125') await expect(page.locator('html')).toHaveAttribute('data-text-size', '125');
+      else await page.addStyleTag({ content: TEXT_SPACING });
+      await page.waitForTimeout(250);
+      const report = await page.evaluate(() => {
+        const clipped: string[] = [];
+        for (const node of document.querySelectorAll<HTMLElement>('main *')) {
+          if (!node.getClientRects().length || !node.textContent?.trim()) continue;
+          if (node.closest('.sr-only') || node.closest('details:not([open]) > :not(summary)')) continue;
+          if (['IMG', 'VIDEO', 'svg', 'INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName)) continue;
+          // A table that scrolls in its own region is allowed to (WCAG 1.4.10 exception for data tables).
+          if (node.closest('[role="region"]')) continue;
+          const style = getComputedStyle(node);
+          const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
+          if (clips && (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1)) clipped.push(`${node.tagName}.${node.className}: ${node.textContent.trim().slice(0, 40)}`);
+        }
+        return { clipped, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      expect(report.overflow, 'page scrolls sideways').toBeLessThanOrEqual(0);
+      expect(report.clipped).toEqual([]);
+    });
+  }
+});
+
+/* ---- AX-T1 on stream C's listed pages (spec 8: listed pages), light and dark, reduced motion -------------- */
+
+test.describe('AX-T1: axe on C\'s listed pages, light and dark', () => {
+  test.describe.configure({ timeout: 240_000 });
+  test.use({ reducedMotion: 'reduce' });
+  const LISTED_C = ['/en/help', '/en/help/baggage', '/en/help/contact', '/en/guides', '/en/guides/departing', '/en/notices', '/en/corporate', '/en/corporate/about', '/en/corporate/leadership', '/en/corporate/news', `/en${NEWS_ARTICLE}`, '/en/about-this-prototype', '/en/accessibility', '/en/accessibility/statement', '/en/privacy', '/en/credits'];
+  for (const theme of ['light', 'dark'] as const) {
+    test(`${theme}: 0 violations on ${LISTED_C.length} pages`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.addInitScript((value) => localStorage.setItem('ma:preferences:v1', value), JSON.stringify({ theme, textSize: 100, highContrast: false, reducedMotion: true }));
+      for (const path of LISTED_C) {
+        await page.goto(path);
+        await settle(page);
+        await expect(page.locator('html'), path).toHaveAttribute('data-theme', theme);
+        await expectNoAxeViolations(page);
+      }
+    });
+  }
 });

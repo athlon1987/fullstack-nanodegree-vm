@@ -162,13 +162,18 @@ test.describe('help centre', () => {
   });
 });
 
+// Round 15 (spec 3.27, step C5): the short assistance hub. The Butterfly Effect's steps live in the
+// hidden-disabilities guide only; the statement has its own page; My needs lives on My journey.
 test.describe('accessibility hub', () => {
-  test('assistance, Butterfly Effect, settings and statement', async ({ page }) => {
+  test('assistance, the guides, facilities, display settings and the statement row', async ({ page }) => {
     await page.goto('/en/accessibility');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Assistance and accessibility' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'Hidden disabilities: the Butterfly Effect' })).toBeVisible();
-    await expect(main.getByRole('heading', { name: 'Accessibility statement' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: 'Ask for assistance' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Autism, ADHD and other hidden disabilities' })).toHaveAttribute('href', '/en/guides/neurodivergent');
+    await expect(main.getByRole('heading', { level: 2, name: 'Display settings' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Accessibility statement' })).toHaveAttribute('href', '/en/accessibility/statement');
+    await expect(main.getByRole('heading', { name: 'Hidden disabilities: the Butterfly Effect' })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
     await expect(async () => {
@@ -202,14 +207,23 @@ test.describe('fix round D', () => {
     await expectNoAxeViolations(page);
   });
 
-  test('accessibility hub: no map link while toilets are unpublished, and one list of what is missing (D-04, D-11)', async ({ page }) => {
+  // Round 15 (spec 3.27, HC-AC5): the toilets row says who to ask; the list of what is missing has one
+  // home, About this prototype #gaps-kul (it was copied word for word on /accessibility).
+  test('accessibility hub: no map link while toilets are unpublished; what is missing is listed once, on About this prototype (D-04, D-11)', async ({ page }) => {
     await page.goto('/en/accessibility');
     const main = page.getByRole('main');
     await expect(main.getByRole('link', { name: 'Show on the map' })).toHaveCount(0);
+    await expect(main.getByText('Accessible toilets: ask at an information counter')).toBeVisible();
     await expect(main.getByRole('link', { name: /Official special assistance page/ })).toHaveAttribute('href', /special-assistance/);
-    await expect(main.getByRole('heading', { level: 2, name: 'Not published yet' })).toBeVisible();
-    await expect(main.getByText(/including AirAsia, AirAsia X and Batik Air/)).toBeVisible();
-    await expect(main.getByText('CARE live chat hours: not published in our sources.')).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: 'Not published yet' })).toHaveCount(0);
+    await expect(main.getByText(/including AirAsia, AirAsia X and Batik Air/)).toHaveCount(0);
+    await expectNoAxeViolations(page);
+
+    await page.goto('/en/about-this-prototype#gaps-kul');
+    const kul = page.locator('#gaps-kul');
+    await expect(kul).toHaveAttribute('open', '');
+    await expect(kul.getByText(/including AirAsia, AirAsia X and Batik Air/)).toBeVisible();
+    await expect(kul.getByText('CARE live chat hours: not published in our sources.')).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
@@ -229,9 +243,11 @@ test.describe('fix round D', () => {
     expect(html).toContain('Prototaip ini (bukan sumber rasmi)');
   });
 
+  // Round 15 (spec 3.29 item 5): one closed row per airport, opened by its fragment.
   test('About this prototype lists what is not verified, once per airport (D-05)', async ({ page }) => {
     await page.goto('/en/about-this-prototype#gaps-kul');
     const kul = page.locator('#gaps-kul');
+    await expect(kul).toHaveAttribute('open', '');
     await expect(kul.getByRole('heading', { name: 'What this prototype has not verified at KLIA' })).toBeVisible();
     // Round 11 (floor plans: data): the KLIA note was re-checked when the floor plans were added.
     await expect(kul.getByText(/Checked against this site on 5 December 2026/)).toBeVisible();

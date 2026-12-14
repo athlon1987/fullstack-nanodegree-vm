@@ -4,6 +4,8 @@ import { lang as routeLang } from 'next/root-params';
 import { BOARD, BOARD_COMMITTEE_IDS, BOARD_COMMITTEES, LEAD_LEADER_IDS, MANAGEMENT, committeeMembers, pick } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
 import { nodeLabel } from '@/lib/nav/site-tree';
+import { creditsGroupAnchor } from '@/components/common/credit-anchor';
+import { LocaleLink } from '@/components/common/locale-link';
 import { PageSources } from '@/components/corporate/page-sources';
 import { CorporateDisclosure } from '@/components/corporate/corporate-disclosure';
 import { resolveCorporateSources } from '@/components/corporate/corporate-data.server';
@@ -148,6 +150,12 @@ export default async function CorporateLeadershipPage() {
           sourcesGroup(t('corporatePages.leadership.managementTitle'), MANAGEMENT.map((leader) => ({ label: leader.name, sources: resolveCorporateSources(leader.sources) }))),
         ]}
       />
+      {/* Round 15 (spec 3.32, HO-8): the portraits are credited in their group on /credits, which is also this page's group. */}
+      <p data-page-credits="" data-block="credits" className="type-body-sm corp-credits text-ink-2">
+        <LocaleLink href={`/credits#${creditsGroupAnchor('corporate-leadership')}`} className="link-action">
+          {t('siteNav.shared.credits.pageLink')}
+        </LocaleLink>
+      </p>
     </Container>
   );
 }
