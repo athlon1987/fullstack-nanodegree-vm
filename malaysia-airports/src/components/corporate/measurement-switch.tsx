@@ -30,7 +30,7 @@ export function MeasurementSwitch() {
   const value = useStore(measurementStore);
   const refused = useTrackingRefused();
   return (
-    <div className="rounded-lg border border-line-strong bg-surface p-4 sm:p-5">
+    <div className="legal-device p-4 sm:p-5">
       <Switch
         label={t('corporatePages.privacy.measurement.switchLabel')}
         hint={t('corporatePages.privacy.measurement.switchHint')}

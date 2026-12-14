@@ -52,6 +52,29 @@ export const GUIDE_GROUPS: readonly { id: GuideGroupId; slugs: readonly string[]
   { id: 'care', slugs: ['families', 'reduced-mobility', 'neurodivergent', 'older-travellers'] },
 ];
 
+/**
+ * Round 15 (spec 3.18): the Travel guides index, 12 equal tiles under 4 small headings, in the
+ * Travel guides menu's order and with its column titles (one label per destination). The 12th tile
+ * is the Transit section at KLIA ("Changing planes"), the section's label with its airport.
+ */
+export type GuideIndexGroupId = 'before' | 'borders' | 'extra' | 'changing';
+export const GUIDE_INDEX_GROUPS: readonly { id: GuideIndexGroupId; titleKey: TKey; slugs: readonly string[]; transitAt?: string }[] = [
+  { id: 'before', titleKey: 'siteNav.columns.beforeYouFly', slugs: ['first-time', 'departing', 'check-in', 'security', 'baggage'] },
+  { id: 'borders', titleKey: 'siteNav.columns.bordersArriving', slugs: ['immigration-customs', 'arriving'] },
+  { id: 'extra', titleKey: 'siteNav.columns.extraNeeds', slugs: ['families', 'reduced-mobility', 'neurodivergent', 'older-travellers'] },
+  { id: 'changing', titleKey: 'guidePages.r15.changingPlanes', slugs: [], transitAt: 'kul' },
+];
+
+/**
+ * Round 15 (spec 3.19, HC-D5): airport notes a guide no longer lists. On Departing, the four KLIA
+ * notes that repeated its steps 4 and 5 are merged into those steps (with their extra detail, in
+ * `src/content/guides.ts`), and the two parking notes live on the KLIA and Penang parking pages,
+ * whose car park rows carry the same facts.
+ */
+export const GUIDE_NOTE_EXCLUDE: Readonly<Record<string, readonly string[]>> = {
+  departing: ['kul-t1-check-in-level', 'kul-t1-gates-c-satellite', 'kul-t1-gates-g-h-contact-pier', 'kul-t1-gates-a-b-domestic', 'kul-ltcp-shuttle-note', 'pen-premium-parking-link-bridge'],
+};
+
 /** The guide flagged "Start here" on the hub. */
 export const START_HERE_GUIDE = 'first-time';
 

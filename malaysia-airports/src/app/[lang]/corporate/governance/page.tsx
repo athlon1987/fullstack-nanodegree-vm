@@ -1,134 +1,152 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { CORPORATE_IDENTITY, CORPORATE_LINKS, INTEGRITY_LINKS, REPORT_LIBRARY } from '@/content';
+import { INTEGRITY_LINKS, REPORT_LIBRARY, type CorporateReportYear } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
-import type { TKey } from '@/lib/i18n/translate';
+import type { TKey, Translator } from '@/lib/i18n/translate';
+import { nodeLabel } from '@/lib/nav/site-tree';
 import { ExternalLink } from '@/components/common/external-link';
-import { FactMeta } from '@/components/corporate/fact-meta';
-import { CorporateHeader } from '@/components/corporate/corporate-header';
-import { factViews, resolveCorporateSources } from '@/components/corporate/corporate-data.server';
-import { FactList } from '@/components/corporate/fact-list';
-import { LinkOutCard } from '@/components/corporate/link-out-card';
-import { PageSection } from '@/components/corporate/page-section';
-import { PrototypeNote } from '@/components/corporate/prototype-note';
+import { LocaleLink } from '@/components/common/locale-link';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
+import { PageSources } from '@/components/corporate/page-sources';
+import { CorporateDisclosure } from '@/components/corporate/corporate-disclosure';
+import { resolveCorporateSources } from '@/components/corporate/corporate-data.server';
+import { sourcesGroup } from '@/components/corporate/corporate-sources';
+import { CorporateTitle } from '@/components/corporate/corporate-title';
 import { Container } from '@/components/ui/container';
-import { Reveal } from '@/lib/motion';
+import { Icon } from '@/components/ui/icon';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = getT(toLang(await routeLang()));
-  return { alternates: languageAlternates(await routeLang(), '/corporate/governance'), title: t('corporatePages.governance.title'), description: t('corporatePages.governance.metaDescription') };
+  const lang = toLang(await routeLang());
+  const t = getT(lang);
+  return { alternates: languageAlternates(lang, '/corporate/governance'), title: nodeLabel('corp.governance', t), description: t('corporatePages.governance.metaDescription') };
 }
 
-/** Governance: ownership and oversight, agreements, privacy, scam alerts, concerns and company details. */
+/** One year of the report library: the year and its reports as links (PDFs on the corporate website). */
+function ReportYear({ entry, t }: { entry: CorporateReportYear; t: Translator }) {
+  return (
+    <li className="corp-report" data-report-year={entry.year}>
+      <h3 className="type-title-md tabular text-ink">{entry.year}</h3>
+      <ul className="corp-report-links">
+        {entry.reports.map((report) => (
+          <li key={report.kind}>
+            <ExternalLink variant="action" href={report.url} className="type-body-sm min-h-11 text-ink">
+              {t(`corporatePages.governance.reportKinds.${report.kind}` as TKey)}
+              <span className="sr-only"> {t('corporatePages.governance.reportsPdf', { year: entry.year })}</span>
+            </ExternalLink>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+/**
+ * Governance (round 15, spec 3.26): Whistleblowing; Anti-bribery; "Ownership and board ›" and
+ * "Operating Agreements ›" as links; Annual reports, the latest year open and the earlier years in
+ * one closed list. Gone: the privacy card (Privacy and the footer), the scam card (the Scam alerts
+ * help topic), the company number (About's sources) and the disclaimer card.
+ */
 export default async function CorporateGovernancePage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
-  const sources = (ids: readonly string[]) => resolveCorporateSources(ids);
+  const title = nodeLabel('corp.governance', t);
+  const integrity = resolveCorporateSources(['corp-mahb-integrity']);
+  const reports = resolveCorporateSources(['corp-mahb-annual-reports']);
+  const [latest, ...earlier] = REPORT_LIBRARY;
+  // The integrity pages are Malaysia Airports' own (official); their source is in Sources and dates.
+  const tag = <ProvenanceTagView provenance="official" label={t('provenance.official.short')} className="mt-3" />;
 
   return (
-    <>
-      <CorporateHeader t={t} current="governance" title={t('corporatePages.governance.title')} lead={t('corporatePages.governance.lead')} />
-      <Container className="flex flex-col gap-20 pt-12 pb-section sm:gap-24 sm:pt-16">
-        <Reveal as="ul" stagger className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          <li className="flex">
-            <LinkOutCard
-              className="w-full"
-              icon="landmark"
-              title={t('corporatePages.governance.ownershipTitle')}
-              links={[
-                { href: '/corporate/about#ownership', label: t('corporatePages.governance.ownershipAction') },
-                { href: '/corporate/leadership', label: t('corporatePages.governance.boardAction') },
-              ]}
-            >
-              {t('corporatePages.governance.ownershipBody')}
-            </LinkOutCard>
-          </li>
-          <li className="flex">
-            <LinkOutCard className="w-full" icon="file-text" title={t('corporatePages.governance.agreementsTitle')} links={[{ href: '/corporate/about#agreements', label: t('corporatePages.governance.agreementsAction') }]}>
-              {t('corporatePages.governance.agreementsBody')}
-            </LinkOutCard>
-          </li>
-          <li className="flex">
-            <LinkOutCard className="w-full" icon="shield-check" title={t('corporatePages.governance.privacyTitle')} links={[{ href: CORPORATE_LINKS.privacyNotice.url, label: t('corporatePages.governance.privacyAction') }, { href: '/privacy', label: t('corporatePages.governance.privacyPrototype') }]} sources={sources(CORPORATE_LINKS.privacyNotice.sources)}>
-              {t('corporatePages.governance.privacyBody')}
-            </LinkOutCard>
-          </li>
-          <li className="flex">
-            <LinkOutCard
-              className="w-full"
-              icon="megaphone"
-              title={t('corporatePages.governance.whistleTitle')}
-              links={[
-                { href: INTEGRITY_LINKS.whistleblowingProgram, label: t('corporatePages.governance.whistleProgram') },
-                { href: INTEGRITY_LINKS.whistleblowingPolicy, label: t('corporatePages.governance.whistlePolicy') },
-                { href: INTEGRITY_LINKS.reportConcern, label: t('corporatePages.governance.whistleForm') },
-              ]}
-              sources={sources(['corp-mahb-integrity'])}
-            >
-              {t('corporatePages.governance.whistleBody')}
-            </LinkOutCard>
-          </li>
-          <li className="flex">
-            <LinkOutCard
-              className="w-full"
-              icon="ban"
-              title={t('corporatePages.governance.briberyTitle')}
-              links={[
-                { href: INTEGRITY_LINKS.antiBribery, label: t('corporatePages.governance.briberyStatement') },
-                { href: INTEGRITY_LINKS.managementMessage, label: t('corporatePages.governance.briberyMessage') },
-              ]}
-              sources={sources(['corp-mahb-integrity'])}
-            >
-              {t('corporatePages.governance.briberyBody')}
-            </LinkOutCard>
-          </li>
-          <li className="flex">
-            <LinkOutCard
-              className="w-full"
-              icon="triangle-alert"
-              title={t('corporatePages.governance.scamTitle')}
-              links={[
-                { href: CORPORATE_LINKS.scamAlert.url, label: t('corporatePages.governance.scamPassenger') },
-                { href: CORPORATE_LINKS.corporateScamAlert.url, label: t('corporatePages.governance.scamCorporate') },
-              ]}
-              sources={sources([...CORPORATE_LINKS.scamAlert.sources, ...CORPORATE_LINKS.corporateScamAlert.sources])}
-            >
-              {t('corporatePages.governance.scamBody')}
-            </LinkOutCard>
-          </li>
-        </Reveal>
-
-        <PageSection id="reports" title={t('corporatePages.governance.reportsTitle')} lead={t('corporatePages.governance.reportsLead')}>
-          <ul aria-label={t('corporatePages.governance.reportsCaption')} className="flex flex-col border-t border-line">
-            {REPORT_LIBRARY.map((entry) => (
-              <li key={entry.year} className="grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
-                <h3 className="type-title-md text-ink [font-variant-numeric:tabular-nums]">{entry.year}</h3>
-                <ul className="flex flex-wrap gap-x-6 gap-y-1">
-                  {entry.reports.map((report) => {
-                    const name = t(`corporatePages.governance.reportKinds.${report.kind}` as TKey);
-                    return (
-                      <li key={report.kind}>
-                        <ExternalLink variant="action" href={report.url} className="type-body-sm min-h-11 text-ink">
-                          {name}
-                          <span className="sr-only"> {t('corporatePages.governance.reportsPdf', { year: entry.year })}</span>
-                        </ExternalLink>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
+    <Container className="corp-wrap">
+      <CorporateTitle lang={lang} title={title} lead={t('corporatePages.governance.lead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }, { name: title, path: '/corporate/governance' }]} />
+      <div className="corp-cards" data-block="integrity">
+        <section aria-labelledby="whistle-title" className="corp-card">
+          <h2 id="whistle-title" className="type-display-sm text-ink">
+            {t('corporatePages.governance.whistleTitle')}
+          </h2>
+          <p className="type-body mt-1.5 text-ink-2">{t('corporatePages.governance.whistleBody')}</p>
+          <ul className="corp-card-links">
+            <li>
+              <ExternalLink variant="action" href={INTEGRITY_LINKS.whistleblowingProgram} className="type-body-sm text-ink">
+                {t('corporatePages.governance.whistleProgram')}
+              </ExternalLink>
+            </li>
+            <li>
+              <ExternalLink variant="action" href={INTEGRITY_LINKS.whistleblowingPolicy} className="type-body-sm text-ink">
+                {t('corporatePages.governance.whistlePolicy')}
+              </ExternalLink>
+            </li>
+            <li>
+              <ExternalLink variant="action" href={INTEGRITY_LINKS.reportConcern} className="type-body-sm text-ink">
+                {t('corporatePages.governance.whistleForm')}
+              </ExternalLink>
+            </li>
           </ul>
-          <FactMeta className="mt-4" provenance="official" sources={sources(['corp-mahb-annual-reports'])} />
-        </PageSection>
-
-        <PageSection id="company" title={t('corporatePages.governance.identityTitle')}>
-          <FactList facts={factViews(CORPORATE_IDENTITY.filter((fact) => fact.id === 'registration-number'), lang)} t={t} layout="rows" />
-        </PageSection>
-
-        <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />
-      </Container>
-    </>
+          {tag}
+        </section>
+        <section aria-labelledby="bribery-title" className="corp-card">
+          <h2 id="bribery-title" className="type-display-sm text-ink">
+            {t('corporatePages.governance.briberyTitle')}
+          </h2>
+          <p className="type-body mt-1.5 text-ink-2">{t('corporatePages.governance.briberyBody')}</p>
+          <ul className="corp-card-links">
+            <li>
+              <ExternalLink variant="action" href={INTEGRITY_LINKS.antiBribery} className="type-body-sm text-ink">
+                {t('corporatePages.governance.briberyStatement')}
+              </ExternalLink>
+            </li>
+            <li>
+              <ExternalLink variant="action" href={INTEGRITY_LINKS.managementMessage} className="type-body-sm text-ink">
+                {t('corporatePages.governance.briberyMessage')}
+              </ExternalLink>
+            </li>
+          </ul>
+          {tag}
+        </section>
+      </div>
+      <ul className="corp-rows corp-links" data-block="governance-links">
+        <li>
+          <LocaleLink href="/corporate/about#ownership" className="help-row">
+            <span className="min-w-0">{t('corporatePages.governance.ownershipTitle')}</span>
+            <Icon name="chevron-right" strokeWidth={2} className="help-row-chevron" />
+          </LocaleLink>
+        </li>
+        <li>
+          <LocaleLink href="/corporate/about#agreements" className="help-row">
+            <span className="min-w-0">{t('corporatePages.governance.agreementsTitle')}</span>
+            <Icon name="chevron-right" strokeWidth={2} className="help-row-chevron" />
+          </LocaleLink>
+        </li>
+      </ul>
+      <section id="reports" aria-labelledby="reports-title" className="corp-block corp-section" data-block="reports">
+        <h2 id="reports-title" className="type-display-sm corp-block-title text-ink">
+          {t('corporatePages.governance.reportsTitle')}
+        </h2>
+        <ul aria-label={t('corporatePages.governance.reportsCaption')} className="corp-reports">
+          {latest ? <ReportYear entry={latest} t={t} /> : null}
+        </ul>
+        {earlier.length > 0 ? (
+          <CorporateDisclosure className="mt-3" summary={t('corporatePages.round15.reportsEarlier', { from: earlier[earlier.length - 1].year, to: earlier[0].year })}>
+            <ul className="corp-reports">
+              {earlier.map((entry) => (
+                <ReportYear key={entry.year} entry={entry} t={t} />
+              ))}
+            </ul>
+          </CorporateDisclosure>
+        ) : null}
+      </section>
+      <PageSources
+        t={t}
+        className="corp-sources"
+        groups={[
+          sourcesGroup(t('corporatePages.governance.whistleTitle'), [
+            { label: t('corporatePages.governance.whistleTitle'), sources: integrity },
+            { label: t('corporatePages.governance.briberyTitle'), sources: integrity },
+          ]),
+          sourcesGroup(t('corporatePages.governance.reportsTitle'), [{ label: t('corporatePages.governance.reportsTitle'), sources: reports }]),
+        ]}
+      />
+    </Container>
   );
 }

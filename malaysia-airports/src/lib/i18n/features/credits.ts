@@ -96,6 +96,20 @@ export const creditsPagesEn = {
     typefaceHeading: 'Typeface',
     typefaceLicence: 'SIL Open Font License 1.1',
   },
+  // Round 15 (spec 3.32, HO-8, step C5): every group closed behind its heading and count, an anchor per
+  // asset, and a closed group for each page that shows more than two credited assets.
+  r15: {
+    lead: 'Not Malaysia Airports’ own photographs: each comes from Wikimedia Commons under a free licence.',
+    portraits: { one: '{count} portrait', other: '{count} portraits' },
+    pagesTitle: 'Credits by page',
+    sections: {
+      klia: 'KLIA, aircraft and the KLIA Ekspres',
+      peninsula: 'Kuala Lumpur and Peninsular Malaysia',
+      food: 'Malaysian food and travel',
+    },
+    pageCount: { one: '{count} credit', other: '{count} credits' },
+    entry: '{author}, {licence}',
+  },
 };
 
 export const creditsPagesMs: typeof creditsPagesEn = {
@@ -180,5 +194,17 @@ export const creditsPagesMs: typeof creditsPagesEn = {
     typeface: 'Fon: Inter, © The Inter Project Authors, Lesen Fon Terbuka SIL 1.1. Peranti Apple memaparkan fon sistemnya sendiri, San Francisco, yang tidak dibekalkan oleh laman ini.',
     typefaceHeading: 'Fon',
     typefaceLicence: 'Lesen Fon Terbuka SIL 1.1',
+  },
+  r15: {
+    lead: 'Bukan gambar milik Malaysia Airports: setiap satu dari Wikimedia Commons di bawah lesen bebas.',
+    portraits: { one: '{count} potret', other: '{count} potret' },
+    pagesTitle: 'Kredit mengikut halaman',
+    sections: {
+      klia: 'KLIA, pesawat dan KLIA Ekspres',
+      peninsula: 'Kuala Lumpur dan Semenanjung Malaysia',
+      food: 'Makanan Malaysia dan perjalanan',
+    },
+    pageCount: { one: '{count} kredit', other: '{count} kredit' },
+    entry: '{author}, {licence}',
   },
 };

@@ -1,4 +1,5 @@
 import type { Translator } from '@/lib/i18n/translate';
+import { faqHref } from '@/lib/nav/faq-href';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { WHO_CONTACT_KEYS, WHO_HANDLES } from './help-meta';
@@ -45,7 +46,7 @@ export function WhoHandles({ t, faqs, only }: WhoHandlesProps) {
                 <td className="mt-1 @2xl:py-3">
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <LocaleLink
-                      href={`/help/${faq.topic}#${faq.id}`}
+                      href={faqHref(faq)}
                       aria-label={`${t('guidePages.help.readAnswer')}: ${faq.question}`}
                       className="link-action type-body-sm"
                     >

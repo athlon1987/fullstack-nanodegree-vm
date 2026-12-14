@@ -3,81 +3,58 @@ import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
 import { CORPORATE_LINKS } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
-import { ExternalLink } from '@/components/common/external-link';
-import { ProvenanceTag } from '@/components/common/provenance-tag';
-import { CorporateHeader } from '@/components/corporate/corporate-header';
-import { resolveCorporateSources } from '@/components/corporate/corporate-data.server';
-import { FactMeta } from '@/components/corporate/fact-meta';
-import { MissingFact } from '@/components/corporate/missing-fact';
-import { LinkOutCard } from '@/components/corporate/link-out-card';
-import { PrototypeNote } from '@/components/corporate/prototype-note';
+import { nodeLabel } from '@/lib/nav/site-tree';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
+import { PageSources } from '@/components/corporate/page-sources';
+import { provenanceOf, resolveCorporateSources } from '@/components/corporate/corporate-data.server';
+import { sourcesGroup } from '@/components/corporate/corporate-sources';
+import { CorporateTitle } from '@/components/corporate/corporate-title';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
-import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = getT(toLang(await routeLang()));
-  return { alternates: languageAlternates(await routeLang(), '/corporate/careers'), title: t('corporatePages.careers.title'), description: t('corporatePages.careers.metaDescription') };
+  const lang = toLang(await routeLang());
+  const t = getT(lang);
+  return { alternates: languageAlternates(lang, '/corporate/careers'), title: nodeLabel('corp.careers', t), description: t('corporatePages.careers.metaDescription') };
 }
 
-/** Careers: the official portal, what is not published, and how to apply safely. */
+/**
+ * Careers (round 15, spec 3.26): the portal card with two lines, "Programmes are listed on the
+ * portal" and "Apply only through the official portal; never pay a fee" (the one careers line that
+ * stays, HO-1: an application here would otherwise look real). Gone: the leaders card (Leadership is
+ * their page), the "not published" programmes card and the disclaimer card.
+ */
 export default async function CorporateCareersPage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
-  const portalSources = resolveCorporateSources([...CORPORATE_LINKS.careers.sources, ...CORPORATE_LINKS.careersLeaders.sources]);
+  const title = nodeLabel('corp.careers', t);
+  const portalSources = resolveCorporateSources(CORPORATE_LINKS.careers.sources);
+  const scamSources = resolveCorporateSources(CORPORATE_LINKS.scamAlert.sources);
 
   return (
-    <>
-      <CorporateHeader t={t} current="careers" title={t('corporatePages.careers.title')} lead={t('corporatePages.careers.lead')} />
-      <Container className="flex flex-col gap-12 pt-12 pb-section sm:pt-16">
-        <section aria-labelledby="careers-portal" className="relative overflow-hidden rounded-xl bg-inverse px-5 py-8 text-on-inverse sm:px-10 sm:py-12">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-            <div className="min-w-0">
-              <span aria-hidden="true" className="mb-5 flex size-12 items-center justify-center rounded-md border border-on-inverse-dim/40">
-                <Icon name="users" size="lg" strokeWidth={1.5} />
-              </span>
-              <h2 id="careers-portal" className="type-display-md">
-                {t('corporatePages.careers.portalTitle')}
-              </h2>
-              <p className="type-body-lg mt-3 max-w-reading text-on-inverse-dim">{t('corporatePages.careers.portalBody')}</p>
-            </div>
-            <a
-              href={CORPORATE_LINKS.careers.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-md bg-on-inverse px-5 text-base font-semibold text-inverse transition-opacity duration-fast hover:opacity-90 lg:self-end"
-            >
-              {t('corporatePages.careers.portalAction')}
-              <Icon name="arrow-up-right" size="sm" strokeWidth={1.75} />
-              <span className="sr-only"> ({t('common.labels.newTab')})</span>
-            </a>
-          </div>
-        </section>
-        <FactMeta provenance="official" sources={portalSources} className="-mt-6" />
-
-        <Reveal stagger className="grid gap-5 lg:grid-cols-3">
-          <LinkOutCard icon="landmark" title={t('corporatePages.about.leadership.title')} links={[{ href: CORPORATE_LINKS.careersLeaders.url, label: t('corporatePages.careers.leadersAction') }]} sources={resolveCorporateSources(CORPORATE_LINKS.careersLeaders.sources)}>
-            {t('corporatePages.careers.leadersBody')}
-          </LinkOutCard>
-          <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
-            <h2 className="type-title-md text-ink">{t('corporatePages.careers.programmesTitle')}</h2>
-            <MissingFact t={t} officialUrl={CORPORATE_LINKS.careers.url} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="type-title-md text-ink">{t('corporatePages.careers.safetyTitle')}</h2>
-              <ProvenanceTag provenance="suggestion" length="short" />
-            </div>
-            <p className="type-body text-ink-2">{t('corporatePages.careers.safetyBody')}</p>
-            <ExternalLink variant="action" href={CORPORATE_LINKS.scamAlert.url} className="type-body-sm mt-auto text-ink">
-              {t('corporatePages.careers.safetyAction')}
-            </ExternalLink>
-            <FactMeta provenance="official" sources={resolveCorporateSources(CORPORATE_LINKS.scamAlert.sources)} />
-          </div>
-        </Reveal>
-
-        <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />
-      </Container>
-    </>
+    <Container className="corp-wrap">
+      <CorporateTitle lang={lang} title={title} lead={t('corporatePages.careers.lead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }, { name: title, path: '/corporate/careers' }]} />
+      <section aria-labelledby="careers-portal" className="corp-portal" data-block="careers-portal">
+        <Icon name="users" strokeWidth={1.5} className="corp-portal-icon" />
+        <h2 id="careers-portal" className="type-display-sm text-ink">
+          {t('corporatePages.careers.portalTitle')}
+        </h2>
+        <ul className="corp-portal-lines">
+          <li>{t('corporatePages.round15.portalProgrammes')}</li>
+          <li>{t('corporatePages.round15.portalSafety')}</li>
+        </ul>
+        <a href={CORPORATE_LINKS.careers.url} target="_blank" rel="noopener noreferrer" className="corp-portal-action">
+          {t('corporatePages.careers.portalAction')}
+          <Icon name="arrow-up-right" size="sm" strokeWidth={2} />
+          <span className="sr-only"> ({t('common.labels.newTab')})</span>
+        </a>
+        <ProvenanceTagView provenance={provenanceOf(portalSources)} label={t(`provenance.${provenanceOf(portalSources)}.short`)} className="mt-4" />
+      </section>
+      <PageSources
+        t={t}
+        className="corp-sources"
+        groups={[sourcesGroup(undefined, [{ label: t('corporatePages.careers.portalTitle'), sources: portalSources }, { label: t('corporatePages.careers.safetyTitle'), sources: scamSources }])]}
+      />
+    </Container>
   );
 }

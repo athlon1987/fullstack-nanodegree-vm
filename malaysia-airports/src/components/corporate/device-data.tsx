@@ -148,10 +148,10 @@ export function DeviceData() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-lg border border-line-strong bg-surface">
+      <div className="legal-device">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
           <h3 className="type-title-sm text-ink">{t('corporatePages.privacy.stored.deviceTitle')}</h3>
-          {entries.length > 0 ? <p className="type-caption text-ink-2">{t.count('corporatePages.privacy.stored.deviceCount', entries.length)}</p> : null}
+          {entries.length > 0 ? <p className="type-body-sm text-ink">{t.count('corporatePages.privacy.stored.deviceCount', entries.length)}</p> : null}
         </div>
         {entries.length > 0 ? (
           <ul aria-label={t('corporatePages.privacy.stored.deviceTitle')} className="divide-y divide-line">
@@ -160,8 +160,8 @@ export function DeviceData() {
               return (
                 <li key={`${entry.area}:${entry.key}`} className="grid gap-x-6 gap-y-1 px-5 py-3 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] sm:items-baseline">
                   <code className="type-data-sm break-all text-ink">{entry.key}</code>
-                  <span className="type-body-sm text-ink-2">{label ? t(label) : t('corporatePages.privacy.stored.deviceOther')}</span>
-                  <span className="type-caption tabular text-ink-3">
+                  <span className="type-body text-ink">{label ? t(label) : t('corporatePages.privacy.stored.deviceOther')}</span>
+                  <span className="type-body-sm tabular text-ink">
                     {t(`corporatePages.privacy.stored.${entry.area}`)} · {t('corporatePages.privacy.stored.bytes', { size: entry.size })}
                   </span>
                 </li>

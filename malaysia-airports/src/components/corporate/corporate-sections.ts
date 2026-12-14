@@ -25,7 +25,8 @@ export const CORPORATE_SECTIONS: readonly CorporateSectionMeta[] = [
   { id: 'careers', href: '/corporate/careers', label: 'corporatePages.nav.careers', description: 'corporatePages.home.sections.careers', icon: 'users' },
   { id: 'media', href: '/corporate/news', label: 'corporatePages.nav.media', description: 'corporatePages.home.sections.media', icon: 'newspaper' },
   { id: 'governance', href: '/corporate/governance', label: 'corporatePages.nav.governance', description: 'corporatePages.home.sections.governance', icon: 'shield-check' },
-  { id: 'contact', href: '/corporate/contact', label: 'corporatePages.nav.contact', description: 'corporatePages.home.sections.contact', icon: 'phone' },
+  // Round 15 (D-16): the one contact page; `/corporate/contact` redirects there (S0.4).
+  { id: 'contact', href: '/help/contact#corporate-office', label: 'corporatePages.nav.contact', description: 'corporatePages.home.sections.contact', icon: 'phone' },
 ];
 
 export function corporateSection(id: CorporateSectionId): CorporateSectionMeta {

@@ -6,3 +6,2707 @@
  * tokens (--header-h, --local-nav-h, --sticky-stack, --menu-panel-*, --tile-*, --shadow-tile) and do
  * not redefine them. Landed empty by S0.3.
  */
+
+/* ------------------------------------------------------------------------------------------
+ * C1: the help centre, help topics and the one contact page (spec 3.14 to 3.16; mockups help-*).
+ * One column, 61.25rem wide from 48rem (the mockup's `help-wrap`), the page colour behind white
+ * cards: the 9 equal tiles (TileGrid lines=3), one card of rows, one contact row, Sources and dates.
+ * --------------------------------------------------------------------------------------- */
+.help-wrap {
+  padding-bottom: 4rem;
+}
+@media (width >= 48rem) {
+  .help-wrap {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+
+/* The title: "Help" on phones (the destination's label), "How can we help?" from 48rem, centred. */
+.help-title {
+  margin-top: 1.5rem;
+  text-wrap: balance;
+}
+.help-title-desktop {
+  display: none;
+}
+@media (width >= 48rem) {
+  .help-title {
+    margin-top: 3.5rem;
+    text-align: center;
+  }
+  .help-title-phone {
+    display: none;
+  }
+  .help-title-desktop {
+    display: inline;
+  }
+}
+
+/* The one search: a quiet pill (52 px phone, 60 px desktop), no shadow, the control line. */
+.help-search {
+  margin-top: 1rem;
+}
+.help-find {
+  position: relative;
+  display: flex;
+  height: 3.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1.125rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  container-type: inline-size;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+.help-find:hover {
+  border-color: var(--color-ink-2);
+}
+.help-find:has(input:focus-visible) {
+  border-color: var(--color-ink);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.help-find-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  color: var(--color-ink-3);
+}
+.help-find-field {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  align-self: stretch;
+}
+.help-find-input {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  outline: none;
+}
+.help-find-input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.help-find-placeholder {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 0 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink-3);
+  white-space: nowrap;
+}
+.help-find-input:not(:placeholder-shown) + .help-find-placeholder {
+  display: none;
+}
+.help-find-long {
+  display: none;
+}
+/* With wider text spacing (WCAG 1.4.12) the hint is cut with an ellipsis, never pushed out of the field. */
+.help-find-short,
+.help-find-long {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* WCAG 1.4.12: with text spacing a long Malay word ("kebolehcapaian") is wider than a phone tile; it
+   breaks inside the word rather than pushing the grid off the screen. No effect at normal spacing.
+   (S0's .tile-name has overflow-wrap: normal; the general fix is requested for integration.) */
+:is([data-block='help-topics'], [data-block='corporate-sections'], .corp-panel-tiles) .tile-name {
+  overflow-wrap: anywhere;
+}
+@container (width >= 30rem) {
+  .help-find-short {
+    display: none;
+  }
+  .help-find-long {
+    display: inline;
+  }
+}
+@media (width >= 48rem) {
+  .help-search {
+    max-width: 45rem;
+    margin: 1.75rem auto 0;
+  }
+  .help-find {
+    height: 3.75rem;
+    padding: 0 1.5rem;
+  }
+  .help-find-input,
+  .help-find-placeholder {
+    font-size: var(--text-lg);
+  }
+}
+.help-search-status {
+  margin-top: 0.75rem;
+  padding: 0 0.5rem;
+}
+.help-results {
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-results > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.help-results-empty {
+  padding: 1rem;
+}
+.help-result {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+}
+.help-result:hover .text-ink {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The nine topics. */
+.help-topics {
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .help-topics {
+    margin-top: 2.5rem;
+  }
+}
+
+/* Blocks below the first screen: 56 px apart on phones, 88 px from 48rem (the mockup's `.blk`). */
+.help-block {
+  margin-top: 3.5rem;
+}
+.help-block-title {
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+@media (width >= 48rem) {
+  .help-block {
+    margin-top: 5.5rem;
+  }
+  .help-block-title {
+    margin-bottom: 1.5rem;
+  }
+}
+
+/* One card of rows (common questions, contact channels). */
+.help-rows {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-rows > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.help-row {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.help-row:hover > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.help-row-answer {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.help-row-chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-3);
+}
+@media (width >= 48rem) {
+  .help-row {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* The one contact row (help centre) and the one exit row (each topic). */
+.help-call {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.help-call-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  color: var(--color-primary-ink);
+}
+.help-call-number {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+/* Round D (D-15): a phone number is a 44 px tap target; the negative margins keep the row's height. */
+.help-call-number,
+.help-channel-value[href^='tel:'] {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-block: -0.5625rem;
+}
+.help-call-all {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.help-call-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .help-call {
+    padding: 1rem 1.5rem;
+  }
+}
+.help-sources {
+  margin-top: 2.5rem;
+}
+
+/* Topic pages: "‹ Help", the title and one line, then the questions. */
+.back-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  margin-left: -0.25rem;
+  padding: 0 0.25rem;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-primary-ink);
+  text-decoration: none;
+}
+.back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .back-link {
+    margin-top: 2rem;
+  }
+}
+.help-topic-title {
+  margin-top: 0.25rem;
+  text-wrap: balance;
+}
+.help-topic-lead {
+  margin-top: 0.75rem;
+  max-width: 42rem;
+}
+.help-topic-questions {
+  margin-top: 2rem;
+}
+@media (width >= 48rem) {
+  .help-topic-questions {
+    margin-top: 2.5rem;
+  }
+}
+
+/* A question: a native disclosure row; the answer opens with who handles it. */
+.help-faqs {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-faqs > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.help-faq {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.help-faq > summary {
+  display: flex;
+  min-height: 3.5rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  list-style: none;
+}
+.help-faq > summary::-webkit-details-marker {
+  display: none;
+}
+.help-faq-question {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.help-faq > summary:hover .help-faq-question {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.help-faq-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.help-faq-icon[data-when='open'],
+.help-faq[open] .help-faq-icon[data-when='closed'] {
+  display: none;
+}
+.help-faq[open] .help-faq-icon[data-when='open'] {
+  display: block;
+}
+.help-faq-answer {
+  padding: 0 1rem 1.25rem;
+  max-width: 46rem;
+}
+.help-faq-who {
+  margin-bottom: 0.5rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.help-faq-who strong {
+  font-weight: 600;
+}
+.help-faq:target > summary {
+  box-shadow: inset 3px 0 0 var(--color-primary-ink);
+}
+@media (width >= 48rem) {
+  .help-faq > summary {
+    padding: 1rem 1.5rem;
+  }
+  .help-faq-answer {
+    padding: 0 1.5rem 1.5rem;
+  }
+}
+@media (forced-colors: active) {
+  .help-rows,
+  .help-faqs,
+  .help-call,
+  .help-results,
+  .help-find {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.help-rows, .help-faqs, .help-call, .help-results),
+[data-contrast='high'] :is(.help-rows, .help-faqs, .help-call, .help-results) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* "Related: …" and the exit row. */
+.help-related {
+  margin-top: 1.5rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+.help-topic-exit {
+  margin-top: 1.5rem;
+}
+
+/* Feedback and complaints: "If it is not resolved", three numbered steps. */
+.help-escalation {
+  margin-top: 2rem;
+}
+.help-steps {
+  display: grid;
+  gap: 0.5rem;
+}
+.help-step {
+  display: flex;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-step-number {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary-ink);
+}
+.help-step .link-action {
+  margin-top: 0.25rem;
+}
+
+/* Contact Malaysia Airports: the channels as rows, the group line first. */
+.help-channels {
+  margin-top: 1.25rem;
+}
+.help-channel {
+  display: flex;
+  gap: 0.875rem;
+  padding: 0.625rem 1rem;
+}
+.help-channel-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.125rem;
+  flex: none;
+  color: var(--color-primary-ink);
+}
+.help-channel-label {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.help-channel-value {
+  display: inline-block;
+  margin-top: 0.125rem;
+  font-size: var(--text-base);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.help-channel-value-plain {
+  margin-top: 0.125rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.help-channel:first-child .help-channel-value {
+  font-size: var(--text-lg);
+}
+@media (width >= 48rem) {
+  .help-channels {
+    margin-top: 2rem;
+  }
+  .help-channel {
+    padding: 1rem 1.5rem;
+  }
+}
+.help-office .help-channel-label + .help-channel-value-plain {
+  max-width: 36rem;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C2: the corporate local nav (spec 3.24; the airport local nav's rules, LN-1, LN-2). 48 px on
+ * phones, 52 px from 48rem (`--local-nav-h`), border included; a frosted white bar (the fill and blur
+ * on a pseudo-element, so the bar stays a plain containing block for its panel). Sticky position
+ * and z-index are the shared rule (`[data-local-nav]`, globals.css). Two items: the place's name and
+ * Sections. While the panel is open the bar is lifted above the site header and the phone bar.
+ * --------------------------------------------------------------------------------------- */
+.corp-nav {
+  isolation: isolate;
+  height: var(--local-nav-h);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+.corp-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+.corp-nav[data-open] {
+  z-index: 45;
+}
+.corp-nav-bar {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 1.25rem;
+}
+.corp-nav-name {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 1.1875rem;
+  line-height: 1.26;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-md);
+  color: var(--color-ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.corp-nav-name:hover,
+.corp-nav-name:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.corp-nav-actions {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+}
+.corp-nav-sections {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.corp-nav-sections:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .corp-nav-name,
+  .corp-nav-sections {
+    min-height: 2.25rem;
+  }
+}
+
+/* The Sections panel: it hangs from the bar's bottom edge across the full width. Phones: a sheet
+   with rounded bottom corners over the dimmed page (modal). From 48rem: a flat flyout; "Company
+   overview ›" and "Malaysia Airports website ↗" share the top row, the tiles one row below. */
+.corp-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+}
+.corp-panel-surface {
+  position: relative;
+  z-index: 1;
+  max-height: var(--corp-panel-max-h, 80dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.875rem 0 1.125rem;
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+  background-color: var(--color-page);
+  box-shadow: 0 24px 48px -16px rgb(7 12 34 / 0.45);
+}
+.corp-panel-grid {
+  display: flex;
+  flex-direction: column;
+}
+.corp-panel-overview,
+.corp-panel-official {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  text-decoration: none;
+}
+.corp-panel-overview {
+  margin-bottom: 0.5rem;
+  color: var(--color-ink);
+}
+.corp-panel-overview[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.corp-panel-official {
+  margin-top: 0.625rem;
+  color: var(--color-primary-ink);
+}
+.corp-panel-overview:hover,
+.corp-panel-official:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.corp-panel-dim {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(100dvh - var(--sticky-stack));
+  background-color: var(--menu-panel-backdrop);
+  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
+  backdrop-filter: blur(var(--menu-panel-blur));
+}
+@media (width >= 48rem) {
+  .corp-panel-surface {
+    padding: 1.5rem 0 2rem;
+    border-radius: 0;
+    box-shadow: 0 24px 48px -24px rgb(7 12 34 / 0.4);
+  }
+  .corp-panel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'ovw official' 'tiles tiles';
+    align-items: center;
+    column-gap: 1.75rem;
+  }
+  .corp-panel-overview {
+    grid-area: ovw;
+    min-height: 2rem;
+    justify-self: start;
+    margin-bottom: 1rem;
+  }
+  .corp-panel-official {
+    grid-area: official;
+    min-height: 2rem;
+    margin: 0 0 1rem;
+  }
+  .corp-panel-tiles {
+    grid-area: tiles;
+  }
+}
+@media (forced-colors: active) {
+  .corp-panel-surface {
+    border-bottom: 1px solid CanvasText;
+  }
+}
+/* Under either reduced-motion source nothing in the bar or its panel transitions (RM-T1). */
+@media (prefers-reduced-motion: reduce) {
+  .corp-nav * {
+    transition-property: none;
+  }
+}
+html:where([data-motion='reduce'], [data-motion='reduced']) .corp-nav * {
+  transition-property: none;
+}
+/* The nine corporate tiles: five a row from a 40rem panel, so the longest names ("Sustainability",
+   "Contact Malaysia Airports", "Perniagaan dengan kami") fit two lines without a cut word; one row
+   of nine (116 px cells at 1440) could not hold them. */
+@container (width >= 40rem) {
+  .corp-panel-tiles > .tile-grid {
+    --tile-cols: 5;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C2: corporate pages (spec 3.25, 3.26). The help centre's calm: one column on the page colour,
+ * white cards of rows, closed disclosures, one Sources and dates at the end. 61.25rem wide from 48rem
+ * like Help; the company overview is wider (its tiles and still).
+ * --------------------------------------------------------------------------------------- */
+.corp-wrap {
+  padding-bottom: 4rem;
+}
+@media (width >= 48rem) {
+  .corp-wrap {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+.corp-title {
+  padding-top: 1.5rem;
+}
+.corp-title-h1 {
+  text-wrap: balance;
+}
+.corp-title-lead {
+  margin-top: 0.75rem;
+  max-width: 42rem;
+}
+.corp-back {
+  margin-top: -0.75rem;
+}
+@media (width >= 48rem) {
+  .corp-title {
+    padding-top: 3rem;
+  }
+  .corp-back {
+    margin-top: -1rem;
+  }
+}
+.corp-jump {
+  margin-top: 1.25rem;
+}
+
+/* Blocks: 56 px apart on phones, 88 px from 48rem (the help centre's rhythm). */
+.corp-block {
+  margin-top: 3.5rem;
+}
+.corp-block-title {
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+.corp-first {
+  margin-top: 2.5rem;
+}
+@media (width >= 48rem) {
+  .corp-block {
+    margin-top: 5rem;
+  }
+  .corp-block-title {
+    margin-bottom: 1.5rem;
+  }
+  .corp-first {
+    margin-top: 3rem;
+  }
+}
+.corp-section {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.corp-more {
+  margin-top: 1rem;
+  display: inline-flex;
+}
+.corp-sources {
+  margin-top: 3.5rem;
+}
+.corp-credits {
+  margin-top: 1.5rem;
+}
+.corp-sources-article {
+  margin-top: 2.5rem;
+}
+
+/* A card of rows: label, value, note, the one tag. */
+.corp-rows {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-rows > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.corp-rows-flat {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.corp-row {
+  padding: 1rem;
+}
+.corp-row-label {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-sm);
+  color: var(--color-ink);
+}
+.corp-row-value {
+  margin-top: 0.25rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.corp-row-note {
+  margin-top: 0.25rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink-2);
+}
+.corp-row-tag {
+  margin-top: 0.625rem;
+}
+@media (width >= 48rem) {
+  .corp-row {
+    padding: 1.125rem 1.5rem;
+  }
+}
+.corp-rows-flat .corp-row {
+  padding-inline: 0;
+}
+
+/* A closed list ("13 earlier, 1992 to 2025", "Privatisation details", "Group companies (5)"). */
+.corp-disclosure {
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.corp-disclosure > summary {
+  display: flex;
+  min-height: 3.5rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-ink);
+  list-style: none;
+}
+.corp-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.corp-disclosure > summary:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.corp-disclosure-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.corp-disclosure-icon[data-when='open'],
+.corp-disclosure[open] .corp-disclosure-icon[data-when='closed'] {
+  display: none;
+}
+.corp-disclosure[open] .corp-disclosure-icon[data-when='open'] {
+  display: block;
+}
+.corp-disclosure-body {
+  padding: 0 1rem 1rem;
+}
+@media (width >= 48rem) {
+  .corp-disclosure > summary {
+    padding: 0.75rem 1.5rem;
+  }
+  .corp-disclosure-body {
+    padding: 0 1.5rem 1.25rem;
+  }
+}
+.corp-disclosures {
+  display: grid;
+  gap: 0.75rem;
+}
+.corp-milestones {
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-disclosure .corp-milestones {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+@media (width >= 48rem) {
+  .corp-milestones {
+    padding: 1.5rem;
+  }
+}
+
+/* The company overview: title and the desktop still side by side, the nine tiles, figures, news. */
+@media (width >= 48rem) {
+  .corp-overview {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+.corp-overview-head {
+  display: grid;
+  align-items: end;
+  gap: 1.5rem;
+}
+.corp-overview-still {
+  display: none;
+}
+@media (width >= 48rem) {
+  .corp-overview-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  }
+  .corp-overview-still {
+    display: block;
+    height: 11rem;
+    overflow: hidden;
+    margin-top: 3rem;
+    border-radius: var(--radius-xl);
+    background-color: var(--color-page-subtle);
+  }
+}
+.corp-overview-sections {
+  margin-top: 1.5rem;
+}
+@media (width >= 48rem) {
+  .corp-overview-sections {
+    margin-top: 2.5rem;
+  }
+}
+.corp-numbers {
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-numbers-row {
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.corp-numbers-row > li {
+  display: inline;
+}
+/* The dot is decoration: its alternative text is empty, so it is not read out. */
+.corp-numbers-row > li + li::before {
+  content: ' · ';
+  content: ' · ' / '';
+  color: var(--color-ink-2);
+}
+.corp-numbers-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin-top: 0.75rem;
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.corp-numbers .corp-more {
+  margin-top: 0.75rem;
+}
+@media (width >= 48rem) {
+  .corp-numbers {
+    padding: 1.5rem;
+  }
+}
+
+/* News rows (overview, media centre, article): the whole row is one link. */
+.corp-news-row {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  text-decoration: none;
+}
+.corp-news-meta {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  color: var(--color-ink-2);
+}
+.corp-news-title {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.corp-news-row:hover .corp-news-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .corp-news-row {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* "How busy": four figures in one row (two by two on phones). */
+.corp-asof {
+  margin: -0.5rem 0 1rem;
+  font-size: var(--text-base);
+  color: var(--color-ink);
+}
+.corp-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tile-gap);
+}
+.corp-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-figure-label {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.corp-figure-value {
+  order: -1;
+  font-size: 1.5rem;
+  line-height: 1.17;
+  font-weight: 600;
+  letter-spacing: var(--tracking-display-sm);
+  color: var(--color-ink);
+}
+.corp-figure > dd:last-child {
+  margin-top: auto;
+}
+@media (width >= 48rem) {
+  .corp-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .corp-figure {
+    padding: 1.25rem;
+  }
+}
+.corp-note {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+
+/* Business with us: the warning in two lines, seven equal tiles, one line to Contact. */
+.corp-warning {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-warning-border, var(--color-line-strong));
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.corp-warning-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.0625rem;
+  flex: none;
+  color: var(--color-warning-fg, var(--color-ink));
+}
+.corp-areas-block {
+  margin-top: 1.5rem;
+}
+.corp-areas {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--tile-gap);
+}
+.corp-area {
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-area-icon {
+  width: var(--tile-icon);
+  height: var(--tile-icon);
+  margin-bottom: 0.375rem;
+  color: var(--color-primary-ink);
+}
+@media (width >= 40rem) {
+  .corp-areas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 64rem) {
+  .corp-areas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .corp-area {
+    padding: 1.25rem;
+  }
+}
+.corp-cta {
+  margin-top: 1.5rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+/* Careers: the portal card. */
+.corp-portal {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-portal-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: 0.75rem;
+  color: var(--color-primary-ink);
+}
+.corp-portal-lines {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.corp-portal-action {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-on-primary);
+  text-decoration: none;
+}
+.corp-portal-action:hover {
+  opacity: 0.92;
+}
+@media (width >= 48rem) {
+  .corp-portal {
+    padding: 2rem;
+  }
+}
+
+/* Governance: two cards, two link rows, the report library. */
+.corp-cards {
+  display: grid;
+  gap: var(--tile-gap);
+  margin-top: 2rem;
+}
+.corp-card {
+  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-card-links {
+  display: grid;
+  margin-top: 0.5rem;
+}
+@media (width >= 48rem) {
+  .corp-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .corp-card {
+    padding: 1.5rem;
+  }
+}
+.corp-links {
+  margin-top: 0.75rem;
+}
+.corp-reports {
+  display: grid;
+}
+.corp-reports > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.corp-report {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding: 0.75rem 0;
+}
+.corp-report-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+@media (width >= 40rem) {
+  .corp-report {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+section > .corp-reports {
+  padding: 0.25rem 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+
+/* Leadership: the Board or management switch (radios over CSS), the committees. */
+.corp-switch-group {
+  margin-top: 1.5rem;
+}
+.corp-switch {
+  display: inline-flex;
+  max-width: 100%;
+  margin-bottom: 1.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+}
+.corp-switch-option {
+  position: relative;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 1rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  text-align: center;
+}
+.corp-switch-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.corp-switch-option:has(.corp-switch-input:checked) {
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  color: var(--color-ink);
+}
+.corp-switch-option:has(.corp-switch-input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .corp-switch-option:has(.corp-switch-input:checked) {
+    outline: 2px solid CanvasText;
+  }
+}
+.corp-switch-panel {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.corp-committees {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .corp-committees {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The news article. */
+.corp-article-meta {
+  margin-top: 0.75rem;
+  font-size: var(--text-base);
+  color: var(--color-ink);
+}
+.corp-article-body {
+  margin-top: 2rem;
+}
+.corp-chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 1rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.corp-chip:hover {
+  border-color: var(--color-ink);
+}
+.corp-table {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (forced-colors: active) {
+  .corp-rows,
+  .corp-disclosure,
+  .corp-numbers,
+  .corp-figure,
+  .corp-area,
+  .corp-portal,
+  .corp-card,
+  .corp-milestones,
+  .corp-table {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.corp-rows, .corp-disclosure, .corp-numbers, .corp-figure, .corp-area, .corp-portal, .corp-card, .corp-milestones, .corp-table),
+[data-contrast='high'] :is(.corp-rows, .corp-disclosure, .corp-numbers, .corp-figure, .corp-area, .corp-portal, .corp-card, .corp-milestones, .corp-table) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* The corporate office block on the contact page sits 40 px under the channels. */
+.help-contact .help-office {
+  margin-top: 2.5rem;
+}
+/* News rows: the spec's ~110 px phone rows, ~90 px from 48rem (natural height, generous). */
+.corp-news-row {
+  padding-block: 1.125rem;
+}
+.corp-news-title {
+  margin-top: 0.25rem;
+}
+@media (width >= 48rem) {
+  .corp-news-row {
+    padding-block: 1.25rem;
+  }
+}
+/* Business with us: the icon beside the title, so seven tiles stay short. */
+.corp-area {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.625rem;
+  align-content: start;
+}
+.corp-area-icon {
+  margin: 0.125rem 0 0;
+}
+.corp-area > p {
+  grid-column: 1 / -1;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C3: Travel notices (spec 3.17). One reading column (48rem from 48rem), the h1 and one line, then
+ * the list at once: a place heading (h2, 24 px) over one white card of rows per place; "Past notices"
+ * closed; the demonstration panel after the list; Sources and dates.
+ * --------------------------------------------------------------------------------------- */
+.notices-wrap {
+  padding-bottom: 1.5rem;
+}
+@media (width >= 48rem) {
+  .notices-wrap {
+    max-width: calc(48rem + 2 * var(--spacing-gutter));
+  }
+}
+.notices-title {
+  margin-top: 0.75rem;
+  text-wrap: balance;
+}
+.notices-lead {
+  margin-top: 0.5rem;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+@media (width >= 48rem) {
+  .notices-title {
+    margin-top: 3.5rem;
+  }
+  .notices-lead {
+    margin-top: 0.75rem;
+  }
+}
+.notice-groups {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .notice-groups {
+    gap: 2.5rem;
+    margin-top: 2.5rem;
+  }
+}
+.notice-group-title {
+  margin-bottom: 0.5rem;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.notice-filters {
+  display: grid;
+  gap: 1rem 2rem;
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (width >= 40rem) {
+  .notice-filters {
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+/* One card of rows; each row a native disclosure. */
+.notice-rows {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.notice-rows > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.notice-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.notice-summary::-webkit-details-marker {
+  display: none;
+}
+.notice-summary:hover .notice-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.notice-icon {
+  display: inline-block;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 0.5rem;
+  vertical-align: -0.1875rem;
+}
+.notice-head {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.notice-title {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+/* The dates and the state on one line of parts: a date is never split ("1 January 2027"); the parts
+   wrap between them, each separated by a middle dot that screen readers skip. */
+.notice-when,
+.notice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink-2);
+}
+/* Each part wraps as a whole (it breaks inside only when longer than the line), and its separator
+   trails it, so a wrapped line never starts with a dot. */
+.notice-when > span,
+.notice-meta > span {
+  flex: none;
+  max-width: 100%;
+}
+.notice-when > span:not([data-tag]):has(+ span:not([data-tag]))::after,
+.notice-meta > span:not([data-tag]):has(+ span:not([data-tag]))::after {
+  content: '·' / '';
+  padding: 0 0.375rem;
+}
+.notice-when > [data-tag],
+.notice-meta > [data-tag] {
+  margin-left: 0.5rem;
+}
+.notice-alert {
+  font-weight: 600;
+  color: var(--color-critical-fg);
+}
+.notice-toggle {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  color: var(--color-ink-2);
+}
+.notice-toggle[data-when='open'],
+.notice[open] .notice-toggle[data-when='closed'] {
+  display: none;
+}
+.notice[open] .notice-toggle[data-when='open'] {
+  display: block;
+}
+.notice-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 1rem 1.125rem;
+}
+.notice-text {
+  max-width: 40rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+@media (width >= 48rem) {
+  .notice-summary {
+    padding: 1rem 1.5rem;
+  }
+  .notice-body {
+    padding: 0 1.5rem 1.375rem;
+  }
+}
+
+/* Past notices: a closed card like Sources and dates; its rows sit inside without a second card. */
+.notices-past-block {
+  margin-top: 1rem;
+}
+.notices-past {
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.notices-past-summary {
+  display: flex;
+  min-height: 3.25rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-lg);
+  list-style: none;
+}
+.notices-past-summary::-webkit-details-marker {
+  display: none;
+}
+.notices-past-title {
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.notices-past-summary:hover .notices-past-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.notices-past-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.notices-past-icon[data-when='open'],
+.notices-past[open] .notices-past-icon[data-when='closed'] {
+  display: none;
+}
+.notices-past[open] .notices-past-icon[data-when='open'] {
+  display: block;
+}
+.notices-past-body {
+  border-top: 1px solid var(--color-line);
+}
+.notices-past-body .notice-rows {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  box-shadow: none;
+}
+@media (width >= 48rem) {
+  .notices-past-summary {
+    padding: 0 1.5rem;
+  }
+}
+.notices-demo {
+  margin-top: 1rem;
+}
+.notices-sources {
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .notices-past-block,
+  .notices-demo {
+    margin-top: 2.5rem;
+  }
+}
+@media (forced-colors: active) {
+  .notice-rows,
+  .notices-past {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.notice-rows, .notices-past),
+[data-contrast='high'] :is(.notice-rows, .notices-past) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C4: Travel guides (spec 3.18) and a guide (spec 3.19). The index: the h1 and one line, then 12
+ * equal compact tiles (icon, name in reserved lines, step count) under 4 small headings; 3 columns
+ * per group on phones, one 7-column grid shared by the groups from 64rem (5 + 2, then 4 + 1), so all
+ * 12 tiles are on the first desktop screen. Tiles use S0's `.tile` box and tokens.
+ * --------------------------------------------------------------------------------------- */
+.guides-wrap {
+  padding-bottom: 4rem;
+}
+@media (width >= 48rem) {
+  .guides-wrap {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+.guides-title {
+  margin-top: 1.5rem;
+  text-wrap: balance;
+}
+.guides-lead {
+  margin-top: 0.5rem;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+@media (width >= 48rem) {
+  .guides-title {
+    margin-top: 3.5rem;
+  }
+  .guides-lead {
+    margin-top: 0.75rem;
+  }
+}
+.guides-index {
+  /* Two reserved name lines in English; Malay names are longer ("Daftar masuk dan serahan bagasi"). */
+  --guide-name-lines: 2;
+  display: grid;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+.guides-index:lang(ms) {
+  --guide-name-lines: 3;
+}
+.guides-group-title {
+  margin-bottom: 0.625rem;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.guides-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--tile-gap);
+}
+.guides-tiles > li {
+  display: grid;
+}
+/* A compact guide tile: S0's tile box, the name in reserved lines, then the step count. */
+.guide-tile {
+  min-height: 0;
+  padding-bottom: 0.75rem;
+}
+.guide-tile-name {
+  /* Reserved in the name's own line height, so the reservation grows with text spacing and size. */
+  min-height: calc(var(--guide-name-lines) * 1lh);
+  /* WCAG 1.4.12: with wider letter spacing a long word breaks inside rather than leaving the tile. */
+  overflow-wrap: anywhere;
+}
+.guide-tile-steps {
+  display: block;
+  min-height: 1lh;
+  margin-top: 0.125rem;
+  font-size: var(--text-sm);
+  line-height: var(--tile-line);
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink-2);
+}
+@media (width >= 48rem) {
+  .guides-index {
+    gap: 2rem;
+    margin-top: 2.5rem;
+  }
+  .guide-tile {
+    padding-bottom: 1rem;
+  }
+}
+/* From 64rem the groups share one grid of 7 equal columns; each group spans its tiles (subgrid). */
+@media (width >= 64rem) {
+  .guides-index {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    column-gap: var(--tile-gap);
+    row-gap: 2rem;
+  }
+  .guides-group {
+    display: grid;
+    grid-column: span min(var(--guides-span, 1), 7);
+    grid-template-columns: subgrid;
+    grid-template-rows: auto auto;
+    align-self: start;
+  }
+  /* A one-tile group's heading ("Changing planes") runs on into the empty columns beside it rather than
+     wrapping and pushing its tile below its neighbours'. */
+  .guides-group-title {
+    grid-column: 1 / -1;
+    white-space: nowrap;
+  }
+  .guides-tiles {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+
+/* A guide: one reading column (48rem), the title block with the desktop still, the sections. */
+.guide-wrap {
+  padding-bottom: 2.5rem;
+}
+@media (width >= 48rem) {
+  .guide-wrap {
+    max-width: calc(52rem + 2 * var(--spacing-gutter));
+  }
+}
+.guide-head {
+  display: grid;
+  align-items: end;
+  gap: 1.5rem;
+}
+.guide-title {
+  margin-top: 0.25rem;
+  text-wrap: balance;
+}
+.guide-lead {
+  margin-top: 0.75rem;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+.guide-still {
+  display: none;
+}
+@media (width >= 48rem) {
+  .guide-head:has(.guide-still) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  }
+  .guide-still {
+    display: block;
+    height: 10rem;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background-color: var(--color-page-subtle);
+  }
+}
+.guide-translation {
+  margin-top: 1.5rem;
+}
+.guide-section {
+  margin-top: 2rem;
+}
+.guide-section-title {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+  text-wrap: balance;
+}
+.guide-section-intro {
+  margin-top: 0.5rem;
+  max-width: 40rem;
+}
+@media (width >= 48rem) {
+  .guide-section {
+    margin-top: 3.5rem;
+  }
+}
+/* "Applies to: International flights", once under its heading (or under the one step it concerns). */
+.guide-applies {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+}
+.guide-applies strong {
+  font-weight: 600;
+}
+.guide-applies-icon {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+  flex: none;
+  color: var(--color-primary-ink);
+}
+/* The steps: one card of rows, the number in a quiet circle, title and its one tag, the text. */
+.guide-steps {
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  list-style: none;
+}
+.guide-steps > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.guide-step {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.guide-step:target {
+  box-shadow: inset 3px 0 0 var(--color-primary-ink);
+}
+/* Phones: the number beside the title, the text the full width of the card under them. */
+.guide-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+.guide-step-number {
+  display: flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.0625rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.guide-step-title {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+.guide-step-text {
+  max-width: 40rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
+}
+.guide-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.guide-step-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.guide-applies-inline {
+  margin-top: 0;
+}
+/* From 48rem the number stands in its own column and everything else lines up beside it. */
+@media (width >= 48rem) {
+  .guide-step {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1rem;
+    padding: 1.25rem 1.5rem;
+  }
+  .guide-step-head {
+    display: contents;
+  }
+  .guide-step-number {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-top: 0;
+  }
+  .guide-step > :not(.guide-step-head) {
+    grid-column: 2;
+  }
+}
+/* "At specific airports": closed rows by airport in one card, notes at natural height. */
+.guide-airports {
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.guide-airports > details + details {
+  border-top: 1px solid var(--color-line);
+}
+.guide-airport {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.guide-airport-summary {
+  display: flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  list-style: none;
+}
+.guide-airport-summary::-webkit-details-marker {
+  display: none;
+}
+.guide-airport-name {
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.guide-airport-summary:hover .guide-airport-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.guide-airport-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.guide-airport-icon[data-when='open'],
+.guide-airport[open] .guide-airport-icon[data-when='closed'] {
+  display: none;
+}
+.guide-airport[open] .guide-airport-icon[data-when='open'] {
+  display: block;
+}
+.guide-notes {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0 1rem 1.25rem;
+}
+.guide-note {
+  display: grid;
+  gap: 0.375rem;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+@media (width >= 48rem) {
+  .guide-airport-summary {
+    padding: 0 1.5rem;
+  }
+  .guide-notes {
+    padding: 0 1.5rem 1.5rem;
+  }
+}
+/* "For your airport: KLIA › Penang › Kota Kinabalu ›" and "Related: …" (one line each). */
+.guide-next {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+.guide-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+.guide-line-label {
+  font-weight: 600;
+}
+/* Phones: the label on its own line, the links in a row under it ("KLIA › Penang › Kota Kinabalu ›"). */
+@media (width < 48rem) {
+  .guide-line:not(.guide-related) {
+    column-gap: 1.25rem;
+  }
+  .guide-line:not(.guide-related) > .guide-line-label {
+    flex-basis: 100%;
+  }
+}
+.guide-related {
+  display: block;
+}
+.guide-step-extra {
+  margin-top: 0.25rem;
+}
+.guide-sources {
+  margin-top: 2rem;
+}
+.guide-checked {
+  margin-bottom: 0.75rem;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink-2);
+}
+.guide-credits {
+  margin-top: 1rem;
+}
+@media (forced-colors: active) {
+  .guide-steps,
+  .guide-airports {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.guide-steps, .guide-airports),
+[data-contrast='high'] :is(.guide-steps, .guide-airports) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C5: About this prototype, Assistance and accessibility, the accessibility statement, Privacy,
+ * Terms and the credits (spec 3.27 to 3.32). Documents in the corporate pages' calm: one column on
+ * the page colour (`corp-wrap`), title and one line, white cards of rows, closed lists, one Sources
+ * and dates at the end. No mockup exists for them; they follow the help mockup's language.
+ * --------------------------------------------------------------------------------------- */
+.legal-lead {
+  margin-top: -0.25rem;
+  margin-bottom: 0.75rem;
+  max-width: 42rem;
+}
+.legal-note {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.legal-para {
+  margin-top: 0.75rem;
+}
+.legal-intro {
+  margin-top: 1.5rem;
+  max-width: 42rem;
+}
+.legal-intro-note {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.legal-faqs {
+  margin-top: 1rem;
+}
+.legal-updated {
+  margin-top: 0.75rem;
+}
+
+/* Two cards side by side from 48rem (It is / It is not; the two targets lists). */
+.legal-pair {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (width >= 48rem) {
+  .legal-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+.legal-card {
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (width >= 48rem) {
+  .legal-card {
+    padding: 1.25rem 1.5rem;
+  }
+}
+.legal-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--text-lg);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-sm);
+  color: var(--color-ink);
+}
+.legal-card-icon {
+  flex: none;
+  color: var(--color-ink-2);
+}
+.legal-list {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+.legal-list > li {
+  display: flex;
+  gap: 0.625rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.legal-list-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-ink-2);
+}
+
+/* Plain bullets (limitations, In short, the concierge, the statement's tests). */
+.legal-bullets {
+  display: grid;
+  gap: 0.625rem;
+  max-width: 42rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.legal-bullets > li::marker {
+  color: var(--color-ink-2);
+}
+.legal-bullets-tight {
+  margin-top: 0.5rem;
+  gap: 0.375rem;
+}
+
+/* The data table and the stored keys: a white card, no frame of its own. */
+.legal-table {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+
+/* What the labels mean: the tag, then what it means (on phones the text runs on after the tag). */
+.legal-label-row {
+  padding: 0.75rem 1rem;
+}
+.legal-label-row > dt {
+  display: inline;
+  margin-right: 0.5rem;
+}
+.legal-label-row > dt > * {
+  vertical-align: 0.125em;
+}
+.legal-label-row > dd {
+  display: inline;
+}
+.legal-label-row + .legal-label-row {
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 48rem) {
+  .legal-label-row {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+  }
+  .legal-label-row > dt {
+    margin-right: 0;
+  }
+}
+
+/* Closed rows as one card (the gaps by airport, production, the credits groups): no gaps between rows,
+   a hairline between them, so a long list of headings reads at a glance in little height. */
+.legal-disclosures {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.legal-disclosures > .corp-disclosure {
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.legal-disclosures > .corp-disclosure + .corp-disclosure {
+  border-top: 1px solid var(--color-line);
+}
+.legal-disclosures > .corp-disclosure > summary {
+  border-radius: 0;
+}
+
+/* The documents keep 48 px between blocks on phones (they are long), 80 px from 48rem as elsewhere;
+   the credits, a short index, 40 px. */
+@media (width < 48rem) {
+  .legal-wrap .corp-block {
+    margin-top: 3rem;
+  }
+  .legal-wrap .credits-sources,
+  .legal-wrap .credits-groups,
+  .legal-wrap [data-block='credits-pages'] {
+    margin-top: 2.5rem;
+  }
+}
+
+/* How facts were sourced: five numbered points in one card. */
+.legal-steps {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  list-style: none;
+}
+.legal-steps > li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.legal-steps > li + li {
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 48rem) {
+  .legal-steps > li {
+    padding: 1rem 1.5rem;
+  }
+}
+.legal-step-number {
+  display: flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.0625rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-page-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Source coverage: five figures as rows, the count at the end. */
+.legal-coverage {
+  margin-top: 2rem;
+}
+.legal-coverage-lead {
+  margin-top: 0.25rem;
+  margin-bottom: 0.75rem;
+  max-width: 42rem;
+}
+.legal-coverage-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.legal-coverage-row + .legal-coverage-row {
+  border-top: 1px solid var(--color-line);
+}
+.legal-coverage-row > dd {
+  flex: none;
+  font-weight: 600;
+}
+@media (width >= 48rem) {
+  .legal-coverage-row {
+    padding: 0.875rem 1.5rem;
+  }
+}
+
+/* What we have not checked: one closed row per airport. */
+.legal-gap {
+  display: grid;
+  gap: 1.25rem;
+}
+.legal-gap-note {
+  max-width: 42rem;
+}
+.legal-gap-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin-top: 0.5rem;
+}
+.legal-ask {
+  margin-top: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-page-subtle);
+}
+.legal-ask-list {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.legal-gap-ways {
+  max-width: 42rem;
+}
+.legal-gap-open {
+  display: inline-flex;
+  justify-self: start;
+}
+
+/* What production would need: the roadmap and the intentions, inside their closed rows. */
+.legal-roadmap {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+.legal-roadmap-points {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+.legal-disclaimer {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-page-subtle);
+}
+.legal-intentions {
+  margin-top: 0.5rem;
+}
+
+/* The statement: plain prose sections; the targets inside their closed row; the report contacts as rows. */
+.legal-target {
+  margin-top: 1.25rem;
+}
+.legal-prose > p {
+  max-width: 42rem;
+}
+.legal-contacts {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.legal-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 1rem;
+}
+.legal-contact + .legal-contact {
+  border-top: 1px solid var(--color-line);
+}
+.legal-contact-value {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+/* Privacy: the switch and the official notice. */
+.legal-switch {
+  margin-top: 1rem;
+  max-width: 32rem;
+}
+.legal-official {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* Terms: the clauses as a document (no card frame), numbered in the margin from 48rem. */
+.legal-terms {
+  display: grid;
+  gap: 2rem;
+  max-width: 46rem;
+  margin-top: 2.5rem;
+  list-style: none;
+}
+.legal-term {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+}
+/* The number sits beside its clause's title, on the title's first line. */
+.legal-term-number {
+  font-size: var(--text-xl);
+  line-height: 1.24;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+@media (width >= 48rem) {
+  .legal-terms {
+    margin-top: 3rem;
+    gap: 2.5rem;
+  }
+  .legal-term {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+  .legal-term-number {
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+  }
+}
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 2.5rem;
+}
+
+/* Assistance and accessibility: sub-headings over the steps, rows with an icon, the toilets row. */
+.a11y-subtitle {
+  margin-top: 1.5rem;
+}
+.a11y-subtitle + .guide-steps {
+  margin-top: 0.5rem;
+}
+.a11y-rows {
+  margin-top: 1rem;
+}
+.a11y-row-icon {
+  flex: none;
+  color: var(--color-ink-2);
+}
+.a11y-row-label {
+  min-width: 0;
+}
+.a11y-row:hover > .a11y-row-label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.a11y-row-static {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+.a11y-row-static > .a11y-row-icon {
+  margin-top: 0.0625rem;
+}
+.a11y-row-text {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.a11y-row-link {
+  justify-self: start;
+  font-weight: 500;
+}
+@media (width >= 48rem) {
+  .a11y-row-static {
+    padding: 1rem 1.5rem;
+  }
+}
+.a11y-needs {
+  margin-top: 1rem;
+}
+.a11y-other {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+.a11y-settings {
+  max-width: 32rem;
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (width >= 48rem) {
+  .a11y-settings {
+    padding: 1.5rem;
+  }
+}
+
+/* Credits: the name and logo, the map data, then the closed groups, the page groups and the typeface line. */
+.credits-typeface {
+  margin-top: 1.5rem;
+  max-width: 42rem;
+}
+.credits-brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.credits-source-line {
+  margin-top: 0.5rem;
+}
+.credits-group > summary {
+  min-height: 3rem;
+  padding-block: 0.625rem;
+}
+.credits-group-title {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.credits-group > summary:hover .credits-group-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.credits-group-count {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.credits-group-count::before {
+  content: '· ';
+  content: '· ' / '';
+}
+.credits-group-body > .credits-items:first-child {
+  margin-top: -0.25rem;
+}
+.credits-items {
+  display: grid;
+  margin-top: 0.5rem;
+}
+@media (width >= 64rem) {
+  .credits-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
+}
+.credits-item {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.credits-portraits,
+.credits-logos {
+  display: grid;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 64rem) {
+  .credits-portraits,
+  .credits-logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+  }
+}
+.credits-portrait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.credits-logos > li {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.credits-page-entries {
+  display: grid;
+  gap: 0.5rem;
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+.credits-page-open {
+  display: inline-flex;
+  margin-top: 0.875rem;
+}
+.credits-item:target,
+.credits-portrait:target,
+.credits-logos > li:target {
+  box-shadow: inset 3px 0 0 var(--color-primary-ink);
+}
+
+@media (forced-colors: active) {
+  .legal-card,
+  .legal-steps,
+  .legal-table,
+  .legal-disclosures,
+  .a11y-settings {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.legal-card, .legal-steps, .legal-table, .legal-disclosures, .a11y-settings),
+[data-contrast='high'] :is(.legal-card, .legal-steps, .legal-table, .legal-disclosures, .a11y-settings) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+/* Inside one card the rows share its frame: only the hairlines between them show (forced colours and both contrast themes). */
+@media (forced-colors: active) {
+  .legal-disclosures > .corp-disclosure {
+    border: 0;
+  }
+  .legal-disclosures > .corp-disclosure + .corp-disclosure {
+    border-top: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] .legal-disclosures > .corp-disclosure,
+[data-contrast='high'] .legal-disclosures > .corp-disclosure {
+  border: 0;
+}
+[data-contrast='more'] .legal-disclosures > .corp-disclosure + .corp-disclosure,
+[data-contrast='high'] .legal-disclosures > .corp-disclosure + .corp-disclosure {
+  border-top: 1px solid var(--color-line-strong);
+}
+
+/* C5, second pass. Credits: the name and logo and the map data open, one above the other at a reading
+   width (side by side they let 7 closed rows into the first desktop screen: 19 choices against 18). */
+.credits-sources {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 42rem;
+}
+.credits-source {
+  min-width: 0;
+}
+.credits-source > .credits-brand,
+.credits-source-body {
+  margin-top: 0.5rem;
+}
+.credits-brand {
+  align-items: flex-start;
+}
+.credits-subgroup + .credits-subgroup {
+  margin-top: 1.25rem;
+}
+.credits-subgroup > h3 + .credits-items {
+  margin-top: 0.25rem;
+}
+
+/* About: "It is" and "It is not" in one card, side by side from 48rem. */
+.legal-what {
+  display: grid;
+  gap: 1rem;
+}
+@media (width >= 48rem) {
+  .legal-what {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
+.legal-what-part + .legal-what-part {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+}
+@media (width >= 48rem) {
+  .legal-what-part + .legal-what-part {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* The documents' table headings in 14 px ink (not 12 px small print, BU-6a). */
+.legal-table th {
+  font-size: var(--text-sm);
+  letter-spacing: normal;
+  color: var(--color-ink);
+}
+
+/* Privacy: what is on this device now, as one card of rows. */
+.legal-device {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+
+/* The display settings and the measurement switch: their hints in 14 px ink on these pages, so the
+   settings are not a block of 12 px small print (BU-6a); the panel elsewhere keeps its own sizes. */
+.a11y-settings .type-caption,
+.legal-switch .type-caption {
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+}
+@media (forced-colors: active) {
+  .legal-device {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] .legal-device,
+[data-contrast='high'] .legal-device {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}

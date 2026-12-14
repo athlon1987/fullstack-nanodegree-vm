@@ -2,9 +2,9 @@
  * Server-side: turn content-layer notices into `NoticeView`s for one language.
  * Imports `@/content`, so never import this file from a Client Component.
  */
-import { getAirport, hasTranslation, localizeAirport, pick, resolveSources, terminalLabel, type Lang, type Notice } from '@/content';
+import { AIRPORTS, FEATURED_AIRPORT_SLUGS, getAirport, hasTranslation, localizeAirport, pick, resolveSources, terminalLabel, type Lang, type Notice } from '@/content';
 import { BUILD_TIME } from '@/lib/build-time.server';
-import type { NoticeView } from './notice-utils';
+import { groupNoticesByPlace, noticeViewState, type NoticePlace, type NoticeView } from './notice-utils';
 
 /**
  * The notices that had not ended when the site was built (all of them when the time is unknown).
@@ -46,5 +46,45 @@ export function toNoticeViews(notices: readonly Notice[], lang: Lang, detail: 'f
     ...(notice.updatedAt ? { updatedAt: notice.updatedAt } : {}),
     translated: hasTranslation(notice.title, lang) && hasTranslation(notice.body, lang),
     ...(detail === 'full' ? { body: pick(notice.body, lang), sources: resolveSources(notice.sources) } : {}),
+    ...(Number.isNaN(BUILD_TIME) ? {} : { stateAtBuild: noticeViewState(notice, BUILD_TIME) }),
   }));
+}
+
+/**
+ * Round 15 (spec 3.17, HC-NO5): notices that are about the site, not about travel. "Flight
+ * information on this site is simulated" is a site disclaimer: every board labels itself (its
+ * sticky Demo line), and About this prototype explains what is simulated. It stays in the content
+ * (the airport pages' status line skips it by id) but leaves the travel notices list.
+ */
+export const SITE_NOTICE_IDS: readonly string[] = ['prototype-demo-data'];
+
+/** The order of places on the notices page: the whole network, the main airports, then the registry. */
+export const NOTICE_PLACE_ORDER: readonly string[] = [...FEATURED_AIRPORT_SLUGS, ...AIRPORTS.map((airport) => airport.slug).filter((slug) => !(FEATURED_AIRPORT_SLUGS as readonly string[]).includes(slug))];
+
+export interface NoticePlaceGroup {
+  /** `network` or the airport's slug; the group's heading id is `notices-{place}`. */
+  place: NoticePlace;
+  /** "Whole network", "KLIA", "Kota Kinabalu". */
+  name: string;
+  notices: NoticeView[];
+}
+
+/**
+ * The notices page (round 15, spec 3.17): the travel notices in effect or coming up when the site
+ * was built, grouped by place, and the ones that had ended ("Past notices", closed). A notice that
+ * ends after the build stays in its place and says "Ended" once the browser's clock passes its end.
+ */
+export function noticesByPlace(views: readonly NoticeView[], lang: Lang, networkName: string): { current: NoticePlaceGroup[]; past: NoticeView[] } {
+  const travel = views.filter((view) => !SITE_NOTICE_IDS.includes(view.id));
+  const past = travel.filter((view) => view.stateAtBuild === 'expired');
+  const current = travel.filter((view) => view.stateAtBuild !== 'expired');
+  const name = (place: NoticePlace) => {
+    if (place === 'network') return networkName;
+    const airport = getAirport(place);
+    return airport ? localizeAirport(airport, lang).shortName : place.toUpperCase();
+  };
+  return {
+    current: groupNoticesByPlace(current, NOTICE_PLACE_ORDER).map((group) => ({ ...group, name: name(group.place) })),
+    past: groupNoticesByPlace(past, NOTICE_PLACE_ORDER).flatMap((group) => group.notices),
+  };
 }

@@ -46,6 +46,20 @@ export const guidePagesEn = {
       action: 'Visit the help centre',
     },
   },
+  /**
+   * Round 15 (spec 3.18, 3.19): the Travel guides index and the guide template. Destination names
+   * (Travel guides, each guide, Transit, Help) are the site tree's labels; this holds the words around them.
+   */
+  r15: {
+    lead: 'Clear steps for every part of the trip, from packing to the arrival hall.',
+    changingPlanes: 'Changing planes',
+    sectionAt: '{section} at {airport}',
+    atAirport: 'At {airport}',
+    forYourAirport: 'For your airport:',
+    related: 'Related:',
+    stepRef: 'Step {number}: {title}',
+    notesSource: 'At {airport}: {title}',
+  },
   scopes: {
     label: 'Applies to',
     domestic: 'Domestic flights',
@@ -274,6 +288,27 @@ export const guidePagesEn = {
       title: 'Settings for this site',
       lead: 'Theme, text size, contrast and motion. Changes apply at once and stay on this device.',
     },
+    // Round 15 (spec 3.27, 3.28, step C5): the short assistance hub and the statement on its own page.
+    r15: {
+      lead: 'How to ask for help at the airport, the guides that go step by step, and this site’s display settings.',
+      jumpGuides: 'Guides',
+      needsLead: 'Tell us your needs:',
+      needsLink: 'My journey › My needs',
+      guidesTitle: 'Guides',
+      guideMobility: 'Reduced mobility and wheelchair assistance',
+      guideHidden: 'Autism, ADHD and other hidden disabilities',
+      facilitiesLead: 'At KLIA. The map is a schematic plan: published places at approximate positions.',
+      stepFree: 'Step-free routes on the map',
+      assistance: 'Assistance services',
+      toilets: 'Accessible toilets: ask at an information counter',
+      calmRooms: 'Calm rooms ({count})',
+      statementRow: 'Accessibility statement',
+      questionsTitle: 'Common questions',
+      statementLead: 'This prototype’s aim, how it behaves with a keyboard, what moves, and how it was tested.',
+      targetsTitle: 'Accessibility and performance targets',
+      targetsLead: 'Targets the design is built to, not certified results.',
+      reportContact: 'Contact Malaysia Airports',
+    },
     statement: {
       title: 'Accessibility statement',
       // Round 4 (6.1.10): brought up to date with the current focus behaviour, test scope, date and contact.
@@ -286,7 +321,7 @@ export const guidePagesEn = {
       intro: 'This site is an independent concept prototype, not an official Malaysia Airports service. We aim for it to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.',
       focusTitle: 'How keyboard focus behaves',
       focus:
-        'When a link takes you to another page, keyboard focus moves to that page\'s main heading and the new page title is announced, so the next Tab continues from the top of the new content. A link to another part of the same page, such as "My needs" on a flight page or the list at the top of this page, moves focus to that part. Focus stays put while you are typing in a field or using an open dialog. When the page scrolls to the item that has focus, it leaves room for the header at the top of the window and, on the concierge page, for the question box at the bottom, so neither covers that item, including at 125 per cent browser zoom on a laptop or desktop screen. In short windows, as at 200 and 400 per cent zoom, the header and the phone\'s bottom bar slide away while you scroll down, and the question box stays in the page instead of sticking to the bottom of the window; at 400 per cent, when you move back up, the returning header can cover the top edge of the focused item, but never the whole of it. At this site\'s larger text sizes the header and the bottom bar also slide away while you scroll.',
+        'When a link takes you to another page, keyboard focus moves to that page\'s main heading and the new page title is announced, so the next Tab continues from the top of the new content. A link to another part of the same page, such as "My needs" on a flight page or the list at the top of the Assistance and accessibility page, moves focus to that part. Focus stays put while you are typing in a field or using an open dialog. When the page scrolls to the item that has focus, it leaves room for the header at the top of the window and, on the concierge page, for the question box at the bottom, so neither covers that item, including at 125 per cent browser zoom on a laptop or desktop screen. In short windows, as at 200 and 400 per cent zoom, the header and the phone\'s bottom bar slide away while you scroll down, and the question box stays in the page instead of sticking to the bottom of the window; at 400 per cent, when you move back up, the returning header can cover the top edge of the focused item, but never the whole of it. At this site\'s larger text sizes the header and the bottom bar also slide away while you scroll.',
       motionTitle: 'Moving headings',
       motion:
         'The headings of the home page and of some airport and section pages play a short, silent video or move their photograph slowly. Each has a visible Pause button (on the home page, the first control in the heading) that stops the movement for the rest of your visit; the video is hidden from screen readers and has no sound. If you have asked your device or this site to reduce motion, nothing moves and no video is loaded; with a data saver on, or on a slow connection, the still picture stays.',
@@ -446,6 +481,16 @@ export const guidePagesMs: typeof guidePagesEn = {
       body: 'Kelewatan, barang hilang, aduan dan saluran rasmi.',
       action: 'Lawati pusat bantuan',
     },
+  },
+  r15: {
+    lead: 'Langkah yang jelas untuk setiap bahagian perjalanan, daripada mengemas hingga ke balai ketibaan.',
+    changingPlanes: 'Tukar pesawat',
+    sectionAt: '{section} di {airport}',
+    atAirport: 'Di {airport}',
+    forYourAirport: 'Untuk lapangan terbang anda:',
+    related: 'Berkaitan:',
+    stepRef: 'Langkah {number}: {title}',
+    notesSource: 'Di {airport}: {title}',
   },
   scopes: {
     label: 'Terpakai untuk',
@@ -673,13 +718,33 @@ export const guidePagesMs: typeof guidePagesEn = {
       title: 'Tetapan laman ini',
       lead: 'Tema, saiz teks, kontras dan gerakan. Perubahan berkuat kuasa serta-merta dan disimpan pada peranti ini.',
     },
+    r15: {
+      lead: 'Cara meminta bantuan di lapangan terbang, panduan langkah demi langkah, dan tetapan paparan laman ini.',
+      jumpGuides: 'Panduan',
+      needsLead: 'Beritahu kami keperluan anda:',
+      needsLink: 'Perjalanan saya › Keperluan saya',
+      guidesTitle: 'Panduan',
+      guideMobility: 'Pergerakan terhad dan bantuan kerusi roda',
+      guideHidden: 'Autisme, ADHD dan ketidakupayaan tersembunyi lain',
+      facilitiesLead: 'Di KLIA. Peta ialah pelan skematik: tempat yang diterbitkan pada kedudukan anggaran.',
+      stepFree: 'Laluan tanpa tangga pada peta',
+      assistance: 'Perkhidmatan bantuan',
+      toilets: 'Tandas OKU: tanya di kaunter pertanyaan',
+      calmRooms: 'Bilik tenang ({count})',
+      statementRow: 'Penyata kebolehcapaian',
+      questionsTitle: 'Soalan lazim',
+      statementLead: 'Matlamat prototaip ini, kelakuannya dengan papan kekunci, apa yang bergerak, dan cara ia diuji.',
+      targetsTitle: 'Sasaran kebolehcapaian dan prestasi',
+      targetsLead: 'Sasaran yang menjadi asas reka bentuk, bukan keputusan yang diperakui.',
+      reportContact: 'Hubungi Malaysia Airports',
+    },
     statement: {
       title: 'Penyata kebolehcapaian',
       reviewed: 'Kali terakhir disemak pada 6 Disember 2026, berdasarkan binaan ini selepas pusingan pembaikan ketiga belas. Semakan seterusnya: sebelum sebarang pelancaran awam, dan sekurang-kurangnya setiap enam bulan.',
       intro: 'Laman ini ialah prototaip konsep bebas, bukan perkhidmatan rasmi Malaysia Airports. Kami menyasarkan laman ini memenuhi Garis Panduan Kebolehcapaian Kandungan Web (WCAG) 2.2 tahap AA.',
       focusTitle: 'Cara fokus papan kekunci berfungsi',
       focus:
-        'Apabila pautan membawa anda ke halaman lain, fokus papan kekunci berpindah ke tajuk utama halaman itu dan tajuk halaman baharu diumumkan, jadi Tab seterusnya bermula dari atas kandungan baharu. Pautan ke bahagian lain dalam halaman yang sama, seperti "Keperluan saya" pada halaman penerbangan atau senarai di bahagian atas halaman ini, memindahkan fokus ke bahagian itu. Fokus kekal semasa anda menaip dalam medan atau menggunakan dialog yang terbuka. Apabila halaman ditatal ke item yang difokus, ruang dikhaskan untuk pengepala di bahagian atas tetingkap dan, pada halaman Tanya Kami, untuk kotak soalan di bahagian bawah, supaya item itu tidak terlindung, termasuk pada zum pelayar 125 peratus di skrin komputer riba atau desktop. Dalam tetingkap yang rendah, seperti pada zum 200 dan 400 peratus, pengepala dan bar bawah telefon beralih ke tepi semasa anda menatal ke bawah, dan kotak soalan kekal di dalam halaman, tidak melekat di bahagian bawah tetingkap; pada zum 400 peratus, apabila anda kembali ke atas, pengepala yang muncul semula boleh menutup bahagian atas item yang difokus, tetapi tidak keseluruhannya. Pada saiz teks yang lebih besar di laman ini, pengepala dan bar bawah juga beralih ke tepi semasa anda menatal.',
+        'Apabila pautan membawa anda ke halaman lain, fokus papan kekunci berpindah ke tajuk utama halaman itu dan tajuk halaman baharu diumumkan, jadi Tab seterusnya bermula dari atas kandungan baharu. Pautan ke bahagian lain dalam halaman yang sama, seperti "Keperluan saya" pada halaman penerbangan atau senarai di bahagian atas halaman Bantuan dan kebolehcapaian, memindahkan fokus ke bahagian itu. Fokus kekal semasa anda menaip dalam medan atau menggunakan dialog yang terbuka. Apabila halaman ditatal ke item yang difokus, ruang dikhaskan untuk pengepala di bahagian atas tetingkap dan, pada halaman Tanya Kami, untuk kotak soalan di bahagian bawah, supaya item itu tidak terlindung, termasuk pada zum pelayar 125 peratus di skrin komputer riba atau desktop. Dalam tetingkap yang rendah, seperti pada zum 200 dan 400 peratus, pengepala dan bar bawah telefon beralih ke tepi semasa anda menatal ke bawah, dan kotak soalan kekal di dalam halaman, tidak melekat di bahagian bawah tetingkap; pada zum 400 peratus, apabila anda kembali ke atas, pengepala yang muncul semula boleh menutup bahagian atas item yang difokus, tetapi tidak keseluruhannya. Pada saiz teks yang lebih besar di laman ini, pengepala dan bar bawah juga beralih ke tepi semasa anda menatal.',
       motionTitle: 'Bahagian atas yang bergerak',
       motion:
         'Bahagian atas halaman utama dan beberapa halaman lapangan terbang serta bahagian memainkan video pendek tanpa bunyi atau menggerakkan gambarnya perlahan-lahan. Setiap satu mempunyai butang Jeda yang kelihatan (di halaman utama, kawalan pertama di bahagian itu) yang menghentikan pergerakan sepanjang lawatan anda; video itu disembunyikan daripada pembaca skrin dan tidak berbunyi. Jika anda meminta peranti anda atau laman ini mengurangkan gerakan, tiada apa yang bergerak dan tiada video dimuatkan; apabila penjimat data dihidupkan, atau sambungan perlahan, gambar pegun kekal.',
