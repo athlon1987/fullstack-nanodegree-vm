@@ -14,6 +14,12 @@ import type { Airport, Lang } from '@/content/types';
  * `site-header.tsx`): hidden below a 36rem header, and beside the full navigation in English from
  * 73rem to 85rem, in Malay from 84rem.
  */
+/*
+ * Round 15 (spec 2.3): on airport pages the header's button is a quiet "Change", and its first paint
+ * comes from `src/app/styles/r15-a.css` (the airport page type marker). This chip style belongs to
+ * round 14's airport band (`airport-header.tsx`, stream B), which B1's local nav replaces; once no
+ * airport page renders it, integration deletes this file.
+ */
 export function RouteAirportChip({ airport, lang }: { airport: Airport; lang: Lang }) {
   const chip = '[data-airport-switcher="header"][data-no-airport]';
   const label = lang === 'ms' ? '@container (width>=84rem){' + chip + '::after{display:none}}' : '@container (width>=73rem){' + chip + '::after{display:none}}@container (width>=85rem){' + chip + '::after{display:inline}}';

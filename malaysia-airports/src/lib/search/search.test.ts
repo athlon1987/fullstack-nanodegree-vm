@@ -252,7 +252,7 @@ describe('search relevance (round 4, 6.1.5)', () => {
     expect(ranked(index, 'accessible toilets', { airport: 'kul' })[0]?.id).toBe('unpublished:accessibleToilet');
     expect(ranked(index, 'disabled toilet')[0]?.id).toBe('unpublished:accessibleToilet');
     expect(ranked(malayIndex, 'tandas OKU')[0]?.id).toBe('unpublished:accessibleToilet');
-    expect(ranked(malayIndex, 'tandas OKU')[0]?.href).toBe('/accessibility#not-published');
+    expect(ranked(malayIndex, 'tandas OKU')[0]?.href).toBe('/about-this-prototype#gaps-kul');
     // A plain "toilet" still finds the toilets first.
     expect(ranked(index, 'toilet', { airport: 'kul' })[0]?.type).not.toBe('unpublished');
   });

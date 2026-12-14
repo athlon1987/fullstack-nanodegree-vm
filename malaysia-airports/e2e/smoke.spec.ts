@@ -56,7 +56,8 @@ test.describe('home', () => {
     const main = page.getByRole('main');
     await expect(main.getByRole('searchbox', { name: 'Search flights' })).toBeInViewport();
     // The airport is chosen once, in the header (A-17); the search card no longer repeats it.
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Choose airport' })).toBeInViewport({ ratio: 1 });
+    // Round 15 (spec 2.3, AX-T10): named by its visible words, "Choose airport" (WCAG 2.5.3).
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Choose airport', exact: true })).toBeInViewport({ ratio: 1 });
     await expect(main.getByRole('button', { name: /Airport or terminal/ })).toHaveCount(0);
     const actions = main.getByRole('list', { name: 'Quick actions' });
     await expect(actions).toBeInViewport({ ratio: 1 });
@@ -115,31 +116,39 @@ test.describe('home', () => {
 });
 
 test.describe('airport context', () => {
-  test('choosing an airport scopes the page and is remembered', async ({ page }) => {
+  // Round 15 (spec 2.3, D-7, D-9): KLIA is one choice, and choosing an airport anywhere goes there.
+  test('choosing an airport goes to it and is remembered', async ({ page }) => {
     await page.goto('/en');
-    await page.getByRole('banner').getByRole('button', { name: 'Choose airport' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Choose an airport' });
-    await expect(dialog.getByRole('button', { name: /^KUL KLIA Terminal 1/ })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: /^KUL KLIA Terminal 2/ })).toBeVisible();
+    await page.getByRole('banner').getByRole('button', { name: 'Choose airport', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Go to an airport' });
+    await expect(dialog.getByRole('button', { name: /^KUL KLIA · Terminals 1 and 2/ })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /KLIA Terminal [12]/ })).toHaveCount(0);
     await dialog.getByRole('searchbox', { name: 'Search airports' }).fill('penang');
     await dialog.getByRole('button', { name: /^PEN Penang/ }).click();
     await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/en\/pen$/);
 
-    // The name starts with the visible "PEN", then "change airport (currently Penang)" (A-02).
-    const current = page.getByRole('banner').getByRole('button', { name: /^PEN.*currently Penang/ });
+    // On an airport page the button is a quiet "Change"; elsewhere it names the airport (A-02:
+    // each name starts with, or holds, the visible words).
+    const change = page.getByRole('banner').getByRole('button', { name: 'Change airport' });
+    await expect(change).toBeVisible();
+    await expect(change).toContainText('Change');
+    await page.goto('/en/help');
+    const current = page.getByRole('banner').getByRole('button', { name: 'Penang: sections and change airport' });
     await expect(current).toBeVisible();
     await page.reload();
     await expect(current).toBeVisible();
 
-    // The remembered choice is offered first next time.
+    // The remembered choice is marked in the chooser next time.
     await current.click();
-    await expect(page.getByRole('region', { name: 'Your last choice' }).getByRole('button', { name: /^PEN Penang/ })).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('button', { name: /^PEN Penang/ })).toHaveAttribute('aria-current', 'true');
   });
 
   test('choosing from an airport page keeps the section', async ({ page }) => {
     await page.goto('/en/kul');
     await expect(page.getByRole('heading', { level: 1, name: 'Kuala Lumpur International Airport' })).toBeVisible();
-    await page.getByRole('banner').getByRole('button', { name: /^KUL/ }).click();
+    await page.getByRole('banner').getByRole('button', { name: 'Change airport' }).click();
+    await expect(page.getByRole('dialog', { name: 'Choose an airport' })).toBeVisible();
     await page.getByRole('dialog').getByRole('button', { name: /^PEN Penang/ }).click();
     await expect(page).toHaveURL(/\/en\/pen$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Penang International Airport' })).toBeVisible();

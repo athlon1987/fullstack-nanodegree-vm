@@ -6,6 +6,20 @@
  * here without touching them. `shellPagesMs` must have exactly the same keys as `shellPagesEn` (TypeScript
  * enforces it). The Malay copy is a draft pending review by a native-speaking editor.
  */
-export const shellPagesEn = {};
+export const shellPagesEn = {
+  // Round 15, A5 (spec 2.8, NV-T8): the search palette.
+  search: {
+    // Not the home field's "Flight number, city or airline": the two never look like the same box.
+    placeholder: 'Search flights, places and help',
+    openPage: 'Open the search page',
+    askConcierge: 'Ask the concierge: “{query}”',
+  },
+};
 
-export const shellPagesMs: typeof shellPagesEn = {};
+export const shellPagesMs: typeof shellPagesEn = {
+  search: {
+    placeholder: 'Cari penerbangan, tempat dan bantuan',
+    openPage: 'Buka halaman carian',
+    askConcierge: 'Tanya Kami: “{query}”',
+  },
+};

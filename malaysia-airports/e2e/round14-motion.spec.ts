@@ -639,7 +639,10 @@ test.describe('Reveal across the site (round 14, A5)', () => {
       return true;
     });
     expect(marked).toBe(true);
-    await page.locator('a[href="/en/help"]:visible').first().click();
+    // Round 15 (spec 2.7): on a phone the footer's links sit under closed headings; open Help as a visitor would.
+    const help = page.locator('a[href="/en/help"]:visible');
+    if ((await help.count()) === 0) await page.locator('[data-footer-directory="folded"] details[data-footer-column="help"] summary').click();
+    await help.first().click();
     await page.waitForURL('**/en/help');
     await page.goBack();
     await page.waitForURL(/\/en$/);

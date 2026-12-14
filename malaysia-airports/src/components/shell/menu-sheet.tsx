@@ -216,6 +216,9 @@ export function MenuSheet() {
   const onChooseAirport = () => {
     // Close first, so the chooser's focus trap does not start inside an inert page.
     closeSheet();
+    // TODO(I1): with an airport chosen, the row reads "KLIA · Sections" (`siteNav.phoneMenu.airportSections`)
+    // and opens B's `SectionsSheet` (spec 2.6, 2.3). Until B1 merges it names the airport and opens the
+    // chooser, as the header's airport button does off airport pages.
     overlays.openAirportSwitcher();
   };
 

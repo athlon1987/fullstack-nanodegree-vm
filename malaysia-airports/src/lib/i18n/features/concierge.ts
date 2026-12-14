@@ -22,6 +22,8 @@ export const conciergePageEn = {
   lead: 'Ask in your own words. Every answer comes from our sourced content or the demonstration flight data, says which, and shows its sources. When we do not know, it says so and tells you who does.',
   panelDescription: 'Answers from sourced content, with sources.',
   openFullPage: 'Open full page',
+  // Round 15, A5 (spec 2.8): the panel's one privacy line, true with or without the concierge service.
+  panelPrivacy: 'Nothing you type is stored.',
   consent: {
     title: 'Before you ask',
     intro: 'A few things to know about how the concierge works.',
@@ -413,6 +415,7 @@ export const conciergePageMs: typeof conciergePageEn = {
   lead: 'Tanya dengan perkataan anda sendiri. Setiap jawapan datang daripada kandungan bersumber kami atau data penerbangan demonstrasi, menyatakan yang mana, dan menunjukkan sumbernya. Jika kami tidak tahu, ia akan berterus terang dan memberitahu siapa yang tahu.',
   panelDescription: 'Jawapan daripada kandungan bersumber, beserta sumber.',
   openFullPage: 'Buka halaman penuh',
+  panelPrivacy: 'Apa yang anda taip tidak disimpan.',
   consent: {
     title: 'Sebelum anda bertanya',
     intro: 'Beberapa perkara tentang cara Tanya Kami berfungsi.',

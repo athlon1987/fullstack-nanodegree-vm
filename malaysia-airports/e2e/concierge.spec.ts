@@ -64,7 +64,7 @@ test.describe.configure({ timeout: 90_000 });
 test.describe('concierge page', () => {
   // Changed in fix round B (B-15): suggested questions answer at once on this device, with the
   // privacy line above them; consent is asked only to turn on the concierge service.
-  test('answers a suggested question at once on this device, with sources, and clears', async ({ page }) => {
+  test('answers a suggested question at once on this device, with sources, and clears', async ({ page, isMobile }) => {
     const sent: string[] = [];
     page.on('request', (request) => {
       if (request.url().includes('/api/concierge')) sent.push(request.url());
@@ -72,7 +72,11 @@ test.describe('concierge page', () => {
     await page.goto('/en/concierge');
     await expect(page.getByRole('heading', { level: 1, name: 'Ask the concierge' })).toBeVisible();
     await expect(page).toHaveTitle(/Ask the concierge/);
-    await expect(page.getByRole('navigation', { name: /breadcrumb/i })).toBeVisible();
+    // Round 15 (spec 2.7, 3.1): on desktop the trail is at the top of the footer ("Home › Ask the
+    // concierge"); A7 removes the content-area one, which phones show as a back link until then.
+    const trail = isMobile ? page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' }) : page.getByRole('contentinfo').getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(trail).toBeVisible();
+    if (!isMobile) await expect(trail.locator('li')).toHaveText(['Home', 'Ask the concierge']);
     await expect(page.getByText('Nothing you type is sent or stored.', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Agree and start' })).toHaveCount(0);
     await expectNoAxeViolations(page);

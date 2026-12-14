@@ -76,8 +76,10 @@ test.describe('round 13: search and deep links', () => {
 
   test('a search result on the other terminal’s plan sets the header to that terminal (observation 22)', async ({ page }) => {
     await page.goto('/en/kul/map?t=T2');
-    const switcher = page.locator('[data-airport-switcher]').first();
-    await expect(switcher).toContainText('Terminal 2', { timeout: 30_000 });
+    // Round 15 (spec 2.3): on airport pages the header's button is a quiet "Change" and names no
+    // terminal; the page's own terminal switch shows the terminal (and the local nav will, B1).
+    const switcher = page.locator('main input[type="radio"][value="T2"]').first();
+    await expect(switcher).toBeChecked({ timeout: 30_000 });
     // The palette navigates inside the airport layout (a client navigation), as answer cards do.
     const dialog = page.getByRole('dialog', { name: 'Search' });
     await expect(async () => {
@@ -87,6 +89,6 @@ test.describe('round 13: search and deep links', () => {
     await dialog.getByRole('combobox').fill('Kapten Batik');
     await dialog.getByRole('option', { name: /Kapten Batik/ }).first().click();
     await expect(page).toHaveURL(/t=T1.*poi=kapten-batik/);
-    await expect(switcher).toContainText('Terminal 1', { timeout: 15_000 });
+    await expect(page.locator('main input[type="radio"][value="T1"]').first()).toBeChecked({ timeout: 15_000 });
   });
 });

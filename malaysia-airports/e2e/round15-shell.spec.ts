@@ -648,3 +648,333 @@ test.describe('round 15 shell: banner, header, menus and Menu sheet', () => {
     await context.close();
   });
 });
+
+/**
+ * Round 15, stream A, steps A3, A4 and A5 (spec 2.3, 2.7, 2.8; acceptance NV-T6, NV-T7, NV-T8, AX-T1,
+ * AX-T4, AX-T10, CLS-T2): the footer directory and its breadcrumb, the airport chooser and the header's
+ * airport button, the search palette and the concierge panel.
+ */
+test.describe('round 15 shell: footer, chooser, search palette and concierge panel', () => {
+  test.describe.configure({ timeout: 120_000 });
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'opens its own 390 and 1440 contexts');
+  });
+
+  const footer = (page: Page) => page.locator('[data-site-footer]');
+  const SECTION_SEGMENTS = new Set(['flights', 'map', 'facilities', 'shop-dine', 'lounges', 'transit', 'transport', 'parking']);
+
+  /** Footer links that lead into an airport section the airport does not offer (LN-T6, NV-T7). */
+  async function notOffered(page: Page, lang: Lang): Promise<string[]> {
+    const hrefs = await footer(page).locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+    return hrefs.filter((href) => {
+      const [first, slug, section] = href.split(/[?#]/)[0].split('/').filter(Boolean);
+      // An airport is a three-letter slug (`/en/help/flights` is a help topic, not an airport section).
+      return first === lang && /^[a-z]{3}$/.test(slug ?? '') && section && SECTION_SEGMENTS.has(section) && !(OFFERED as Record<string, readonly string[]>)[slug]?.includes(section);
+    });
+  }
+
+  /* ---- NV-T7: the footer directory ----------------------------------------------------------- */
+
+  for (const lang of LANGS) {
+    test(`NV-T7: one directory per width, equal to the site tree; six closed headings on the phone; heights; the legal paragraph the only small print (${lang})`, async ({ browser }) => {
+      const t = getT(lang);
+      const columns = footerModel({ t, nav: NAV, officialSiteUrl: OFFICIAL_SITE });
+      for (const width of [1440, 390] as const) {
+        const { context, page } = await newPage(browser, width);
+        await page.goto(localised('/help', lang));
+        const rendering = width === 1440 ? 'columns' : 'folded';
+        const directory = page.locator(`[data-footer-directory="${rendering}"]`);
+        await hydrated(directory);
+        const visible = await page.locator('[data-footer-directory]').evaluateAll((elements) => elements.filter((element) => element.getClientRects().length > 0).map((element) => element.getAttribute('data-footer-directory')));
+        expect(visible, `${width}: exactly one rendering shows`).toEqual([rendering]);
+        await expect(directory).toHaveAttribute('aria-label', t('siteNav.footer.label'));
+        const lists = directory.locator('ul');
+        await expect(lists).toHaveCount(6);
+        for (const [index, column] of columns.entries()) expect(await entries(lists.nth(index)), `${width}: ${column.id}`).toEqual(expectedEntries(column.items, lang));
+        const hrefs = await directory.locator('a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+        expect(hrefs, 'Offline access has its first link here').toContain(`/${lang}/offline`);
+        for (const airport of ['kul', 'pen', 'bki']) expect(hrefs, 'the Meeting row names its three airports').toContain(`/${lang}/${airport}/meeting`);
+        expect(await footer(page).locator('a[href*="/design-system"]').count(), 'no Design system link (D-15)').toBe(0);
+        const height = (await footer(page).boundingBox())!.height;
+        if (width === 390) {
+          await expect(directory.locator('details')).toHaveCount(6);
+          await expect(directory.locator('details[open]')).toHaveCount(0);
+          expect(height, 'the phone footer, folded (BU-1)').toBeLessThanOrEqual(lang === 'en' ? 700 : 760);
+        } else {
+          expect(height, 'the desktop footer (BU-1)').toBeLessThanOrEqual(680);
+        }
+        // The one legal paragraph is the footer's only text under 14 px (BU-6a).
+        const small = await footer(page).evaluate((root) => {
+          const found: string[] = [];
+          for (const element of root.querySelectorAll<HTMLElement>('*')) {
+            if (!element.getClientRects().length || element.closest('[data-legal]')) continue;
+            const own = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
+            if (own && parseFloat(getComputedStyle(element).fontSize) < 14) found.push(element.textContent?.trim() ?? '');
+          }
+          return found;
+        });
+        expect(small, `${width}: small print outside [data-legal]`).toEqual([]);
+        const legal = footer(page).locator('[data-legal]');
+        await expect(legal).toHaveCount(1);
+        await expect(legal).toHaveText(`${t('footer.disclaimer')} ${t('footer.trademark')} ${t('footer.logoTrademarks')}`);
+        expect(await legal.evaluate((element) => getComputedStyle(element).fontSize)).toBe('12px');
+        await context.close();
+      }
+    });
+  }
+
+  test('NV-T7: with Penang chosen no footer link leads to a page Penang does not offer; with KLIA chosen the sections point into /kul; the swap keeps the footer height', async ({ browser }) => {
+    const heights: number[] = [];
+    for (const airport of [null, 'pen', 'kul']) {
+      const { context, page } = await newPage(browser, 1440, { airport });
+      await page.goto('/en/help');
+      const columns = page.locator('[data-footer-directory="columns"]');
+      await hydrated(columns);
+      const link = (name: string) => columns.getByRole('link', { name, exact: true });
+      if (airport === 'pen') {
+        await expect(link('Transport')).toHaveAttribute('href', '/en/pen/transport');
+        await expect(link('Shops and food'), 'one airport offers it: straight there').toHaveAttribute('href', '/en/kul/shop-dine');
+        await expect(link('Transit'), 'Penang offers no transit: the picker').toHaveAttribute('href', '/en/transit');
+        await expect(link('Meeting someone at Penang')).toHaveAttribute('href', '/en/pen/meeting');
+      } else if (airport === 'kul') {
+        await expect(link('Transport')).toHaveAttribute('href', '/en/kul/transport');
+        for (const [name, section] of [['Terminal map', 'map'], ['Facilities', 'facilities'], ['Lounges', 'lounges'], ['Transit', 'transit'], ['Parking', 'parking']]) {
+          await expect(link(name)).toHaveAttribute('href', `/en/kul/${section}`);
+        }
+      } else {
+        await expect(link('Transport')).toHaveAttribute('href', '/en/transport');
+      }
+      expect(await notOffered(page, 'en'), `${airport ?? 'none'}: links to sections not offered`).toEqual([]);
+      heights.push((await footer(page).boundingBox())!.height);
+      await context.close();
+    }
+    expect(new Set(heights).size, `footer heights ${heights.join(', ')}`).toBe(1);
+  });
+
+  test('NV-T7: a closed heading holds its links for find-in-page; the headings open with the keyboard; axe on the phone footer with one open (AX-T1, AX-T4)', async ({ browser }) => {
+    const { context, page } = await newPage(browser, 390);
+    // A page whose own text does not say "Lost property": the only match is in the folded footer.
+    await page.goto('/en/terms');
+    const help = page.locator('[data-footer-directory="folded"] details[data-footer-column="help"]');
+    await hydrated(page.locator('[data-footer-directory="folded"]'));
+    expect(await help.evaluate((element) => (element as HTMLDetailsElement).open)).toBe(false);
+    expect(await help.locator('ul').textContent()).toContain('Lost property');
+    // Chromium's find-in-page searches closed <details> (and opens the one it lands in, Chromium 97+);
+    // `window.find` uses the same search and finds the words while the heading is closed.
+    expect(await page.evaluate(() => (window as unknown as { find: (text: string) => boolean }).find('Lost property'))).toBe(true);
+    const summary = help.locator('summary');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    expect(await help.evaluate((element) => (element as HTMLDetailsElement).open)).toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(help.getByRole('link', { name: 'Help centre' })).toBeFocused();
+    await expectNoAxeViolations(page);
+    await summary.focus();
+    await page.keyboard.press('Space');
+    expect(await help.evaluate((element) => (element as HTMLDetailsElement).open)).toBe(false);
+    await context.close();
+  });
+
+  test('footer breadcrumb: Home › KLIA › Transport at the top of the desktop footer, the page last and current; none on the home page or on phones', async ({ browser }) => {
+    const { context, page } = await newPage(browser, 1440);
+    await page.goto('/en/kul/transport');
+    const crumb = footer(page).getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(crumb).toBeVisible();
+    await expect(crumb.locator('li')).toHaveText(['Home', 'KLIA', 'Transport']);
+    await expect(crumb.getByRole('link', { name: 'KLIA' })).toHaveAttribute('href', '/en/kul');
+    await expect(crumb.locator('[aria-current="page"]')).toHaveText('Transport');
+    const [crumbBox, columnsBox] = await Promise.all([crumb.boundingBox(), page.locator('[data-footer-directory="columns"]').boundingBox()]);
+    expect(crumbBox!.y, 'above the columns').toBeLessThan(columnsBox!.y);
+    await page.goto('/en');
+    await expect(footer(page).locator('[data-footer-breadcrumb]')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/en/kul/transport');
+    await expect(footer(page).locator('[data-footer-breadcrumb]')).toBeHidden();
+    await context.close();
+  });
+
+  /* ---- NV-T6, AX-T10: the chooser and the airport button ------------------------------------- */
+
+  const airportButton = (page: Page) => header(page).locator('[data-airport-switcher="header"]');
+
+  for (const width of [1440, 390] as const) {
+    test(`NV-T6: KLIA is one choice; 6 main airports, the others as rows, the STOLports closed; All 39 airports; axe with the chooser open (${width})`, async ({ browser }) => {
+      const { context, page } = await newPage(browser, width);
+      await page.goto('/en/help');
+      await hydrated(airportButton(page));
+      // The name is the visible "Choose airport" (WCAG 2.5.3; the fix log records why not "Choose an airport").
+      await expect(airportButton(page)).toHaveAccessibleName('Choose airport');
+      await airportButton(page).click();
+      const dialog = page.getByRole('dialog', { name: 'Go to an airport' });
+      await expect(dialog).toBeVisible();
+      const main = dialog.locator('[data-airport-group="main"] [data-airport-option]');
+      await expect(main).toHaveCount(6);
+      expect(await main.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-airport-option')))).toEqual(['kul', 'pen', 'bki', 'kch', 'lgk', 'szb']);
+      await expect(main.first()).toContainText('KLIA · Terminals 1 and 2');
+      await expect(dialog.locator('[data-airport-option^="kul-"]')).toHaveCount(0);
+      await expect(dialog.locator('[data-airport-group="other"] [data-airport-option]').first()).toBeVisible();
+      const stolports = dialog.locator('details[data-airport-group="stolports"]');
+      await expect(stolports.locator('summary')).toHaveText('Show 17 STOLports');
+      await expect(stolports.locator('[data-airport-option]')).toHaveCount(17);
+      await expect(stolports.locator('[data-airport-option]').first()).toBeHidden();
+      await expect(dialog.getByRole('link', { name: 'All 39 airports' })).toHaveAttribute('href', '/en/airports');
+      await expectNoAxeViolations(page);
+      await stolports.locator('summary').click();
+      await expect(stolports.locator('[data-airport-option]').first()).toBeVisible();
+      // A search reaches every airport, STOLports included, as one list.
+      await dialog.getByRole('searchbox').fill('klia2');
+      await expect(dialog.locator('[data-airport-option]')).toHaveCount(1);
+      await dialog.getByRole('searchbox').fill('pangkor');
+      await expect(dialog.locator('[data-airport-option="pkg"]')).toBeVisible();
+      await context.close();
+    });
+  }
+
+  for (const [from, to] of [
+    ['/en/kul/transport', '/en/pen/transport'],
+    ['/en/kul/shop-dine', '/en/pen'],
+    ['/en/help', '/en/pen'],
+    ['/en/parking', '/en/pen/parking'],
+  ] as const) {
+    test(`NV-T6 (D-7): choosing Penang from ${from} goes to ${to}, terminal All`, async ({ browser }) => {
+      const { context, page } = await newPage(browser, 1440);
+      await page.goto(from);
+      await hydrated(airportButton(page));
+      await airportButton(page).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toHaveAccessibleName(from.startsWith('/en/kul') ? 'Choose an airport' : 'Go to an airport');
+      await dialog.locator('[data-airport-option="pen"]').click();
+      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ma:airport:v1') ?? 'null'))).toEqual({ airport: 'pen' });
+      await context.close();
+    });
+  }
+
+  test('AX-T10: the airport button is "Choose airport", "Change airport" on airport pages (quiet, opens the chooser), "KLIA: sections and change airport" elsewhere with KLIA chosen', async ({ browser }) => {
+    {
+      const { context, page } = await newPage(browser, 1440, { airport: 'kul' });
+      await page.goto('/en/kul/transport');
+      await hydrated(airportButton(page));
+      await expect(airportButton(page)).toHaveAccessibleName('Change airport');
+      await expect(airportButton(page)).toHaveAttribute('data-airport-state', 'change');
+      expect(await airportButton(page).evaluate((element) => [...element.querySelectorAll('span')].filter((span) => span.getClientRects().length).map((span) => span.textContent))).toEqual(['Change']);
+      // Quiet: 36 px, no gold edge, no chevron (the mockups' `.apt.quiet`).
+      expect(Math.round((await airportButton(page).boundingBox())!.height)).toBe(36);
+      await expect(airportButton(page).locator('[data-airport-chevron]')).toBeHidden();
+      await airportButton(page).click();
+      await expect(page.getByRole('dialog', { name: 'Choose an airport' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(airportButton(page)).toBeFocused();
+      await context.close();
+    }
+    {
+      const { context, page } = await newPage(browser, 1440, { airport: 'kul' });
+      await page.goto('/en/help');
+      await hydrated(airportButton(page));
+      await expect(airportButton(page)).toHaveAccessibleName('KLIA: sections and change airport');
+      await expect(airportButton(page)).toHaveAttribute('aria-expanded', 'false');
+      expect(await airportButton(page).evaluate((element) => [...element.querySelectorAll('span')].filter((span) => span.getClientRects().length).map((span) => span.textContent))).toEqual(['KLIA']);
+      // TODO(I1): this opens B's Sections sheet (ending with "Change airport"); until B1 merges, the chooser.
+      await airportButton(page).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(airportButton(page)).toHaveAttribute('aria-expanded', 'true');
+      await context.close();
+    }
+  });
+
+  test('CLS-T2: opening and closing the chooser moves no page content', async ({ browser }) => {
+    const { context, page } = await newPage(browser, 1440);
+    await page.goto('/en/help');
+    await hydrated(airportButton(page));
+    await page.evaluate(() => {
+      (window as Window & { __shifts?: number[] }).__shifts = [];
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!entry.hadRecentInput) (window as Window & { __shifts?: number[] }).__shifts!.push(entry.value);
+      }).observe({ type: 'layout-shift', buffered: false });
+    });
+    await airportButton(page).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as Window & { __shifts?: number[] }).__shifts)).toEqual([]);
+    await context.close();
+  });
+
+  /* ---- NV-T8: the search palette --------------------------------------------------------------- */
+
+  async function openPalette(page: Page): Promise<Locator> {
+    const opener = header(page).getByRole('button', { name: 'Open search' });
+    await hydrated(opener);
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Search' });
+    await expect(dialog).toBeVisible();
+    return dialog;
+  }
+
+  test('NV-T8: the empty palette is six quick links, "Ask the concierge" first, and ends with "Open the search page"', async ({ browser }) => {
+    const { context, page } = await newPage(browser, 1440);
+    await page.goto('/en/help');
+    const dialog = await openPalette(page);
+    await expect(dialog.getByRole('combobox')).toHaveAttribute('placeholder', 'Search flights, places and help');
+    const options = dialog.getByRole('option');
+    await expect(options).toHaveText(['Ask the concierge', 'Find a flight', 'Terminal map', 'Transport', 'Parking', 'Travel notices', 'Open the search page']);
+    await expect(options.nth(1)).toHaveAttribute('href', '/en/flights');
+    await expect(options.nth(3)).toHaveAttribute('href', '/en/transport');
+    await expect(options.last()).toHaveAttribute('href', '/en/search');
+    await expect(dialog.locator('[data-flights-footnote]'), 'no flight results, no footnote').toHaveCount(0);
+    await context.close();
+  });
+
+  test('NV-T8: flight results carry one Demo tag and the footnote; other results have neither; the last row carries the text; a question ends with "Ask the concierge: …"', async ({ browser }) => {
+    const { context, page } = await newPage(browser, 1440);
+    await page.goto('/en/help');
+    const dialog = await openPalette(page);
+    const field = dialog.getByRole('combobox');
+    await field.fill('MH');
+    await expect(dialog.getByRole('option', { name: /MH \d+/ }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.locator('[data-tag]'), 'one Demo tag, on the flights group').toHaveCount(1);
+    await expect(dialog.locator('[data-flights-footnote]')).toHaveText('Flights are demonstration data');
+    await expect(dialog.getByRole('option').last()).toHaveAttribute('href', '/en/search?q=MH');
+    await field.fill('surau');
+    await expect(dialog.getByRole('option', { name: /Prayer/ }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.locator('[data-flights-footnote]')).toHaveCount(0);
+    await expect(dialog.getByRole('option').last()).toHaveText('Open the search page');
+    await expect(dialog.getByRole('option').last()).toHaveAttribute('href', '/en/search?q=surau');
+    await expect(dialog.getByRole('option', { name: /^Ask the concierge/ })).toHaveCount(0);
+    await field.fill('where can I pray');
+    const ask = dialog.getByRole('option', { name: 'Ask the concierge: “where can I pray”' });
+    await expect(ask).toBeVisible({ timeout: 20_000 });
+    const names = await dialog.getByRole('option').allTextContents();
+    expect(names.at(-2), 'the last result row').toBe('Ask the concierge: “where can I pray”');
+    expect(names.at(-1)).toBe('Open the search page');
+    await ask.click();
+    const panel = page.getByRole('dialog', { name: 'Concierge' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('log').getByRole('heading', { name: /where can I pray/i })).toBeVisible({ timeout: 30_000 });
+    await context.close();
+  });
+
+  /* ---- Spec 2.8: the concierge panel ------------------------------------------------------------ */
+
+  for (const lang of LANGS) {
+    test(`the concierge panel: 4 suggested questions, one privacy line with Privacy, Open full page (${lang})`, async ({ browser }) => {
+      const { context, page } = await newPage(browser, 390);
+      await page.goto(localised('/help', lang));
+      const opener = page.locator('[data-mobile-bar] button').filter({ hasText: lang === 'en' ? 'Search' : 'Cari' }).first();
+      await hydrated(opener);
+      await opener.click();
+      await page.getByRole('dialog').getByRole('option').first().click();
+      const panel = page.getByRole('dialog', { name: lang === 'en' ? 'Concierge' : 'Tanya Kami' });
+      await expect(panel.getByRole('textbox')).toBeVisible({ timeout: 20_000 });
+      const examples = panel.getByRole('region', { name: lang === 'en' ? 'Try asking' : 'Cuba tanya' }).getByRole('button');
+      await expect(examples).toHaveCount(4);
+      const privacy = panel.locator('[data-concierge-privacy]');
+      await expect(privacy).toContainText(lang === 'en' ? 'Nothing you type is stored.' : 'Apa yang anda taip tidak disimpan.');
+      await expect(privacy.getByRole('link')).toHaveAttribute('href', `/${lang}/privacy`);
+      await expect(panel.getByRole('link', { name: lang === 'en' ? 'Open full page' : 'Buka halaman penuh' })).toHaveAttribute('href', `/${lang}/concierge`);
+      await expectNoAxeViolations(page);
+      await context.close();
+    });
+  }
+});

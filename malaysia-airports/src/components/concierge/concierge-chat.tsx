@@ -18,7 +18,8 @@ import { ConciergeAnswerView } from './concierge-answer';
 import { isInterrupted, prepareOnDevice, useConcierge, type ConciergeTurn } from './use-concierge';
 
 const EXAMPLE_KEYS = ['checkIn', 'transfer', 'sentral', 'eat', 'delay', 'prayer', 'layover', 'parking', 'lost', 'wheelchair', 'wifi'] as const;
-const PANEL_EXAMPLES = ['transfer', 'sentral', 'delay', 'prayer', 'layover', 'parking'] as const;
+/** Round 15 (spec 2.8): the panel suggests 4 questions (it was 6); the full page keeps every example. */
+const PANEL_EXAMPLES = ['transfer', 'sentral', 'delay', 'prayer'] as const;
 /** Without intent, the on-device engine loads this long after the page has loaded (round 5). */
 const ON_DEVICE_WARM_DELAY_MS = 8_000;
 
@@ -82,8 +83,30 @@ function Consent({ onAccept, onDecline }: { onAccept: () => void; onDecline?: ()
  * The privacy line above the conversation, in the server HTML (performance-12): what happens to
  * a question now, and the switch between answers on this device and the concierge service.
  */
-function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded }: { consent: boolean; onTurnOn: () => void; onTurnOff: () => void; expanded: boolean }) {
+function PrivacyNotice({ consent, onTurnOn, onTurnOff, expanded, compact }: { consent: boolean; onTurnOn: () => void; onTurnOff: () => void; expanded: boolean; compact: boolean }) {
   const t = useT();
+  if (compact) {
+    // Round 15 (spec 2.8): the panel's one privacy line, "Nothing you type is stored. Privacy ›" (true
+    // on this device and with the service). The service's switch is on the full page; once it is on,
+    // the panel keeps the way back to answers on this device.
+    return (
+      <div data-concierge-privacy={consent ? 'service' : 'device'} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="type-body-sm flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-x-2 text-ink-2">
+          <Icon name="shield-check" size="sm" className="shrink-0" />
+          <span>{t('conciergePage.panelPrivacy')}</span>
+          <LocaleLink href="/privacy" className="link-action">
+            {t('siteNav.labels.privacy')}
+            <Icon name="chevron-right" size="sm" strokeWidth={2} />
+          </LocaleLink>
+        </p>
+        {consent ? (
+          <Button variant="quiet" size="sm" iconStart="shield-check" onClick={onTurnOff}>
+            {t('conciergePage.onDevice.turnOff')}
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div data-concierge-privacy={consent ? 'service' : 'device'} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-page-subtle py-2 pr-2 pl-3.5">
       <Icon name={consent ? 'sparkles' : 'shield-check'} size="sm" className="shrink-0 text-ink-2" />
@@ -417,7 +440,7 @@ export function ConciergeChat({ variant, initialQuestion, toolbarEnd }: Concierg
       {/* In the panel the conversation scrolls on its own, so the question field stays in view. */}
       <div className={cn('flex flex-col gap-8', variant === 'panel' && '-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2')}>
         <div ref={privacyRef} className="flex flex-col gap-4">
-          <PrivacyNotice consent={consent} expanded={optIn !== null} onTurnOn={() => setOptIn((value) => (value ? null : 'service'))} onTurnOff={turnOff} />
+          <PrivacyNotice compact={variant === 'panel'} consent={consent} expanded={optIn !== null} onTurnOn={() => setOptIn((value) => (value ? null : 'service'))} onTurnOff={turnOff} />
           {optIn && !consent ? <Consent onAccept={acceptOptIn} onDecline={() => setOptIn(null)} /> : null}
         </div>
         {variant === 'panel' && turns.length === 0 ? <Examples keys={PANEL_EXAMPLES} onAsk={(question) => submit(question)} disabled={busy} /> : null}

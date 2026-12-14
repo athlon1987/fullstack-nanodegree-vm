@@ -17,20 +17,24 @@ import { LocaleLink } from '@/components/common/locale-link';
 import { DemoTag } from '@/components/common/demo-tag';
 import { flightHref } from '@/components/flights/flight-row';
 import { closeOverlay, overlays, useOverlayDialog } from '@/components/shell/overlay-store';
-import { sectionHref } from '@/components/shell/sections';
-import { useSectionAvailability } from '@/components/shell/shell-context';
+import { useNavData } from '@/lib/nav/nav-data-context';
+import { nodeHref, nodeLabel, type NodeId } from '@/lib/nav/site-tree';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconKey } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Kbd } from '@/components/ui/kbd';
 import { focusDestination } from './focus-destination';
 import { Highlight } from './highlight';
+import { readsAsQuestion } from './question';
 import { clearRecentSearches, loadSearchIndex, rememberSearch, useRecentSearches, useSiteSearch } from './site-search';
 
 type Item =
   | { kind: 'recent'; id: string; query: string }
-  /** Round 15 (spec 2.1, 2.8): the concierge left the header; the palette's first row opens its panel. */
-  | { kind: 'concierge'; id: string; label: string }
+  /**
+   * Round 15 (spec 2.1, 2.8): the concierge left the header; the palette's first row opens its
+   * panel, and a question typed here ends its results with "Ask the concierge: '…'" (`question`).
+   */
+  | { kind: 'concierge'; id: string; label: string; question?: string }
   | { kind: 'link'; id: string; href: string; label: string; meta?: string; icon: IconKey }
   | { kind: 'flight'; id: string; href: string; flight: Flight }
   | { kind: 'all'; id: string; href: string; label: string };
@@ -63,7 +67,7 @@ export function CommandPalette() {
   const lang = useLang();
   const router = useRouter();
   const dialog = useOverlayDialog('search');
-  const availability = useSectionAvailability();
+  const nav = useNavData();
   const { airport, selection } = useAirportContext();
   const recent = useRecentSearches();
   const baseId = useId();
@@ -88,6 +92,22 @@ export function CommandPalette() {
 
   const groups: Group[] = [];
   if (!searching) {
+    // Round 15 (spec 2.8, NV-T8): six quick links, "Ask the concierge" first, labelled and linked from
+    // the site tree (sections under the network rule: into the remembered airport where it offers
+    // the section, else the national picker). Recent searches follow them.
+    const quick = (id: NodeId, icon: IconKey): Item => ({ kind: 'link', id: `quick-${id}`, href: nodeHref(id, { nav, selection }) ?? '/', label: nodeLabel(id, t, 'menu'), icon });
+    groups.push({
+      id: 'quick',
+      title: t('search.quickLinks'),
+      items: [
+        { kind: 'concierge', id: 'quick-concierge', label: nodeLabel('concierge', t) },
+        quick('find-flight', 'plane-takeoff'),
+        quick('map', 'map'),
+        quick('transport', 'train-front'),
+        quick('parking', 'square-parking'),
+        quick('notices', 'megaphone'),
+      ],
+    });
     if (recent.length > 0) {
       groups.push({
         id: 'recent',
@@ -95,20 +115,6 @@ export function CommandPalette() {
         items: recent.map((item, index) => ({ kind: 'recent', id: `recent-${index}`, query: item })),
       });
     }
-    groups.push({
-      id: 'quick',
-      title: t('search.quickLinks'),
-      items: [
-        { kind: 'concierge', id: 'quick-concierge', label: t('concierge.open') },
-        { kind: 'link', id: 'quick-flights', href: sectionHref('flights', selection, availability), label: t('nav.flights'), icon: 'plane-takeoff' },
-        { kind: 'link', id: 'quick-map', href: sectionHref('map', selection, availability), label: t('nav.map'), icon: 'map' },
-        { kind: 'link', id: 'quick-transport', href: sectionHref('transport', selection, availability), label: t('nav.groundTransport'), icon: 'train-front' },
-        { kind: 'link', id: 'quick-parking', href: sectionHref('parking', selection, availability), label: t('nav.parking'), icon: 'square-parking' },
-        { kind: 'link', id: 'quick-notices', href: '/notices', label: t('nav.notices'), icon: 'megaphone' },
-        { kind: 'link', id: 'quick-airports', href: '/airports', label: t('nav.airports'), icon: 'tower-control' },
-        { kind: 'link', id: 'quick-assistance', href: '/accessibility', label: t('shellExtras.nav.assistance'), icon: 'accessibility' },
-      ],
-    });
   } else {
     const flights: Group | null =
       results.flights.length > 0
@@ -134,14 +140,20 @@ export function CommandPalette() {
     if (flights && results.flightShaped) groups.push(flights);
     groups.push(...content);
     if (flights && !results.flightShaped) groups.push(flights);
-    groups.push({
-      id: 'all',
-      title: t('search.seeAllResults'),
-      items: [{ kind: 'all', id: 'all-results', href: `/search?q=${encodeURIComponent(text)}`, label: t('search.openFullResults', { query: text }) }],
-    });
+    // A question ends the results with the concierge (spec 2.8).
+    if (readsAsQuestion(text)) {
+      groups.push({
+        id: 'ask',
+        title: t('concierge.title'),
+        items: [{ kind: 'concierge', id: 'ask-concierge', label: t('shellPages.search.askConcierge', { query: text }), question: text }],
+      });
+    }
   }
+  // The palette always ends with the search page, carrying the typed text (spec 2.8): two taps on a phone.
+  const openPage: Item = { kind: 'all', id: 'open-search-page', href: searching ? `/search?q=${encodeURIComponent(text)}` : '/search', label: t('shellPages.search.openPage') };
 
-  const items = groups.flatMap((group) => group.items);
+  const items = [...groups.flatMap((group) => group.items), openPage];
+  const flightsListed = searching && results.flights.length > 0;
   const current = items[Math.min(active, items.length - 1)];
   const optionId = (item: Item): string => `${baseId}-${item.id}`;
   const found = searching ? results.total : 0;
@@ -171,7 +183,8 @@ export function CommandPalette() {
     }
     if (item.kind === 'concierge') {
       // One overlay at a time: the palette gives way to the concierge panel, which takes focus.
-      overlays.openConcierge();
+      if (searching) rememberSearch(text);
+      overlays.openConcierge(item.question);
       return;
     }
     go(item.href);
@@ -267,7 +280,7 @@ export function CommandPalette() {
           </span>
           {boardAirport ? <AirportCode code={boardAirport.code} name={boardAirport.name} size="sm" className="text-ink-2 max-sm:hidden" /> : null}
           <FlightStatusChip status={flight.status} size="sm" />
-          <DemoTag className="max-sm:hidden" />
+          {/* Round 15 (HO-2): one Demo tag, on the flights group, not one per row. */}
         </LocaleLink>
       );
     }
@@ -280,13 +293,13 @@ export function CommandPalette() {
           aria-hidden="true"
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-lg',
-            item.kind === 'all' ? 'bg-primary text-on-primary' : gap ? 'border border-dashed border-gold bg-gold-soft text-gold-ink' : 'bg-fill text-ink-2',
+            gap ? 'border border-dashed border-gold bg-gold-soft text-gold-ink' : 'bg-fill text-ink-2',
           )}
         >
           <Icon name={item.kind === 'all' ? 'search' : item.icon} size="sm" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={item.kind === 'all' ? 'font-semibold' : 'font-medium'}>{item.kind === 'link' && searching ? <Highlight text={item.label} query={text} /> : item.label}</span>
+          <span className="font-medium">{item.kind === 'link' && searching ? <Highlight text={item.label} query={text} /> : item.label}</span>
         </span>
         {item.kind === 'link' && item.meta ? <span className="type-caption shrink-0 text-ink-2">{item.meta}</span> : null}
         <Icon name="arrow-right" size="sm" strokeWidth={1.75} className={cn('shrink-0 text-ink-3', !selected && 'opacity-0')} />
@@ -325,7 +338,7 @@ export function CommandPalette() {
               aria-controls={`${baseId}-listbox`}
               aria-autocomplete="list"
               aria-activedescendant={current ? optionId(current) : undefined}
-              placeholder={t('search.placeholder')}
+              placeholder={t('shellPages.search.placeholder')}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -383,6 +396,7 @@ export function CommandPalette() {
                 </div>
               ) : null,
               )}
+              <div className="mt-1 border-t border-line pt-2">{renderOption(openPage)}</div>
             </div>
 
             {searching && results.status === 'error' ? (
@@ -406,13 +420,16 @@ export function CommandPalette() {
 
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 max-sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
             <p className="type-caption text-ink-2 max-sm:hidden">{t('search.keyboardHint')}</p>
+            {/* Round 15 (spec 2.8, HO-2): the demonstration footnote only when a flight result is listed. */}
             {!searching && recent.length > 0 ? (
               <Button variant="quiet" size="sm" onClick={() => clearRecentSearches()}>
                 {t('search.clearRecent')}
               </Button>
-            ) : (
-              <p className="type-caption text-ink-2">{t('search.flightsDemo')}</p>
-            )}
+            ) : flightsListed ? (
+              <p data-flights-footnote="" className="type-caption text-ink-2">
+                {t('search.flightsDemo')}
+              </p>
+            ) : null}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

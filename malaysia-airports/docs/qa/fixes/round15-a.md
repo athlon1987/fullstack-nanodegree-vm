@@ -196,3 +196,232 @@ No B or C spec was run here. By reading: B's `round14-board:574` and `round14-di
 ### Unfinished
 
 Nothing in A1 or A2. Not done here on purpose: the header button states (A4), the footer (A3), the home (A6).
+
+## A3 + A4 + A5: footer directory, chooser and airport button, search palette and concierge panel
+
+13 December 2026. Spec steps A3, A4 and A5 (sections 2.3, 2.7, 2.8, 2.10, 3.1; the footer of the mockups'
+`kul.html`, rendered at 1440 and in `kul-phone-full.png`, and the quiet "Change" of `transport-*.png`).
+Builds `NEXT_DIST_DIR=.next-r15a2 next build` (rebuilt after each round of fixes; the last one is the one
+measured), served by `next start -p 3721` (`METRICS_STORE=memory TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`),
+`MA_DEMO_ALERT` unset (`home`). Nothing was left unfinished by A1 / A2.
+
+### Files
+
+| File | What |
+|---|---|
+| `src/components/shell/site-footer.tsx` | Rewritten (spec 2.7): the breadcrumb (desktop), the directory, then the group contact line, English / Bahasa Malaysia and Back to top (14 px ink), then the concept line and the trademark credits as one 12 px `data-legal` paragraph. Gone: logo and tagline, the "What this prototype is" card, the second About and `/accessibility` links, the 12 px contacts note, Design system (D-15) |
+| `src/components/shell/footer-directory.tsx` | New, server-rendered: the two renderings of `footerModel` (six open columns from 48rem, six closed `<details>` below; `data-footer-directory="columns" / "folded"`, both named "Footer directory", CSS shows one) |
+| `src/components/shell/footer-links.tsx` | New, the footer's only client parts: `FooterSectionLink` and `FooterMeetingRow` (swap to the remembered airport after hydration under the network rule), `DisplaySettingsLink` (opens the panel in place), `FooterBreadcrumb` (reads the path) |
+| `src/components/shell/footer-trail.ts` | New: `footerTrail(path, t)`, the breadcrumb from the path and the site tree |
+| `src/components/shell/credits-slot.tsx` | New: `CreditsSlot`, the end-of-page slot for S0's `PageCredits` (nothing at all when no asset needs a credit) |
+| `src/components/shell/airport-switcher.tsx` | The header button's three states (spec 2.3, AX-T10); `isAirportPath`; the unused `labelClassName` prop removed |
+| `src/components/shell/airport-switcher-dialog.tsx` | The chooser (spec 2.3, D-7, D-9) |
+| `src/components/shell/language-switch.tsx` | `plain` variant as the mockup's footer (both names in ink, the current one underlined, 24 px targets) |
+| `src/components/shell/menu-sheet.tsx` | `TODO(I1)` seam on the airport row |
+| `src/components/shell/route-airport-chip.tsx` | Comment only: round 14's chip style, to delete once B1 removes the band |
+| `src/components/shell/site-header.tsx` | The button without `labelClassName` |
+| `src/app/styles/r15-a.css` | A3: footer columns, folded chevron, forced colours; A4: the button's pre-hydration "Change" on airport page types |
+| `src/components/search/command-palette.tsx`, `question.ts` (new) | The palette (spec 2.8, NV-T8) |
+| `src/components/concierge/concierge-chat.tsx`, `concierge-panel.tsx` | The panel (spec 2.8): 4 questions, one privacy line, "Open full page" in words |
+| `src/lib/search/documents.ts` | `faqHref`; the gap link to `/about-this-prototype#gaps-kul`; the company overview indexed; redirected paths dropped |
+| `src/lib/concierge/knowledge.server.ts`, `engine.ts` | `faqHref`; guide links to `#section-{id}` (`guideSectionHref`); the two gap links to `/about-this-prototype#gaps-kul` |
+| `src/lib/i18n/features/shell.ts`, `concierge.ts` | New strings, English and Malay (draft): `shellPages.search.{placeholder, openPage, askConcierge}`, `conciergePage.panelPrivacy` |
+| Unit tests | New: `footer-trail.test.ts` (5), `site-footer.test.tsx` (8), `credits-slot.test.tsx` (2), `search/question.test.ts` (2), `lib/search/links-round15.test.ts` (10). Changed: `search.test.ts:255`, `engine.test.ts:626` (the re-pointed gap link) |
+| e2e | `round15-shell.spec.ts`: a new block of 17 tests (NV-T6, NV-T7, NV-T8, AX-T10, CLS-T2 for the chooser, the breadcrumb, the panel); owned specs updated (mapping below) |
+
+### How it works
+
+**Footer.** `SiteFooter` (server) builds `footerModel({ t, nav: navData(), officialSiteUrl })`, so the
+server HTML always carries the network links, and renders `FooterDirectory` twice over the same columns.
+Only the section links (`FooterSectionLink`: `sectionLinkHref` once the remembered airport is read) and the
+Meeting row (`FooterMeetingRow`: `resolveItems(['meeting'])`, "Meeting someone at: KLIA · Penang · Kota
+Kinabalu", or "Meeting someone at KLIA" with KLIA, Penang or Kota Kinabalu chosen; each airport keeps its
+"·" on its own line) are client components; every other entry is a server-rendered `LocaleLink`. The
+folded rendering is plain `<details>` (keyboard and screen readers get native disclosure; closed content
+stays searchable by find-in-page); the summary is 52 px, 17 px semibold, a chevron that turns when open; open
+rows are 44 px. The desktop columns are a weighted grid (`0.85fr 1fr 1fr 1.25fr 1fr 1fr`, 24 px gap): Help,
+the longest column (14 rows), is wide enough not to wrap in either language (its widest rows measured 201 px
+in English, 186 px in Malay, column 210 px), so the footer fits 680 px. Below 64rem the columns are 3 x 2.
+
+**Breadcrumb.** `footerTrail` walks the path's prefixes: an airport slug is its short name, an airport's
+second segment its section's one label or "Meeting someone", a national picker its section's label, any
+other prefix the site-tree node with that path. The walk stops at the first prefix the tree does not name
+(a flight, an outlet, a news article: "Home › KLIA › Flights" ends with the parent, as a link); the page
+itself is the last step, `aria-current="page"`, when named; nothing on the home page or an unknown path.
+`FooterBreadcrumb` reads `usePathname` inside `<Suspense fallback={null}>` (next16-notes 2: only the leaf),
+so listed routes have it in their static HTML; desktop only (`max-md:hidden`).
+
+**Airport button.** `state = onAirportPage ? 'change' : choice ? 'sections' : 'choose'` (`useUrlPathname`,
+known after hydration). "Change" is the mockups' `.apt.quiet` (36 px, white, 1 px line, ink-2, pin in
+ink-3, no chevron), named "Change airport", opening the chooser. "KLIA" (or "KLIA · T1") is named "KLIA:
+sections and change airport" and, until B1's `SectionsSheet` exists, opens the chooser (`TODO(I1)` in
+`airport-switcher.tsx` and in `menu-sheet.tsx`'s airport row). "Choose airport" keeps its gold edge once the
+stored choice has been read. All three labels are always in the button and CSS shows the state's one, so on
+an airport page the first paint can already be "Change": `r15-a.css` does it from the airport page type
+marker before any claim on `<html>` (it takes effect once B1 renders `<PageType type="airport">`).
+
+**Chooser.** Title "Choose an airport" on airport pages, "Go to an airport" elsewhere, one line "We remember
+your airport on this device." under it; the search ("Airport, city or code"); Main airports (6 rows, KLIA as
+one choice "KLIA · Terminals 1 and 2": the registry's T1 and T2 choices folded into one, its search words
+keep "T1", "T2", the terminal names and "klia2"); Other airports (every other non-STOLport airport); "Show
+17 STOLports" closed (`<details>`; arrow keys walk only the rows on screen); a search lists every match,
+STOLports included; footer "All 39 airports ›" and "Forget my airport" when one is remembered. Choosing
+always navigates (D-7): a section asked for (`then`, `/airports?then=`) where the airport offers it, else
+its hub; otherwise `sameSectionPath(path, next, nav.offered, nav.meeting)`. KLIA is chosen with terminal All.
+
+**Search palette.** Empty state: "Ask the concierge" (opens the panel), then Find a flight, Terminal map,
+Transport, Parking, Travel notices, labelled and linked from the site tree (`nodeHref` with the remembered
+airport: sections under the network rule; "Find a flight" is always `/flights`, its one destination);
+recent searches follow. Typing: grouped results as before; flight results have one Demo tag on their group
+(the per-row tags went, HO-2) and the footnote "Flights are demonstration data" shows only while a flight
+result is listed; text that reads as a question (`readsAsQuestion`: a "?" or an English or Malay question
+word to open two or more words) ends the results with "Ask the concierge: “…”", which opens the panel and
+asks it. The palette always ends with "Open the search page" (`/search`, with `?q=` when there is text).
+
+**Concierge panel.** 4 suggested questions (Terminal 1 to Terminal 2, KL Sentral, a delay, a prayer room);
+one privacy line "Nothing you type is stored. Privacy ›" (true with or without the service; once the service
+is on, the panel keeps its "Answer on this device only" switch; turning it on is on the full page); "Open
+full page ›" as words (it was an unlabelled arrow).
+
+### Decisions taken (spec "should" items and gaps)
+
+1. **The footer's directory is server-rendered with small client parts.** The first version rendered the
+   whole directory from one client component: +1.2 to 1.3 KB gzip on every route, which put the home at
+   +6.2 KB over HEAD `a5472a6` (SU-T4 allows +6). Now +0.7 to 1.0 KB (below), and about 20 client nodes
+   hydrate instead of 160 links.
+2. **Desktop footer: contact line and English / Bahasa Malaysia / Back to top share one row** (the mockup
+   stacks them), and rows are 24 px (the mockup's 28). The mockup's footer measures 798 px at 1440 against
+   the 680 px budget; with these two changes and the weighted columns it is 626 px (English) and 638 px
+   (Malay). Same columns, titles, order, type and colours as the mockup.
+3. **The unset button's accessible name is its visible "Choose airport"**, not AX-T10's "Choose an airport":
+   a name that does not contain the visible words fails WCAG 2.5.3 (axe `label-content-name-mismatch`, seen
+   in the first run). The two other names (spec wording) contain their visible words. For the lead to
+   confirm (request below); `siteNav.airportButton.chooseName` is left unread.
+4. **The chooser's "Your last choice" group is gone**; the remembered airport is marked (check,
+   `aria-current`) where it stands. Its count description ("Search all 39 airports…") gave way to the
+   remembered-on-this-device line (privacy), which was 12 px small print at the foot.
+5. **"Forget my airport" stays in the chooser's footer** (shown only with an airport remembered): the only way
+   back to network links.
+6. **Choosing navigates from the home page too** (D-7 "from anywhere else to the hub").
+7. **The concierge panel has no "turn on AI wording" switch**; the full page keeps it. The privacy line must
+   stay one line (spec 2.8).
+8. **The footer breadcrumb ends with the parent where the tree does not name the page** (flights, outlets,
+   news articles) rather than guessing a name from the URL.
+9. **CreditsSlot is a component pages place at the end of `<main>`**, not a layout slot: a Server Component
+   page cannot hand content to the root layout. It sits at the bottom of `<main>` (`mt-auto`) and renders
+   nothing when no asset needs a credit. No page of stream A renders a CC BY / BY-SA asset yet except the
+   home, which A6 rebuilds (its on-photo credits move into the slot then).
+10. **S0.1's two findings in stream A's files are fixed here**: the concierge's guide links pointed at
+    `#{section}` while the guide pages render `id="section-{section}"` (every one landed at the top of the
+    guide); the company overview `/corporate` was missing from the search index.
+11. **The search index drops any document whose path now redirects** (`REDIRECT_SOURCES`):
+    `/corporate/contact` still comes from stream C's `CORPORATE_SECTIONS` until C1 removes it.
+
+### Measurements
+
+- **Footer** (`round15-budgets.mjs --pages=/,/help,/notices,/kul,/search,/concierge,/journey,/offline
+  --langs=en,ms --widths=390,1440 --airports=none`): 1440, 626 px English and 638 px Malay with the breadcrumb
+  row (budget 680), 561 / 573 px on the home (no breadcrumb); 390, folded, 650 px English (budget 700) and
+  666 px Malay (budget 760). With Help opened at 390: 1,278 / 1,294 px. The footer's height is the same with
+  nothing, Penang or KLIA chosen (NV-T7 e2e). Chrome figures unchanged from A1 (home 191 / 136, other pages
+  147 / 92, sticky 115 / 60). Every other failure in that run is a page's own step (heights and small print
+  of `/help`, `/kul`, home, notices: A6, A7, B3, C1, C3).
+- **First-load JavaScript** (`scripts/qa/first-load-js.mjs`, gzip), against A1 and against HEAD `a5472a6`:
+  home 211.1 -> 212.1 KB (+1.0; +5.9 on HEAD's 206.2), help 179.8 -> 180.5 (+0.7; +5.6), KLIA hub 211.8 ->
+  212.8 (+1.0; +5.9), journey 235.4 -> 236.3 (+0.9; +5.8). Within SU-T4's +6 KB, with little room left: A6
+  removes the home's mode tabs and sections and should bring it down. The chooser, palette and panel are
+  lazy chunks (not in the first load).
+- **Layout shift**: opening and closing the chooser, 0 entries (e2e); the footer's airport swap changes no
+  height; the button's labels are always in the DOM, so a state change resizes only the button.
+- Screenshots looked at (deviceScaleFactor 1) beside the mockups, in
+  `/tmp/claude-0/-home-user-fullstack-nanodegree-vm/f7e24a8d-574f-5218-93c6-cd7bdeffca09/scratchpad/r15/build/a/a3/shots/`:
+  the footer at 1440 (English, Malay, `/help` and `/kul/transport`), at 390 folded and with Help open (both
+  languages); the chooser at 1440 and 390 (English and Malay, STOLports open); the palette empty, with a
+  question and with flight results (1440 and 390); the concierge panel (1440 English, 390 English and
+  Malay); the header button in its three states. The mockup's desktop footer was rendered from `kul.html` at
+  1440 for the comparison (`mock-footer-1440.png`).
+
+### Tests run
+
+- `npx tsc --noEmit` 0 errors (with the build's route types); `npx eslint` 0 problems; `npx vitest run` 89
+  files, 1,236 passed (A1 ended at 84 / 1,209: +5 files, +27 tests).
+- `e2e/round15-shell.spec.ts`: 46 passed (desktop project; it opens its own 390 and 1440 contexts).
+- Owned specs, both projects, port 3721: `smoke`, `shell`, `concierge`, `speed-round5`, `ask-round13`,
+  `handoffs`: 176 passed, 3 failed, fixed (the footer breadcrumb is a second "Breadcrumb" navigation on
+  desktop; mapping below) and re-run green. `shell`, `concierge`, `ask-round4`, `ask-round6`, `verify-round7`,
+  `polish-round10`, `round14-type`, `logo-round11`, and B's `pages-round11` and `polish2-round10`: 319
+  passed, 11 failed: `ask-round6:159` x 6 (the gap answer's new destination: updated, re-run green),
+  `ask-round6:418` x 2 (S0's expected sitemap failure), `shell:391` (A-15, desktop: the Help menu did not open
+  under load; passed on re-run), `shell:599` (home CLS at 4x CPU, Malay, night: 0.016 under two busy workers,
+  on the concept banner and the header's tools before hydration; 8 of 8 pass alone with `--repeat-each 2`;
+  for A6, which rebuilds the home, to watch) and B's `pages-round11:156` (below).
+- `round14-logos`, `round14-proportion`, `motion-round11`, `platform`, `round14-motion`, `smoke`, both projects: 351
+  passed, 4 failed: `platform:212` x 2 (S0's expected sitemap failure); `round14-motion:628` M-T14 (phone: it
+  clicked the first visible link to `/en/help`, which was the round-14 footer's; the folded footer keeps it
+  under the closed Help heading, so the test now opens the heading first, as a visitor would; re-run green);
+  `round14-motion:419` M-T6 on `/en/kul` (desktop: the reveal took 1,115 and 1,122 ms against "< 1,100", in 2
+  of 5 runs). Measured outside the runner, 8 loads each way, the same reveal takes 965 to 1,086 ms with the
+  footer as built and 970 to 1,048 ms with both footer renderings removed from the page: the footer does not
+  slow it; the threshold leaves about a frame of room on this shared machine. For A8 to watch.
+- `e2e/round15-budgets.spec.ts` (S0's) was not re-run: the header is unchanged since A1, and the footer's
+  numbers are the budget script's above.
+
+### Test mapping (old assertion -> new assertion)
+
+| Old | Why | New |
+|---|---|---|
+| `e2e/smoke.spec.ts` "choosing an airport scopes the page and is remembered" (KLIA T1 and T2 rows, "Your last choice", the button "PEN … currently Penang", no navigation) | D-7, D-9, spec 2.3 | "choosing an airport goes to it and is remembered": KLIA one row, Penang chosen from `/en` goes to `/en/pen`, "Change airport" there, "Penang: sections and change airport" on `/en/help` (after a reload too), the remembered row marked `aria-current`; `round15-shell` NV-T6 |
+| `e2e/smoke.spec.ts` "choosing from an airport page keeps the section" (button `/^KUL/`) | the button reads "Change" on airport pages | the same journey through "Change airport" and the "Choose an airport" dialog |
+| `e2e/smoke.spec.ts:59` (`name: 'Choose airport'`) | | `exact: true`; the name is the visible words (decision 3) |
+| `e2e/shell.spec.ts` A-02 label in name (`/^KUL/` on airport pages and `/en/concierge`) | spec 2.3 | "Change airport" / "Tukar lapangan terbang" on airport pages, "KLIA: sections and change airport" on `/en/concierge`; the visible words checked to be inside each name; axe |
+| `e2e/shell.spec.ts:558` A-09 (`/Choose airport/`, dialog "Choose an airport") | | the button "Choose airport" (exact), the dialog "Go to an airport" (off airport pages) |
+| `e2e/shell.spec.ts:519` A-30 (the page's visible breadcrumb) | the visible trail is the footer's on desktop (spec 2.7, 3.1); two "Breadcrumb" navigations until B and C remove theirs | the JSON-LD compared with the footer's trail |
+| `e2e/concierge.spec.ts:75` (any "Breadcrumb" navigation) | same | desktop: the footer's trail "Home › Ask the concierge"; phone: the content-area back link until A7 |
+| `e2e/ask-round6.spec.ts:153-157` (accessible toilet / tandas OKU to `/accessibility#…`; the same-page case on `/en/accessibility`) | spec 2.10: the `#not-published` block went | to `/about-this-prototype#gaps-kul`, focus on the anchor; the same-page case on `/en/about-this-prototype` |
+| `e2e/ask-round13.spec.ts:79` (the header names "Terminal 2", then "Terminal 1") | the header's button names no terminal on airport pages | the map's own terminal switch (`input[value=T2]`, then `T1`) checked |
+| `src/lib/search/search.test.ts:255`, `src/lib/concierge/engine.test.ts:626` (`/accessibility#not-published`) | spec 2.10 | `/about-this-prototype#gaps-kul` |
+
+### Expected failures in other streams' specs
+
+| Test | Why | Passes |
+|---|---|---|
+| `e2e/pages-round11.spec.ts:156` (B; phone: "the offline notice leaves the end of the page clear") | its coverage check keeps every `a, p, li` with a non-zero box; Chromium lays out the links inside a closed `<details>` (they are hidden by `content-visibility`, which keeps find-in-page working), so the folded footer's hidden rows count as "covered". No visible footer text is under the notice | when the check also asks `element.checkVisibility()` (or skips closed `<details>`); replacement checks: `round15-shell` NV-T7 (folded, closed, nothing under 14 px but the legal paragraph) |
+| `e2e/polish2-round10.spec.ts:30` (B; the chip draws "KCH Kuching" without scripts) | still passes: `RouteAirportChip` is kept while B's band renders it | B1 removes it with the band (spec 2.3: the button reads "Change" there; `r15-a.css` paints it first) |
+| `ask-round6:418`, `platform:212` | S0's expected sitemap failure (routes B5 and C5 build) | from I1 |
+
+No other B or C spec was found reading the footer, the header's airport button or an unscoped "Breadcrumb"
+navigation (`commerce.spec.ts:72` and `:228` scope theirs to `main`).
+
+### Requests for integration
+
+- **I1**: wire `SectionsSheet` into the header's button in its "sections" state (`airport-switcher.tsx`,
+  `TODO(I1)`) and into the Menu sheet's airport row, which then reads "KLIA · Sections"
+  (`siteNav.phoneMenu.airportSections`; `menu-sheet.tsx`, `TODO(I1)`); update `round15-shell`'s AX-T10 case
+  marked `TODO(I1)`.
+- **B1**: render `<PageType type="airport" />` (the button's first paint on airport pages reads it); stop
+  rendering round 14's `RouteAirportChip` and `SyncAirportContext` with the band (spec 2.3: visiting an
+  airport page does not change the remembered airport); then I deletes `route-airport-chip.tsx`.
+- **B and C**: remove the content-area breadcrumbs from desktop (spec 3.1); keep the JSON-LD. Until then a
+  desktop page has two navigations named "Breadcrumb" (AX-T2). Pages with CC BY / BY-SA photographs end
+  `<main>` with `<CreditsSlot lang ids page />` (`src/components/shell/credits-slot.tsx`).
+- **C4**: keep the guide section headings' ids `section-{id}`: the concierge links them through
+  `guideSectionHref` (`src/lib/concierge/knowledge.server.ts`); `links-round15.test.ts` checks the form.
+- **C1**: `CORPORATE_SECTIONS` still lists `/corporate/contact` (the search index filters it meanwhile).
+- **Lead**: confirm decision 3 (the unset button's name "Choose airport", WCAG 2.5.3, against AX-T10's
+  "Choose an airport").
+- **I2**: dictionary keys left without a reader by this step (grep before deleting):
+  `siteNav.airportButton.chooseName`, `shell.switcher.description`, `shell.switcher.lastUsed`,
+  `search.seeAllResults`, `shell.footer.statementTitle`, `shell.footer.statementBody`,
+  `shell.footer.transparency`, `shell.footer.contactsNote`, `shell.footer.helpCentre`,
+  `shell.footer.photoCredits`, `shell.footer.backToTop`, `footer.passengers`, `footer.company`,
+  `shellExtras.switcher.changeSuffix`.
+- **A7** (this stream): the search page's empty state takes the palette's six quick links; the search
+  index's "{section} at {airport}: not published" answers still link the airport's coming-soon page
+  (`SECTION_GAP_TEMPLATES` in `documents.ts`), which spec 2.5 keeps out of navigation: point them at
+  `/about-this-prototype#gaps-{code}` (or `#gaps`) there.
+
+### Unfinished
+
+Nothing in A3, A4 or A5 beyond the `TODO(I1)` seams the spec assigns to integration (the Sections sheet does
+not exist on this branch). Not done here on purpose: the home (A6), the search, concierge, journey and
+offline pages and the 404s (A7).

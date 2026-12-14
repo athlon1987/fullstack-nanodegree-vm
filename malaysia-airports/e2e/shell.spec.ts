@@ -116,11 +116,22 @@ test.describe('A-01 airport chrome on a phone', () => {
 });
 
 test.describe('A-02 label in name', () => {
-  test('the header airport switcher names start with their visible text', async ({ page }) => {
+  // Round 15 (spec 2.3, AX-T10): "Change airport" on airport pages, "KLIA: sections and change
+  // airport" elsewhere; each name holds the words the button shows (WCAG 2.5.3).
+  test('the header airport switcher names hold their visible text', async ({ page }) => {
     await seed(page, { airport: 'kul' });
-    for (const path of ['/en/kul', '/en/kul/flights', '/ms/kul/map', '/en/concierge']) {
+    for (const [path, name, shown] of [
+      ['/en/kul', 'Change airport', 'Change'],
+      ['/en/kul/flights', 'Change airport', 'Change'],
+      ['/ms/kul/map', 'Tukar lapangan terbang', 'Tukar'],
+      ['/en/concierge', 'KLIA: sections and change airport', 'KLIA'],
+    ] as const) {
       await page.goto(path);
-      await expect(page.getByRole('banner').getByRole('button', { name: /^KUL/ })).toBeVisible();
+      const button = page.getByRole('banner').getByRole('button', { name, exact: true });
+      await expect(button).toBeVisible();
+      const visible = await button.evaluate((element) => [...element.querySelectorAll('span')].filter((span) => span.getClientRects().length > 0).map((span) => span.textContent?.trim()).join(' '));
+      expect(visible, path).toBe(shown);
+      expect(name.toLowerCase(), path).toContain(shown.toLowerCase());
       expect(await axeViolations(page), path).toEqual([]);
     }
   });
@@ -518,8 +529,10 @@ test.describe('A-30 breadcrumb structured data', () => {
     const items = lists[0].itemListElement as { position: number; name: string; item?: string }[];
     // `allTextContents()` does not wait: the prerendered page body is revealed from React's hidden
     // segment shortly after `load`, so wait for the trail first (verification round: 4 of 8 phone runs read []).
-    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li').last()).toBeVisible();
-    const visible = (await page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li').allTextContents()).map((text) => text.trim());
+    // Round 15 (spec 2.7, 3.1): the visible trail is the footer's (desktop); the page keeps the JSON-LD.
+    const trail = page.getByRole('contentinfo').getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(trail.locator('li').last()).toBeVisible();
+    const visible = (await trail.locator('li').allTextContents()).map((text) => text.trim());
     expect(items.map((item) => item.name)).toEqual(visible);
     expect(items.map((item) => item.position)).toEqual(visible.map((_, index) => index + 1));
     expect(items[0].item).toMatch(/\/en$/);
@@ -548,8 +561,9 @@ test.describe('A-09 early taps', () => {
       await route.continue();
     });
     await page.goto('/en', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('banner').getByRole('button', { name: /Choose airport/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Choose an airport' })).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('banner').getByRole('button', { name: 'Choose airport', exact: true }).click();
+    // Round 15 (spec 2.3): off airport pages the chooser is "Go to an airport" (choosing goes there, D-7).
+    await expect(page.getByRole('dialog', { name: 'Go to an airport' })).toBeVisible({ timeout: 30_000 });
   });
 
   test('a flight query typed before hydration still gets its results', async ({ page }) => {

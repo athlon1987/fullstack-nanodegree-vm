@@ -27,6 +27,9 @@ import {
 import { FEATURED_AIRPORT_SLUGS } from '@/content/airports';
 import { LEADERS } from '@/content/leadership';
 import { getT } from '@/lib/i18n';
+import { faqHref } from '@/lib/nav/faq-href';
+import { nodeLabel } from '@/lib/nav/site-tree';
+import { REDIRECT_SOURCES } from '@/lib/seo/round15-redirects';
 import { CORPORATE_SECTIONS } from '@/components/corporate/corporate-sections';
 import type { SearchDocument } from './engine';
 import { publishedPlaces, type PlaceRecord } from './places';
@@ -79,7 +82,8 @@ const UNPUBLISHED_TOPICS = [
   // Only until the content layer publishes a Fast Track record (D-02): see `buildSearchDocuments`.
   { id: 'fastTrack', href: '/help', keywords: ['fast track', 'fasttrack', 'laluan pantas', 'priority lane', 'lorong keutamaan', 'express lane'] },
   // Round 4 (A-12, re-review 6.1.5): the content gaps list names these; no airport publishes them yet.
-  { id: 'accessibleToilet', href: '/accessibility#not-published', keywords: ['accessible toilet', 'accessible toilets', 'disabled toilet', 'tandas oku', 'oku toilet'] },
+  // Round 15 (spec 2.10, A5): the `/accessibility#not-published` block went; the gaps list is on About this prototype.
+  { id: 'accessibleToilet', href: '/about-this-prototype#gaps-kul', keywords: ['accessible toilet', 'accessible toilets', 'disabled toilet', 'tandas oku', 'oku toilet'] },
   { id: 'wifi', href: '/help', keywords: ['wifi', 'wi-fi', 'internet', 'wireless', 'free wifi', 'wifi percuma'] },
   { id: 'smoking', href: '/help', keywords: ['smoking', 'smoking room', 'smoking rooms', 'smoke', 'merokok', 'bilik merokok', 'rokok'] },
   // Round 6 (third review 9.1 item 5): "pharmacy" found nothing, "charging" found the trains.
@@ -410,7 +414,8 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
       type: 'faq',
       title: pick(faq.question, lang),
       summary: clip(pick(faq.answer, lang)),
-      href: `/help/${faq.topic}#${faq.id}`,
+      // Round 15 (spec 2.10): the question's final URL, no redirect hop (three topics moved pages).
+      href: faqHref(faq),
       keywords: [faq.topic.replace(/-/g, ' '), ...both(faq.question)],
     };
     if (faq.airports?.length === 1) document.airport = faq.airports[0];
@@ -507,6 +512,22 @@ export function buildSearchDocuments(lang: Lang): SearchDocument[] {
     });
   }
 
-  disambiguateTitles(documents, places);
-  return documents;
+  // Round 15 (S0.1's finding, CM-T6): the company overview itself ("Company overview", `/corporate`).
+  if (!documents.some((document) => document.href === '/corporate')) {
+    documents.push({
+      id: 'corporate:overview',
+      type: 'corporate',
+      title: nodeLabel('corporate', t),
+      summary: t('corporatePages.home.lead'),
+      href: '/corporate',
+      keywords: ['corporate', 'korporat', 'company', 'syarikat', 'overview', 'gambaran', 'Malaysia Airports', 'MAHB'],
+    });
+  }
+
+  // Round 15 (spec 2.10): the search index never cites a path that now redirects (`/corporate/contact`
+  // until stream C removes it from the corporate sections; the three moved help topics).
+  const moved = new Set(REDIRECT_SOURCES);
+  const kept = documents.filter((document) => !moved.has(document.href.split(/[?#]/)[0]));
+  disambiguateTitles(kept, places);
+  return kept;
 }

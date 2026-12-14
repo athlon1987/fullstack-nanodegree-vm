@@ -1,148 +1,66 @@
-import { GROUP_CONTACTS, getSource, pick, type Lang } from '@/content';
+import { Suspense } from 'react';
+import { GROUP_CONTACTS, getSource, type Lang } from '@/content';
 import { getT } from '@/lib/i18n';
-import { MahbLogo } from '@/components/art/mahb-logo';
+import { footerModel } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
 import { AddressText } from '@/components/common/address-text';
-import { ExternalLink } from '@/components/common/external-link';
-import { LocaleLink } from '@/components/common/locale-link';
 import { Container } from '@/components/ui/container';
-import { Icon } from '@/components/ui/icon';
+import { FooterDirectory } from './footer-directory';
+import { FooterBreadcrumb } from './footer-links';
 import { LanguageSwitch } from './language-switch';
 
-const LINK = 'inline-flex min-h-8 items-center rounded-sm text-ink-2 underline decoration-transparent underline-offset-4 transition-colors duration-fast hover:text-ink hover:decoration-current touch:min-h-11';
-
-function Column({ title, links }: { title: string; links: readonly { href: string; label: string }[] }) {
-  return (
-    <nav aria-label={title} className="min-w-0">
-      <h2 className="type-eyebrow mb-4 text-ink">{title}</h2>
-      <ul className="type-body-sm flex flex-col gap-1">
-        {links.map((link) => (
-          <li key={link.href}>
-            <LocaleLink href={link.href} className={LINK}>
-              {link.label}
-            </LocaleLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
+const META_LINK =
+  'inline-flex min-h-6 items-center rounded-sm text-ink underline decoration-transparent underline-offset-4 transition-colors duration-fast hover:decoration-current';
 
 /**
- * The site footer (Direction v2): a deep midnight band (an `on-media` scope: light ink, light
- * focus ring) under a white hairline at 12 % (round 14: no gold rule). What this prototype is,
- * passenger, company and transparency links (with the photo credits), the official contacts that
- * exist in the content layer (nothing else), the not-official note and the language switch as
- * plain links.
+ * Round 15 (spec 2.7, NV-5): the footer is the complete directory of the site, on a midnight band
+ * (an `on-media` scope: light ink, light focus ring).
+ *
+ * From the top: the breadcrumb (desktop pages other than the home; it replaces the breadcrumbs in
+ * the content area), the directory (six columns from 48rem, six closed `<details>` below), then the
+ * group contact line, English / Bahasa Malaysia and Back to top, all three in 14 px ink, and last
+ * the concept line and the trademark credits as one 12 px paragraph marked `data-legal`, the
+ * footer's only small print (BU-6a; wording unchanged). Gone from round 14: the logo and tagline,
+ * the "What this prototype is" card, the second links to About this prototype and to
+ * `/accessibility`, the note under the contacts, the Design system link (D-15).
  */
 export function SiteFooter({ lang }: { lang: Lang }) {
   const t = getT(lang);
-  const official = getSource('mahb-airports-site');
   const contacts = GROUP_CONTACTS.filter((contact) => contact.href);
+  // The network links (nothing chosen): the server HTML never depends on the remembered airport.
+  const columns = footerModel({ t, nav: navData(), officialSiteUrl: getSource('mahb-airports-site')?.url });
 
   return (
     <footer data-print="hidden" data-site-footer="" className="on-media relative mt-auto bg-midnight pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 border-t border-[rgb(255_255_255/0.12)]" />
-      <Container className="py-12 sm:py-16">
-        <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
-          <div className="min-w-0">
-            <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} className="inline-flex max-w-full rounded-xl">
-              {/* Round 10 (client request 3): Malaysia Airports' own logo. Round 11: in full colour
-                  on a white plate over the midnight band (never the white reversed version); the
-                  plate's 12 px padding is the 48 px logo's clear space. */}
-              <MahbLogo plate lazy plateClassName="max-w-full p-3" className="h-12 max-w-full object-contain object-left" />
-            </LocaleLink>
-            <p className="type-body mt-4 max-w-sm text-ink-2">{t('common.tagline')}</p>
-            <div className="mt-8 rounded-2xl bg-[rgb(255_255_255/0.04)] p-5 ring-1 ring-[rgb(255_255_255/0.1)] sm:p-6">
-              <h2 className="type-title-sm text-ink">{t('shell.footer.statementTitle')}</h2>
-              <p className="type-body-sm mt-2 text-ink-2">{t('shell.footer.statementBody')}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-                <LocaleLink href="/about-this-prototype" className="link-action type-body-sm">
-                  {t('footer.about')}
-                  <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
-                </LocaleLink>
-                {official ? (
-                  <ExternalLink href={official.url} variant="action" className="type-body-sm text-ink">
-                    {t('footer.officialSite')}
-                  </ExternalLink>
-                ) : null}
-              </div>
-            </div>
-          </div>
+      <Container className="pt-2 pb-4 md:pt-8 md:pb-8">
+        <Suspense fallback={null}>
+          <FooterBreadcrumb />
+        </Suspense>
+        <FooterDirectory columns={columns} label={t('siteNav.footer.label')} />
 
-          {/* Round 6 (review-3 9.1 item 9): as many columns as fit at the text size (two on a
-              phone, four on a desktop at 100%, fewer when the device's text is enlarged), so a
-              phone number or an address never runs off the page at 200% text. */}
-          {/* Polish 1 (critique round 10): where four columns fit, the contacts column is a little wider, so the
-              e-mail's domain fits on one line. */}
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-x-8 gap-y-9 min-[48rem]:max-lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)] xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.3fr)]">
-            <Column
-              title={t('footer.passengers')}
-              links={[
-                { href: '/airports', label: t('nav.airports') },
-                { href: '/guides', label: t('nav.plan') },
-                { href: '/journey', label: t('nav.myJourney') },
-                { href: '/notices', label: t('nav.notices') },
-                { href: '/accessibility', label: t('nav.accessibility') },
-                { href: '/help', label: t('shell.footer.helpCentre') },
-              ]}
-            />
-            <Column
-              title={t('footer.company')}
-              links={[
-                { href: '/corporate', label: t('nav.corporate') },
-                { href: '/corporate/leadership', label: t('corporatePages.nav.leadership') },
-                { href: '/corporate/network', label: t('home.network.eyebrow') },
-              ]}
-            />
-            <Column
-              title={t('shell.footer.transparency')}
-              links={[
-                { href: '/about-this-prototype', label: t('footer.about') },
-                { href: '/privacy', label: t('footer.privacy') },
-                { href: '/terms', label: t('footer.terms') },
-                { href: '/accessibility', label: t('footer.accessibility') },
-                { href: '/credits', label: t('shell.footer.photoCredits') },
-                { href: '/design-system', label: t('footer.designSystem') },
-              ]}
-            />
-            {/* Polish X3: on phones and small tablets (two or three auto-filled columns of 9rem) the
-                contacts take the grid's whole width, so the e-mail address is one line (it wrapped as
-                "info@ / malaysiaairports.com.m / y" in a 163 px column at 390 px). Elsewhere it
-                breaks only at its seams (`AddressText`). */}
-            <div className="min-w-0 max-md:col-span-full">
-              <h2 className="type-eyebrow mb-4 text-ink">{t('shell.footer.contactsTitle')}</h2>
-              <ul className="type-body-sm flex flex-col gap-2.5">
-                {contacts.map((contact) => (
-                  <li key={contact.value} className="min-w-0">
-                    <span className="type-caption block text-ink-2">{pick(contact.label, lang)}</span>
-                    {/* Round 4: a long address breaks after a dot or an @, never mid-word (it used break-all).
-                        Polish X3: `AddressText`, the site's one rule for addresses (after "@" and "/",
-                        before ".com.my", never inside a word); a phone number is left as it is. */}
-                    <a href={contact.href} className="link inline-flex min-h-8 flex-wrap items-center text-ink touch:min-h-11">
-                      {contact.href?.startsWith('tel:') ? contact.value : <AddressText value={contact.value} />}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-              <p className="type-caption mt-3 text-ink-2">{t('shell.footer.contactsNote')}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="type-caption mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[rgb(255_255_255/0.1)] pt-6 text-ink-2">
-          <p className="min-w-0 flex-1 basis-80">
-            {/* Round 10: the trademark line names the owner of the logo now shown (it says more than `footer.rights`).
-                Round 14 (spec 8.3): then the airline and shop logos' owners (the credits page has the detail). */}
-            {t('footer.disclaimer')} {t('footer.trademark')} {t('footer.logoTrademarks')}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="type-body-sm mt-5 flex flex-col gap-x-8 gap-y-3 md:mt-6 md:flex-row md:flex-wrap md:items-center md:justify-between md:border-t md:border-[rgb(255_255_255/0.14)] md:pt-5">
+          <ul aria-label={t('shell.footer.contactsTitle')} className="flex flex-col gap-y-1 md:flex-row md:flex-wrap md:gap-x-4">
+            {contacts.map((contact) => (
+              <li key={contact.value} className="flex min-w-0">
+                <a href={contact.href} className={META_LINK}>
+                  {contact.kind === 'phone' ? t('siteNav.footer.groupLine', { phone: contact.value }) : <AddressText value={contact.value} />}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <LanguageSwitch variant="plain" />
-            <a href="#main" className={LINK}>
-              <Icon name="arrow-up" size="sm" className="mr-1" />
-              {t('shell.footer.backToTop')}
+            <a href="#main" className={META_LINK}>
+              {t('siteNav.footer.backToTop')}
             </a>
           </div>
         </div>
+
+        {/* Round 10: the trademark line names the owner of the logo shown; round 14 (spec 8.3): then the
+            airline and shop logos' owners. Round 15: one paragraph with the concept line, 12 px. */}
+        <p data-legal="" className="type-caption mt-4 max-w-[62rem] text-ink-2 md:mt-4">
+          {t('footer.disclaimer')} {t('footer.trademark')} {t('footer.logoTrademarks')}
+        </p>
       </Container>
     </footer>
   );

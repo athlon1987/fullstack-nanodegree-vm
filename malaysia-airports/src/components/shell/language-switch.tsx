@@ -87,8 +87,9 @@ function Links({ variant, pathname, className }: LanguageSwitchProps & { pathnam
                   )
                 : variant === 'plain'
                   ? cn(
-                      'inline-flex min-h-8 items-center rounded-sm underline underline-offset-4 transition-colors duration-fast touch:min-h-11',
-                      active ? 'font-semibold text-ink decoration-current' : 'text-ink-2 decoration-transparent hover:text-ink hover:decoration-current',
+                      // Round 15 (spec 2.7, the mockups' footer): both names in 14 px ink, the current one underlined.
+                      'inline-flex min-h-6 items-center rounded-sm text-ink underline underline-offset-4 transition-colors duration-fast',
+                      active ? 'decoration-current' : 'decoration-transparent hover:decoration-current',
                     )
                   : cn(
                       // The mockups' banner switch: the current language a white pill, the other plain.

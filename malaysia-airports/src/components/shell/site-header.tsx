@@ -81,7 +81,7 @@ export function SiteHeader({ lang }: { lang: Lang }) {
             </LocaleLink>
             <HeaderMenus className="ml-6" />
             <div className="ml-auto flex min-w-0 items-center gap-1 md:gap-2">
-              <AirportSwitcherButton labelClassName="hidden @[30rem]:inline" />
+              <AirportSwitcherButton />
               <SearchButton className="max-md:hidden" />
               <JourneyLink className="max-md:hidden" />
               <MenuButton className={cn('max-md:hidden', MENU_BUTTON_AT[lang])} />

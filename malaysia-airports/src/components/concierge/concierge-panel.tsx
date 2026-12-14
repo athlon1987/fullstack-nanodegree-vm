@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * The concierge panel: a sheet opened from the header launcher, the menu, the search palette
- * and the home page (`overlays.openConcierge(question?)`). Mounted once by `GlobalOverlays`, so
+ * The concierge panel: a sheet opened from the search palette's first row (round 15: the header
+ * launcher is gone) and from the pages that hand a question over (`overlays.openConcierge(question?)`).
+ * Round 15 (spec 2.8): 4 suggested questions, one privacy line and "Open full page". Mounted once by `GlobalOverlays`, so
  * this file stays small: the conversation, the answer views and the ask flow load the first
  * time the panel opens, and since round 5 so does the concierge's copy (the root dictionary
  * carries only this frame's three keys: `PARTIAL_NAMESPACES` in `@/lib/i18n`).
@@ -57,14 +58,10 @@ export function ConciergePanel() {
               variant="panel"
               initialQuestion={dialog.payload.question}
               toolbarEnd={
-                <LocaleLink
-                  href="/concierge"
-                  onClick={() => closeOverlay()}
-                  aria-label={t('conciergePage.openFullPage')}
-                  title={t('conciergePage.openFullPage')}
-                  className="flex size-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-fast hover:bg-page-subtle hover:text-ink touch:size-11"
-                >
-                  <Icon name="arrow-up-right" size="sm" />
+                // Round 15 (spec 2.8): "Open full page" in words (it was an unlabelled arrow).
+                <LocaleLink href="/concierge" onClick={() => closeOverlay()} className="link-action type-body-sm ml-1 whitespace-nowrap">
+                  {t('conciergePage.openFullPage')}
+                  <Icon name="chevron-right" size="sm" strokeWidth={2} />
                 </LocaleLink>
               }
             />

@@ -899,7 +899,7 @@ const facility: Handler = (s) => {
     const info = s.k.facilities.find((item) => item.airport === airport.slug && item.category === 'information' && (!s.terminal || !item.terminal || item.terminal === s.terminal));
     if (info) facilityCard(s, info);
     // The accessibility hub lists every access fact we have not published, with who to ask.
-    if (category === 'accessible-toilet') s.b.link(s.b.say('actionAccessibilityGaps'), '/accessibility#not-published', 'accessibility');
+    if (category === 'accessible-toilet') s.b.link(s.b.say('actionAccessibilityGaps'), '/about-this-prototype#gaps-kul', 'accessibility');
   }
   passages(s, { text: `${s.question} ${s.k.labels.categories[category].en}`, limit: 2, minScore: 5 });
   const page = category === 'lounge' || category === 'hotel' ? 'lounges' : 'facilities';
@@ -1713,7 +1713,7 @@ const lift: Handler = (s) => {
     s.b.link(s.b.say('actionStepFreeRoute'), `/${airport.slug}/map?${query.toString()}`, 'accessibility');
   }
   passages(s, { text: `${s.question} step free wheelchair assistance`, terminal: undefined, topics: ['accessibility', 'assistance', 'reduced-mobility'], limit: 1, minScore: 4 });
-  s.b.link(s.b.say('actionAccessibilityGaps'), '/accessibility#not-published', 'accessibility');
+  s.b.link(s.b.say('actionAccessibilityGaps'), '/about-this-prototype#gaps-kul', 'accessibility');
   s.b.direct = true;
 };
 

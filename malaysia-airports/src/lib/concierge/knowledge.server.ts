@@ -26,6 +26,7 @@ import {
   type LocalizedText,
 } from '@/content';
 import { airportSections } from '@/components/shell/sections.server';
+import { faqHref } from '@/lib/nav/faq-href';
 import { buildSearchDocuments } from '@/lib/search';
 import { publishedPlaces } from '@/lib/search/places';
 import { normalise } from './text';
@@ -40,6 +41,11 @@ const EXTRA_ALIASES: Readonly<Record<string, readonly string[]>> = {
   lgk: ['langkawi airport'],
   kch: ['kuching airport'],
 };
+
+/** A guide section's address: the guide page and the section heading's id (`section-{id}`, as the guide page renders it). */
+export function guideSectionHref(slug: string, sectionId: string): string {
+  return `/guides/${slug}#section-${sectionId}`;
+}
 
 function aliasesFor(airport: (typeof AIRPORTS)[number]): string[] {
   const names = [airport.shortName, airport.name, ...(EXTRA_ALIASES[airport.slug] ?? [])];
@@ -60,7 +66,8 @@ function passagesFromContent(): KnowledgePassage[] {
       body: faq.answer,
       provenance: faq.provenance,
       sourceIds: faq.sources,
-      href: `/help/${faq.topic}#${faq.id}`,
+      // Round 15 (spec 2.10): the question's final URL, no redirect hop (three topics moved pages).
+      href: faqHref(faq),
     });
   }
   for (const guide of GUIDES) {
@@ -75,7 +82,9 @@ function passagesFromContent(): KnowledgePassage[] {
           body: step.body,
           provenance: step.provenance,
           sourceIds: step.sources ?? guide.sources,
-          href: `/guides/${guide.slug}#${section.id}`,
+          // Round 15 (S0.1's finding, CM-T7): the guide pages give each section `id="section-{id}"`; the
+          // bare section id landed every one of these links at the top of the guide.
+          href: guideSectionHref(guide.slug, section.id),
           scope: `${guide.title.en} ${section.title.en}`,
         });
       }

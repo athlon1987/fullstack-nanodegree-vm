@@ -150,11 +150,13 @@ async function openPalette(page: Page, isMobile: boolean, lang: 'en' | 'ms') {
 test.describe('focus after a search selection (A-05 residual)', () => {
   for (const { lang, from, query, option, url, focus } of [
     { lang: 'en', from: '/en', query: 'parking klia', option: /^Parking at KLIA/, url: /\/en\/kul\/parking$/, focus: 'h1' },
-    { lang: 'en', from: '/en/kul', query: 'accessible toilet', option: /Accessible toilets: not published/, url: /\/en\/accessibility#/, focus: 'anchor' },
-    { lang: 'ms', from: '/ms', query: 'tandas OKU', option: /Tandas OKU: belum diterbitkan/, url: /\/ms\/accessibility#/, focus: 'anchor' },
+    // Round 15 (spec 2.10, A5): the gap answer now lands on About this prototype's KLIA gaps list (the
+    // `/accessibility#not-published` block went).
+    { lang: 'en', from: '/en/kul', query: 'accessible toilet', option: /Accessible toilets: not published/, url: /\/en\/about-this-prototype#gaps-kul$/, focus: 'anchor' },
+    { lang: 'ms', from: '/ms', query: 'tandas OKU', option: /Tandas OKU: belum diterbitkan/, url: /\/ms\/about-this-prototype#gaps-kul$/, focus: 'anchor' },
     { lang: 'ms', from: '/ms/kul', query: 'surau', option: /Surau/, url: /\/ms\/kul\//, focus: 'any' },
     // The same page, a new anchor: no route change, so only the palette can move focus.
-    { lang: 'en', from: '/en/accessibility', query: 'accessible toilet', option: /Accessible toilets: not published/, url: /\/en\/accessibility#/, focus: 'anchor' },
+    { lang: 'en', from: '/en/about-this-prototype', query: 'accessible toilet', option: /Accessible toilets: not published/, url: /\/en\/about-this-prototype#gaps-kul$/, focus: 'anchor' },
   ] as const) {
     test(`${lang}: choosing "${query}" on ${from} moves focus to the destination`, async ({ page, isMobile }) => {
       await page.goto(from);

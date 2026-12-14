@@ -623,7 +623,7 @@ describe('round 4: fallback, access qualifiers, named airline, grammar (6.1.4)',
     expect(malay.text).toBe('Lokasi tandas OKU di KLIA Terminal 1 belum diterbitkan dalam sumber kami.');
     const english = ask('Where is the accessible toilet?', kul);
     expect(english.text).toBe('Our sources do not publish where the accessible toilets are at KLIA yet.');
-    expect(english.actions.some((action) => action.kind === 'link' && action.href === '/accessibility#not-published')).toBe(true);
+    expect(english.actions.some((action) => action.kind === 'link' && action.href === '/about-this-prototype#gaps-kul')).toBe(true);
     // Round 13 (fifth review): the floor plan publishes the smoking lounges, so the answer gives them
     // (it said "not published" while the plan listed them).
     const smoking = ask('Where can I smoke?', kul);
