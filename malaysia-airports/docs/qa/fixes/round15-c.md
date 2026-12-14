@@ -248,3 +248,198 @@ Privacy, Terms and About this prototype (C5).
 - Malay strings added in `helpPages` and `corporatePages.round15` are drafts for review.
 - C5 (About this prototype, Privacy, Terms, Credits) still uses `corporate-header.tsx`; the moved questions sit at
   the end of those pages until C5 places them.
+
+## C3 + C4: travel notices and travel guides
+
+14 December 2026 (Kuala Lumpur). Worktree `/home/user/r15-c` (branch `r15-c`, after C1 + C2's `4165063`). Builds
+`NEXT_DIST_DIR=.next-r15c2 npx next build` (seven builds, all exit 0), served by `next start -p 3741`
+(`METRICS_STORE=memory TRUSTED_CLIENT_IP_HEADER=x-e2e-client-ip`), `MA_DEMO_ALERT` unset (default `home`, so the
+demonstration strip shows on `/notices`). The shell is still round 14's on this branch, so heights are projected
+as in C1 + C2 (H\* = page height − footer + 700 EN / 760 MS) and, where it decides a budget, also with the footer
+A3 measured on its branch (650 EN / 666 MS folded, `round15-a.md`).
+
+### Files
+
+| Area | File | What |
+|---|---|---|
+| Notices page | `src/app/[lang]/notices/page.tsx` | Rewritten (spec 3.17): `<PageType type="notices">` kept; h1 (site tree label) and one line; the list at once, grouped by place (`data-block="notices"`); "Past notices (n)" closed; S0's demonstration panel after the list (`data-block="demo-alert"`, `#demo-critical-alert`); one Sources and dates grouped by place (HO-4); breadcrumb JSON-LD |
+| | `src/components/airport/notices-browser.tsx` | Rewritten: one `<section>` per place with an h2 `#notices-{place}` (`notices-kul`, `notices-pen`, …); the place select and severity chips only above `NOTICE_FILTER_THRESHOLD` (10) notices, with the polite count only then |
+| | `src/components/airport/notice-list.tsx` | The compact rows redesigned (one card of native disclosures): severity icon at the start of the title plus its word for screen readers ("Alert" stays visible on a critical notice); one line of dates and state with **every date in a no-wrap span** and separators that trail their part (no date split across lines at 390, no line starting with a dot); opened: text, where it applies, severity, updated, one Official tag (a Demo tag sits on the closed line only; no Estimated tag, round 6); new props `rowSources` (sources go to the page's Sources and dates), `showScope` (Past notices), `announceCount`; `data-notice-id` on every row (BU-6f); the state at build time in the server HTML |
+| | `src/components/airport/notice-utils.ts` | `NoticeView.stateAtBuild`, `noticePlace`, `groupNoticesByPlace` |
+| | `src/components/airport/notice-views.server.ts` | `stateAtBuild` from `BUILD_TIME`; `SITE_NOTICE_IDS` (`prototype-demo-data`), `NOTICE_PLACE_ORDER` (network, the main airports, the registry), `noticesByPlace` (current by place, past = ended at the build) |
+| Index | `src/app/[lang]/guides/page.tsx` | Rewritten (spec 3.18): h1 "Travel guides" and one line; the 12 tiles; no photograph, Pause, CC0 credit, scope chips, promo cards or legend; no `I18nPageScope` (server only, so `guidePages` is not sent) |
+| | `src/components/guides/guide-tiles.tsx` (new) | 4 groups under small h2s (the Travel guides menu's column titles, plus "Changing planes"), each a list of S0-styled `.tile`s: icon, the guide's label in reserved lines (2 EN, 3 MS), the step count; 3 columns on phones, one 7-column subgrid from 64rem (5 + 2, then 4 + 1) so all 12 are on the first desktop screen; round-14 `Reveal` on each group (a group in view is left as it is) |
+| Guide | `src/app/[lang]/guides/[topic]/page.tsx` | Rewritten (spec 3.19): "‹ Travel guides" (C1's `BackLink`); h1 = the guide's site-tree label (P11: "Packing and bags"), the summary as the one line; desktop still for the 3 guides with a truthful photograph, credited by `PageCredits` at the end; sections with numbered steps; "At specific airports" as closed rows by airport ("At KLIA (2)") at natural height; "For your airport" and "Related" lines; one Sources and dates (step sources as "Step 4: …", note sources as "At KLIA: …") with "Checked 16 November 2026" above it |
+| | `src/components/guides/guide-step-list.tsx` (new) | `GuideStepList`: one card of rows per section; number beside the title on phones (the text gets the card's full width), in its own column from 48rem; the step's one tag closes the row, with "Applies to: …" when the section's steps differ; `AppliesTo` once under the heading when every step shares it (Security: "International flights" once); section and step ids are the bare content ids (`before-you-leave`, `meeting-point`); the Arriving guide's `#meeting-point` step adds "Meeting someone at: KLIA › Penang › Kota Kinabalu ›" (S0's `meetingLinks`) |
+| | `src/components/guides/guide-meta.ts` | `GUIDE_INDEX_GROUPS`, `GUIDE_NOTE_EXCLUDE` (Departing: the 4 merged KLIA notes and the 2 parking notes) |
+| | `src/components/guides/guide-views.server.ts` | `guideIndexGroups`, `guideLabel`, `guideNode`, `airportNoteGroups`, `guideAirports` ("For your airport": main airports offering Facilities = KLIA, Penang, Kota Kinabalu), the note's airport slug, the exclusions |
+| Content | `src/content/guides.ts` | D-18: the guide "Baggage" is "Packing and bags" / "Mengemas dan bagasi" (title too, so search and the concierge agree). Departing step 5 carries the merged KLIA notes' extra detail (the Contact Pier, the unconfirmed domestic link of the A and B gates, time for waiting and walking, the buses when the Aerotrain is closed) and their extra source `kliainfo-domestic-departures`, EN and MS |
+| Words | `src/lib/i18n/features/guides.ts` | `guidePages.r15` EN and MS (Malay drafts): lead, Changing planes, `{section} at {airport}`, At {airport}, For your airport, Related, step and note source labels |
+| | `src/lib/i18n/features/help.ts` | `helpPages.notices` EN and MS: lead, Past notices |
+| | `src/lib/i18n/features/corporate.ts` | About this prototype, Known limitations: "Flight information on this site is simulated. …" (EN, and MS "Maklumat penerbangan di laman ini adalah simulasi."): the removed notice's words on the provenance page (CM-T8 keeps finding the record) |
+| Help (C1 fix) | `src/app/[lang]/help/page.tsx` | The help tiles pass `name={tile.label}`, so S0's `Tile` adds no aria-label to the soft-hyphenated Malay label: axe's label-content-name-mismatch failed on `/ms/help` (`screens-round13.spec.ts:255`, light and dark) |
+| Styles | `src/app/styles/r15-c.css` | C3 (notices) and C4 (index, guide) sections |
+| Tests | `src/components/airport/notices-browser.test.tsx` (new), `notice-views.server.test.ts` (+3), `src/components/guides/guide-views.server.test.ts` (new) | See Tests run |
+| | `e2e/round15-content.spec.ts` | C3, C4 and replacement describes; the text-spacing describe covers `/ms/notices`, `/en/guides`, `/ms/guides`, `/ms/guides/departing` (tiles equal within each group) |
+| | `e2e/guides.spec.ts` | The guide journeys rewritten for the new index and template (same intent: names, steps, tags, airport notes, axe, Malay) |
+
+### Decisions taken (spec "should" items and gaps)
+
+1. **Past notices are decided at build time** (`BUILD_TIME`): a notice that ends after the build stays in its place
+   and says "Ended" once the browser's clock passes its end; no row moves after load (no layout shift), and the
+   server HTML already states where each notice stood (`stateAtBuild`), so the state is there without JavaScript.
+2. **The state is words on the date line, not a chip**; parts wrap whole and separators trail them. The round-14
+   split ("Announced; applies from 1 / January 2027") cannot recur: each date is one no-wrap span (unit and e2e).
+3. **The site disclaimer leaves the list but not the site** (spec 4.6 HC-NO5): `prototype-demo-data` stays in the
+   content (the airport status line and the providers skip it by id) and its words are on About this prototype.
+4. **Filters stay in code** and appear by themselves above 10 notices (HC-NO4), unit-tested with 11.
+5. **Place headings are h2 at 19 px** (`type-title-md`) over one card per place; the page's spacing was tightened
+   to meet its 1,850 px (below) without cutting a block.
+6. **Departing**: 4 KLIA notes merge into steps 4 and 5 (step 4 already said Level 5; step 5 takes the extra
+   detail); the 2 parking notes leave (their facts are in the KLIA Long Term Car Park and Penang Premium Parking rows
+   of the parking pages: "complimentary shuttle every 10 minutes", "Level 3 … link bridge … RM76"). That leaves
+   **5 notes: At KLIA (2), At Penang (1), At Kota Kinabalu (1), At Kuching (1)**; the spec's "At KLIA (3)" counted
+   KLIA's 7 notes less the 4 merged ones without the parking note it also moves.
+7. **A guide's h1 is its site-tree label** (P11: "Departing", "Hidden disabilities"); the content title is no
+   longer shown; the `<title>` is "{label}: Travel guides" (as C1's help topics).
+8. **Steps are numbered through the guide** (1 to 6 on Departing), so "Step 4" in Sources and dates is unambiguous.
+9. **Each step's tag closes the step** (title, text, then the tag): with the tag beside the title, 4 tags reached
+   the first desktop screen on 7 guides (BU-6b ≤ 3); now the 4th tag starts at 941 px or lower on every guide at
+   1440, in both languages (`tags.cjs`, e2e "BU-6b").
+10. **Section and step ids are the bare content ids**: the concierge's `/guides/<slug>#<section>` links (30 per
+    language that landed at the top, S0.1's finding) now land; a unit test proves the ids are unique per guide.
+11. **Related comes before Sources and dates**: 3.1 and HO-4 put Sources at the end of `<main>` (3.19's table lists
+    Related after it); the "Checked" date sits in the Sources block, one line above the disclosure.
+12. **The desktop still is kept** for Departing, First time flying and Arriving (spec "keeps one still if it is
+    credited"), with the credit line at every width, as C1's company overview does.
+13. **Index tiles are named by their visible words** ("Departing 6 steps", WCAG 2.5.3); "Ketidak­upayaan" carries a
+    soft hyphen, which the computed name leaves out (checked with Playwright), so no aria-label is needed.
+14. **Tiles reserve name lines in `lh`** (2 EN, 3 MS), so all 12 are equal at 100 % text; with text spacing or
+    125 % text they stay equal within each group (RT-2: equal sizes are per grid).
+15. **"For your airport"** lists the main airports whose hub holds more than flights (offers Facilities), computed
+    from the site tree's data: KLIA, Penang, Kota Kinabalu. Phones put its label on its own line.
+
+### Measurements
+
+Budget script: the scratch copy with C1's closed-`<details>` fix, `--pages=/notices,/guides` and the 11 guides,
+`--langs=en,ms --widths=390,1440 --airports=none`, 52 measurements (`budgets-c2b.json`). Today = S0.1's baseline.
+
+| Page | Today 390 EN | H\* 390 EN / MS (700 / 760) | With A's footer (650 / 666) | Budget EN / MS | Choices phone / desktop (projected) | Tags on 1st screen 390 / 1440 |
+|---|---|---|---|---|---|---|
+| `/notices` | 4,538 | 1,895 / 2,042 | **1,845 / 1,948** | 1,850 / 2,000 | 12 / 14 (≤ 15 / 18) | 0 / 0 |
+| `/guides` | 9,867 | **1,909 / 2,106** | 1,859 / 2,012 | 2,550 / 2,750 | 18 / 22 (≤ 21 / 25) | 0 / 0 |
+| `/guides/departing` | 11,363 | **3,196 / 3,406** | | 4,300 / 4,600 | 9 / 11 (≤ 14 / 18) | 2 / 3 |
+| `/guides/security` | 7,909 | **3,435 / 3,816** | | 4,950 / 5,300 | 9 / 11 | 2 / 3 |
+| `/guides/first-time` | 10,788 | **3,775 / 4,153** | | 4,500 / 4,850 | 9 / 11 | 3 / 3 |
+| `/guides/check-in` | 8,560 | **3,170 / 3,587** | | 4,500 / 4,850 | 9 / 11 | 3 / 3 |
+| `/guides/baggage` | 7,613 | **3,082 / 3,586** | | 4,500 / 4,850 | 9 / 11 | 3 / 3 |
+| `/guides/immigration-customs` | 13,010 | 4,530 / 4,985 | 4,480 / **4,891** | 4,500 / 4,850 | 10 / 12 | 1 / 2 |
+| `/guides/arriving` | 14,157 | 4,837 / 5,365 | **4,787 / 5,271** | 4,500 / 4,850 | 10 / 12 | 1 / 2 |
+| `/guides/families` | 7,165 | **2,879 / 3,180** | | 4,500 / 4,850 | 9 / 11 | 2 / 3 |
+| `/guides/reduced-mobility` | 7,757 | **3,307 / 3,613** | | 4,500 / 4,850 | 9 / 11 | 2 / 3 |
+| `/guides/neurodivergent` | 7,906 | **3,297 / 3,538** | | 4,500 / 4,850 | 9 / 11 | 3 / 3 |
+| `/guides/older-travellers` | 7,192 | **2,859 / 3,047** | | 4,500 / 4,850 | 9 / 11 | 2 / 3 |
+
+Every page: groups 2 or 3 (≤ 4), no 12 px run inside `main`, at most 2 runs of 14 px muted text per screen (the
+"Checked" date and a demo panel line), at most one tag per row, 4 to 6 type sizes, 1440/390 height ratio 0.45 to
+0.71, h2 count 3 to 6. Over budget: **Arriving** (+287 EN, +421 MS with A's footer) and **Immigration and customs
+in Malay** (+41); see Requests 3. `/guides` at 1440 counts 22 choices in `main` with the round-14 footer in its
+first screen (the page is 1,369 px tall); its own 12 tiles and the 10 shell controls make 22 of 25 (Requests 5).
+
+Screenshots (390 × 844 and 1440 × 900, deviceScaleFactor 1, light, reduced motion), looked at:
+`/en/notices`, `/ms/notices`, `/en/guides`, `/ms/guides`, `/en/guides/departing` (and full page), `/ms/guides/departing`,
+`/en/guides/security`, `/en/guides/arriving` (and `#meeting-point`), `/en/notices#notices-kul`, in
+`scratchpad/r15/build/c/c2final/` and `c2shots/`. There is no mockup of these pages; they follow the help mockup's
+language (title and one line, white cards of rows on the page colour, S0's tiles, one Sources and dates): the index
+shows its 12 equal tiles under 4 headings, all on the first screen at 1440; the notices' first phone screen shows
+three places with their notices under the demonstration strip; a guide opens on "‹ Travel guides", its label and
+one line, then numbered steps.
+
+### Tests run
+
+- `npx tsc --noEmit` (route types from `next typegen` in a scratch dist): 0 errors. `npx eslint` on every changed
+  file: 0. `npx vitest run`: 85 files, **1,202 / 1,202** (an earlier full run timed out once in
+  `concierge/engine.test.ts`'s property test while the budget script was running; it passes alone and in the
+  full run on an idle machine).
+- New unit tests: `notices-browser.test.tsx` (4: groups under h2 ids and native disclosures without filters; the
+  filters and live count above 10; whole dates, one tag per row and no per-row sources in EN and MS; the severity
+  for screen readers and the build-time state), `notice-views.server.test.ts` (+3: grouping and order, the site
+  disclaimer out, Past notices; the build-time state; no build time), `guide-views.server.test.ts` (6: 12 tiles
+  under 4 headings from the site tree, EN and MS; D-18; Departing's merge, exclusions and 5 notes by airport;
+  unique section, step and note ids incl. `meeting-point`; Security's "Applies to" once; "For your airport").
+- `e2e/round15-content.spec.ts` + `e2e/guides.spec.ts`, both projects, 2 workers, final build: **211 passed**,
+  3 skipped (project-only tests); with `e2e/corporate.spec.ts` on build 3: 236 passed. The C3 and C4 tests:
+  notices grouped by place with real notices on the first screen (EN, MS), no counts card, filters or legend; the
+  site disclaimer out and on About this prototype (EN, MS); block order, Past notices closed with the Aerotrain
+  notice, the panel after the list with one Demo tag, one Sources, each notice once, no per-row toggles; a row
+  opens to its text and one Official tag, the fare reads "Announced; applies from 1 January 2027"; **no date split
+  at 390** (EN, MS, Past notices open) and no line starting with a separator; `#notices-kul` lands below the header;
+  every notice and the panel in the server HTML; PG-T3 for the index (names, hrefs, equal heights, ≤ 116 px on
+  phones in English, all 12 on the first desktop screen, EN and MS); at most 10 tiles start on the phone's first
+  screen (BU-2 with the shell); Departing (back link, h1, no eyebrow or step count, steps 1 to 6 with one tag
+  each, the merge, no photograph on phones and the credited still on desktop); its closed airport rows at natural
+  height, "For your airport", Related, one Sources, block order; Security's "Applies to" once; `#meeting-point`
+  with its three meeting links; D-18 on `/guides/baggage` (h1 and title, EN and MS); every guide in both languages
+  with one h1, one Sources, no legend, no repeated id, and the concierge's section anchors present; BU-6b on every
+  guide; text spacing and 125 % text on 4 more pages; and the replacements below.
+- Other streams' specs, desktop, on build 3 (13 files, 431 tests, 33 min) and the notices/guides subset again on the
+  final build (38 tests): results under Expected failures. `screens-round13.spec.ts:255` (axe light and dark) and
+  `round14-type.spec.ts:374` on `/en/notices` and `/en/guides`, which failed on build 3, pass on the final build.
+- `round15-completeness.spec.ts`, CM-T5 to CM-T8 (desktop): **CM-T8 passes** (every round-14 fact record, the
+  simulated-flights notice included, is on some page); CM-T7's spec 2.10 anchors `#notices-kul`,
+  `#demo-critical-alert` and `/guides/arriving#meeting-point` resolve; the remaining CM-T5/CM-T7 misses are other
+  steps' (C5's `#labels` and gaps, B's `#between-the-terminals`, A's My needs and search index) except one
+  (Requests 1).
+
+### Expected failures in other streams' specs
+
+| Test (owner) | Why it fails now | Replacement |
+|---|---|---|
+| `e2e/round14-alert.spec.ts:327` en and ms (A) | A-T11 reads the status card and the filter form, both gone (spec 3.17, HC-NO2, HC-NO4) | "A-T11: the demonstration alert is not a row of the list; the panel follows it" and C3 "block order" |
+| `e2e/screens-round13.spec.ts:224` (B) | Reads the "Coming up" count of the status card | "the announced 2027 fare counts as coming up on its row" (`data-notice-state="announced"` on 22 November) |
+| `e2e/round14-proportion.spec.ts:229`, `:259`, `:274` on `/guides` and `/guides/baggage` (A; 6 tests) | Grids `guides-hub`, `guides-next`, `guide-related`, `guide-airport-notes` are gone (cards replaced by tiles, links and closed rows) | "P-T1 for the guides" (equal tiles, notes at natural height), PG-T3 for the index and the text-spacing tests |
+| `e2e/shell.spec.ts:247` for `/en/guides` (A) | Its link was the "Your own timeline" card (HC-G7) | "A-05: focus lands in the new page after a client-side navigation from a guide tile" |
+| `e2e/round15-completeness.spec.ts:343` en and ms (S0) | The search index links `/notices#prototype-demo-data`, a notice no longer listed | Requests 1 (A's `src/lib/search/documents.ts:425`) |
+
+Also failing on this branch and not caused by C3/C4 (seen in the same run): the round-14 strip tests that need the
+demonstration on every page (`round14-alert.spec.ts` A-T1, A-T3, A-T4, A-T6, A-T9 on other pages, themes and print:
+D-1's `home` default, SU-T2), `round14-type.spec.ts:165`, `:310`, `:337` and `screens-round13.spec.ts:150` (C1's
+list), `round14-type.spec.ts:374` on `/en/kul` and `/en/pen`, `round14-motion.spec.ts:320` on `/en/kul/facilities`
+and `:414` on `/en/help`, `round14-proportion` on the help and corporate pages (C1's list), `ask-round6.spec.ts:417`
+and `platform.spec.ts:212` (the sitemap lists routes other steps build).
+
+### Requests for integration
+
+1. **A, search index**: `src/lib/search/documents.ts:425` links every notice as `/notices#{id}`; skip the site
+   disclaimer (`SITE_NOTICE_IDS`, exported from `src/components/airport/notice-views.server.ts`) or link it to About
+   this prototype. CM-T7 (search fragments) fails on it until then.
+2. **S0, `Tile`**: the aria-label `Tile` sets when a label carries a soft hyphen fails axe's
+   label-content-name-mismatch (seen on `/ms/help`; the home and hub tiles with "Pener­bangan", "Kemu­dahan" and
+   "Peng­angkutan" will do the same in Malay). The computed name already leaves U+00AD out (Playwright's
+   `toHaveAccessibleName` matches the word without it), so the aria-label can go. C passes `name={label}` meanwhile.
+3. **Lead, long guides**: Arriving (10 steps, the longest official texts) is 4,787 / 5,271 px with A's footer
+   against 4,500 / 4,850, and Immigration and customs in Malay 4,891 against 4,850, after every layout saving
+   (number beside the title, tags closing the rows, tighter sections). Options: a per-guide budget (Arriving
+   5,000 / 5,450), shortening the two longest step texts (Leaving the airport's transport step, Customs) with the
+   detail left to their sources (content work, not layout), or closing step texts behind their titles (which the
+   spec does not ask for). C has not chosen.
+4. **B, meeting pages**: the Arriving guide's `#meeting-point` step links `/kul/meeting`, `/pen/meeting` and
+   `/bki/meeting` (D-10, S0's `meetingLinks`); they answer 404 on this branch until B5 merges.
+5. **A, footer on short pages** (C1's Requests 3): `/guides` at 1440 ends at about 717 px, so the footer's links join
+   its first-screen choices; the page's own count is 12 tiles + 10 shell = 22 of 25.
+6. **S0, budget script** (C1's Requests 1): closed notice rows and closed airport rows are counted as laid out
+   unless the closed-`<details>` fix is applied.
+7. **Integration, dead files** (no importer left on this branch): `src/components/guides/guide-index.tsx`,
+   `guide-card.tsx`, `next-step-cards.tsx`, `reading-layout.tsx`, `src/components/airport/notices-status.tsx`; in
+   `guide-views.server.ts` `guideGroups`, in `guide-meta.ts` `GUIDE_GROUPS`, `START_HERE_GUIDE`, `GUIDES_HUB_IMAGE`;
+   dictionary keys `guidePages.hub.*` other than `steps` and `metaDescription`, `guidePages.guide.eyebrow`,
+   `onThisPage`, `airportNotesLead`, `relatedTitle`, `sourcesLead`, `help*`, and `noticesPage.lead`,
+   `noticesPage.statusTitle` (main dictionary, I's). `guide-steps.tsx` and `scope-chips.tsx` are still used by
+   `/accessibility` (C5).
+
+### Unfinished
+
+- Arriving and Malay Immigration and customs over their heights (Requests 3, lead decision).
+- CM-T7's search fragment `#prototype-demo-data` (Requests 1, A).
+- Every projected figure is for the new shell: re-measure at I1.
+- Malay strings in `guidePages.r15` and `helpPages.notices` are drafts for review.

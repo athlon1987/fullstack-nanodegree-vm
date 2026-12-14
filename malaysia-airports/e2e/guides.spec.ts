@@ -20,35 +20,46 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 test.describe.configure({ timeout: 120_000 });
 
+// Round 15 (spec 3.18, 3.19, steps C4): the Travel guides index is the h1, one line and 12 equal tiles
+// under 4 headings (no filter); a guide is "‹ Travel guides", its one label as h1, numbered steps with
+// one tag each, "At specific airports" closed by airport, the "For your airport" and "Related" lines,
+// and one Sources and dates.
 test.describe('guides', () => {
-  test('hub lists guides and filters by who they apply to', async ({ page }) => {
+  test('the index names every guide at a glance under 4 headings', async ({ page }) => {
     await page.goto('/en/guides');
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'Plan your journey' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Flying internationally for the first time' })).toBeVisible();
-    await expect(main.getByRole('status')).toHaveText('11 guides');
-
-    const filters = main.getByRole('group', { name: 'Show guides that cover' });
-    await expect(async () => {
-      await filters.getByRole('button', { name: 'Sabah and Sarawak rules' }).click();
-      await expect(main.getByRole('status')).toHaveText('2 guides');
-    }).toPass();
-    await expect(main.getByRole('link', { name: 'Immigration and customs' })).toBeVisible();
-    await expect(main.getByRole('link', { name: 'Baggage' })).toHaveCount(0);
+    await expect(main.getByRole('heading', { level: 1, name: 'Travel guides' })).toBeVisible();
+    for (const heading of ['Before you fly', 'Borders and arriving', 'Extra needs', 'Changing planes']) await expect(main.getByRole('heading', { level: 2, name: heading })).toBeVisible();
+    // Each tile is named by its words: the guide's label, then its step count.
+    await expect(main.getByRole('link', { name: 'First time flying 10 steps', exact: true })).toHaveAttribute('href', '/en/guides/first-time');
+    // D-18: the guide "Baggage" is "Packing and bags"; no tile is named "Baggage".
+    await expect(main.getByRole('link', { name: /^Packing and bags \d+ steps$/ })).toHaveAttribute('href', '/en/guides/baggage');
+    await expect(main.getByRole('link', { name: /^Baggage\b/ })).toHaveCount(0);
+    await expect(main.getByRole('link', { name: 'Transit at KLIA', exact: true })).toHaveAttribute('href', '/en/kul/transit');
+    await expect(main.getByRole('link', { name: 'Departing 6 steps', exact: true })).toHaveAttribute('href', '/en/guides/departing');
+    await expect(main.getByRole('group')).toHaveCount(0);
     await expectNoAxeViolations(page);
     await expectNoHorizontalOverflow(page);
   });
 
-  test('a guide shows ordered steps with provenance, sources and scope chips', async ({ page }) => {
+  test('a guide shows ordered steps with one tag each, "Applies to" once, and its airport notes closed', async ({ page }) => {
     await page.goto('/en/guides/immigration-customs');
     const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'Back to Travel guides' })).toHaveAttribute('href', '/en/guides');
     await expect(main.getByRole('heading', { level: 1, name: 'Immigration and customs' })).toBeVisible();
     const borneo = main.getByRole('list', { name: 'Steps: Flying between Peninsular Malaysia, Sabah and Sarawak' });
     await expect(borneo.getByRole('heading', { name: 'Arriving in Sabah: immigration applies' })).toBeVisible();
-    await expect(borneo.getByText('Sabah and Sarawak rules').first()).toBeVisible();
+    // Every step of the section is for the Sabah and Sarawak rules: said once, under the heading.
+    const section = main.getByRole('region', { name: 'Flying between Peninsular Malaysia, Sabah and Sarawak' });
+    await expect(section.locator('[data-applies-to]')).toHaveCount(1);
+    await expect(section.locator('[data-applies-to]')).toHaveText('Applies to: Domestic flights, Sabah and Sarawak rules');
+    await expect(borneo.locator('[data-applies-to]')).toHaveCount(0);
     await expect(main.getByText('Official').first()).toBeVisible();
     await expect(main.getByText('Estimated').first()).toBeVisible();
+    for (const step of await borneo.locator(':scope > li').all()) await expect(step.locator('[data-tag]')).toHaveCount(1);
     await expect(main.getByRole('heading', { name: 'At specific airports' })).toBeVisible();
+    await expect(main.locator('details.guide-airport')).not.toHaveCount(0);
+    for (const row of await main.locator('details.guide-airport').all()) await expect(row).not.toHaveAttribute('open', '');
     await expectNoAxeViolations(page);
 
     await page.goto('/ms/guides/immigration-customs');
@@ -202,12 +213,15 @@ test.describe('fix round D', () => {
     await expectNoAxeViolations(page);
   });
 
+  // Round 15 (spec 3.19): the airport notes are closed rows by airport ("At KLIA (2)"); open KLIA's first.
   test('departing guide shows the passport-control note for Malaysian citizens; Malay sources are in Malay (D-03, D-07)', async ({ page }) => {
     await page.goto('/en/guides/departing');
-    await expect(page.getByRole('main').getByText('Leaving Malaysia: passport control for Malaysian citizens')).toBeVisible();
+    await page.getByRole('main').locator('details#guide-at-kul > summary').click();
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Leaving Malaysia: passport control for Malaysian citizens' })).toBeVisible();
     await page.goto('/ms/guides/departing');
     const main = page.getByRole('main');
-    await expect(main.getByText('Meninggalkan Malaysia: kawalan pasport bagi warganegara Malaysia')).toBeVisible();
+    await main.locator('details#guide-at-kul > summary').click();
+    await expect(main.getByRole('heading', { name: 'Meninggalkan Malaysia: kawalan pasport bagi warganegara Malaysia' })).toBeVisible();
     const html = await main.innerHTML();
     expect(html).not.toContain('(as summarised in search results)');
     expect(html).not.toContain('Source undated');

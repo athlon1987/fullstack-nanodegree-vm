@@ -73,12 +73,15 @@ export const GUIDES: Guide[] = [
           {
             id: 'klia-t1-gates',
             title: lt('KLIA Terminal 1: know where your gate is', 'KLIA Terminal 1: ketahui lokasi pintu anda'),
+            // Round 15 (spec 3.19, HC-D5): the KLIA notes that repeated this step are merged into it, with
+            // their extra detail (the Contact Pier, the A and B gates' unconfirmed domestic link, time
+            // for waiting and walking, the buses when the Aerotrain is closed) and their sources.
             body: lt(
-              'A and B gates (domestic) and G and H gates (international) are in the main terminal. C gates are in the Satellite Building, reached by the Aerotrain in under three minutes.',
-              'Pintu A dan B (domestik) serta pintu G dan H (antarabangsa) terletak di terminal utama. Pintu C terletak di Bangunan Satelit, boleh dicapai dengan Aerotrain dalam masa kurang tiga minit.',
+              'A and B gates and the G and H gates are in the main terminal; G and H, in the Contact Pier, serve international departures. A third-party guide links the A and B gates with domestic flights, which the airport has not confirmed, so check your boarding pass and the screens. C gates are in the Satellite Building: the Aerotrain takes under three minutes, so allow extra time for waiting and walking. If the Aerotrain is closed, follow the signs to the bus lounge for transfer buses.',
+              'Pintu A dan B serta pintu G dan H terletak di terminal utama; G dan H, di Contact Pier, untuk penerbangan antarabangsa. Sebuah panduan pihak ketiga mengaitkan pintu A dan B dengan penerbangan domestik, yang belum disahkan oleh lapangan terbang, jadi semak pas masuk dan skrin. Pintu C terletak di Bangunan Satelit: Aerotrain mengambil masa kurang tiga minit, jadi peruntukkan masa tambahan untuk menunggu dan berjalan. Jika Aerotrain ditutup, ikut papan tanda ke ruang menunggu bas untuk bas pemindahan.',
             ),
             provenance: 'official',
-            sources: ['mh-klia-t1-passenger-journey', 'malaymail-aerotrain-software-oct-2026', 'paultan-aerotrain-resumes-2025'],
+            sources: ['mh-klia-t1-passenger-journey', 'malaymail-aerotrain-software-oct-2026', 'paultan-aerotrain-resumes-2025', 'kliainfo-domestic-departures'],
           },
           {
             id: 'be-at-the-gate',
@@ -607,7 +610,8 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'baggage',
-    title: lt('Baggage', 'Bagasi'),
+    // Round 15 (D-18): one label per destination; the help topic is "Delayed or damaged bags".
+    title: lt('Packing and bags', 'Mengemas dan bagasi'),
     summary: lt(
       'What goes where, what to do when a bag is late or lost, and who to ask.',
       'Apa yang dimasukkan ke mana, apa yang perlu dilakukan apabila bagasi lewat atau hilang, dan siapa yang perlu ditanya.',

@@ -26,6 +26,12 @@ export interface NoticeView {
   sources?: Source[];
   /** False when the page language had to fall back to English for this notice. */
   translated: boolean;
+  /**
+   * Round 15 (spec 3.17): where the notice stood when the site was built (`BUILD_TIME`), so the
+   * server HTML already says "In effect now", "Coming up" or "Ended" and the row keeps its height
+   * when the browser's clock takes over. Undefined when the build time is unknown.
+   */
+  stateAtBuild?: NoticeViewState;
 }
 
 /** Where a notice stands at a moment in time. */
@@ -41,6 +47,25 @@ export function noticeViewState(notice: Pick<NoticeView, 'validFrom' | 'validTo'
   if (notice.validTo && now > Date.parse(notice.validTo)) return 'expired';
   if (notice.appliesFrom && now < Date.parse(notice.appliesFrom)) return 'announced';
   return 'active';
+}
+
+/** Where a notice belongs on the notices page: its airport's slug, or `network` for the whole network. */
+export type NoticePlace = string;
+export const NETWORK_PLACE: NoticePlace = 'network';
+
+export function noticePlace(notice: Pick<NoticeView, 'airport'>): NoticePlace {
+  return notice.airport ?? NETWORK_PLACE;
+}
+
+/**
+ * Round 15 (spec 3.17): notices grouped by place, the whole network first, then the airports in the
+ * order given (the main airports, then the rest of the registry), each group sorted most serious
+ * first. Empty places are left out.
+ */
+export function groupNoticesByPlace<T extends Pick<NoticeView, 'airport' | 'severity' | 'validFrom' | 'id'>>(notices: readonly T[], order: readonly string[]): { place: NoticePlace; notices: T[] }[] {
+  const rank = (place: NoticePlace) => (place === NETWORK_PLACE ? -1 : order.indexOf(place) === -1 ? order.length : order.indexOf(place));
+  const places = [...new Set(notices.map(noticePlace))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  return places.map((place) => ({ place, notices: sortNoticeViews(notices.filter((notice) => noticePlace(notice) === place)) }));
 }
 
 const SEVERITY_RANK: Record<NoticeSeverity, number> = { critical: 0, warning: 1, advisory: 2, info: 3 };

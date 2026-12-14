@@ -1,31 +1,27 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
-import { getGuide, guideSlugs, GUIDES } from '@/content';
+import Image from 'next/image';
+import { getGuide, guideSlugs, pick } from '@/content';
+import { IMAGES } from '@/content/images';
+import type { Lang, Source } from '@/content/types';
 import { getT, toLang } from '@/lib/i18n';
+import type { Translator } from '@/lib/i18n/translate';
+import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
+import { meetingLinks, nodeLabel } from '@/lib/nav/site-tree';
+import { navData } from '@/lib/nav/site-tree.server';
 import { formatDate } from '@/lib/time';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { LocaleLink } from '@/components/common/locale-link';
 import { MissingPage } from '@/components/common/missing-page';
-import { ProvenanceLegend } from '@/components/common/provenance-legend';
-import { ProvenanceTag } from '@/components/common/provenance-tag';
-import { SourceNote } from '@/components/common/source-note';
+import { PageCredits } from '@/components/common/page-credits';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
+import { SourcesDisclosure, type SourcesGroup } from '@/components/common/sources-disclosure';
 import { TranslationNotice } from '@/components/common/translation-notice';
-import { GuideCard } from '@/components/guides/guide-card';
 import { GUIDE_IMAGES, RELATED_GUIDES } from '@/components/guides/guide-meta';
-import { PageHero } from '@/components/guides/page-hero';
-import { ReadingLayout, ReadingToc } from '@/components/guides/reading-layout';
-import { toMediaImage } from '@/components/ui/media';
-import { IMAGES } from '@/content/images';
-import { GuideSteps } from '@/components/guides/guide-steps';
-import { airportNotesForGuide, toGuideCard, toGuideView } from '@/components/guides/guide-views.server';
-import { ScopeChips } from '@/components/guides/scope-chips';
-import { Callout } from '@/components/ui/callout';
-import { Button } from '@/components/ui/button';
+import { AppliesTo, GuideStepList, sectionScopes, type GuideStepListProps } from '@/components/guides/guide-step-list';
+import { airportNoteGroups, guideAirports, guideLabel, toGuideView, type AirportNoteGroup, type GuideView } from '@/components/guides/guide-views.server';
+import { BackLink } from '@/components/help/back-link';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
-import { I18nPageScope } from '@/lib/i18n/page-scope';
-import { Reveal } from '@/lib/motion';
-import { cn } from '@/lib/cn';
 
 export function generateStaticParams() {
   return guideSlugs().map((topic) => ({ topic }));
@@ -37,156 +33,163 @@ export const ensureStatic = 'navigation';
 export async function generateMetadata({ params }: PageProps<'/[lang]/guides/[topic]'>): Promise<Metadata> {
   const { lang: rawLang, topic } = await params;
   const lang = toLang(rawLang);
+  const t = getT(lang);
   const guide = getGuide(topic);
-  if (!guide) return { title: getT(lang)('errors.notFoundTitle') };
-  const view = toGuideView(guide, lang);
-  return { alternates: languageAlternates(lang, `/guides/${topic}`), title: view.title, description: view.summary };
+  if (!guide) return { title: t('errors.notFoundTitle') };
+  return { alternates: languageAlternates(lang, `/guides/${topic}`), title: `${guideLabel(topic, t, guide)}: ${nodeLabel('guides', t)}`, description: pick(guide.summary, lang) };
 }
 
 /**
- * No page-level `<Suspense>` (round 3, the static shell round 2 gave the airport overview, board and
- * map): every listed guide is complete in the static HTML, so the heading and the first content paint
- * with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
- * transport). Any other guide gets `MissingPage`, a 404 with the site shell.
+ * A guide (round 15, spec 3.19): "‹ Travel guides", the h1 (the guide's one label: "Packing and bags")
+ * and one line; on desktop one still where the guide has a truthful photograph, credited by the
+ * end-of-page line (no photograph on phones); the sections and their numbered steps, each with its
+ * tag; "At specific airports" as closed rows by airport ("At KLIA (2)"), natural height; "For your
+ * airport" (each hub) and "Related" (3 links) lines; one Sources and dates, numbered by step, with
+ * the date the guide was checked.
+ *
+ * Gone (spec 4.6): the eyebrow, "6 steps", "On this page", the per-step "N sources" toggles, the 394 px
+ * equal note cards, the related-guide cards and the help card, and the legend.
+ *
+ * No page-level `<Suspense>`: every listed guide is complete in the static HTML. Any other guide gets
+ * `MissingPage`, a 404 with the site shell.
  */
-/** Reservations of an airport note, in lines (spec 4.2), measured in English and Malay at 320, 390 and 1440 px (fix log, A6). */
-const NOTE_SLOTS = { title: 'slot-3 min-[24rem]:slot-2', body: 'slot-8 min-[24rem]:slot-6 xl:slot-5' };
-
-export default function GuidePage({ params }: PageProps<'/[lang]/guides/[topic]'>) {
-  return (
-    <I18nPageScope namespaces={['guidePages']}>
-      <Guide params={params} />
-    </I18nPageScope>
-  );
-}
-
-async function Guide({ params }: { params: PageProps<'/[lang]/guides/[topic]'>['params'] }) {
+export default async function GuidePage({ params }: PageProps<'/[lang]/guides/[topic]'>) {
   const { lang: rawLang, topic } = await params;
   const lang = toLang(rawLang);
   const guide = getGuide(topic);
   if (!guide) return <MissingPage />;
   const t = getT(lang);
-  const view = toGuideView(guide, lang);
-  const notes = airportNotesForGuide(guide.slug, lang);
-  const related = (RELATED_GUIDES[guide.slug] ?? [])
-    .map((slug) => GUIDES.find((item) => item.slug === slug))
-    .filter((item): item is (typeof GUIDES)[number] => Boolean(item))
-    .map((item) => toGuideCard(item, lang));
+  return <Guide view={toGuideView(guide, lang)} label={guideLabel(topic, t, guide)} lang={lang} t={t} />;
+}
 
-  const imageId = GUIDE_IMAGES[guide.slug];
-  const toc = [
-    ...view.sections.map((section) => ({ id: `section-${section.id}`, label: section.title })),
-    ...(notes.length > 0 ? [{ id: 'guide-airports', label: t('guidePages.guide.airportNotesTitle') }] : []),
+/** Sources and dates groups: each section's step sources ("Step 4: …"), then the airport notes. */
+function sourceGroups(view: GuideView, starts: readonly number[], notes: readonly AirportNoteGroup[], t: Translator): SourcesGroup[] {
+  const supported = (entries: readonly { label: string; sources: readonly Source[] }[]) => {
+    const supports: Record<string, string[]> = {};
+    for (const entry of entries) for (const source of entry.sources) (supports[source.id] ??= []).push(entry.label);
+    return { sources: entries.flatMap((entry) => entry.sources), supports };
+  };
+  return [
+    ...view.sections.map((section, index) => ({
+      heading: section.title,
+      ...supported(section.steps.map((step, stepIndex) => ({ label: t('guidePages.r15.stepRef', { number: starts[index] + stepIndex, title: step.title }), sources: step.sources }))),
+    })),
+    ...(notes.length > 0
+      ? [{ heading: t('guidePages.guide.airportNotesTitle'), ...supported(notes.flatMap((group) => group.notes.map((note) => ({ label: t('guidePages.r15.notesSource', { airport: group.name, title: note.title }), sources: note.sources })))) }]
+      : []),
+    { heading: t('guidePages.guide.sourcesTitle'), sources: view.sources },
   ];
+}
+
+function Guide({ view, label, lang, t }: { view: GuideView; label: string; lang: Lang; t: Translator }) {
+  const guides = nodeLabel('guides', t);
+  const notes = airportNoteGroups(view.slug, lang);
+  const imageId = GUIDE_IMAGES[view.slug];
+  const image = imageId ? IMAGES[imageId] : undefined;
+  const related = (RELATED_GUIDES[view.slug] ?? []).map((slug) => ({ href: `/guides/${slug}`, label: guideLabel(slug, t) }));
+  const airports = guideAirports(lang);
+  // Steps are numbered through the guide: each section's first number.
+  const starts = view.sections.reduce<number[]>((acc, section, index) => [...acc, index === 0 ? 1 : acc[index - 1] + view.sections[index - 1].steps.length], []);
+  // The Arriving guide's "Being met?" step names the meeting pages (spec 3.19; the site tree's Meeting row).
+  const meeting = meetingLinks({ nav: navData(), t });
+  const extras: GuideStepListProps['extras'] = meeting.length > 0 ? { 'meeting-point': { label: t('siteNav.labels.meetingAtList'), links: meeting.map((link) => ({ href: link.href, label: link.label })) } } : {};
 
   return (
-    <>
-      {/* Redesign stage two: a photograph for the travel guides that have a truthful one, otherwise a
-          quiet editorial header with the guide's emblem. */}
-      <PageHero
-        image={imageId ? toMediaImage(IMAGES[imageId], lang, { credit: true }) : undefined}
-        tone="light"
-        eyebrow={t('guidePages.guide.eyebrow')}
-        title={view.title}
-        lead={view.summary}
-        breadcrumbs={<Breadcrumbs items={[{ label: t('nav.plan'), href: '/guides' }, { label: view.title }]} />}
-        meta={
-          <>
-            <span className="type-body-sm inline-flex items-center gap-2 font-semibold text-ink">
-              <Icon name={view.icon} size="sm" />
-              {t.count('guidePages.hub.steps', view.stepCount)}
-            </span>
-            {view.asOf ? (
-              <span className="type-body-sm inline-flex items-center gap-2 text-ink-2">
-                <Icon name="calendar-days" size="sm" />
-                {t('guidePages.guide.checked', { date: formatDate(view.asOf, lang, 'long') })}
+    <Container className="guide-wrap">
+      <JsonLd data={breadcrumbJsonLd(lang, [{ name: guides, path: '/guides' }, { name: label, path: `/guides/${view.slug}` }])} />
+      <div className="guide-head" data-block="guide-title">
+        <div className="guide-head-text">
+          <BackLink href="/guides" label={guides} name={t('helpPages.topic.backName', { parent: guides })} />
+          <h1 className="type-display-md guide-title text-ink">{label}</h1>
+          <p className="type-body-lg guide-lead text-ink-2">{view.summary}</p>
+        </div>
+        {image ? (
+          <div className="guide-still">
+            <Image src={image.src} alt={pick(image.alt, lang)} width={image.width} height={image.height} sizes="(width >= 64rem) 22rem, 36vw" placeholder="blur" blurDataURL={image.blurDataURL} className="size-full object-cover" />
+          </div>
+        ) : null}
+      </div>
+      {view.translationMissing ? <TranslationNotice className="guide-translation" /> : null}
+      {view.sections.map((section, index) => (
+        <section key={section.id} aria-labelledby={section.id} className="guide-section" data-block={`guide-section-${index + 1}`}>
+          <h2 id={section.id} className="type-display-sm guide-section-title text-ink">
+            {section.title}
+          </h2>
+          {section.intro ? <p className="type-body guide-section-intro text-ink-2">{section.intro}</p> : null}
+          <AppliesTo scopes={sectionScopes(section)} t={t} />
+          <GuideStepList section={section} start={starts[index]} t={t} extras={extras} />
+        </section>
+      ))}
+      {notes.length > 0 ? <AirportNotes groups={notes} t={t} /> : null}
+      <div className="guide-next" data-block="guide-next">
+        {airports.length > 0 ? (
+          <p className="guide-line" data-for-your-airport="">
+            <span className="guide-line-label">{t('guidePages.r15.forYourAirport')}</span>{' '}
+            {airports.map((airport) => (
+              <LocaleLink key={airport.slug} href={airport.href} className="link-action guide-line-link">
+                {airport.name}
+              </LocaleLink>
+            ))}
+          </p>
+        ) : null}
+        {related.length > 0 ? (
+          <p className="guide-line guide-related" data-related="">
+            <span className="guide-line-label">{t('guidePages.r15.related')}</span>{' '}
+            {related.map((link, index) => (
+              <span key={link.href}>
+                {index > 0 ? <span aria-hidden="true"> · </span> : null}
+                <LocaleLink href={link.href} className="link">
+                  {link.label}
+                </LocaleLink>
               </span>
-            ) : null}
-            <ScopeChips scopes={view.scopes} t={t} showLabel />
-          </>
-        }
-      />
-      <Container className="pt-10 pb-section sm:pt-14">
-        {view.translationMissing ? <TranslationNotice className="mb-8" /> : null}
-        <ReadingLayout toc={<ReadingToc items={toc} title={t('guidePages.guide.onThisPage')} titleId="guide-toc-title" />}>
-          {view.sections.map((section) => (
-            <section key={section.id} aria-labelledby={`section-${section.id}`} className="max-w-[48rem] scroll-mt-32">
-              <h2 id={`section-${section.id}`} className="type-display-sm scroll-mt-32 text-ink [text-wrap:balance]">
-                {section.title}
-              </h2>
-              {section.intro ? <p className="type-body-lg mt-3 mb-8 max-w-reading text-ink-2 [text-wrap:pretty]">{section.intro}</p> : <div className="mb-8" />}
-              <GuideSteps steps={section.steps} label={t('guidePages.guide.stepsLabel', { section: section.title })} t={t} />
-            </section>
-          ))}
+            ))}
+          </p>
+        ) : null}
+      </div>
+      {/* The one Sources and dates (HO-4), with the date the guide was checked ("Checked" left the header, HC-D1). */}
+      <div className="guide-sources" data-block="sources">
+        {view.asOf ? <p className="type-body-sm guide-checked">{t('guidePages.guide.checked', { date: formatDate(view.asOf, lang, 'long') })}</p> : null}
+        <SourcesDisclosure t={t} groups={sourceGroups(view, starts, notes, t)} />
+      </div>
+      {imageId ? <PageCredits lang={lang} ids={[imageId]} className="guide-credits" /> : null}
+    </Container>
+  );
+}
 
-          {notes.length > 0 ? (
-            <section aria-labelledby="guide-airports" className="scroll-mt-32">
-              <h2 id="guide-airports" className="type-display-sm text-ink">
-                {t('guidePages.guide.airportNotesTitle')}
-              </h2>
-              <p className="type-body-lg mt-3 mb-8 max-w-reading text-ink-2">{t('guidePages.guide.airportNotesLead')}</p>
-              {/* Round 14 (spec 4.4 grid 15): every note the same size, title and body in reserved lines. */}
-              <Reveal as="ul" stagger data-proportion="guide-airport-notes" className="grid-uniform gap-4 xl:grid-cols-2">
-                {notes.map((note) => (
-                  <li key={note.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-sm sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2">
-                        <span className="type-data-sm inline-flex h-7 items-center rounded-pill bg-primary-soft px-2.5 font-semibold text-primary-ink">
-                          <abbr title={note.airportName} className="no-underline">
-                            {note.airportCode}
-                          </abbr>
-                        </span>
-                        <span className="type-caption text-ink-2">{note.airportName}</span>
-                      </span>
-                      <ProvenanceTag provenance={note.provenance} length="short" />
-                    </div>
-                    <h3 className={cn('type-title-md text-ink', NOTE_SLOTS.title)}>{note.title}</h3>
-                    <p className={cn('type-body-sm text-ink-2', NOTE_SLOTS.body)}>{note.body}</p>
-                    <SourceNote sources={note.sources} className="mt-auto" />
-                  </li>
-                ))}
-              </Reveal>
-            </section>
-          ) : null}
-
-          <section aria-labelledby="guide-sources" className="max-w-[48rem] rounded-2xl bg-page-subtle p-5 sm:p-6">
-            <h2 id="guide-sources" className="type-title-sm flex items-center gap-2 text-ink">
-              <Icon name="file-text" size="sm" className="text-ink-2" />
-              {t('guidePages.guide.sourcesTitle')}
-            </h2>
-            <p className="type-body-sm mt-1 mb-2 text-ink-2">{t('guidePages.guide.sourcesLead')}</p>
-            <SourceNote sources={view.sources} />
-          </section>
-
-          {related.length > 0 ? (
-            <section aria-labelledby="guide-related">
-              <h2 id="guide-related" className="type-display-sm mb-8 text-ink">
-                {t('guidePages.guide.relatedTitle')}
-              </h2>
-              <Reveal as="ul" stagger photo data-proportion="guide-related" className="grid-uniform gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {related.map((card) => (
-                  <GuideCard key={card.slug} guide={card} />
-                ))}
-              </Reveal>
-            </section>
-          ) : null}
-
-          <Callout
-            tone="neutral"
-            icon="circle-help"
-            title={t('guidePages.guide.helpTitle')}
-            actions={
-              <Button asChild variant="secondary" size="sm" iconEnd="arrow-right">
-                <LocaleLink href="/help">{t('guidePages.guide.helpAction')}</LocaleLink>
-              </Button>
-            }
-          >
-            <p>{t('guidePages.guide.helpBody')}</p>
-          </Callout>
-
-          <ProvenanceLegend headingLevel={2} />
-        </ReadingLayout>
-      </Container>
-    </>
+/**
+ * "At specific airports" (spec 3.19 block 4, HC-D5): one closed row per airport ("At KLIA (2)"), each
+ * opening to that airport's notes at their natural height, each note with its one tag.
+ */
+function AirportNotes({ groups, t }: { groups: readonly AirportNoteGroup[]; t: Translator }) {
+  return (
+    <section aria-labelledby="guide-airports" className="guide-section" data-block="airport-notes">
+      <h2 id="guide-airports" className="type-display-sm guide-section-title text-ink">
+        {t('guidePages.guide.airportNotesTitle')}
+      </h2>
+      <div className="guide-airports">
+        {groups.map((group) => (
+          <details key={group.airport} id={`guide-at-${group.airport}`} className="guide-airport">
+            <summary className="guide-airport-summary">
+              <span className="guide-airport-name">
+                {t('guidePages.r15.atAirport', { airport: group.name })} <span className="font-normal text-ink-2 tabular">({group.notes.length})</span>
+              </span>
+              <Icon name="plus" size="md" strokeWidth={2} data-when="closed" className="guide-airport-icon" />
+              <Icon name="minus" size="md" strokeWidth={2} data-when="open" className="guide-airport-icon" />
+            </summary>
+            <ul className="guide-notes">
+              {group.notes.map((note) => (
+                <li key={note.id} id={note.id} className="guide-note">
+                  <h3 className="guide-step-title">{note.title}</h3>
+                  <p className="guide-step-text">{note.body}</p>
+                  <span className="guide-step-tag">
+                    <ProvenanceTagView provenance={note.provenance} label={t(`provenance.${note.provenance}.short`)} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 }

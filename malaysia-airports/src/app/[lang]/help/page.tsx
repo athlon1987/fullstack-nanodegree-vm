@@ -69,7 +69,10 @@ export default async function HelpPage() {
           </h2>
           <TileGrid desktop={3} lines={3} labelledBy="help-topics-title" block="help-topics">
             {tiles.map((tile) => (
-              <Tile key={tile.key} href={tile.href} icon={tile.icon} label={tile.label} data-help-tile={tile.key} />
+              // `name={tile.label}`: no aria-label for a label with a soft hyphen ("kebolehcapai\u00ADan"). The
+              // computed name leaves the soft hyphen out, and an aria-label without it would no longer contain the
+              // visible text (axe label-content-name-mismatch on /ms/help, screens-round13.spec.ts:255).
+              <Tile key={tile.key} href={tile.href} icon={tile.icon} label={tile.label} name={tile.label} data-help-tile={tile.key} />
             ))}
           </TileGrid>
         </section>

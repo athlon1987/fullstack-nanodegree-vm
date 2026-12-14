@@ -459,7 +459,9 @@ export const corporatePagesEn = {
       title: 'Known limitations',
       items: {
         s1: 'Detailed content covers a few airports; others have the essentials or a listing only.',
-        s2: 'Flight information is simulated. Never use it to plan a real journey.',
+        // Round 15 (spec 3.17, HC-NO5): the notice "Flight information on this site is simulated" left the
+        // travel notices; this provenance page says it in the notice's own words.
+        s2: 'Flight information on this site is simulated. Never use it to plan a real journey.',
         s3: 'Terminal maps are schematic and not to scale.',
         s4: 'Facts were read in November 2026 and are not updated automatically. Official channels may have changed since.',
         s5: 'Much official content was read through search results rather than first hand.',
@@ -1156,7 +1158,7 @@ export const corporatePagesMs: typeof corporatePagesEn = {
       title: 'Had yang diketahui',
       items: {
         s1: 'Kandungan terperinci meliputi beberapa lapangan terbang; yang lain hanya mempunyai maklumat asas atau senarai.',
-        s2: 'Maklumat penerbangan disimulasikan. Jangan gunakannya untuk merancang perjalanan sebenar.',
+        s2: 'Maklumat penerbangan di laman ini adalah simulasi. Jangan gunakannya untuk merancang perjalanan sebenar.',
         s3: 'Peta terminal adalah skematik dan tidak mengikut skala.',
         s4: 'Fakta dibaca pada November 2026 dan tidak dikemas kini secara automatik. Saluran rasmi mungkin telah berubah sejak itu.',
         s5: 'Banyak kandungan rasmi dibaca melalui hasil carian, bukan secara langsung.',

@@ -39,6 +39,11 @@ export const helpPagesEn = {
     investors: 'Investors: privately held since {date}.',
     ownership: 'Ownership',
   },
+  // Round 15 (spec 3.17): the notices page. The h1 is the site tree's label ("Travel notices").
+  notices: {
+    lead: 'What is changing at our airports.',
+    past: 'Past notices',
+  },
 };
 
 export const helpPagesMs: typeof helpPagesEn = {
@@ -68,5 +73,9 @@ export const helpPagesMs: typeof helpPagesEn = {
     officeTitle: 'Pejabat korporat',
     investors: 'Pelabur: dimiliki secara persendirian sejak {date}.',
     ownership: 'Pemilikan',
+  },
+  notices: {
+    lead: 'Perubahan di lapangan terbang kami.',
+    past: 'Notis lepas',
   },
 };

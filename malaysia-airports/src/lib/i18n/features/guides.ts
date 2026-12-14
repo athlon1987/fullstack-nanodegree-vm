@@ -46,6 +46,20 @@ export const guidePagesEn = {
       action: 'Visit the help centre',
     },
   },
+  /**
+   * Round 15 (spec 3.18, 3.19): the Travel guides index and the guide template. Destination names
+   * (Travel guides, each guide, Transit, Help) are the site tree's labels; this holds the words around them.
+   */
+  r15: {
+    lead: 'Clear steps for every part of the trip, from packing to the arrival hall.',
+    changingPlanes: 'Changing planes',
+    sectionAt: '{section} at {airport}',
+    atAirport: 'At {airport}',
+    forYourAirport: 'For your airport:',
+    related: 'Related:',
+    stepRef: 'Step {number}: {title}',
+    notesSource: 'At {airport}: {title}',
+  },
   scopes: {
     label: 'Applies to',
     domestic: 'Domestic flights',
@@ -446,6 +460,16 @@ export const guidePagesMs: typeof guidePagesEn = {
       body: 'Kelewatan, barang hilang, aduan dan saluran rasmi.',
       action: 'Lawati pusat bantuan',
     },
+  },
+  r15: {
+    lead: 'Langkah yang jelas untuk setiap bahagian perjalanan, daripada mengemas hingga ke balai ketibaan.',
+    changingPlanes: 'Tukar pesawat',
+    sectionAt: '{section} di {airport}',
+    atAirport: 'Di {airport}',
+    forYourAirport: 'Untuk lapangan terbang anda:',
+    related: 'Berkaitan:',
+    stepRef: 'Langkah {number}: {title}',
+    notesSource: 'Di {airport}: {title}',
   },
   scopes: {
     label: 'Terpakai untuk',

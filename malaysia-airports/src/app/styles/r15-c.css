@@ -1385,3 +1385,664 @@ section > .corp-reports {
 .corp-area > p {
   grid-column: 1 / -1;
 }
+
+/* ------------------------------------------------------------------------------------------
+ * C3: Travel notices (spec 3.17). One reading column (48rem from 48rem), the h1 and one line, then
+ * the list at once: a place heading (h2, 24 px) over one white card of rows per place; "Past notices"
+ * closed; the demonstration panel after the list; Sources and dates.
+ * --------------------------------------------------------------------------------------- */
+.notices-wrap {
+  padding-bottom: 1.5rem;
+}
+@media (width >= 48rem) {
+  .notices-wrap {
+    max-width: calc(48rem + 2 * var(--spacing-gutter));
+  }
+}
+.notices-title {
+  margin-top: 0.75rem;
+  text-wrap: balance;
+}
+.notices-lead {
+  margin-top: 0.5rem;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+@media (width >= 48rem) {
+  .notices-title {
+    margin-top: 3.5rem;
+  }
+  .notices-lead {
+    margin-top: 0.75rem;
+  }
+}
+.notice-groups {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .notice-groups {
+    gap: 2.5rem;
+    margin-top: 2.5rem;
+  }
+}
+.notice-group-title {
+  margin-bottom: 0.5rem;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.notice-filters {
+  display: grid;
+  gap: 1rem 2rem;
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (width >= 40rem) {
+  .notice-filters {
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+/* One card of rows; each row a native disclosure. */
+.notice-rows {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.notice-rows > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.notice-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.notice-summary::-webkit-details-marker {
+  display: none;
+}
+.notice-summary:hover .notice-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.notice-icon {
+  display: inline-block;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 0.5rem;
+  vertical-align: -0.1875rem;
+}
+.notice-head {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.notice-title {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+/* The dates and the state on one line of parts: a date is never split ("1 January 2027"); the parts
+   wrap between them, each separated by a middle dot that screen readers skip. */
+.notice-when,
+.notice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink-2);
+}
+/* Each part wraps as a whole (it breaks inside only when longer than the line), and its separator
+   trails it, so a wrapped line never starts with a dot. */
+.notice-when > span,
+.notice-meta > span {
+  flex: none;
+  max-width: 100%;
+}
+.notice-when > span:not([data-tag]):has(+ span:not([data-tag]))::after,
+.notice-meta > span:not([data-tag]):has(+ span:not([data-tag]))::after {
+  content: '·' / '';
+  padding: 0 0.375rem;
+}
+.notice-when > [data-tag],
+.notice-meta > [data-tag] {
+  margin-left: 0.5rem;
+}
+.notice-alert {
+  font-weight: 600;
+  color: var(--color-critical-fg);
+}
+.notice-toggle {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  color: var(--color-ink-2);
+}
+.notice-toggle[data-when='open'],
+.notice[open] .notice-toggle[data-when='closed'] {
+  display: none;
+}
+.notice[open] .notice-toggle[data-when='open'] {
+  display: block;
+}
+.notice-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 1rem 1.125rem;
+}
+.notice-text {
+  max-width: 40rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+@media (width >= 48rem) {
+  .notice-summary {
+    padding: 1rem 1.5rem;
+  }
+  .notice-body {
+    padding: 0 1.5rem 1.375rem;
+  }
+}
+
+/* Past notices: a closed card like Sources and dates; its rows sit inside without a second card. */
+.notices-past-block {
+  margin-top: 1rem;
+}
+.notices-past {
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.notices-past-summary {
+  display: flex;
+  min-height: 3.25rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-lg);
+  list-style: none;
+}
+.notices-past-summary::-webkit-details-marker {
+  display: none;
+}
+.notices-past-title {
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.notices-past-summary:hover .notices-past-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.notices-past-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.notices-past-icon[data-when='open'],
+.notices-past[open] .notices-past-icon[data-when='closed'] {
+  display: none;
+}
+.notices-past[open] .notices-past-icon[data-when='open'] {
+  display: block;
+}
+.notices-past-body {
+  border-top: 1px solid var(--color-line);
+}
+.notices-past-body .notice-rows {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  box-shadow: none;
+}
+@media (width >= 48rem) {
+  .notices-past-summary {
+    padding: 0 1.5rem;
+  }
+}
+.notices-demo {
+  margin-top: 1rem;
+}
+.notices-sources {
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .notices-past-block,
+  .notices-demo {
+    margin-top: 2.5rem;
+  }
+}
+@media (forced-colors: active) {
+  .notice-rows,
+  .notices-past {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.notice-rows, .notices-past),
+[data-contrast='high'] :is(.notice-rows, .notices-past) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C4: Travel guides (spec 3.18) and a guide (spec 3.19). The index: the h1 and one line, then 12
+ * equal compact tiles (icon, name in reserved lines, step count) under 4 small headings; 3 columns
+ * per group on phones, one 7-column grid shared by the groups from 64rem (5 + 2, then 4 + 1), so all
+ * 12 tiles are on the first desktop screen. Tiles use S0's `.tile` box and tokens.
+ * --------------------------------------------------------------------------------------- */
+.guides-wrap {
+  padding-bottom: 4rem;
+}
+@media (width >= 48rem) {
+  .guides-wrap {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+.guides-title {
+  margin-top: 1.5rem;
+  text-wrap: balance;
+}
+.guides-lead {
+  margin-top: 0.5rem;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+@media (width >= 48rem) {
+  .guides-title {
+    margin-top: 3.5rem;
+  }
+  .guides-lead {
+    margin-top: 0.75rem;
+  }
+}
+.guides-index {
+  /* Two reserved name lines in English; Malay names are longer ("Daftar masuk dan serahan bagasi"). */
+  --guide-name-lines: 2;
+  display: grid;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+.guides-index:lang(ms) {
+  --guide-name-lines: 3;
+}
+.guides-group-title {
+  margin-bottom: 0.625rem;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.guides-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--tile-gap);
+}
+.guides-tiles > li {
+  display: grid;
+}
+/* A compact guide tile: S0's tile box, the name in reserved lines, then the step count. */
+.guide-tile {
+  min-height: 0;
+  padding-bottom: 0.75rem;
+}
+.guide-tile-name {
+  /* Reserved in the name's own line height, so the reservation grows with text spacing and size. */
+  min-height: calc(var(--guide-name-lines) * 1lh);
+  /* WCAG 1.4.12: with wider letter spacing a long word breaks inside rather than leaving the tile. */
+  overflow-wrap: anywhere;
+}
+.guide-tile-steps {
+  display: block;
+  min-height: 1lh;
+  margin-top: 0.125rem;
+  font-size: var(--text-sm);
+  line-height: var(--tile-line);
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink-2);
+}
+@media (width >= 48rem) {
+  .guides-index {
+    gap: 2rem;
+    margin-top: 2.5rem;
+  }
+  .guide-tile {
+    padding-bottom: 1rem;
+  }
+}
+/* From 64rem the groups share one grid of 7 equal columns; each group spans its tiles (subgrid). */
+@media (width >= 64rem) {
+  .guides-index {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    column-gap: var(--tile-gap);
+    row-gap: 2rem;
+  }
+  .guides-group {
+    display: grid;
+    grid-column: span min(var(--guides-span, 1), 7);
+    grid-template-columns: subgrid;
+    grid-template-rows: auto auto;
+    align-self: start;
+  }
+  /* A one-tile group's heading ("Changing planes") runs on into the empty columns beside it rather than
+     wrapping and pushing its tile below its neighbours'. */
+  .guides-group-title {
+    grid-column: 1 / -1;
+    white-space: nowrap;
+  }
+  .guides-tiles {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+
+/* A guide: one reading column (48rem), the title block with the desktop still, the sections. */
+.guide-wrap {
+  padding-bottom: 2.5rem;
+}
+@media (width >= 48rem) {
+  .guide-wrap {
+    max-width: calc(52rem + 2 * var(--spacing-gutter));
+  }
+}
+.guide-head {
+  display: grid;
+  align-items: end;
+  gap: 1.5rem;
+}
+.guide-title {
+  margin-top: 0.25rem;
+  text-wrap: balance;
+}
+.guide-lead {
+  margin-top: 0.75rem;
+  max-width: 40rem;
+  text-wrap: pretty;
+}
+.guide-still {
+  display: none;
+}
+@media (width >= 48rem) {
+  .guide-head:has(.guide-still) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  }
+  .guide-still {
+    display: block;
+    height: 10rem;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background-color: var(--color-page-subtle);
+  }
+}
+.guide-translation {
+  margin-top: 1.5rem;
+}
+.guide-section {
+  margin-top: 2rem;
+}
+.guide-section-title {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+  text-wrap: balance;
+}
+.guide-section-intro {
+  margin-top: 0.5rem;
+  max-width: 40rem;
+}
+@media (width >= 48rem) {
+  .guide-section {
+    margin-top: 3.5rem;
+  }
+}
+/* "Applies to: International flights", once under its heading (or under the one step it concerns). */
+.guide-applies {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+}
+.guide-applies strong {
+  font-weight: 600;
+}
+.guide-applies-icon {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+  flex: none;
+  color: var(--color-primary-ink);
+}
+/* The steps: one card of rows, the number in a quiet circle, title and its one tag, the text. */
+.guide-steps {
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  list-style: none;
+}
+.guide-steps > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.guide-step {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.guide-step:target {
+  box-shadow: inset 3px 0 0 var(--color-primary-ink);
+}
+/* Phones: the number beside the title, the text the full width of the card under them. */
+.guide-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+.guide-step-number {
+  display: flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.0625rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.guide-step-title {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+.guide-step-text {
+  max-width: 40rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
+}
+.guide-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.guide-step-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.guide-applies-inline {
+  margin-top: 0;
+}
+/* From 48rem the number stands in its own column and everything else lines up beside it. */
+@media (width >= 48rem) {
+  .guide-step {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1rem;
+    padding: 1.25rem 1.5rem;
+  }
+  .guide-step-head {
+    display: contents;
+  }
+  .guide-step-number {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-top: 0;
+  }
+  .guide-step > :not(.guide-step-head) {
+    grid-column: 2;
+  }
+}
+/* "At specific airports": closed rows by airport in one card, notes at natural height. */
+.guide-airports {
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.guide-airports > details + details {
+  border-top: 1px solid var(--color-line);
+}
+.guide-airport {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.guide-airport-summary {
+  display: flex;
+  min-height: 3rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1rem;
+  list-style: none;
+}
+.guide-airport-summary::-webkit-details-marker {
+  display: none;
+}
+.guide-airport-name {
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.guide-airport-summary:hover .guide-airport-name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.guide-airport-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.guide-airport-icon[data-when='open'],
+.guide-airport[open] .guide-airport-icon[data-when='closed'] {
+  display: none;
+}
+.guide-airport[open] .guide-airport-icon[data-when='open'] {
+  display: block;
+}
+.guide-notes {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0 1rem 1.25rem;
+}
+.guide-note {
+  display: grid;
+  gap: 0.375rem;
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+@media (width >= 48rem) {
+  .guide-airport-summary {
+    padding: 0 1.5rem;
+  }
+  .guide-notes {
+    padding: 0 1.5rem 1.5rem;
+  }
+}
+/* "For your airport: KLIA › Penang › Kota Kinabalu ›" and "Related: …" (one line each). */
+.guide-next {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+.guide-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+.guide-line-label {
+  font-weight: 600;
+}
+/* Phones: the label on its own line, the links in a row under it ("KLIA › Penang › Kota Kinabalu ›"). */
+@media (width < 48rem) {
+  .guide-line:not(.guide-related) {
+    column-gap: 1.25rem;
+  }
+  .guide-line:not(.guide-related) > .guide-line-label {
+    flex-basis: 100%;
+  }
+}
+.guide-related {
+  display: block;
+}
+.guide-step-extra {
+  margin-top: 0.25rem;
+}
+.guide-sources {
+  margin-top: 2rem;
+}
+.guide-checked {
+  margin-bottom: 0.75rem;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink-2);
+}
+.guide-credits {
+  margin-top: 1rem;
+}
+@media (forced-colors: active) {
+  .guide-steps,
+  .guide-airports {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.guide-steps, .guide-airports),
+[data-contrast='high'] :is(.guide-steps, .guide-airports) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
