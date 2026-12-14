@@ -5,7 +5,68 @@
  * dictionaries (`helpPages` in en.ts and ms.ts), which are frozen after S0, so stream C adds keys
  * here without touching them. `helpPagesMs` must have exactly the same keys as `helpPagesEn` (TypeScript
  * enforces it). The Malay copy is a draft pending review by a native-speaking editor.
+ *
+ * Destination names (Help, Contact Malaysia Airports, the topics) are the site tree's labels
+ * (`siteNav.labels`, S0): this file holds only the words around them.
  */
-export const helpPagesEn = {};
+export const helpPagesEn = {
+  centre: {
+    /** The h1 on phones is the destination's label ("Help"); from 48rem the page asks the question. */
+    titleDesktop: 'How can we help?',
+    metaDescription: 'Help with delays, bags, lost property, assistance, parking, complaints and scams, and how to contact Malaysia Airports.',
+    searchLabel: 'Search help',
+    searchPlaceholder: 'Delay, lost item, wheelchair, arrival card',
+    searchPlaceholderShort: 'Delay, lost item, wheelchair',
+    topicsLabel: 'Help topics',
+    commonTitle: 'Common questions',
+    // The first common question, as the mockup the owner saw words it (spec 3.14 block 3).
+    delayQuestion: 'Delayed or cancelled?',
+    delayAnswer: 'Your airline handles it',
+    call: 'Call Malaysia Airports',
+    allContacts: 'All contacts',
+  },
+  topic: {
+    backName: 'Back to {parent}',
+    handledBy: 'Who handles it:',
+    questionsTitle: 'Questions and answers',
+    related: 'Related:',
+    official: '{label} (official site)',
+    stillNeed: 'Still need help?',
+  },
+  contact: {
+    channelsLabel: 'Ways to contact Malaysia Airports',
+    officeTitle: 'Corporate office',
+    investors: 'Investors: privately held since {date}.',
+    ownership: 'Ownership',
+  },
+};
 
-export const helpPagesMs: typeof helpPagesEn = {};
+export const helpPagesMs: typeof helpPagesEn = {
+  centre: {
+    titleDesktop: 'Bagaimana kami boleh membantu?',
+    metaDescription: 'Bantuan tentang kelewatan, bagasi, barang hilang, bantuan khas, parkir, aduan dan penipuan, serta cara menghubungi Malaysia Airports.',
+    searchLabel: 'Cari bantuan',
+    searchPlaceholder: 'Kelewatan, barang hilang, kerusi roda, kad ketibaan',
+    searchPlaceholderShort: 'Kelewatan, barang hilang, kerusi roda',
+    topicsLabel: 'Topik bantuan',
+    commonTitle: 'Soalan lazim',
+    delayQuestion: 'Ditunda atau dibatalkan?',
+    delayAnswer: 'Syarikat penerbangan anda yang mengendalikannya',
+    call: 'Telefon Malaysia Airports',
+    allContacts: 'Semua saluran',
+  },
+  topic: {
+    backName: 'Kembali ke {parent}',
+    handledBy: 'Siapa yang mengendalikannya:',
+    questionsTitle: 'Soalan dan jawapan',
+    related: 'Berkaitan:',
+    official: '{label} (laman rasmi)',
+    stillNeed: 'Masih perlukan bantuan?',
+  },
+  contact: {
+    channelsLabel: 'Cara menghubungi Malaysia Airports',
+    officeTitle: 'Pejabat korporat',
+    investors: 'Pelabur: dimiliki secara persendirian sejak {date}.',
+    ownership: 'Pemilikan',
+  },
+};

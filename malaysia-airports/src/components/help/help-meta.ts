@@ -2,20 +2,12 @@
 import type { TKey } from '@/lib/i18n/translate';
 import type { IconKey } from '@/components/ui/icon';
 
-/** Topic display order on the hub (topics missing here follow in content order). */
-export const HELP_TOPIC_ORDER: readonly string[] = [
-  'flights',
-  'baggage',
-  'lost-property',
-  'contact',
-  'feedback',
-  'scams',
-  'accessibility',
-  'terminals',
-  'parking-transport',
-  'privacy',
-  'about-this-site',
-];
+/**
+ * Topic order (round 15, spec 2.2 and 3.14): the Help menu's "Help topics" column, then Contact. The
+ * help centre's nine tiles are these seven topics with "Assistance and accessibility" (`/accessibility`)
+ * after "Parking and transport", then "Contact Malaysia Airports" (`helpCentreTiles`).
+ */
+export const HELP_TOPIC_ORDER: readonly string[] = ['flights', 'baggage', 'lost-property', 'terminals', 'parking-transport', 'feedback', 'scams', 'contact'];
 
 export const HELP_TOPIC_ICONS: Readonly<Record<string, IconKey>> = {
   flights: 'clock-alert',
@@ -27,15 +19,16 @@ export const HELP_TOPIC_ICONS: Readonly<Record<string, IconKey>> = {
   accessibility: 'accessibility',
   terminals: 'building-2',
   'parking-transport': 'train-front',
-  privacy: 'eye',
-  'about-this-site': 'info',
 };
 
 export const helpTopicIcon = (slug: string): IconKey => HELP_TOPIC_ICONS[slug] ?? 'circle-help';
 
-/** "Common questions" on the hub, in order. */
+/**
+ * "Common questions" on the help centre, in order (spec 3.14 block 3). The first answers delays: it
+ * reads "Delayed or cancelled? Your airline handles it" and opens the airline's duty of care.
+ */
 export const POPULAR_FAQS: readonly string[] = [
-  'flight-delay-refund',
+  'flight-delay-care',
   'missing-checked-bag',
   'klia-lost-item',
   'wheelchair-request',
@@ -56,6 +49,19 @@ export const WHO_HANDLES: readonly { id: string; situation: TKey; contact: WhoCo
   { id: 'wheelchair', situation: 'guidePages.help.who.wheelchair', contact: 'airline', faq: 'wheelchair-request' },
 ];
 
+/**
+ * Round 15 (spec 3.15, HC-T2): who handles each question, shown as the first line of its answer
+ * ("Who handles it: Your airline"). The "Who handles what" table is gone; its rows live here, with
+ * the questions whose answers name the same organisation.
+ */
+export const WHO_HANDLES_FAQ: Readonly<Record<string, WhoContact>> = {
+  ...Object.fromEntries(WHO_HANDLES.map((row) => [row.faq, row.contact])),
+  'flight-status-real-times': 'airline',
+  'flight-delay-refund': 'airline',
+  'missed-connection': 'airline',
+  'lost-property-details': 'lostFound',
+};
+
 export const WHO_CONTACT_KEYS: Readonly<Record<WhoContact, TKey>> = {
   airline: 'guidePages.help.whoAnswer.airline',
   lostFound: 'guidePages.help.whoAnswer.lostFound',
@@ -63,34 +69,30 @@ export const WHO_CONTACT_KEYS: Readonly<Record<WhoContact, TKey>> = {
   mavcom: 'guidePages.help.whoAnswer.mavcom',
 };
 
-/** Internal pages related to each topic (hrefs without locale). */
+/**
+ * Internal pages related to each topic (hrefs without locale), shown as the topic's one "Related:"
+ * line (spec 3.15). Labels are the destinations' own labels (P11): guides by their guide label.
+ */
 export const TOPIC_RELATED: Readonly<Record<string, readonly { href: string; label: TKey }[]>> = {
   flights: [
-    { href: '/notices', label: 'guidePages.help.links.notices' },
-    { href: '/kul/transit', label: 'guidePages.help.links.transitPlanner' },
-    { href: '/journey', label: 'guidePages.help.links.myJourney' },
+    { href: '/notices', label: 'siteNav.labels.notices' },
+    { href: '/journey', label: 'siteNav.labels.journey' },
   ],
   baggage: [
-    { href: '/guides/baggage', label: 'guidePages.help.links.baggageGuide' },
-    { href: '/guides/security', label: 'guidePages.help.links.securityGuide' },
+    { href: '/guides/baggage', label: 'siteNav.labels.guide.baggage' },
+    { href: '/guides/security', label: 'siteNav.labels.guide.security' },
   ],
-  'lost-property': [{ href: '/guides/baggage', label: 'guidePages.help.links.baggageGuide' }],
-  accessibility: [{ href: '/accessibility', label: 'guidePages.help.links.accessibility' }],
+  'lost-property': [{ href: '/guides/baggage', label: 'siteNav.labels.guide.baggage' }],
   terminals: [
-    { href: '/kul/map', label: 'guidePages.help.links.map' },
-    { href: '/kul/transit', label: 'guidePages.help.links.transitPlanner' },
+    { href: '/guides/departing', label: 'siteNav.labels.guide.departing' },
+    { href: '/guides/arriving', label: 'siteNav.labels.guide.arriving' },
   ],
   'parking-transport': [
-    { href: '/kul/transport', label: 'guidePages.help.links.transport' },
-    { href: '/kul/parking', label: 'guidePages.help.links.parking' },
-    { href: '/kul/transit', label: 'guidePages.help.links.transitPlanner' },
+    { href: '/guides/departing', label: 'siteNav.labels.guide.departing' },
+    { href: '/guides/arriving', label: 'siteNav.labels.guide.arriving' },
   ],
-  scams: [{ href: '/guides/immigration-customs', label: 'guidePages.help.links.immigrationGuide' }],
-  privacy: [
-    { href: '/privacy', label: 'guidePages.help.links.privacyPage' },
-    { href: '/journey', label: 'guidePages.help.links.myJourney' },
-  ],
-  'about-this-site': [{ href: '/about-this-prototype', label: 'guidePages.help.links.aboutPrototype' }],
+  scams: [{ href: '/guides/immigration-customs', label: 'siteNav.labels.guide.immigrationCustoms' }],
+  feedback: [{ href: '/help/flights', label: 'siteNav.labels.topic.flights' }],
 };
 
 /** Official external pages per topic: source ids from the registry with a link label. */
@@ -105,6 +107,4 @@ export const TOPIC_OFFICIAL: Readonly<Record<string, readonly { source: string; 
     { source: 'mahb-scam-alert', label: 'guidePages.help.links.scamAlert' },
     { source: 'mahb-corporate-scam-alert', label: 'guidePages.help.links.scamAlertCorporate' },
   ],
-  privacy: [{ source: 'mahb-privacy-notice', label: 'guidePages.help.links.privacyNotice' }],
-  accessibility: [{ source: 'mahb-special-assistance-klia-t1', label: 'guidePages.help.links.specialAssistance' }],
 };

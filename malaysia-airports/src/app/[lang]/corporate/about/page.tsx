@@ -3,12 +3,10 @@ import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
 import {
   BRAND_FACTS,
+  CORPORATE_IDENTITY,
   CORPORATE_LINKS,
   CORPORATE_MILESTONES,
-  BOARD,
   GROUP_COMPANIES,
-  LEAD_LEADER_IDS,
-  LEADERSHIP_RETRIEVED,
   OPERATING_AGREEMENT_FACTS,
   OWNERSHIP_FACTS,
   PROFILE_FACTS,
@@ -16,33 +14,44 @@ import {
   pick,
 } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
-import { ExternalLink } from '@/components/common/external-link';
-import { BrandStatement } from '@/components/corporate/brand-statement';
-import { CorporateHeader } from '@/components/corporate/corporate-header';
-import { corporateImage } from '@/components/corporate/corporate-images';
-import { factViews, formatPartialDate, provenanceOf, resolveCorporateSources } from '@/components/corporate/corporate-data.server';
-import { FactList } from '@/components/corporate/fact-list';
-import { JumpNav } from '@/components/corporate/jump-nav';
-import { LeaderCard } from '@/components/corporate/leader-card';
-import { MilestoneList, type MilestoneView } from '@/components/corporate/milestone-list';
-import { PageSection } from '@/components/corporate/page-section';
-import { PrototypeNote } from '@/components/corporate/prototype-note';
+import { nodeLabel } from '@/lib/nav/site-tree';
 import { LocaleLink } from '@/components/common/locale-link';
-import { MoreOnPhones } from '@/components/common/more-on-phones';
-import { Button } from '@/components/ui/button';
+import { PageSources } from '@/components/corporate/page-sources';
+import { CorporateDisclosure } from '@/components/corporate/corporate-disclosure';
+import { factViews, formatPartialDate, provenanceOf, resolveCorporateSources } from '@/components/corporate/corporate-data.server';
+import { sourcesGroup } from '@/components/corporate/corporate-sources';
+import { CorporateTitle } from '@/components/corporate/corporate-title';
+import { FactRows } from '@/components/corporate/fact-rows';
+import { JumpNav } from '@/components/corporate/jump-nav';
+import { MilestoneList, type MilestoneView } from '@/components/corporate/milestone-list';
+import { OpenOnHash } from '@/components/help/open-on-hash';
 import { Container } from '@/components/ui/container';
-import { Reveal } from '@/lib/motion';
+import { Icon } from '@/components/ui/icon';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = getT(toLang(await routeLang()));
-  return { alternates: languageAlternates(await routeLang(), '/corporate/about'), title: t('corporatePages.about.title'), description: t('corporatePages.about.metaDescription') };
+  const lang = toLang(await routeLang());
+  const t = getT(lang);
+  return { alternates: languageAlternates(lang, '/corporate/about'), title: t('corporatePages.about.title'), description: t('corporatePages.about.metaDescription') };
 }
 
-/** About: history, what the company does, ownership, leadership (summary), brand, group companies, Operating Agreements, recognition. */
+/** The latest milestones shown open; the earlier ones sit in one closed list above them (spec 3.26). */
+const LATEST_SHOWN = 4;
+/** The ownership rows shown open; the rest are "Privatisation details" (spec 3.26). */
+const OWNERSHIP_SHOWN = ['owner', 'consortium', 'delisted'];
+
+/**
+ * About (round 15, spec 3.26): "On this page" (5 chips, scrolling with the page); History: the latest
+ * 4 milestones and "13 earlier, 1992 to 2025" closed; What the company does; Ownership: 3 rows and
+ * "Privatisation details" closed; Vision, brand promise and values (their only home); Group
+ * companies, Operating Agreements and Awards, closed at every width; "Leadership ›". One Sources and
+ * dates disclosure, which also carries the old company registration number (HC-GO4). Gone: the
+ * leadership cards (Leadership is their page), the "Before 1992" box (its pointer is in the sources)
+ * and the disclaimer card.
+ */
 export default async function CorporateAboutPage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
-  const asOf = (date: string) => t('corporatePages.common.asOf', { date });
+  const title = nodeLabel('corp.about', t);
 
   const milestones: MilestoneView[] = CORPORATE_MILESTONES.map((item) => {
     const sources = resolveCorporateSources(item.sources);
@@ -56,120 +65,109 @@ export default async function CorporateAboutPage() {
       sources,
     };
   });
-  const checked = formatPartialDate(LEADERSHIP_RETRIEVED, lang);
-  // Redesign three (phone page length: about was 15,185 px at 390 px): on phones the latest
-  // milestones show and the earlier ones sit behind one line above them, so the timeline still
-  // reads oldest first; secondary lists below follow the same pattern (`MoreOnPhones`: open in the
-  // server HTML and from 768 px, closed on a phone once loaded below the first screen). Every
-  // heading, lead, "not published" note and provenance line outside those lists stays in view.
-  const latestShown = 4;
-  const earlier = milestones.slice(0, Math.max(0, milestones.length - latestShown));
+  const earlier = milestones.slice(0, Math.max(0, milestones.length - LATEST_SHOWN));
   const latest = milestones.slice(earlier.length);
-  const leads = BOARD.filter((leader) => (LEAD_LEADER_IDS as readonly string[]).includes(leader.id));
+  const profile = factViews(PROFILE_FACTS, lang);
+  const ownership = factViews(OWNERSHIP_FACTS, lang);
+  const ownershipShown = ownership.filter((fact) => OWNERSHIP_SHOWN.includes(fact.id));
+  const ownershipMore = ownership.filter((fact) => !OWNERSHIP_SHOWN.includes(fact.id));
+  const brand = factViews([BRAND_FACTS.vision, BRAND_FACTS.promise, BRAND_FACTS.values], lang);
+  const companies = factViews(GROUP_COMPANIES, lang);
+  const agreements = factViews(OPERATING_AGREEMENT_FACTS, lang);
+  const awards = factViews(RECOGNITION_FACTS, lang);
+  const registration = factViews(CORPORATE_IDENTITY.filter((fact) => fact.id === 'registration-number'), lang);
+  const officialSite = resolveCorporateSources(CORPORATE_LINKS.corporateSite.sources);
 
   const jump = [
     { id: 'history', label: t('corporatePages.about.jump.history') },
     { id: 'profile', label: t('corporatePages.about.jump.profile') },
     { id: 'ownership', label: t('corporatePages.about.jump.ownership') },
-    { id: 'leadership', label: t('corporatePages.about.jump.leadership') },
     { id: 'brand', label: t('corporatePages.about.jump.brand') },
-    { id: 'companies', label: t('corporatePages.about.jump.companies') },
-    { id: 'agreements', label: t('corporatePages.about.jump.agreements') },
-    { id: 'recognition', label: t('corporatePages.about.jump.recognition') },
+    { id: 'more', label: t('corporatePages.round15.jumpMore') },
   ];
+  const facts = (items: readonly { label: string; value: string; sources: typeof officialSite }[]) => items.map((fact) => ({ label: fact.label, sources: fact.sources }));
 
   return (
-    <>
-      <CorporateHeader
+    <Container className="corp-wrap">
+      <CorporateTitle lang={lang} title={title} lead={t('corporatePages.about.lead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }, { name: title, path: '/corporate/about' }]}>
+        <div className="corp-jump">
+          <JumpNav label={t('corporatePages.common.onThisPage')} items={jump} />
+        </div>
+      </CorporateTitle>
+
+      <section id="history" aria-labelledby="history-title" className="corp-block corp-section" data-block="history">
+        <h2 id="history-title" className="type-display-sm corp-block-title text-ink">
+          {t('corporatePages.about.history.title')}
+        </h2>
+        {earlier.length > 0 ? (
+          <CorporateDisclosure className="mb-4" summary={t('corporatePages.round15.earlier', { count: earlier.length, from: earlier[0].year, to: earlier[earlier.length - 1].year })}>
+            <MilestoneList items={earlier} />
+          </CorporateDisclosure>
+        ) : null}
+        <MilestoneList items={latest} />
+      </section>
+
+      <section id="profile" aria-labelledby="profile-title" className="corp-block corp-section" data-block="profile">
+        <h2 id="profile-title" className="type-display-sm corp-block-title text-ink">
+          {t('corporatePages.about.profile.title')}
+        </h2>
+        <FactRows facts={profile} t={t} />
+      </section>
+
+      <section id="ownership" aria-labelledby="ownership-title" className="corp-block corp-section" data-block="ownership">
+        <h2 id="ownership-title" className="type-display-sm corp-block-title text-ink">
+          {t('corporatePages.about.ownership.title')}
+        </h2>
+        <FactRows facts={ownershipShown} t={t} />
+        <CorporateDisclosure id="privatisation" className="mt-3" summary={t('corporatePages.round15.privatisation')}>
+          <FactRows facts={ownershipMore} t={t} className="corp-rows-flat" />
+        </CorporateDisclosure>
+      </section>
+
+      <section id="brand" aria-labelledby="brand-title" className="corp-block corp-section" data-block="brand">
+        <h2 id="brand-title" className="type-display-sm corp-block-title text-ink">
+          {t('corporatePages.about.brand.title')}
+        </h2>
+        <FactRows facts={brand} t={t} />
+      </section>
+
+      <section id="more" aria-labelledby="more-title" className="corp-block corp-section" data-block="companies-agreements-awards">
+        <h2 id="more-title" className="type-display-sm corp-block-title text-ink">
+          {t('corporatePages.round15.moreTitle')}
+        </h2>
+        <div className="corp-disclosures">
+          <CorporateDisclosure id="companies" summary={t('corporatePages.round15.companies', { count: companies.length })}>
+            <FactRows facts={companies} t={t} className="corp-rows-flat" />
+          </CorporateDisclosure>
+          <CorporateDisclosure id="agreements" summary={t('corporatePages.round15.agreements', { count: agreements.length })}>
+            <FactRows facts={agreements} t={t} className="corp-rows-flat" />
+          </CorporateDisclosure>
+          <CorporateDisclosure id="recognition" summary={t('corporatePages.round15.awards', { count: awards.length })}>
+            <FactRows facts={awards} t={t} className="corp-rows-flat" />
+          </CorporateDisclosure>
+        </div>
+        <OpenOnHash ids={['privatisation', 'companies', 'agreements', 'recognition']} />
+        <LocaleLink href="/corporate/leadership" className="link-action corp-more">
+          {nodeLabel('corp.leadership', t)}
+          <Icon name="chevron-right" strokeWidth={2} className="size-4" />
+        </LocaleLink>
+      </section>
+
+      <PageSources
         t={t}
-        current="about"
-        image={corporateImage('about', lang)}
-        title={t('corporatePages.about.title')}
-        lead={t('corporatePages.about.lead')}
-        meta={<JumpNav label={t('corporatePages.common.onThisPage')} items={jump} />}
+        className="corp-sources"
+        groups={[
+          sourcesGroup(t('corporatePages.about.history.title'), [
+            ...milestones.map((item) => ({ label: `${item.year}: ${item.title}`, sources: item.sources })),
+            { label: t('corporatePages.about.history.earlierTitle'), sources: officialSite },
+          ]),
+          sourcesGroup(t('corporatePages.about.profile.title'), facts(profile)),
+          sourcesGroup(t('corporatePages.about.ownership.title'), facts(ownership)),
+          sourcesGroup(t('corporatePages.about.brand.title'), facts(brand)),
+          sourcesGroup(t('corporatePages.round15.moreTitle'), [...facts(companies), ...facts(agreements), ...facts(awards)]),
+          sourcesGroup(t('corporatePages.governance.identityTitle'), registration.map((fact) => ({ label: `${fact.label}: ${fact.value}`, sources: fact.sources }))),
+        ]}
       />
-      <Container className="flex flex-col gap-20 pt-12 pb-section sm:gap-24 sm:pt-16">
-        <PageSection id="history" first number={1} title={t('corporatePages.about.history.title')} lead={t('corporatePages.about.history.lead')}>
-          <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-            <div className="min-w-0">
-              {earlier.length > 0 ? (
-                <MoreOnPhones
-                  className="mb-4 md:mb-0 md:border-b md:border-line md:pb-6"
-                  contentClassName="md:pt-0"
-                  summary={t('corporatePages.aboutPhone.earlier', { count: earlier.length, from: earlier[0].year, to: earlier[earlier.length - 1].year })}
-                >
-                  <MilestoneList items={earlier} />
-                </MoreOnPhones>
-              ) : null}
-              <MilestoneList items={latest} />
-            </div>
-            <aside aria-labelledby="history-earlier" className="self-start rounded-2xl bg-page-subtle p-5 sm:p-6">
-              <h3 id="history-earlier" className="type-title-sm text-ink">
-                {t('corporatePages.about.history.earlierTitle')}
-              </h3>
-              <p className="type-body-sm mt-1.5 text-ink-2">{t('corporatePages.about.history.earlierBody')}</p>
-              <ExternalLink variant="action" href={CORPORATE_LINKS.corporateSite.url} className="type-body-sm mt-1 text-ink">
-                {t('corporatePages.common.officialSite')}
-              </ExternalLink>
-            </aside>
-          </div>
-        </PageSection>
-
-        <PageSection id="profile" number={2} title={t('corporatePages.about.profile.title')} lead={t('corporatePages.about.profile.lead')}>
-          <FactList facts={factViews(PROFILE_FACTS, lang)} t={t} layout="rows" />
-        </PageSection>
-
-        <PageSection id="ownership" number={3} title={t('corporatePages.about.ownership.title')} lead={t('corporatePages.about.ownership.lead')}>
-          <FactList facts={factViews(OWNERSHIP_FACTS, lang)} t={t} layout="rows" />
-        </PageSection>
-
-        <PageSection id="leadership" number={4} title={t('corporatePages.about.leadership.title')} lead={t('corporatePages.about.leadership.lead', { date: checked })}>
-          <Reveal as="ul" stagger className="grid items-start gap-5 lg:grid-cols-2">
-            {leads.map((leader) => (
-              <li key={leader.id}>
-                <LeaderCard leader={leader} lang={lang} t={t} />
-              </li>
-            ))}
-          </Reveal>
-          <div className="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="type-body max-w-reading text-ink-2">{t('corporatePages.about.leadership.summary')}</p>
-            <Button asChild variant="primary" iconEnd="arrow-right" className="shrink-0">
-              <LocaleLink href="/corporate/leadership">{t('corporatePages.about.leadership.pageAction')}</LocaleLink>
-            </Button>
-          </div>
-        </PageSection>
-
-        <PageSection id="brand" number={5} title={t('corporatePages.about.brand.title')} lead={t('corporatePages.about.brand.lead')}>
-          <BrandStatement statements={factViews([BRAND_FACTS.vision, BRAND_FACTS.promise], lang)} asOfLabel={asOf} />
-          <FactList className="mt-10" facts={factViews([BRAND_FACTS.values], lang)} t={t} layout="rows" />
-          <ExternalLink variant="action" href={CORPORATE_LINKS.brand.url} className="type-body-sm mt-3 text-ink">
-            {t('corporatePages.about.brand.brandAction')}
-          </ExternalLink>
-        </PageSection>
-
-        <PageSection id="companies" number={6} title={t('corporatePages.about.companies.title')} lead={t('corporatePages.about.companies.lead')}>
-          <MoreOnPhones summary={t('corporatePages.aboutPhone.companies', { count: GROUP_COMPANIES.length })} contentClassName="md:pt-0">
-            <FactList facts={factViews(GROUP_COMPANIES, lang)} t={t} layout="rows" />
-          </MoreOnPhones>
-          <ExternalLink variant="action" href={CORPORATE_LINKS.subsidiaries.url} className="type-body-sm mt-3 text-ink">
-            {t('corporatePages.about.companies.action')}
-          </ExternalLink>
-        </PageSection>
-
-        <PageSection id="agreements" number={7} title={t('corporatePages.about.agreements.title')} lead={t('corporatePages.about.agreements.lead')}>
-          <MoreOnPhones summary={t('corporatePages.aboutPhone.agreements', { count: OPERATING_AGREEMENT_FACTS.length })} contentClassName="md:pt-0">
-            <FactList facts={factViews(OPERATING_AGREEMENT_FACTS, lang)} t={t} layout="rows" />
-          </MoreOnPhones>
-        </PageSection>
-
-        <PageSection id="recognition" number={8} title={t('corporatePages.about.recognition.title')} lead={t('corporatePages.about.recognition.lead')}>
-          <MoreOnPhones summary={t('corporatePages.aboutPhone.recognition', { count: RECOGNITION_FACTS.length })} contentClassName="md:pt-0">
-            <FactList facts={factViews(RECOGNITION_FACTS, lang)} t={t} layout="grid" />
-          </MoreOnPhones>
-        </PageSection>
-
-        <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />
-      </Container>
-    </>
+    </Container>
   );
 }

@@ -3,24 +3,21 @@ import type { Metadata } from 'next';
 import { getHelpTopic, helpTopicSlugs, pick } from '@/content';
 import { getT, toLang } from '@/lib/i18n';
 import type { Translator } from '@/lib/i18n/translate';
-import { Breadcrumbs } from '@/components/common/breadcrumbs';
-import { EmptyState } from '@/components/common/empty-state';
+import { breadcrumbJsonLd, JsonLd } from '@/lib/seo';
+import { nodeLabel, type NodeId } from '@/lib/nav/site-tree';
+import { ExternalLink } from '@/components/common/external-link';
 import { LocaleLink } from '@/components/common/locale-link';
 import { MissingPage } from '@/components/common/missing-page';
-import { PageHero } from '@/components/guides/page-hero';
-import { ProvenanceLegend } from '@/components/common/provenance-legend';
-import { SectionHeading } from '@/components/common/section-heading';
-import { ContactList } from '@/components/help/contact-list';
-import { EscalationLadder } from '@/components/help/escalation-ladder';
-import { FaqAccordion, FaqStatic } from '@/components/help/faq-accordion';
+import { PageSources } from '@/components/corporate/page-sources';
+import { BackLink } from '@/components/help/back-link';
+import { CallLine } from '@/components/help/call-line';
+import { ContactPage } from '@/components/help/contact-page';
+import { FaqList } from '@/components/help/faq-list';
 import { TOPIC_RELATED } from '@/components/help/help-meta';
-import { contactViews, faqView, faqViews, helpTopicViews, officialLinks } from '@/components/help/help-views.server';
-import { OfficialLinks } from '@/components/help/official-links';
-import { WhoHandles } from '@/components/help/who-handles';
+import { contactViews, faqViews, officialLinks, supportsOf } from '@/components/help/help-views.server';
 import { Container } from '@/components/ui/container';
-import { Icon } from '@/components/ui/icon';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
 import type { Lang } from '@/content/types';
-import { I18nPageScope } from '@/lib/i18n/page-scope';
 
 export function generateStaticParams() {
   return helpTopicSlugs().map((topic) => ({ topic }));
@@ -29,171 +26,152 @@ export function generateStaticParams() {
 /** Topics are module content: every listed topic is fully static and an unknown slug is a real 404. */
 export const ensureStatic = 'navigation';
 
+/** The site tree's node of a topic: its one label (P11). */
+const topicNode = (slug: string): NodeId => (slug === 'contact' ? 'contact' : (`topic.${slug}` as NodeId));
+
 export async function generateMetadata({ params }: PageProps<'/[lang]/help/[topic]'>): Promise<Metadata> {
   const { lang: rawLang, topic } = await params;
   const lang = toLang(rawLang);
   const t = getT(lang);
   const record = getHelpTopic(topic);
   if (!record) return { title: t('errors.notFoundTitle') };
-  return { alternates: languageAlternates(lang, `/help/${topic}`), title: `${pick(record.title, lang)}: ${t('guidePages.help.title')}`, description: pick(record.summary, lang) };
+  return { alternates: languageAlternates(lang, `/help/${topic}`), title: `${nodeLabel(topicNode(topic), t)}: ${nodeLabel('help', t, 'menu')}`, description: pick(record.summary, lang) };
 }
 
 /**
- * No page-level `<Suspense>` (round 3, the static shell round 2 gave the airport overview, board and
- * map): every listed topic is complete in the static HTML, so the heading and the first content paint
- * with the document instead of waiting for React's throttled `$RC` reveal script (LCP 4.3 s on
- * transport). Any other topic gets `MissingPage`, a 404 with the site shell.
+ * Help topic (round 15, spec 3.15): "‹ Help"; the h1 (the topic's label) and one line; the questions
+ * as closed disclosures, each answer opening with who handles it; one "Related:" line; the one exit
+ * row ("Still need help? Call Malaysia Airports · All contacts ›", the same as the help centre's);
+ * Sources and dates. Gone: the eyebrow, "Who handles what", the legend, the "Still need help?" card
+ * and "Other help topics" (the Help menu and the footer name every topic). `/help/contact` is the one
+ * contact page (spec 3.16, `ContactPage`).
+ *
+ * No page-level `<Suspense>`: every listed topic is complete in the static HTML. Any other topic
+ * gets `MissingPage`, a 404 with the site shell.
  */
-export default function HelpTopicPage({ params }: PageProps<'/[lang]/help/[topic]'>) {
-  return (
-    <I18nPageScope namespaces={['guidePages']}>
-      <HelpTopic params={params} />
-    </I18nPageScope>
-  );
-}
-
-/** Blocks that lead a topic before its questions: contacts, who handles what, escalation. */
-function TopicLead({ topic, t, lang }: { topic: string; t: Translator; lang: Lang }) {
-  const faqs = Object.fromEntries(faqViews(lang).map((faq) => [faq.id, faq]));
-  if (topic === 'contact') {
-    return (
-      <section aria-labelledby="topic-contacts-title">
-        <SectionHeading id="topic-contacts-title" title={t('guidePages.help.contactsTitle')} lead={t('guidePages.help.contactsLead')} variant="title" />
-        <ContactList contacts={contactViews(lang, t)} />
-      </section>
-    );
-  }
-  if (topic === 'feedback') {
-    return (
-      <section aria-labelledby="topic-escalation-title">
-        <SectionHeading id="topic-escalation-title" title={t('guidePages.help.escalation.title')} lead={t('guidePages.help.escalation.lead')} variant="title" />
-        <EscalationLadder t={t} feedback={faqView('airport-feedback', lang)} complaint={faqView('airline-complaint-escalation', lang)} />
-      </section>
-    );
-  }
-  const rows: Record<string, readonly string[]> = {
-    'lost-property': ['lost-terminal', 'lost-on-board', 'missing-bag'],
-    baggage: ['missing-bag', 'lost-terminal'],
-    flights: ['delay', 'unresolved'],
-  };
-  if (rows[topic]) {
-    return (
-      <section aria-labelledby="topic-who-title">
-        <SectionHeading id="topic-who-title" title={t('guidePages.help.whoTitle')} lead={t('guidePages.help.whoLead')} variant="title" />
-        <WhoHandles t={t} faqs={faqs} only={rows[topic]} />
-      </section>
-    );
-  }
-  return null;
-}
-
-async function HelpTopic({ params }: { params: PageProps<'/[lang]/help/[topic]'>['params'] }) {
+export default async function HelpTopicPage({ params }: PageProps<'/[lang]/help/[topic]'>) {
   const { lang: rawLang, topic } = await params;
   const lang = toLang(rawLang);
   const record = getHelpTopic(topic);
   if (!record) return <MissingPage />;
   const t = getT(lang);
-  const title = pick(record.title, lang);
+  if (topic === 'contact') return <ContactPage lang={lang} t={t} />;
+  return <HelpTopic topic={topic} summary={pick(record.summary, lang)} lang={lang} t={t} />;
+}
+
+function HelpTopic({ topic, summary, lang, t }: { topic: string; summary: string; lang: Lang; t: Translator }) {
+  const title = nodeLabel(topicNode(topic), t);
+  const help = nodeLabel('help', t);
   const faqs = faqViews(lang, topic);
-  const topicViews = helpTopicViews(lang);
-  const others = topicViews.filter((item) => item.slug !== topic);
   const related = TOPIC_RELATED[topic] ?? [];
+  // HC-HC10: an official page goes into the first answer that cites it; one no answer cites stays on the Related line.
   const official = officialLinks(topic, t);
+  const inAnswers: Record<string, typeof official> = {};
+  const onRelated: typeof official = [];
+  for (const link of official) {
+    const owner = faqs.find((faq) => faq.sources.some((source) => source.id === link.id));
+    if (owner) (inAnswers[owner.id] ??= []).push(link);
+    else onRelated.push(link);
+  }
+  const groupLine = contactViews(lang, t).find((contact) => contact.kind === 'phone' && contact.href?.startsWith('tel:'));
 
   return (
-    <>
-      {/* Redesign stage two: the quiet editorial header with the topic's emblem, answers in a
-          white card, "still need help" as the one midnight card. */}
-      <PageHero
-        tone="light"
-        eyebrow={t('guidePages.help.title')}
-        title={title}
-        lead={pick(record.summary, lang)}
-        breadcrumbs={<Breadcrumbs items={[{ label: t('nav.help'), href: '/help' }, { label: title }]} />}
-      />
-      <Container className="pt-6 pb-section sm:pt-10">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
-          <div className="flex min-w-0 flex-col gap-16">
-            <TopicLead topic={topic} t={t} lang={lang} />
-            <section aria-labelledby="topic-faq-title">
-              <SectionHeading
-                id="topic-faq-title"
-                title={t('guidePages.help.topic.faqTitle')}
-                lead={t.count('guidePages.help.topicCount', faqs.length)}
-                variant="title"
-              />
-              {faqs.length > 0 ? (
-                <>
-                  <FaqAccordion faqs={faqs} />
-                  <noscript>
-                    <FaqStatic faqs={faqs} />
-                  </noscript>
-                </>
-              ) : (
-                <EmptyState title={t('guidePages.help.topic.empty')}>{t('empty.officialPointer')}</EmptyState>
-              )}
-            </section>
-            {related.length > 0 || official.length > 0 ? (
-              <div className="grid gap-10 sm:grid-cols-2">
-                {related.length > 0 ? (
-                  <section aria-labelledby="topic-related-title" className="min-w-0">
-                    <h2 id="topic-related-title" className="type-title-md mb-2 text-ink">
-                      {t('guidePages.help.topic.relatedTitle')}
-                    </h2>
-                    <ul className="flex flex-col">
-                      {related.map((link) => (
-                        <li key={link.href}>
-                          <LocaleLink href={link.href} className="link-action type-body-sm">
-                            {t(link.label)}
-                            <Icon name="arrow-right" size="sm" />
-                          </LocaleLink>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ) : null}
-                <OfficialLinks links={official} title={t('guidePages.help.officialTitle')} />
-              </div>
-            ) : null}
-            <ProvenanceLegend headingLevel={2} />
-          </div>
-
-          <aside
-            aria-labelledby="topic-others-title"
-            className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-[calc(var(--spacing-header)+1.5rem)] lg:self-start"
-          >
-            <div className="surface-midnight on-media rounded-2xl p-6 text-ink shadow-md">
-              <span aria-hidden="true" className="mb-4 flex size-11 items-center justify-center rounded-full bg-on-midnight/8 text-gold-bright ring-1 ring-gold/40">
-                <Icon name="messages-square" />
+    <Container className="help-wrap help-topic">
+      <JsonLd data={breadcrumbJsonLd(lang, [{ name: help, path: '/help' }, { name: title, path: `/help/${topic}` }])} />
+      <div data-block="topic-title">
+        <BackLink href="/help" label={help} name={t('helpPages.topic.backName', { parent: help })} />
+        <h1 className="type-display-md help-topic-title text-ink">{title}</h1>
+        <p className="type-body-lg help-topic-lead text-ink-2">{summary}</p>
+      </div>
+      {/* One block (BU-2a): the topic's content (the escalation steps on Feedback), the questions, then where
+          next (the Related line and the one exit row, as the help centre's contact row follows its list). */}
+      <div data-block="questions">
+        {topic === 'feedback' ? <Escalation t={t} /> : null}
+        <section aria-labelledby="topic-questions-title" className="help-topic-questions">
+          <h2 id="topic-questions-title" className="sr-only">
+            {t('helpPages.topic.questionsTitle')}
+          </h2>
+          <FaqList faqs={faqs} t={t} labelledBy="topic-questions-title" links={inAnswers} />
+        </section>
+        {related.length > 0 || onRelated.length > 0 ? (
+          <p className="help-related">
+            <span className="font-semibold text-ink">{t('helpPages.topic.related')}</span>{' '}
+            {related.map((link, index) => (
+              <span key={link.href}>
+                {index > 0 ? <span aria-hidden="true"> · </span> : null}
+                <LocaleLink href={link.href} className="link">
+                  {t(link.label)}
+                </LocaleLink>
               </span>
-              <h2 className="type-title-md text-ink">{t('guidePages.help.topic.stillNeed')}</h2>
-              <p className="type-body-sm mt-1 text-ink-2">{t('guidePages.help.topic.stillNeedBody')}</p>
-              <LocaleLink href="/help#contacts" className="link-action type-body-sm mt-1">
-                {t('guidePages.help.topic.contactAction')}
-                <Icon name="arrow-right" size="sm" />
-              </LocaleLink>
+            ))}
+            {onRelated.map((link, index) => (
+              <span key={link.id}>
+                {related.length > 0 || index > 0 ? <span aria-hidden="true"> · </span> : null}
+                <ExternalLink href={link.url}>{link.label}</ExternalLink>
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {groupLine?.href ? (
+          <CallLine
+            label={`${t('helpPages.topic.stillNeed')} ${t('helpPages.centre.call')}`}
+            phone={groupLine.value}
+            tel={groupLine.href}
+            allLabel={t('helpPages.centre.allContacts')}
+            block={null}
+            className="help-topic-exit"
+          />
+        ) : null}
+      </div>
+      <PageSources
+        t={t}
+        className="help-sources"
+        groups={[
+          { heading: t('helpPages.topic.questionsTitle'), sources: faqs.flatMap((faq) => faq.sources), supports: supportsOf(faqs) },
+          ...(official.length ? [{ heading: t('helpPages.topic.related'), sources: official.flatMap((link) => link.sources), supports: Object.fromEntries(official.map((link) => [link.id, [link.label]])) }] : []),
+          ...(groupLine ? [{ heading: t('helpPages.centre.call'), sources: groupLine.sources, supports: Object.fromEntries(groupLine.sources.map((source) => [source.id, [groupLine.label]])) }] : []),
+        ]}
+      />
+    </Container>
+  );
+}
+
+/**
+ * "If it is not resolved" (round 15, HC-HC8: moved here from the help centre): three steps in order.
+ * Steps two and three are answered, with their sources, by the questions below; they link there
+ * instead of repeating the answers.
+ */
+function Escalation({ t }: { t: Translator }) {
+  const steps = [
+    { id: 'start', title: t('guidePages.help.escalation.step1'), body: t('guidePages.help.escalation.step1Body'), faq: undefined },
+    { id: 'feedback', title: t('guidePages.help.escalation.step2'), body: t('guidePages.help.escalation.step2Body'), faq: 'airport-feedback' },
+    { id: 'regulator', title: t('guidePages.help.escalation.step3'), body: t('guidePages.help.escalation.step3Body'), faq: 'airline-complaint-escalation' },
+  ];
+  return (
+    <section aria-labelledby="topic-escalation-title" className="help-escalation">
+      <h2 id="topic-escalation-title" className="type-display-sm help-block-title text-ink">
+        {t('guidePages.help.escalation.title')}
+      </h2>
+      <ol className="help-steps">
+        {steps.map((step, index) => (
+          <li key={step.id} className="help-step">
+            <span aria-hidden="true" className="help-step-number tabular">
+              {index + 1}
+            </span>
+            <div className="min-w-0">
+              <p className="type-title-sm text-ink">{step.title}</p>
+              <p className="type-body text-ink-2">{step.body}</p>
+              {step.faq ? (
+                <a href={`#${step.faq}`} className="link-action type-body-sm">
+                  {t('guidePages.help.readAnswer')}
+                </a>
+              ) : (
+                <ProvenanceTagView provenance="suggestion" label={t('provenance.suggestion.short')} className="mt-2" />
+              )}
             </div>
-            <nav aria-labelledby="topic-others-title">
-              <h2 id="topic-others-title" className="type-eyebrow mb-3 text-ink-2">
-                {t('guidePages.help.topic.otherTopics')}
-              </h2>
-              <ul className="flex flex-col gap-0.5">
-                {others.map((item) => (
-                  <li key={item.slug}>
-                    <LocaleLink
-                      href={`/help/${item.slug}`}
-                      className="type-body-sm flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 text-ink-2 transition-colors duration-fast hover:bg-surface hover:text-ink hover:shadow-xs"
-                    >
-                      <Icon name={item.icon} size="sm" className="text-primary-ink" />
-                      {item.title}
-                    </LocaleLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </aside>
-        </div>
-      </Container>
-    </>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

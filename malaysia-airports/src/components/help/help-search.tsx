@@ -2,14 +2,15 @@
 
 import { useMemo, useState } from 'react';
 import { localeHref } from '@/lib/locale';
-import { useLang, useT } from '@/lib/i18n/client';
+import { useLang } from '@/lib/i18n/client';
+import { cn } from '@/lib/cn';
 import { LocaleLink } from '@/components/common/locale-link';
 import { Icon } from '@/components/ui/icon';
-import { SearchField } from '@/components/ui/search-field';
 
 export interface HelpSearchItem {
   id: string;
-  topic: string;
+  /** The answer's final address (`faqHref`), so a result never costs a redirect hop. */
+  href: string;
   topicTitle: string;
   question: string;
   answer: string;
@@ -42,57 +43,92 @@ export function searchHelp(items: readonly HelpSearchItem[], query: string): Hel
     .map((entry) => entry.item);
 }
 
+/** The search's own words, translated on the server (`{count}` and `{query}` are filled in here). */
+export interface HelpSearchWords {
+  resultsOne: string;
+  resultsOther: string;
+  noResults: string;
+  noResultsHint: string;
+  searchSite: string;
+}
+
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
+
+export interface HelpSearchProps {
+  items: readonly HelpSearchItem[];
+  words: HelpSearchWords;
+  /** The field's accessible name ("Search help"). */
+  label: string;
+  /** The placeholder from 30rem of field width, and the shorter one below it. */
+  placeholder: string;
+  placeholderShort: string;
+  className?: string;
+}
+
 /**
- * Searches the help centre's questions as you type. Without JavaScript the form submits to the
- * site search page instead.
+ * Round 15 (spec 3.14 block 1; mockup help-*): the help centre's one search, a quiet pill under the
+ * h1 that is fully on the first screen. It searches the help questions as you type; each result
+ * links to its answer's final address. Without JavaScript the form submits to the site search page.
  */
-export function HelpSearch({ items }: { items: readonly HelpSearchItem[] }) {
-  const t = useT();
+export function HelpSearch({ items, words, label, placeholder, placeholderShort, className }: HelpSearchProps) {
   const lang = useLang();
   const [query, setQuery] = useState('');
   const results = useMemo(() => searchHelp(items, query), [items, query]);
   const active = query.trim().length > 1;
 
   return (
-    <div className="flex flex-col gap-4">
-      <form role="search" action={localeHref(lang, '/search')} method="get" onSubmit={(event) => event.preventDefault()}>
-        <SearchField
-          label={t('guidePages.help.searchLabel')}
-          name="q"
-          size="lg"
-          value={query}
-          onValueChange={setQuery}
-          onClear={() => setQuery('')}
-          placeholder={t('guidePages.help.searchPlaceholder')}
-          placeholderShort={t('guidePages.help.searchPlaceholderShort')}
-          autoComplete="off"
-        />
+    <div className={cn('help-search', className)}>
+      <form role="search" action={localeHref(lang, '/search')} method="get" onSubmit={(event) => event.preventDefault()} className="help-find">
+        <Icon name="search" strokeWidth={2} className="help-find-icon" />
+        <label htmlFor="help-search-field" className="sr-only">
+          {label}
+        </label>
+        <span className="help-find-field">
+          {/* A single space keeps :placeholder-shown working; the visible placeholder is the span (two lengths, by field width). */}
+          <input
+            id="help-search-field"
+            type="search"
+            name="q"
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder=" "
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="help-find-input peer"
+          />
+          <span aria-hidden="true" className="help-find-placeholder">
+            <span className="help-find-short">{placeholderShort}</span>
+            <span className="help-find-long">{placeholder}</span>
+          </span>
+        </span>
       </form>
-      <p role="status" className={active ? 'type-body-sm px-2 text-ink-2' : 'sr-only'}>
-        {active ? (results.length > 0 ? t.count('guidePages.help.results', results.length) : t('guidePages.help.noResults', { query: query.trim() })) : ''}
+      <p role="status" className={active ? 'type-body-sm help-search-status text-ink-2' : 'sr-only'}>
+        {active
+          ? results.length > 0
+            ? fill(results.length === 1 ? words.resultsOne : words.resultsOther, { count: results.length })
+            : fill(words.noResults, { query: query.trim() })
+          : ''}
       </p>
       {active ? (
         results.length > 0 ? (
-          <ul className="flex flex-col gap-1">
+          <ul className="help-results">
             {results.slice(0, LIMIT).map((item) => (
               <li key={item.id}>
-                <LocaleLink href={`/help/${item.topic}#${item.id}`} className="group flex min-h-13 items-start gap-3 rounded-2xl px-3 py-3 transition-colors duration-fast hover:bg-page-subtle focus-visible:focus-ring-inset">
-                  <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
-                    <Icon name="circle-help" size="sm" />
-                  </span>
+                <LocaleLink href={item.href} className="help-result">
                   <span className="min-w-0 flex-1">
-                    <span className="type-body block font-medium text-ink group-hover:underline">{item.question}</span>
-                    <span className="type-caption block text-ink-2">{item.topicTitle}</span>
+                    <span className="type-body block font-medium text-ink">{item.question}</span>
+                    <span className="type-body-sm block text-ink-2">{item.topicTitle}</span>
                   </span>
+                  <Icon name="chevron-right" strokeWidth={2} className="help-row-chevron" />
                 </LocaleLink>
               </li>
             ))}
           </ul>
         ) : (
-          <div className="rounded-2xl bg-page-subtle p-4 sm:p-5">
-            <p className="type-body-sm text-ink-2">{t('guidePages.help.noResultsHint')}</p>
+          <div className="help-results help-results-empty">
+            <p className="type-body-sm text-ink-2">{words.noResultsHint}</p>
             <LocaleLink href={`/search?q=${encodeURIComponent(query.trim())}`} className="link-action type-body-sm mt-1">
-              {t('guidePages.help.searchSite', { query: query.trim() })}
+              {fill(words.searchSite, { query: query.trim() })}
               <Icon name="arrow-right" size="sm" />
             </LocaleLink>
           </div>

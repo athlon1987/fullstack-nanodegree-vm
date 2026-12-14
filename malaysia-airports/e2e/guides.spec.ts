@@ -103,17 +103,28 @@ test.describe('transit planner', () => {
   });
 });
 
+// Round 15 (spec 3.14 to 3.16, step C1): the help centre is a title, one search, 9 topic tiles,
+// 6 common questions and one contact row; each answer is a native disclosure that opens on its link.
 test.describe('help centre', () => {
   test('search finds an answer and topics link through', async ({ page }) => {
     await page.goto('/en/help');
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: 'Help centre' })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 1, name: /^(Help|How can we help\?)$/ })).toBeVisible();
+    // A result names the question and where it lives (the moved Assistance questions: their new page).
+    const result = main.locator('a.help-result', { hasText: 'How do I ask for a wheelchair?' });
     await expect(async () => {
       await main.getByRole('searchbox', { name: 'Search help' }).fill('wheelchair');
-      await expect(main.getByRole('link', { name: 'How do I ask for a wheelchair? Assistance and accessibility' })).toBeVisible();
+      await expect(result).toBeVisible();
     }).toPass();
-    await expect(main.getByRole('table', { name: 'Who to contact for common problems' })).toBeVisible();
-    await expect(main.getByRole('link', { name: /Scam alerts/ })).toBeVisible();
+    await expect(result).toHaveAccessibleName(/^How do I ask for a wheelchair\?\s*Assistance and accessibility$/);
+    await expect(result).toHaveAttribute('href', '/en/accessibility#wheelchair-request');
+    await main.getByRole('searchbox', { name: 'Search help' }).fill('');
+    const topics = main.getByRole('list', { name: 'Help topics' });
+    await expect(topics.getByRole('link', { name: 'Scam alerts' })).toHaveAttribute('href', '/en/help/scams');
+    await expect(topics.getByRole('link', { name: 'Contact Malaysia Airports' })).toHaveAttribute('href', '/en/help/contact');
+    // Clearing the search moves the common questions back into view: let their rise-in finish first
+    // (a row mid-fade is not a contrast failure).
+    await expect(page.locator('[data-reveal="playing"]')).toHaveCount(0);
     await expectNoAxeViolations(page);
     await expectNoHorizontalOverflow(page);
   });
@@ -122,17 +133,21 @@ test.describe('help centre', () => {
     await page.goto('/en/help/flights#flight-delay-refund');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Flights and disruption' })).toBeVisible();
-    const trigger = main.getByRole('button', { name: 'Can I get a refund if my flight is delayed by five hours or more?' });
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(main.getByText(/Malaysian Aviation Commission \(Mavcom\) says airlines must offer/)).toBeVisible();
+    const item = main.locator('details#flight-delay-refund');
+    await expect(item).toHaveAttribute('open', '');
+    await expect(item.locator('summary')).toHaveText('Can I get a refund if my flight is delayed by five hours or more?');
+    await expect(item.getByText(/Malaysian Aviation Commission \(Mavcom\) says airlines must offer/)).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
-  test('feedback topic shows the escalation steps', async ({ page }) => {
+  test('feedback topic shows the escalation steps, and its answer links the official feedback site', async ({ page }) => {
     await page.goto('/en/help/feedback');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: 'If it is not resolved' })).toBeVisible();
-    await expect(main.getByRole('link', { name: /Malaysia Airports feedback site/ })).toBeVisible();
+    // The step's "Read the answer" opens the answer that names the official channel.
+    await main.getByRole('region', { name: 'If it is not resolved' }).getByRole('link', { name: 'Read the answer' }).first().click();
+    await expect(main.locator('details#airport-feedback')).toHaveAttribute('open', '');
+    await expect(main.locator('details#airport-feedback').getByRole('link', { name: /Malaysia Airports feedback site/ })).toBeVisible();
   });
 });
 
@@ -154,17 +169,26 @@ test.describe('accessibility hub', () => {
 });
 
 test.describe('fix round D', () => {
-  test('Help puts a tappable Malaysia Airports number in the first phone screen (D-15)', async ({ page }) => {
+  // Round 15 (spec 3.14 replaces D-15): the phone's first screen is the search and the 9 topics, one
+  // of them "Contact Malaysia Airports"; the number is the first row of that page, a tap target, and
+  // the help centre's contact row (`#contacts`) follows the common questions.
+  test('Help reaches a tappable Malaysia Airports number from the first phone screen (D-15, spec 3.14)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/en/help');
-    const call = page.getByRole('main').getByRole('region', { name: 'Call Malaysia Airports' });
-    const link = call.getByRole('link', { name: /\+60 3 8777 0000/ });
-    await expect(link).toHaveAttribute('href', 'tel:+60387770000');
-    const box = await link.boundingBox();
-    expect(box && box.y + box.height, 'number is in the first screen').toBeLessThanOrEqual(844);
-    expect(box && box.height, 'tap target').toBeGreaterThanOrEqual(44);
+    const tile = page.getByRole('main').getByRole('list', { name: 'Help topics' }).getByRole('link', { name: 'Contact Malaysia Airports' });
+    const tileBox = (await tile.boundingBox())!;
+    expect(tileBox.y + tileBox.height, 'the Contact tile is in the first screen').toBeLessThanOrEqual(844);
+    await expect(page.locator('#contacts').getByRole('link', { name: '+60 3 8777 0000' })).toHaveAttribute('href', 'tel:+60387770000');
     await expectNoAxeViolations(page);
     await expectNoHorizontalOverflow(page);
+    await tile.click();
+    await expect(page).toHaveURL(/\/en\/help\/contact$/);
+    const link = page.locator('#contact-malaysia-airports > li').first().getByRole('link');
+    await expect(link).toHaveAttribute('href', 'tel:+60387770000');
+    const box = (await link.boundingBox())!;
+    expect(box.y + box.height, 'number is in the first screen').toBeLessThanOrEqual(844);
+    expect(box.height, 'tap target').toBeGreaterThanOrEqual(44);
+    await expectNoAxeViolations(page);
   });
 
   test('accessibility hub: no map link while toilets are unpublished, and one list of what is missing (D-04, D-11)', async ({ page }) => {

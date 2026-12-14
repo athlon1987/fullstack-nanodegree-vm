@@ -6,3 +6,1382 @@
  * tokens (--header-h, --local-nav-h, --sticky-stack, --menu-panel-*, --tile-*, --shadow-tile) and do
  * not redefine them. Landed empty by S0.3.
  */
+
+/* ------------------------------------------------------------------------------------------
+ * C1: the help centre, help topics and the one contact page (spec 3.14 to 3.16; mockups help-*).
+ * One column, 61.25rem wide from 48rem (the mockup's `help-wrap`), the page colour behind white
+ * cards: the 9 equal tiles (TileGrid lines=3), one card of rows, one contact row, Sources and dates.
+ * --------------------------------------------------------------------------------------- */
+.help-wrap {
+  padding-bottom: 4rem;
+}
+@media (width >= 48rem) {
+  .help-wrap {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+
+/* The title: "Help" on phones (the destination's label), "How can we help?" from 48rem, centred. */
+.help-title {
+  margin-top: 1.5rem;
+  text-wrap: balance;
+}
+.help-title-desktop {
+  display: none;
+}
+@media (width >= 48rem) {
+  .help-title {
+    margin-top: 3.5rem;
+    text-align: center;
+  }
+  .help-title-phone {
+    display: none;
+  }
+  .help-title-desktop {
+    display: inline;
+  }
+}
+
+/* The one search: a quiet pill (52 px phone, 60 px desktop), no shadow, the control line. */
+.help-search {
+  margin-top: 1rem;
+}
+.help-find {
+  position: relative;
+  display: flex;
+  height: 3.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1.125rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  container-type: inline-size;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+.help-find:hover {
+  border-color: var(--color-ink-2);
+}
+.help-find:has(input:focus-visible) {
+  border-color: var(--color-ink);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.help-find-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  color: var(--color-ink-3);
+}
+.help-find-field {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  align-self: stretch;
+}
+.help-find-input {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  outline: none;
+}
+.help-find-input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.help-find-placeholder {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 0 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink-3);
+  white-space: nowrap;
+}
+.help-find-input:not(:placeholder-shown) + .help-find-placeholder {
+  display: none;
+}
+.help-find-long {
+  display: none;
+}
+/* With wider text spacing (WCAG 1.4.12) the hint is cut with an ellipsis, never pushed out of the field. */
+.help-find-short,
+.help-find-long {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* WCAG 1.4.12: with text spacing a long Malay word ("kebolehcapaian") is wider than a phone tile; it
+   breaks inside the word rather than pushing the grid off the screen. No effect at normal spacing.
+   (S0's .tile-name has overflow-wrap: normal; the general fix is requested for integration.) */
+:is([data-block='help-topics'], [data-block='corporate-sections'], .corp-panel-tiles) .tile-name {
+  overflow-wrap: anywhere;
+}
+@container (width >= 30rem) {
+  .help-find-short {
+    display: none;
+  }
+  .help-find-long {
+    display: inline;
+  }
+}
+@media (width >= 48rem) {
+  .help-search {
+    max-width: 45rem;
+    margin: 1.75rem auto 0;
+  }
+  .help-find {
+    height: 3.75rem;
+    padding: 0 1.5rem;
+  }
+  .help-find-input,
+  .help-find-placeholder {
+    font-size: var(--text-lg);
+  }
+}
+.help-search-status {
+  margin-top: 0.75rem;
+  padding: 0 0.5rem;
+}
+.help-results {
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-results > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.help-results-empty {
+  padding: 1rem;
+}
+.help-result {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+}
+.help-result:hover .text-ink {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The nine topics. */
+.help-topics {
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .help-topics {
+    margin-top: 2.5rem;
+  }
+}
+
+/* Blocks below the first screen: 56 px apart on phones, 88 px from 48rem (the mockup's `.blk`). */
+.help-block {
+  margin-top: 3.5rem;
+}
+.help-block-title {
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+@media (width >= 48rem) {
+  .help-block {
+    margin-top: 5.5rem;
+  }
+  .help-block-title {
+    margin-bottom: 1.5rem;
+  }
+}
+
+/* One card of rows (common questions, contact channels). */
+.help-rows {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-rows > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.help-row {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.help-row:hover > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.help-row-answer {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+.help-row-chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-3);
+}
+@media (width >= 48rem) {
+  .help-row {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* The one contact row (help centre) and the one exit row (each topic). */
+.help-call {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.help-call-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  color: var(--color-primary-ink);
+}
+.help-call-number {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+/* Round D (D-15): a phone number is a 44 px tap target; the negative margins keep the row's height. */
+.help-call-number,
+.help-channel-value[href^='tel:'] {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-block: -0.5625rem;
+}
+.help-call-all {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.help-call-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .help-call {
+    padding: 1rem 1.5rem;
+  }
+}
+.help-sources {
+  margin-top: 2.5rem;
+}
+
+/* Topic pages: "‹ Help", the title and one line, then the questions. */
+.back-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  margin-left: -0.25rem;
+  padding: 0 0.25rem;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-primary-ink);
+  text-decoration: none;
+}
+.back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .back-link {
+    margin-top: 2rem;
+  }
+}
+.help-topic-title {
+  margin-top: 0.25rem;
+  text-wrap: balance;
+}
+.help-topic-lead {
+  margin-top: 0.75rem;
+  max-width: 42rem;
+}
+.help-topic-questions {
+  margin-top: 2rem;
+}
+@media (width >= 48rem) {
+  .help-topic-questions {
+    margin-top: 2.5rem;
+  }
+}
+
+/* A question: a native disclosure row; the answer opens with who handles it. */
+.help-faqs {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-faqs > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.help-faq {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.help-faq > summary {
+  display: flex;
+  min-height: 3.5rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  list-style: none;
+}
+.help-faq > summary::-webkit-details-marker {
+  display: none;
+}
+.help-faq-question {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.help-faq > summary:hover .help-faq-question {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.help-faq-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.help-faq-icon[data-when='open'],
+.help-faq[open] .help-faq-icon[data-when='closed'] {
+  display: none;
+}
+.help-faq[open] .help-faq-icon[data-when='open'] {
+  display: block;
+}
+.help-faq-answer {
+  padding: 0 1rem 1.25rem;
+  max-width: 46rem;
+}
+.help-faq-who {
+  margin-bottom: 0.5rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.help-faq-who strong {
+  font-weight: 600;
+}
+.help-faq:target > summary {
+  box-shadow: inset 3px 0 0 var(--color-primary-ink);
+}
+@media (width >= 48rem) {
+  .help-faq > summary {
+    padding: 1rem 1.5rem;
+  }
+  .help-faq-answer {
+    padding: 0 1.5rem 1.5rem;
+  }
+}
+@media (forced-colors: active) {
+  .help-rows,
+  .help-faqs,
+  .help-call,
+  .help-results,
+  .help-find {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.help-rows, .help-faqs, .help-call, .help-results),
+[data-contrast='high'] :is(.help-rows, .help-faqs, .help-call, .help-results) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* "Related: …" and the exit row. */
+.help-related {
+  margin-top: 1.5rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+.help-topic-exit {
+  margin-top: 1.5rem;
+}
+
+/* Feedback and complaints: "If it is not resolved", three numbered steps. */
+.help-escalation {
+  margin-top: 2rem;
+}
+.help-steps {
+  display: grid;
+  gap: 0.5rem;
+}
+.help-step {
+  display: flex;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.help-step-number {
+  display: inline-flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary-ink);
+}
+.help-step .link-action {
+  margin-top: 0.25rem;
+}
+
+/* Contact Malaysia Airports: the channels as rows, the group line first. */
+.help-channels {
+  margin-top: 1.25rem;
+}
+.help-channel {
+  display: flex;
+  gap: 0.875rem;
+  padding: 0.625rem 1rem;
+}
+.help-channel-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.125rem;
+  flex: none;
+  color: var(--color-primary-ink);
+}
+.help-channel-label {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.help-channel-value {
+  display: inline-block;
+  margin-top: 0.125rem;
+  font-size: var(--text-base);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--color-primary-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.help-channel-value-plain {
+  margin-top: 0.125rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.help-channel:first-child .help-channel-value {
+  font-size: var(--text-lg);
+}
+@media (width >= 48rem) {
+  .help-channels {
+    margin-top: 2rem;
+  }
+  .help-channel {
+    padding: 1rem 1.5rem;
+  }
+}
+.help-office .help-channel-label + .help-channel-value-plain {
+  max-width: 36rem;
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C2: the corporate local nav (spec 3.24; the airport local nav's rules, LN-1, LN-2). 48 px on
+ * phones, 52 px from 48rem (`--local-nav-h`), border included; a frosted white bar (the fill and blur
+ * on a pseudo-element, so the bar stays a plain containing block for its panel). Sticky position
+ * and z-index are the shared rule (`[data-local-nav]`, globals.css). Two items: the place's name and
+ * Sections. While the panel is open the bar is lifted above the site header and the phone bar.
+ * --------------------------------------------------------------------------------------- */
+.corp-nav {
+  isolation: isolate;
+  height: var(--local-nav-h);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink);
+}
+.corp-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+.corp-nav[data-open] {
+  z-index: 45;
+}
+.corp-nav-bar {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 1.25rem;
+}
+.corp-nav-name {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 1.1875rem;
+  line-height: 1.26;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-md);
+  color: var(--color-ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.corp-nav-name:hover,
+.corp-nav-name:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.corp-nav-actions {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+}
+.corp-nav-sections {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body-sm);
+  color: var(--color-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.corp-nav-sections:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .corp-nav-name,
+  .corp-nav-sections {
+    min-height: 2.25rem;
+  }
+}
+
+/* The Sections panel: it hangs from the bar's bottom edge across the full width. Phones: a sheet
+   with rounded bottom corners over the dimmed page (modal). From 48rem: a flat flyout; "Company
+   overview ›" and "Malaysia Airports website ↗" share the top row, the tiles one row below. */
+.corp-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+}
+.corp-panel-surface {
+  position: relative;
+  z-index: 1;
+  max-height: var(--corp-panel-max-h, 80dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.875rem 0 1.125rem;
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+  background-color: var(--color-page);
+  box-shadow: 0 24px 48px -16px rgb(7 12 34 / 0.45);
+}
+.corp-panel-grid {
+  display: flex;
+  flex-direction: column;
+}
+.corp-panel-overview,
+.corp-panel-official {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: var(--tracking-body);
+  text-decoration: none;
+}
+.corp-panel-overview {
+  margin-bottom: 0.5rem;
+  color: var(--color-ink);
+}
+.corp-panel-overview[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+.corp-panel-official {
+  margin-top: 0.625rem;
+  color: var(--color-primary-ink);
+}
+.corp-panel-overview:hover,
+.corp-panel-official:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.corp-panel-dim {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(100dvh - var(--sticky-stack));
+  background-color: var(--menu-panel-backdrop);
+  -webkit-backdrop-filter: blur(var(--menu-panel-blur));
+  backdrop-filter: blur(var(--menu-panel-blur));
+}
+@media (width >= 48rem) {
+  .corp-panel-surface {
+    padding: 1.5rem 0 2rem;
+    border-radius: 0;
+    box-shadow: 0 24px 48px -24px rgb(7 12 34 / 0.4);
+  }
+  .corp-panel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'ovw official' 'tiles tiles';
+    align-items: center;
+    column-gap: 1.75rem;
+  }
+  .corp-panel-overview {
+    grid-area: ovw;
+    min-height: 2rem;
+    justify-self: start;
+    margin-bottom: 1rem;
+  }
+  .corp-panel-official {
+    grid-area: official;
+    min-height: 2rem;
+    margin: 0 0 1rem;
+  }
+  .corp-panel-tiles {
+    grid-area: tiles;
+  }
+}
+@media (forced-colors: active) {
+  .corp-panel-surface {
+    border-bottom: 1px solid CanvasText;
+  }
+}
+/* Under either reduced-motion source nothing in the bar or its panel transitions (RM-T1). */
+@media (prefers-reduced-motion: reduce) {
+  .corp-nav * {
+    transition-property: none;
+  }
+}
+html:where([data-motion='reduce'], [data-motion='reduced']) .corp-nav * {
+  transition-property: none;
+}
+/* The nine corporate tiles: five a row from a 40rem panel, so the longest names ("Sustainability",
+   "Contact Malaysia Airports", "Perniagaan dengan kami") fit two lines without a cut word; one row
+   of nine (116 px cells at 1440) could not hold them. */
+@container (width >= 40rem) {
+  .corp-panel-tiles > .tile-grid {
+    --tile-cols: 5;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------
+ * C2: corporate pages (spec 3.25, 3.26). The help centre's calm: one column on the page colour,
+ * white cards of rows, closed disclosures, one Sources and dates at the end. 61.25rem wide from 48rem
+ * like Help; the company overview is wider (its tiles and still).
+ * --------------------------------------------------------------------------------------- */
+.corp-wrap {
+  padding-bottom: 4rem;
+}
+@media (width >= 48rem) {
+  .corp-wrap {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+.corp-title {
+  padding-top: 1.5rem;
+}
+.corp-title-h1 {
+  text-wrap: balance;
+}
+.corp-title-lead {
+  margin-top: 0.75rem;
+  max-width: 42rem;
+}
+.corp-back {
+  margin-top: -0.75rem;
+}
+@media (width >= 48rem) {
+  .corp-title {
+    padding-top: 3rem;
+  }
+  .corp-back {
+    margin-top: -1rem;
+  }
+}
+.corp-jump {
+  margin-top: 1.25rem;
+}
+
+/* Blocks: 56 px apart on phones, 88 px from 48rem (the help centre's rhythm). */
+.corp-block {
+  margin-top: 3.5rem;
+}
+.corp-block-title {
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+.corp-first {
+  margin-top: 2.5rem;
+}
+@media (width >= 48rem) {
+  .corp-block {
+    margin-top: 5rem;
+  }
+  .corp-block-title {
+    margin-bottom: 1.5rem;
+  }
+  .corp-first {
+    margin-top: 3rem;
+  }
+}
+.corp-section {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.corp-more {
+  margin-top: 1rem;
+  display: inline-flex;
+}
+.corp-sources {
+  margin-top: 3.5rem;
+}
+.corp-credits {
+  margin-top: 1.5rem;
+}
+.corp-sources-article {
+  margin-top: 2.5rem;
+}
+
+/* A card of rows: label, value, note, the one tag. */
+.corp-rows {
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-rows > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.corp-rows-flat {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.corp-row {
+  padding: 1rem;
+}
+.corp-row-label {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title-sm);
+  color: var(--color-ink);
+}
+.corp-row-value {
+  margin-top: 0.25rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  letter-spacing: var(--tracking-body);
+  color: var(--color-ink);
+}
+.corp-row-note {
+  margin-top: 0.25rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink-2);
+}
+.corp-row-tag {
+  margin-top: 0.625rem;
+}
+@media (width >= 48rem) {
+  .corp-row {
+    padding: 1.125rem 1.5rem;
+  }
+}
+.corp-rows-flat .corp-row {
+  padding-inline: 0;
+}
+
+/* A closed list ("13 earlier, 1992 to 2025", "Privatisation details", "Group companies (5)"). */
+.corp-disclosure {
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.corp-disclosure > summary {
+  display: flex;
+  min-height: 3.5rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-base);
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--color-ink);
+  list-style: none;
+}
+.corp-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.corp-disclosure > summary:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.corp-disclosure-icon {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-ink-2);
+}
+.corp-disclosure-icon[data-when='open'],
+.corp-disclosure[open] .corp-disclosure-icon[data-when='closed'] {
+  display: none;
+}
+.corp-disclosure[open] .corp-disclosure-icon[data-when='open'] {
+  display: block;
+}
+.corp-disclosure-body {
+  padding: 0 1rem 1rem;
+}
+@media (width >= 48rem) {
+  .corp-disclosure > summary {
+    padding: 0.75rem 1.5rem;
+  }
+  .corp-disclosure-body {
+    padding: 0 1.5rem 1.25rem;
+  }
+}
+.corp-disclosures {
+  display: grid;
+  gap: 0.75rem;
+}
+.corp-milestones {
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-disclosure .corp-milestones {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+@media (width >= 48rem) {
+  .corp-milestones {
+    padding: 1.5rem;
+  }
+}
+
+/* The company overview: title and the desktop still side by side, the nine tiles, figures, news. */
+@media (width >= 48rem) {
+  .corp-overview {
+    max-width: calc(61.25rem + 2 * var(--spacing-gutter));
+  }
+}
+.corp-overview-head {
+  display: grid;
+  align-items: end;
+  gap: 1.5rem;
+}
+.corp-overview-still {
+  display: none;
+}
+@media (width >= 48rem) {
+  .corp-overview-head {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  }
+  .corp-overview-still {
+    display: block;
+    height: 11rem;
+    overflow: hidden;
+    margin-top: 3rem;
+    border-radius: var(--radius-xl);
+    background-color: var(--color-page-subtle);
+  }
+}
+.corp-overview-sections {
+  margin-top: 1.5rem;
+}
+@media (width >= 48rem) {
+  .corp-overview-sections {
+    margin-top: 2.5rem;
+  }
+}
+.corp-numbers {
+  padding: 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-numbers-row {
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.corp-numbers-row > li {
+  display: inline;
+}
+/* The dot is decoration: its alternative text is empty, so it is not read out. */
+.corp-numbers-row > li + li::before {
+  content: ' · ';
+  content: ' · ' / '';
+  color: var(--color-ink-2);
+}
+.corp-numbers-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin-top: 0.75rem;
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.corp-numbers .corp-more {
+  margin-top: 0.75rem;
+}
+@media (width >= 48rem) {
+  .corp-numbers {
+    padding: 1.5rem;
+  }
+}
+
+/* News rows (overview, media centre, article): the whole row is one link. */
+.corp-news-row {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  text-decoration: none;
+}
+.corp-news-meta {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.43;
+  color: var(--color-ink-2);
+}
+.corp-news-title {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: var(--text-base);
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.corp-news-row:hover .corp-news-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (width >= 48rem) {
+  .corp-news-row {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* "How busy": four figures in one row (two by two on phones). */
+.corp-asof {
+  margin: -0.5rem 0 1rem;
+  font-size: var(--text-base);
+  color: var(--color-ink);
+}
+.corp-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tile-gap);
+}
+.corp-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-figure-label {
+  font-size: var(--text-base);
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.corp-figure-value {
+  order: -1;
+  font-size: 1.5rem;
+  line-height: 1.17;
+  font-weight: 600;
+  letter-spacing: var(--tracking-display-sm);
+  color: var(--color-ink);
+}
+.corp-figure > dd:last-child {
+  margin-top: auto;
+}
+@media (width >= 48rem) {
+  .corp-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .corp-figure {
+    padding: 1.25rem;
+  }
+}
+.corp-note {
+  margin-top: 1rem;
+  max-width: 42rem;
+}
+
+/* Business with us: the warning in two lines, seven equal tiles, one line to Contact. */
+.corp-warning {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--color-warning-border, var(--color-line-strong));
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.corp-warning-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-top: 0.0625rem;
+  flex: none;
+  color: var(--color-warning-fg, var(--color-ink));
+}
+.corp-areas-block {
+  margin-top: 1.5rem;
+}
+.corp-areas {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--tile-gap);
+}
+.corp-area {
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-area-icon {
+  width: var(--tile-icon);
+  height: var(--tile-icon);
+  margin-bottom: 0.375rem;
+  color: var(--color-primary-ink);
+}
+@media (width >= 40rem) {
+  .corp-areas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 64rem) {
+  .corp-areas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .corp-area {
+    padding: 1.25rem;
+  }
+}
+.corp-cta {
+  margin-top: 1.5rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+/* Careers: the portal card. */
+.corp-portal {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-portal-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: 0.75rem;
+  color: var(--color-primary-ink);
+}
+.corp-portal-lines {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  font-size: var(--text-base);
+  line-height: 1.47;
+  color: var(--color-ink);
+}
+.corp-portal-action {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0 1.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-on-primary);
+  text-decoration: none;
+}
+.corp-portal-action:hover {
+  opacity: 0.92;
+}
+@media (width >= 48rem) {
+  .corp-portal {
+    padding: 2rem;
+  }
+}
+
+/* Governance: two cards, two link rows, the report library. */
+.corp-cards {
+  display: grid;
+  gap: var(--tile-gap);
+  margin-top: 2rem;
+}
+.corp-card {
+  padding: 1.25rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+.corp-card-links {
+  display: grid;
+  margin-top: 0.5rem;
+}
+@media (width >= 48rem) {
+  .corp-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .corp-card {
+    padding: 1.5rem;
+  }
+}
+.corp-links {
+  margin-top: 0.75rem;
+}
+.corp-reports {
+  display: grid;
+}
+.corp-reports > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.corp-report {
+  display: grid;
+  gap: 0.25rem 2rem;
+  padding: 0.75rem 0;
+}
+.corp-report-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+@media (width >= 40rem) {
+  .corp-report {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+section > .corp-reports {
+  padding: 0.25rem 1rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+
+/* Leadership: the Board or management switch (radios over CSS), the committees. */
+.corp-switch-group {
+  margin-top: 1.5rem;
+}
+.corp-switch {
+  display: inline-flex;
+  max-width: 100%;
+  margin-bottom: 1.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-fill);
+}
+.corp-switch-option {
+  position: relative;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 1rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  text-align: center;
+}
+.corp-switch-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.corp-switch-option:has(.corp-switch-input:checked) {
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+  color: var(--color-ink);
+}
+.corp-switch-option:has(.corp-switch-input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .corp-switch-option:has(.corp-switch-input:checked) {
+    outline: 2px solid CanvasText;
+  }
+}
+.corp-switch-panel {
+  scroll-margin-top: calc(var(--sticky-stack) + var(--sticky-extra) + 1rem);
+}
+.corp-committees {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+@media (width >= 48rem) {
+  .corp-committees {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The news article. */
+.corp-article-meta {
+  margin-top: 0.75rem;
+  font-size: var(--text-base);
+  color: var(--color-ink);
+}
+.corp-article-body {
+  margin-top: 2rem;
+}
+.corp-chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0 1rem;
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.corp-chip:hover {
+  border-color: var(--color-ink);
+}
+.corp-table {
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+@media (forced-colors: active) {
+  .corp-rows,
+  .corp-disclosure,
+  .corp-numbers,
+  .corp-figure,
+  .corp-area,
+  .corp-portal,
+  .corp-card,
+  .corp-milestones,
+  .corp-table {
+    border: 1px solid CanvasText;
+  }
+}
+[data-contrast='more'] :is(.corp-rows, .corp-disclosure, .corp-numbers, .corp-figure, .corp-area, .corp-portal, .corp-card, .corp-milestones, .corp-table),
+[data-contrast='high'] :is(.corp-rows, .corp-disclosure, .corp-numbers, .corp-figure, .corp-area, .corp-portal, .corp-card, .corp-milestones, .corp-table) {
+  border: 1px solid var(--color-line-strong);
+  box-shadow: none;
+}
+
+/* The corporate office block on the contact page sits 40 px under the channels. */
+.help-contact .help-office {
+  margin-top: 2.5rem;
+}
+/* News rows: the spec's ~110 px phone rows, ~90 px from 48rem (natural height, generous). */
+.corp-news-row {
+  padding-block: 1.125rem;
+}
+.corp-news-title {
+  margin-top: 0.25rem;
+}
+@media (width >= 48rem) {
+  .corp-news-row {
+    padding-block: 1.25rem;
+  }
+}
+/* Business with us: the icon beside the title, so seven tiles stay short. */
+.corp-area {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.625rem;
+  align-content: start;
+}
+.corp-area-icon {
+  margin: 0.125rem 0 0;
+}
+.corp-area > p {
+  grid-column: 1 / -1;
+}

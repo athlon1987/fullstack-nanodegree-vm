@@ -4,6 +4,7 @@ import { lang as routeLang } from 'next/root-params';
 import { ALL_SOURCES, CORPORATE_SOURCES, SHOW_DEMO_ALERT, airportsWithContent, formatAsOf, getAirportContent, localizeAirport, pick, resolveSources } from '@/content';
 import { getDictionary, getT, toLang } from '@/lib/i18n';
 import type { TKey } from '@/lib/i18n/translate';
+import { MovedQuestions } from '@/components/help/moved-questions';
 import { LocaleLink } from '@/components/common/locale-link';
 import { ProvenanceLegend } from '@/components/common/provenance-legend';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
@@ -295,6 +296,7 @@ export default async function AboutPrototypePage() {
             </LocaleLink>
           </div>
         </PageSection>
+        <MovedQuestions topic="about-this-site" lang={lang} t={t} />
       </Container>
     </>
   );

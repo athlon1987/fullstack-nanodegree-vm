@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
 import { CORPORATE_LINKS } from '@/content';
 import { I18nScope, getDictionary, getT, toLang } from '@/lib/i18n';
+import { MovedQuestions } from '@/components/help/moved-questions';
 import { ExternalLink } from '@/components/common/external-link';
 import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { CorporateHeader } from '@/components/corporate/corporate-header';
@@ -167,6 +168,7 @@ export default async function PrivacyPage() {
             <FactMeta className="mt-1" provenance="official" sources={resolveCorporateSources(CORPORATE_LINKS.privacyNotice.sources)} />
           </div>
         </PageSection>
+        <MovedQuestions topic="privacy" lang={lang} t={t} />
       </Container>
     </>
   );

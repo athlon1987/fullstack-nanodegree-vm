@@ -1,135 +1,118 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { lang as routeLang } from 'next/root-params';
-import { BOARD, BRAND_FACTS, CORPORATE_KEY_FIGURES, CORPORATE_LINKS, LEAD_LEADER_IDS, pick } from '@/content';
+import { CORPORATE_KEY_FIGURES, TRAFFIC_FIGURES, pick } from '@/content';
+import { IMAGES } from '@/content/images';
 import { getT, toLang } from '@/lib/i18n';
 import { JsonLd, organizationJsonLd } from '@/lib/seo';
+import { nodeLabel } from '@/lib/nav/site-tree';
 import { LocaleLink } from '@/components/common/locale-link';
-import { SectionHeading } from '@/components/common/section-heading';
-import { BrandStatement } from '@/components/corporate/brand-statement';
-import { CorporateHeader } from '@/components/corporate/corporate-header';
-import { corporateImage } from '@/components/corporate/corporate-images';
-import { factViews, mediaViews } from '@/components/corporate/corporate-data.server';
-import { FactList } from '@/components/corporate/fact-list';
-import { MediaList } from '@/components/corporate/media-list';
-import { PrototypeNote } from '@/components/corporate/prototype-note';
-import { SectionIndex } from '@/components/corporate/section-index';
+import { PageCredits } from '@/components/common/page-credits';
+import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
+import { PageSources } from '@/components/corporate/page-sources';
+import { Tile, TileGrid } from '@/components/common/tile-grid';
+import { formatMillions, formatPartialDate, mediaViews, provenanceOf, resolveCorporateSources, toFactView } from '@/components/corporate/corporate-data.server';
+import { corporateTiles } from '@/components/corporate/corporate-nav-model';
+import { sourcesGroup } from '@/components/corporate/corporate-sources';
+import { CorporateTitle } from '@/components/corporate/corporate-title';
+import { NewsRows } from '@/components/corporate/news-rows';
+import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
-import { Section } from '@/components/ui/section';
-import { Button } from '@/components/ui/button';
-import { Reveal } from '@/lib/motion';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = getT(toLang(await routeLang()));
-  return { alternates: languageAlternates(await routeLang(), '/corporate'), title: t('corporatePages.title'), description: t('corporatePages.home.metaDescription') };
-}
-
-/** Corporate home: the company in numbers, its purpose, the sections and the latest news. Fully static. */
-export default async function CorporateHomePage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
-  const brand = factViews([BRAND_FACTS.vision, BRAND_FACTS.promise], lang);
-  const leads = BOARD.filter((leader) => (LEAD_LEADER_IDS as readonly string[]).includes(leader.id));
+  return { alternates: languageAlternates(lang, '/corporate'), title: nodeLabel('corporate', t), description: t('corporatePages.home.metaDescription') };
+}
+
+/** The desktop still (spec 3.25 block 2): KLIA Terminal 1 from the air. Phones show no image. */
+const STILL = 'klia-t1-aerial' as const;
+
+/**
+ * Company overview (round 15, spec 3.25): the corporate local nav (layout), the place's name as the
+ * h1 and one line, then all nine destinations as equal tiles (moved up from y = 3,422: the glance
+ * before the choice), one row of figures with its tag and date, and three latest news rows. Gone:
+ * the slogans (About is their home), the leaders block (Leadership), "Travelling?" (the logo and the
+ * global nav), and the disclaimer card (the concept banner and the footer's legal paragraph).
+ */
+export default async function CorporateOverviewPage() {
+  const lang = toLang(await routeLang());
+  const t = getT(lang);
+  const name = t('siteNav.localNav.corporateName');
+  const tiles = corporateTiles(t);
+  const airports = CORPORATE_KEY_FIGURES.find((fact) => fact.id === 'airports-in-malaysia');
+  const passengers = TRAFFIC_FIGURES.find((figure) => figure.id === 'malaysia-2025');
+  const klia = TRAFFIC_FIGURES.find((figure) => figure.id === 'klia-2025');
+  const figureFacts = CORPORATE_KEY_FIGURES.filter((fact) => ['airports-in-malaysia', 'passengers-malaysia-2025', 'passengers-klia-2025'].includes(fact.id)).map((fact) => toFactView(fact, lang));
+  const figureSources = resolveCorporateSources(CORPORATE_KEY_FIGURES.filter((fact) => fact.id !== 'passengers-group-2025').flatMap((fact) => fact.sources));
+  const asOf = airports ? formatPartialDate(airports.asOf, lang) : undefined;
+  const news = mediaViews(lang, 3);
+  const still = IMAGES[STILL];
 
   return (
     <>
       <JsonLd data={organizationJsonLd(lang)} />
-      <CorporateHeader
-        t={t}
-        current="overview"
-        size="lg"
-        image={corporateImage('overview', lang)}
-        title={t('corporatePages.home.title')}
-        lead={t('corporatePages.home.lead')}
-      />
-
-      <Section spacing="lg" aria-labelledby="corporate-figures">
-        <SectionHeading id="corporate-figures" eyebrow={t('corporatePages.home.figuresEyebrow')} title={t('corporatePages.home.figuresTitle')} lead={t('corporatePages.home.figuresLead')} />
-        <FactList facts={factViews(CORPORATE_KEY_FIGURES, lang)} t={t} layout="figures" />
-      </Section>
-
-      {/* The page's one ivory band: the vision and promise as serif pull quotes. */}
-      <Section tone="ivory" spacing="lg" aria-labelledby="corporate-purpose">
-        <h2 id="corporate-purpose" className="sr-only">
-          {t('corporatePages.home.purposeEyebrow')}
-        </h2>
-        <BrandStatement statements={brand} asOfLabel={(date) => t('corporatePages.common.asOf', { date })} />
-      </Section>
-
-      {/* Round 11 (client request 1): the Chairman and the Managing Director, leading to the leadership page. */}
-      <Section spacing="lg" aria-labelledby="corporate-leaders">
-        <SectionHeading
-          id="corporate-leaders"
-          eyebrow={t('corporatePages.home.leadersEyebrow')}
-          title={t('corporatePages.home.leadersTitle')}
-          action={
-            <LocaleLink href="/corporate/leadership" className="link-action">
-              {t('corporatePages.home.leadersAction')}
-              <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
-            </LocaleLink>
-          }
-        />
-        <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-2">
-          {leads.map((leader) => (
-            <li key={leader.id}>
-              <LocaleLink
-                href={`/corporate/leadership#${leader.id}`}
-                className="group flex items-center gap-5 rounded-2xl border border-line bg-surface p-4 shadow-sm transition-shadow duration-fast hover:shadow-md sm:p-5"
-              >
-                {leader.portrait ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- a 6 KB AVIF at its display size (see LeaderCard); decorative: the link text names the person
-                  <img
-                    src={leader.portrait.src}
-                    width={leader.portrait.width}
-                    height={leader.portrait.height}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="size-20 shrink-0 rounded-xl bg-page-subtle object-cover sm:size-24"
-                  />
-                ) : null}
-                <span className="min-w-0">
-                  <span className="type-title-md block text-ink group-hover:underline">{leader.name}</span>
-                  <span className="type-body-sm mt-1 block text-ink-2">{pick(leader.title, lang)}</span>
-                </span>
-              </LocaleLink>
-            </li>
-          ))}
-        </Reveal>
-      </Section>
-
-      <Section spacing="lg" aria-labelledby="corporate-index">
-        <SectionHeading id="corporate-index" eyebrow={t('corporatePages.home.indexEyebrow')} title={t('corporatePages.home.indexTitle')} />
-        <SectionIndex t={t} />
-      </Section>
-
-      <Section tone="subtle" spacing="lg" aria-labelledby="corporate-latest">
-        <SectionHeading
-          id="corporate-latest"
-          eyebrow={t('corporatePages.home.latestEyebrow')}
-          title={t('corporatePages.home.latestTitle')}
-          action={
-            <LocaleLink href="/corporate/news" className="link-action">
-              {t('corporatePages.home.allNews')}
-              <Icon name="arrow-right" size="sm" strokeWidth={1.75} />
-            </LocaleLink>
-          }
-        />
-        <MediaList items={mediaViews(lang, 3)} t={t} variant="cards" />
-      </Section>
-
-      <Section spacing="lg" aria-label={t('corporatePages.home.travelTitle')}>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-5">
-          <div className="surface-midnight on-media flex flex-col gap-3 rounded-2xl p-6 text-ink shadow-md sm:p-8">
-            <h2 className="type-display-sm text-ink">{t('corporatePages.home.travelTitle')}</h2>
-            <p className="type-body text-ink-2">{t('corporatePages.home.travelBody')}</p>
-            <Button asChild variant="gold" iconEnd="arrow-right" className="mt-4 self-start">
-              <LocaleLink href="/">{t('corporatePages.home.travelAction')}</LocaleLink>
-            </Button>
+      <Container className="corp-wrap corp-overview">
+        <div className="corp-overview-head">
+          <CorporateTitle lang={lang} title={name} lead={t('corporatePages.round15.overviewLead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }]} />
+          <div className="corp-overview-still">
+            <Image src={still.src} alt={pick(still.alt, lang)} width={still.width} height={still.height} sizes="(width >= 64rem) 28rem, 40vw" placeholder="blur" blurDataURL={still.blurDataURL} className="size-full object-cover" />
           </div>
-          <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />
         </div>
-      </Section>
+        <section aria-labelledby="corp-sections-title" className="corp-overview-sections">
+          <h2 id="corp-sections-title" className="sr-only">
+            {t('corporatePages.round15.sectionsTitle')}
+          </h2>
+          <TileGrid desktop={3} lines={3} labelledBy="corp-sections-title" block="corporate-sections">
+            {tiles.map((tile) => (
+              <Tile key={tile.id} href={tile.href} icon={tile.icon} label={tile.label} data-corporate-tile={tile.id} />
+            ))}
+          </TileGrid>
+        </section>
+        {airports && passengers && klia ? (
+          <section aria-labelledby="corp-numbers-title" className="corp-block" data-block="in-numbers">
+            <h2 id="corp-numbers-title" className="type-display-sm corp-block-title text-ink">
+              {t('corporatePages.round15.inNumbers')}
+            </h2>
+            <div className="corp-numbers">
+              {/* A list, so that a screen reader hears three figures, not "2025" run into "39". */}
+              <ul className="corp-numbers-row">
+                <li data-fact="passengers-malaysia-2025">{t('corporatePages.round15.numbersPassengers', { value: formatMillions(passengers.millions, lang, t), year: passengers.period })}</li>
+                <li data-fact="airports-in-malaysia">{t('corporatePages.round15.numbersAirports', { value: pick(airports.value, lang) })}</li>
+                <li data-fact="passengers-klia-2025">{t('corporatePages.round15.numbersKlia', { value: formatMillions(klia.millions, lang, t) })}</li>
+              </ul>
+              <p className="corp-numbers-meta">
+                <ProvenanceTagView provenance={provenanceOf(figureSources)} label={t(`provenance.${provenanceOf(figureSources)}.short`)} />
+                {asOf ? <span>{t('corporatePages.common.asOf', { date: asOf })}</span> : null}
+              </p>
+              <LocaleLink href="/corporate/network" className="link-action corp-more">
+                {nodeLabel('corp.network', t)}
+                <Icon name="chevron-right" strokeWidth={2} className="size-4" />
+              </LocaleLink>
+            </div>
+          </section>
+        ) : null}
+        <section aria-labelledby="corp-news-title" className="corp-block" data-block="latest-news">
+          <h2 id="corp-news-title" className="type-display-sm corp-block-title text-ink">
+            {t('corporatePages.round15.latestNews')}
+          </h2>
+          <NewsRows items={news} t={t} showKind={false} />
+          <LocaleLink href="/corporate/news" className="link-action corp-more">
+            {nodeLabel('corp.media', t)}
+            <Icon name="chevron-right" strokeWidth={2} className="size-4" />
+          </LocaleLink>
+        </section>
+        <PageSources
+          t={t}
+          className="corp-sources"
+          groups={[
+            sourcesGroup(t('corporatePages.round15.inNumbers'), figureFacts.map((fact) => ({ label: fact.label, sources: fact.sources }))),
+            sourcesGroup(t('corporatePages.round15.latestNews'), news.map((item) => ({ label: item.title, sources: item.sources }))),
+          ]}
+        />
+        <PageCredits lang={lang} ids={[STILL]} className="corp-credits" />
+      </Container>
     </>
   );
 }

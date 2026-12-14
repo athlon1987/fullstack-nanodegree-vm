@@ -1,27 +1,23 @@
 import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
-import { CORPORATE_LINKS, GROUP_COMPANIES, LEADERSHIP_RETRIEVED, MANAGEMENT, SUSTAINABILITY_TARGETS, pick, type CorporateFact, type Lang } from '@/content';
-import { getT, toLang, type Translator } from '@/lib/i18n';
+import { CORPORATE_LINKS } from '@/content';
+import { getT, toLang } from '@/lib/i18n';
 import type { TKey } from '@/lib/i18n/translate';
+import { nodeLabel } from '@/lib/nav/site-tree';
 import { ExternalLink } from '@/components/common/external-link';
-import { ProvenanceTag } from '@/components/common/provenance-tag';
-import { BusinessAreaCard } from '@/components/corporate/business-area-card';
-import { ContactChannelList } from '@/components/corporate/contact-channel-list';
-import { corporateChannels } from '@/components/corporate/contact-views.server';
-import { CorporateHeader } from '@/components/corporate/corporate-header';
-import { corporateImage } from '@/components/corporate/corporate-images';
-import { factViews, formatPartialDate, resolveCorporateSources, type FactView } from '@/components/corporate/corporate-data.server';
-import { FactMeta } from '@/components/corporate/fact-meta';
-import { PageSection } from '@/components/corporate/page-section';
-import { PrototypeNote } from '@/components/corporate/prototype-note';
-import { Callout } from '@/components/ui/callout';
+import { LocaleLink } from '@/components/common/locale-link';
+import { PageSources } from '@/components/corporate/page-sources';
+import { resolveCorporateSources } from '@/components/corporate/corporate-data.server';
+import { sourcesGroup } from '@/components/corporate/corporate-sources';
+import { CorporateTitle } from '@/components/corporate/corporate-title';
 import { Container } from '@/components/ui/container';
-import type { IconName } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = getT(toLang(await routeLang()));
-  return { alternates: languageAlternates(await routeLang(), '/corporate/business'), title: t('corporatePages.business.title'), description: t('corporatePages.business.metaDescription') };
+  const lang = toLang(await routeLang());
+  const t = getT(lang);
+  return { alternates: languageAlternates(lang, '/corporate/business'), title: nodeLabel('corp.business', t), description: t('corporatePages.business.metaDescription') };
 }
 
 type AreaId = 'procurement' | 'commercial' | 'advertising' | 'airlines' | 'cargo' | 'aeropolis' | 'consultancy';
@@ -36,84 +32,52 @@ const AREAS: readonly { id: AreaId; icon: IconName }[] = [
   { id: 'consultancy', icon: 'compass' },
 ];
 
-/** Who holds a role on the management team page, as a fact ("Chief Procurement Officer: Sr Azita Mohamed Tahir"). Round 11: named. */
-function roleFact(en: string, lang: Lang, t: Translator): FactView[] {
-  const leader = MANAGEMENT.find((item) => item.title.en === en);
-  if (!leader) return [];
-  return [
-    {
-      id: `role-${en.toLowerCase().replace(/[^a-z]+/g, '-')}`,
-      label: t('corporatePages.about.leadership.managementTitle'),
-      value: t('corporatePages.business.roleNamed', { role: pick(leader.title, lang), name: leader.name }),
-      asOf: formatPartialDate(LEADERSHIP_RETRIEVED, lang),
-      provenance: 'official',
-      sources: resolveCorporateSources(leader.sources),
-    },
-  ];
-}
-
-const byId = (facts: readonly CorporateFact[], id: string) => facts.filter((fact) => fact.id === id);
-
-/** Business with us: what is published for each line of business, and how to reach Malaysia Airports. */
+/**
+ * Business with us (round 15, spec 3.26): the fake-vendor warning in two lines; the 7 lines of
+ * business as equal tiles (title, one line); "Start a conversation: Contact Malaysia Airports ›".
+ * Gone: the 7 "Dedicated channel: Not published" rows and the 2 "Nothing further" entries (nothing
+ * a reader could act on; every gap is listed on About this prototype), the facts repeated from
+ * About, Leadership and Sustainability (each is on its own page), the contact cards (the one
+ * contact page holds them) and the disclaimer card.
+ */
 export default async function CorporateBusinessPage() {
   const lang = toLang(await routeLang());
   const t = getT(lang);
-  const facts: Record<AreaId, FactView[]> = {
-    procurement: roleFact('Chief Procurement Officer', lang, t),
-    commercial: factViews(byId(GROUP_COMPANIES, 'ma-niaga'), lang),
-    advertising: [],
-    airlines: roleFact('Chief Aviation Development Officer', lang, t),
-    cargo: [],
-    aeropolis: factViews(byId(SUSTAINABILITY_TARGETS, 'klia-solar-impact'), lang),
-    consultancy: factViews(byId(GROUP_COMPANIES, 'macs'), lang),
-  };
+  const title = nodeLabel('corp.business', t);
   const scamSources = resolveCorporateSources(CORPORATE_LINKS.corporateScamAlert.sources);
 
   return (
-    <>
-      <CorporateHeader t={t} current="business"
-        image={corporateImage('business', lang)} title={t('corporatePages.business.title')} lead={t('corporatePages.business.lead')} />
-      <Container className="flex flex-col gap-20 pt-12 pb-section sm:gap-24 sm:pt-16">
-        <Callout tone="warning" title={t('corporatePages.business.scamTitle')}>
-          <p>{t('corporatePages.business.scamBody')}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
-            <ExternalLink variant="action" href={CORPORATE_LINKS.corporateScamAlert.url} className="type-body-sm text-ink">
-              {t('corporatePages.business.scamAction')}
-            </ExternalLink>
-            <FactMeta provenance="official" sources={scamSources} />
-          </div>
-        </Callout>
-
-        <section aria-labelledby="areas-title">
-          <h2 id="areas-title" className="sr-only">
-            {t('corporatePages.business.title')}
-          </h2>
-          <ul className="flex flex-col gap-4">
-            {AREAS.map((area) => (
-              <li key={area.id}>
-                <BusinessAreaCard
-                  id={area.id}
-                  icon={area.icon}
-                  title={t(`corporatePages.business.areas.${area.id}.title` as TKey)}
-                  body={t(`corporatePages.business.areas.${area.id}.body` as TKey)}
-                  facts={facts[area.id]}
-                  t={t}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <PageSection id="contact" title={t('corporatePages.business.contactTitle')} lead={t('corporatePages.business.contactBody')}>
-          <ContactChannelList label={t('corporatePages.business.contactTitle')} channels={corporateChannels(lang, t, ['contact-page', 'group-email', 'group-phone'])} />
-          <p className="type-body-sm mt-5 flex max-w-reading flex-wrap items-center gap-x-3 gap-y-2 text-ink-2">
-            <ProvenanceTag provenance="suggestion" length="short" />
-            {t('corporatePages.common.channelCheck')}
-          </p>
-        </PageSection>
-
-        <PrototypeNote t={t} officialUrl={CORPORATE_LINKS.corporateSite.url} />
-      </Container>
-    </>
+    <Container className="corp-wrap">
+      <CorporateTitle lang={lang} title={title} lead={t('corporatePages.business.lead')} trail={[{ name: nodeLabel('corporate', t), path: '/corporate' }, { name: title, path: '/corporate/business' }]} />
+      <div className="corp-warning" role="note" data-block="vendor-warning">
+        <Icon name="triangle-alert" strokeWidth={2} className="corp-warning-icon" />
+        <p className="min-w-0">
+          <strong className="font-semibold text-ink">{t('corporatePages.business.scamTitle')}.</strong> {t('corporatePages.round15.vendorCheck')}{' '}
+          <ExternalLink href={CORPORATE_LINKS.corporateScamAlert.url}>{t('corporatePages.business.scamAction')}</ExternalLink>
+        </p>
+      </div>
+      <section aria-labelledby="areas-title" className="corp-block corp-areas-block" data-block="business-areas">
+        <h2 id="areas-title" className="sr-only">
+          {title}
+        </h2>
+        <ul className="corp-areas">
+          {AREAS.map((area) => (
+            <li key={area.id} id={area.id} className="corp-area" data-area={area.id}>
+              <Icon name={area.icon} strokeWidth={1.75} className="corp-area-icon" />
+              <h3 className="type-title-md text-ink">{t(`corporatePages.business.areas.${area.id}.title` as TKey)}</h3>
+              <p className="type-body mt-1 text-ink-2">{t(`corporatePages.business.areas.${area.id}.body` as TKey)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p className="corp-cta" data-block="start-conversation">
+        <span className="font-semibold text-ink">{t('corporatePages.round15.startConversation')}</span>{' '}
+        <LocaleLink href="/help/contact" className="link-action">
+          {nodeLabel('contact', t)}
+          <Icon name="chevron-right" strokeWidth={2} className="size-4" />
+        </LocaleLink>
+      </p>
+      <PageSources t={t} className="corp-sources" groups={[sourcesGroup(undefined, [{ label: t('corporatePages.business.scamTitle'), sources: scamSources }])]} />
+    </Container>
   );
 }

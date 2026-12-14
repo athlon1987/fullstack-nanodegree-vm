@@ -3,7 +3,7 @@ import type { Translator } from '@/lib/i18n';
 import { cn } from '@/lib/cn';
 import { noBreak } from '@/components/common/no-break';
 import { BioToggle } from './bio-toggle';
-import { formatPartialDate, resolveCorporateSources } from './corporate-data.server';
+import { formatPartialDate } from './corporate-data.server';
 import { FactMeta } from './fact-meta';
 
 export interface LeaderCardProps {
@@ -94,7 +94,6 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
   const lead = variant === 'lead';
   const Heading = `h${headingLevel}` as 'h3' | 'h4';
   const title = pick(leader.title, lang);
-  const sources = resolveCorporateSources(leader.sources);
   const paragraphs = leader.bio.map((paragraph) => pick(paragraph, lang));
   const shown = lead ? paragraphs.slice(0, 1) : [];
   const committees = leader.committees ?? [];
@@ -109,6 +108,10 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
       >
         {/* Polish 0 (critique 11-0, issue 8): the whole biography, at reading size, in the sheet. */}
         <div className="flex max-w-reading flex-col gap-3">
+          {/* Round 15 (BU-6a): the appointment date moved from the tile into the sheet. */}
+          {leader.appointed ? (
+            <p className="type-body font-semibold text-ink">{t('corporatePages.leadership.appointed', { date: noBreak(formatPartialDate(leader.appointed, lang)) })}</p>
+          ) : null}
           {paragraphs.map((paragraph) => (
             <p key={paragraph} className="type-body text-ink-2">
               {paragraph}
@@ -133,7 +136,8 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
           <p className="type-caption text-ink-3">
             {t('corporatePages.leadership.summaryNote')} {leader.portrait ? t('corporatePages.leadership.photoCredit') : null}
           </p>
-          <FactMeta provenance="official" dateLabel={t('corporatePages.leadership.creditsRetrieved', { date: formatPartialDate(LEADERSHIP_RETRIEVED, lang) })} sources={sources} />
+          {/* Round 15 (HO-4): the sources are in the page's one Sources and dates disclosure. */}
+          <FactMeta provenance="official" dateLabel={t('corporatePages.leadership.creditsRetrieved', { date: formatPartialDate(LEADERSHIP_RETRIEVED, lang) })} sources={[]} />
         </div>
       </BioToggle>
   );
@@ -159,13 +163,10 @@ export function LeaderCard({ leader, lang, t, variant = 'compact', headingLevel 
           <Heading id={`${leader.id}-name`} {...rowLines(TILE_SLOTS[grid].name)} className={cn('type-title-sm text-ink [overflow-wrap:normal]', TILE_SLOTS[grid].name[0])}>
             {leader.name}
           </Heading>
-          <p {...rowLines(TILE_SLOTS[grid].title)} className={cn('type-body-sm mt-1 text-ink-2 [overflow-wrap:normal]', TILE_SLOTS[grid].title[0])}>
+          <p {...rowLines(TILE_SLOTS[grid].title)} className={cn('type-body-sm mt-1 text-ink [overflow-wrap:normal]', TILE_SLOTS[grid].title[0])}>
             {title}
           </p>
           <div className="mt-auto pt-2">
-            <p {...rowLines(TILE_SLOTS[grid].appointed)} className={cn('type-caption font-semibold text-ink-3', TILE_SLOTS[grid].appointed[0])}>
-              {leader.appointed ? t('corporatePages.leadership.appointed', { date: noBreak(formatPartialDate(leader.appointed, lang)) }) : null}
-            </p>
             {crossLink ? (
               <a href={crossLink.href} className="link type-body-sm mt-1 inline-block text-ink">
                 {crossLink.label}

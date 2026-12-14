@@ -19,84 +19,103 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(scrollWidth, 'page scrolls sideways').toBeLessThanOrEqual(clientWidth);
 }
 
+// Round 15 (spec 3.24 to 3.26, step C2): every section's h1 is its label (D-18); the section
+// navigation is the corporate local nav (the name, to the Company overview, and "Sections", which
+// opens every destination as a tile); Contact is the help centre's one contact page.
 const CORPORATE_PAGES = [
-  { path: '/en/corporate/about', h1: 'About Malaysia Airports', nav: 'About' },
-  { path: '/en/corporate/leadership', h1: 'Leadership', nav: 'Leadership' },
-  { path: '/en/corporate/network', h1: 'Our airports', nav: 'Our airports' },
-  { path: '/en/corporate/business', h1: 'Business with Malaysia Airports', nav: 'Business with us' },
-  { path: '/en/corporate/sustainability', h1: 'Sustainability', nav: 'Sustainability' },
-  { path: '/en/corporate/careers', h1: 'Careers', nav: 'Careers' },
-  { path: '/en/corporate/news', h1: 'Media centre', nav: 'Media centre' },
-  { path: '/en/corporate/governance', h1: 'Governance', nav: 'Governance' },
-  { path: '/en/corporate/contact', h1: 'Contact Malaysia Airports', nav: 'Contact' },
+  { path: '/en/corporate/about', h1: 'About' },
+  { path: '/en/corporate/leadership', h1: 'Leadership' },
+  { path: '/en/corporate/network', h1: 'Our airports' },
+  { path: '/en/corporate/business', h1: 'Business with us' },
+  { path: '/en/corporate/sustainability', h1: 'Sustainability' },
+  { path: '/en/corporate/careers', h1: 'Careers' },
+  { path: '/en/corporate/news', h1: 'Media centre' },
+  { path: '/en/corporate/governance', h1: 'Governance' },
 ];
+
+const SECTION_LABELS = ['About', 'Leadership', 'Our airports', 'Business with us', 'Sustainability', 'Careers', 'Media centre', 'Governance', 'Contact Malaysia Airports'];
+
+const localNav = (page: Page) => page.getByRole('main').getByRole('navigation', { name: 'Corporate sections' });
+const sectionsPanel = (page: Page) => page.locator('[data-sections-panel]');
+/** A native disclosure (`<details>`) by its summary's text (a details element has no accessible name). */
+const disclosure = (page: Page, summary: string | RegExp) => page.getByRole('main').locator('details').filter({ has: page.locator(':scope > summary', { hasText: summary }) });
 
 test.describe.configure({ timeout: 180_000 });
 
 test.describe('corporate', () => {
-  test('home shows the company in numbers with sources and links to every section', async ({ page }) => {
+  test('the Company overview: the name, one line, every section as a tile, the figures with a date and a tag', async ({ page }) => {
     await page.goto('/en/corporate');
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1, name: /The company that runs Malaysia.s airports/ })).toBeVisible();
-    await expect(page).toHaveTitle(/Corporate/);
+    await expect(main.getByRole('heading', { level: 1, name: 'Malaysia Airports' })).toBeVisible();
+    await expect(main.getByText('The company that runs Malaysia’s airports.')).toBeVisible();
+    await expect(page).toHaveTitle(/^Company overview/);
+    await expect(localNav(page).getByRole('link', { name: 'Malaysia Airports' })).toHaveAttribute('aria-current', 'page');
 
-    const nav = main.getByRole('navigation', { name: 'Corporate sections' });
-    await expect(nav.getByRole('link', { name: 'Passenger site' })).toBeVisible();
+    const index = main.getByRole('region', { name: 'Inside the company' });
+    for (const name of SECTION_LABELS) await expect(index.getByRole('link', { name, exact: true })).toBeVisible();
+    await expect(index.getByRole('link', { name: 'Contact Malaysia Airports' })).toHaveAttribute('href', '/en/help/contact#corporate-office');
 
-    await expect(main.getByRole('heading', { name: 'The network in 2025' })).toBeVisible();
-    await expect(main.getByText('104.4 million').first()).toBeVisible();
-    await expect(main.getByText(/\d+ sources?/).first()).toBeVisible();
-
-    const index = main.getByRole('region', { name: 'Explore the company' });
-    for (const name of ['About', 'Leadership', 'Our airports', 'Business with us', 'Sustainability', 'Careers', 'Media centre', 'Governance', 'Contact']) {
-      await expect(index.getByRole('link', { name, exact: true })).toBeVisible();
-    }
+    // Three figures, read as three list items (not one run of text), one date and one label.
+    const numbers = main.getByRole('region', { name: 'In numbers' });
+    await expect(numbers.getByRole('listitem')).toHaveCount(3);
+    await expect(numbers.getByRole('listitem').first()).toHaveText('104.4 million passengers in 2025');
+    await expect(numbers).toContainText(/As of \d{1,2} \w+ \d{4}/);
+    await expect(numbers.locator('[data-tag]')).toHaveCount(1);
     await expectNoAxeViolations(page);
   });
 
-  test('every corporate page has one h1, marks itself in the section navigation and passes axe', async ({ page }) => {
+  test('every corporate page has one h1, marks itself in the Sections panel and passes axe', async ({ page }) => {
     for (const item of CORPORATE_PAGES) {
       await page.goto(item.path);
       const main = page.getByRole('main');
       await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
-      await expect(main.getByRole('heading', { level: 1, name: item.h1 })).toBeVisible();
-      const nav = main.getByRole('navigation', { name: 'Corporate sections' });
-      await expect(nav.locator('a[aria-current="page"]').first()).toHaveText(new RegExp(item.nav));
+      await expect(main.getByRole('heading', { level: 1, name: item.h1, exact: true })).toBeVisible();
       await expectNoAxeViolations(page);
+      const button = localNav(page).getByRole('button', { name: 'Sections' });
+      await button.click();
+      await expect(sectionsPanel(page)).toBeVisible();
+      await expect(sectionsPanel(page).locator('a[aria-current="page"]')).toHaveAccessibleName(item.h1);
+      await page.keyboard.press('Escape');
+      await expect(sectionsPanel(page)).toBeHidden();
+      await expect(button).toBeFocused();
     }
+    // The open panel passes axe too (a dialog on phones, a panel on wide screens).
+    await localNav(page).getByRole('button', { name: 'Sections' }).click();
+    await expect(sectionsPanel(page)).toBeVisible();
+    await expectNoAxeViolations(page);
   });
 
-  test('the section navigation moves between pages and back to the passenger site', async ({ page, isMobile }) => {
+  test('the Sections panel moves between pages, and the name returns to the overview', async ({ page }) => {
     await page.goto('/en/corporate');
-    const nav = page.getByRole('main').getByRole('navigation', { name: 'Corporate sections' });
-    if (isMobile) await nav.getByText('Sections').click();
-    await nav.getByRole('link', { name: 'Sustainability' }).click();
+    await localNav(page).getByRole('button', { name: 'Sections' }).click();
+    await sectionsPanel(page).getByRole('link', { name: 'Sustainability', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/corporate\/sustainability$/);
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Sustainability' })).toBeVisible();
     await expect(page.getByRole('table', { name: 'Airport Carbon Accreditation by airport' })).toBeVisible();
+    await expect(sectionsPanel(page)).toBeHidden();
 
-    await page.getByRole('main').getByRole('navigation', { name: 'Corporate sections' }).getByRole('link', { name: 'Passenger site' }).click();
-    await expect(page).toHaveURL(/\/en$/);
+    await localNav(page).getByRole('link', { name: 'Malaysia Airports' }).click();
+    await expect(page).toHaveURL(/\/en\/corporate$/);
+    // The passenger site is the header's logo (the old "‹ Passenger site" band is gone).
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Malaysia Airports home' })).toHaveAttribute('href', '/en');
   });
 
-  // Round 11 (client request 1): the Board is now published here (it was "not published"), so
-  // about shows the Chairman and the Managing Director and leads to the leadership page.
-  test('about states leadership with a date, ownership after privatisation and what the company does', async ({ page }) => {
+  test('about states ownership after privatisation, what the company does and its history, long lists closed', async ({ page }) => {
     await page.goto('/en/corporate/about');
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { name: 'Ownership after the 2025 privatisation' })).toBeVisible();
     await expect(main.getByText('Gateway Development Alliance (GDA)').first()).toBeVisible();
     await expect(main.getByRole('heading', { name: 'What Malaysia Airports does' })).toBeVisible();
     await expect(main.getByText(/five international airports, 17 domestic airports and 17 STOLports/)).toBeVisible();
-    await expect(main.getByText(/Leadership as of 5 December 2026/)).toBeVisible();
-    // Polish 0 (critique 11-0, issue 12): About's timeline now spells the Chairman's name as published
-    // too ("Tan Sri (Dr) Azmil Khalid becomes Chairman"), so the card's heading is matched exactly.
-    await expect(main.getByRole('heading', { name: 'Tan Sri (Dr) Azmil Khalid', exact: true })).toBeVisible();
+    // Polish 0 (critique 11-0, issue 12): the timeline spells the Chairman's name as published.
     await expect(main.getByRole('heading', { name: 'Tan Sri (Dr) Azmil Khalid becomes Chairman' })).toBeVisible();
-    // Our own words use the published form; the other stays only inside a quoted source headline.
     await expect(main.getByRole('heading', { name: /Tan Sri Dr\./ })).toHaveCount(0);
-    await expect(main.getByRole('heading', { name: 'Dato’ Mohd Izani Ghani', exact: true })).toBeVisible();
-    await main.getByRole('link', { name: 'Meet the Board and the management team' }).click();
+    // The earlier history, the privatisation details, the companies, agreements and awards are closed.
+    for (const name of [/^\d+ earlier, 1992 to 2025$/, 'Privatisation details', /^Group companies \(\d+\)$/, /^Operating Agreements \(\d+\)$/, /^Awards \(\d+\)$/]) {
+      await expect(disclosure(page, name), String(name)).toHaveCount(1);
+      await expect(disclosure(page, name), String(name)).not.toHaveAttribute('open', '');
+    }
+    await main.getByRole('link', { name: 'Leadership', exact: true }).click();
     await expect(page).toHaveURL(/\/en\/corporate\/leadership$/);
   });
 
@@ -104,14 +123,22 @@ test.describe('corporate', () => {
     await page.goto('/en/corporate/leadership');
     const main = page.getByRole('main');
     const board = main.getByRole('region', { name: 'Board of Directors' });
-    const management = main.getByRole('region', { name: 'Management team' });
     await expect(board.getByRole('article')).toHaveCount(11);
-    await expect(management.getByRole('article')).toHaveCount(18);
-    await expect(board.getByText(/Source: Malaysia Airports corporate website, Board of Directors page, retrieved 5 December 2026\./)).toBeVisible();
-    await expect(management.getByText(/retrieved 5 December 2026\. The list may have changed since/)).toBeVisible();
-    await expect(board.getByRole('link', { name: /Board of Directors on the official site/ })).toHaveAttribute('target', '_blank');
+    // The management team is behind the switch: one choice, then 18 cards.
+    await expect(main.getByRole('region', { name: 'Management team' })).toBeHidden();
+    await main.getByRole('radio', { name: 'Management (18)' }).check();
+    await expect(main.getByRole('region', { name: 'Management team' }).getByRole('article')).toHaveCount(18);
+    await expect(board).toBeHidden();
+    await main.getByRole('radio', { name: 'Board (11)' }).check();
+    await expect(board).toBeVisible();
 
-    // Every portrait has alt text that names the person and the role.
+    // One Sources and dates for the page: the official Board and management pages, with their date.
+    const sources = main.locator('[data-sources]');
+    await expect(sources).toHaveCount(1);
+    await expect(sources).toContainText('Retrieved 5 Dec 2026');
+    await expect(sources.locator('a[target="_blank"]', { hasText: 'Board of Directors' })).toHaveCount(1);
+
+    // Every portrait has alt text that names the person and the role (both panels: 29).
     const images = main.locator('img');
     const count = await images.count();
     expect(count).toBe(29);
@@ -120,9 +147,8 @@ test.describe('corporate', () => {
     }
     await expect(board.getByRole('img', { name: 'Portrait of Tan Sri (Dr) Azmil Khalid, Chairman' })).toBeVisible();
 
-    // Polish 0 (critique 11-0, issue 8): the Chairman's biography opens from the keyboard in a sheet
-    // (a modal dialog named by the person), focus moves to its Close button, and Escape closes it
-    // and gives focus back to the button (was: an inline panel, focus staying on the button).
+    // Polish 0 (critique 11-0, issue 8): the biography opens from the keyboard in a sheet (a modal
+    // dialog named by the person), focus moves to its Close button, and Escape gives focus back.
     const chairman = board.getByRole('article', { name: 'Tan Sri (Dr) Azmil Khalid' });
     const toggle = chairman.getByRole('button', { name: /^Biography\s?: Tan Sri \(Dr\) Azmil Khalid/ });
     await expect(toggle).toHaveAttribute('aria-haspopup', 'dialog');
@@ -134,15 +160,15 @@ test.describe('corporate', () => {
     await expect(panel.getByRole('button', { name: 'Close biography' })).toBeFocused();
     await expect(panel.getByText(/Honorary Doctorate of Science/)).toBeVisible();
     await expect(panel.getByText('Photograph: Malaysia Airports Holdings Berhad', { exact: false })).toBeVisible();
-    // A sheet at a reading width, not inside the card: at least 30 rem wide on a desktop.
     expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(page.viewportSize()!.width < 640 ? page.viewportSize()!.width - 1 : 480);
     await expectNoAxeViolations(page);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
     await expect(toggle).toBeFocused();
 
-    // Committees name a chair, linked to the director's card.
-    const committees = main.getByRole('region', { name: 'Board committees' });
+    // Committees (closed) name a chair, linked to the director's card.
+    await disclosure(page, /^Board committees \(\d+\)$/).locator('summary').click();
+    const committees = main.getByRole('list', { name: 'Board committees, their chairs and members' });
     await expect(committees.getByRole('listitem').filter({ hasText: 'Board Audit and Risk Committee' }).getByRole('link', { name: 'Effizal Faiz Zulkifly' }).first()).toHaveAttribute('href', '#board-effizal-faiz-zulkifly');
   });
 
@@ -151,20 +177,17 @@ test.describe('corporate', () => {
     const main = page.getByRole('main');
     await expect(main.getByRole('heading', { level: 1, name: 'Kepimpinan' })).toBeVisible();
     const chairman = main.getByRole('article', { name: 'Tan Sri (Dr) Azmil Khalid' });
-    // Polish 0: the title is also in the (closed) biography sheet: the card's own line comes first.
     await expect(chairman.getByText('Pengerusi', { exact: true }).first()).toBeVisible();
     await expect(chairman.getByRole('img', { name: 'Potret Tan Sri (Dr) Azmil Khalid, Pengerusi' })).toBeVisible();
-    await expect(main.getByText(/diambil pada 5 Disember 2026/).first()).toBeVisible();
+    await expect(main.locator('[data-sources]')).toContainText('Diperoleh 5 Dis 2026');
     await expectNoAxeViolations(page);
   });
 
-  // Round 12, part 2 (critique 11-1, issue 6): faces in the first screen. The cards are the portrait
-  // the card's full width; the source stays as a note under the heading. At 1440 x 900 the
+  // Round 12, part 2 (critique 11-1, issue 6): faces in the first screen. At 1440 x 900 the
   // Chairman's and the Managing Director's portraits are whole on the first screen; on a 390 x 844
-  // phone at least the top half of the first portrait is, above the bottom bar.
+  // phone at least the top half of the first portrait is, above the bottom bar, and nothing (the
+  // header, the sticky local nav) covers the portrait's top.
   test('leadership shows the faces in the first screen at 1440 and on a phone', async ({ page }) => {
-    // Round 14 (spec 3.3, A-T3): the first screen without an alert; the demonstration strip is
-    // hidden before first paint (`e2e/support/alert-strip.ts`), not budgeted.
     await hideAlertStrip(page);
     for (const [width, height] of [
       [1440, 900],
@@ -173,11 +196,9 @@ test.describe('corporate', () => {
       await page.setViewportSize({ width, height });
       await page.goto('/en/corporate/leadership');
       const board = page.getByRole('main').getByRole('region', { name: 'Board of Directors' });
-      await expect(board.getByText(/Source: Malaysia Airports corporate website, Board of Directors page/)).toBeVisible();
       const chairman = board.getByRole('img', { name: 'Portrait of Tan Sri (Dr) Azmil Khalid, Chairman' });
       const director = board.getByRole('img', { name: /^Portrait of Dato’ Mohd Izani Ghani, Managing Director/ });
       await expect(chairman).toBeVisible();
-      // The first screen ends at the window's foot, or at a bar fixed over it (the phone's bottom bar).
       const screenEnd = await page.evaluate(() => {
         const bars = [...document.querySelectorAll('body *')].filter((element) => {
           const box = element.getBoundingClientRect();
@@ -189,19 +210,11 @@ test.describe('corporate', () => {
       const first = (await chairman.boundingBox())!;
       const second = (await director.boundingBox())!;
       expect(first.width, `${width}: the portrait is the card's width`).toBeGreaterThanOrEqual(card.width - 4);
-      // Round 12 verification: on a phone the content is tucked 16 px into the header's padding; the
-      // Board heading must paint above the header, not have its top half hidden under it. Checked once its
-      // entrance (`reveal-rise`, a transform, which lifts it above the header while it runs) has finished.
-      const covered = await board.getByRole('heading', { name: 'Board of Directors' }).evaluate(async (heading) => {
-        const entrances = document.getAnimations().filter((animation) => {
-          const effect = animation.effect;
-          return animation.timeline instanceof DocumentTimeline && effect instanceof KeyframeEffect && !!effect.target?.contains(heading) && effect.getTiming().iterations !== Infinity;
-        });
-        await Promise.all(entrances.map((animation) => animation.finished.catch(() => undefined)));
-        const box = heading.getBoundingClientRect();
-        return [0.2, 0.5, 0.8].filter((f) => !heading.contains(document.elementFromPoint(box.left + 8, box.top + box.height * f)));
+      const covered = await chairman.evaluate((image) => {
+        const box = image.getBoundingClientRect();
+        return [0.2, 0.5, 0.8].filter((f) => !image.parentElement!.contains(document.elementFromPoint(box.left + box.width * f, box.top + 8)));
       });
-      expect(covered, `${width}: points of the Board heading under another element`).toEqual([]);
+      expect(covered, `${width}: points of the portrait's top under another element`).toEqual([]);
       if (width === 1440) {
         expect(first.y + first.height, '1440: the Chairman').toBeLessThanOrEqual(screenEnd);
         expect(second.y + second.height, '1440: the Managing Director').toBeLessThanOrEqual(screenEnd);
@@ -218,41 +231,56 @@ test.describe('corporate', () => {
     await expect(main.getByRole('link', { name: /Anti-bribery and corruption policy statement/ })).toHaveAttribute('target', '_blank');
     const reports = main.getByRole('list', { name: 'Reports by year' });
     await expect(reports.getByRole('link', { name: /^Annual report 2023, PDF/ })).toHaveAttribute('href', /annual-reports-2023\.pdf$/);
-    await expect(main.getByRole('link', { name: 'Leadership and committees' })).toHaveAttribute('href', '/en/corporate/leadership');
+    // The earlier years are one closed list; ownership and the board are one link to About.
+    await expect(disclosure(page, 'Earlier reports, 2014 to 2022')).toHaveCount(1);
+    await expect(disclosure(page, 'Earlier reports, 2014 to 2022')).not.toHaveAttribute('open', '');
+    await expect(main.getByRole('link', { name: 'Ownership and board' })).toHaveAttribute('href', '/en/corporate/about#ownership');
   });
 
-  test('the media centre lists statistics and news, and a story shows its sources', async ({ page, isMobile }) => {
+  test('the media centre lists news and statistics, and a story shows its sources', async ({ page }) => {
     await page.goto('/en/corporate/news');
     const main = page.getByRole('main');
-    // A table on wide screens, a stacked list on phones.
-    const stats = isMobile ? main.getByRole('list', { name: 'Passenger traffic statistics' }) : main.getByRole('table', { name: 'Passenger traffic statistics' });
-    await expect(stats).toContainText('104.4 million');
-    await main.getByRole('link', { name: 'Malaysia Airports leaves Bursa Malaysia', exact: true }).click();
+    const stats = main.getByRole('list', { name: 'Passenger traffic statistics' }).first();
+    await expect(stats.getByRole('listitem')).toHaveCount(3);
+    await expect(disclosure(page, /^All \d+ periods$/)).toHaveCount(1);
+    await expect(disclosure(page, /^All \d+ periods$/)).not.toHaveAttribute('open', '');
+    await main.getByRole('link', { name: /Malaysia Airports leaves Bursa Malaysia$/ }).first().click();
     await expect(page).toHaveURL(/\/en\/corporate\/news\/malaysia-airports-delisted$/);
     const story = page.getByRole('main');
     await expect(story.getByRole('heading', { level: 1, name: 'Malaysia Airports leaves Bursa Malaysia' })).toBeVisible();
-    await expect(story.getByRole('complementary', { name: 'Sources' }).getByRole('link', { name: /Delisting a watershed moment/ })).toBeVisible();
+    await expect(story.getByRole('link', { name: 'Back to Media centre' })).toHaveAttribute('href', '/en/corporate/news');
+    // The media centre may stay in the DOM, hidden, after a client navigation: only the shown disclosure.
+    const sources = story.locator('[data-sources]').filter({ visible: true });
+    await expect(sources).toHaveCount(1);
+    await sources.locator('summary').click();
+    await expect(sources.getByRole('link', { name: /Delisting a watershed moment/ })).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
-  test('business says plainly where no channel is published', async ({ page }) => {
+  test('business warns about fake vendors, shows its areas and starts a conversation on the contact page', async ({ page }) => {
     await page.goto('/en/corporate/business');
     const main = page.getByRole('main');
-    const procurement = main.getByRole('article', { name: 'Procurement and tenders' });
-    await expect(procurement.getByText('Not published')).toBeVisible();
-    await expect(main.getByRole('link', { name: /Scam alert on the corporate website/ })).toBeVisible();
+    await expect(main.getByRole('note')).toContainText('Beware of fake vendor registration requests.');
+    await expect(main.getByRole('link', { name: /Scam alert on the corporate website/ })).toHaveAttribute('target', '_blank');
+    await expect(main.getByRole('heading', { level: 3, name: 'Procurement and tenders' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Contact Malaysia Airports' })).toHaveAttribute('href', '/en/help/contact');
+    // Spec 3.25: no "Not published" rows (the statement of absence offers no action).
+    await expect(main.getByText('Not published', { exact: true })).toHaveCount(0);
   });
 
   test('works in Bahasa Malaysia', async ({ page }) => {
     await page.goto('/ms/corporate');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ms');
-    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Syarikat yang mengendalikan lapangan terbang Malaysia' })).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByRole('heading', { level: 1, name: 'Malaysia Airports' })).toBeVisible();
+    await expect(main.getByText('Syarikat yang mengendalikan lapangan terbang Malaysia.')).toBeVisible();
+    await expect(main.getByRole('navigation', { name: 'Bahagian korporat' })).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
   test('fits a 360 pixel screen without sideways scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    for (const path of ['/en/corporate', '/en/corporate/about', '/en/corporate/leadership', '/en/corporate/news', '/en/privacy']) {
+    for (const path of ['/en/corporate', '/en/corporate/about', '/en/corporate/leadership', '/en/corporate/news', '/en/corporate/network', '/ms/corporate/business', '/en/privacy']) {
       await page.goto(path);
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
       await expectNoHorizontalOverflow(page);

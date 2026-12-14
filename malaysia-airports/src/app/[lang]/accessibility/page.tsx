@@ -2,6 +2,7 @@ import { languageAlternates } from '@/lib/seo/metadata';
 import type { Metadata } from 'next';
 import { lang as routeLang } from 'next/root-params';
 import { getT, toLang } from '@/lib/i18n';
+import { MovedQuestions } from '@/components/help/moved-questions';
 import type { TKey } from '@/lib/i18n/translate';
 import { Breadcrumbs } from '@/components/common/breadcrumbs';
 import { LocaleLink } from '@/components/common/locale-link';
@@ -275,6 +276,7 @@ export default async function AccessibilityPage() {
             </div>
           </section>
         ) : null}
+        <MovedQuestions topic="accessibility" lang={lang} t={t} />
       </Container>
 
       <Section id="settings" tone="subtle" spacing="lg" aria-labelledby="settings-title" className="scroll-mt-32">

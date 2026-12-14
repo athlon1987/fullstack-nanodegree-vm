@@ -26,20 +26,25 @@ export interface HelpTopic {
   summary: LocalizedText;
 }
 
-/** Help topics, in display order. `Faq.topic` refers to these slugs. */
+/**
+ * Help topics (`/help/[topic]`). Round 15 (spec 3.15, 2.10): 8 topics. "About this site", "Privacy and
+ * your data" and "Assistance and accessibility" stopped being topics: their addresses 308 to
+ * `/about-this-prototype`, `/privacy` and `/accessibility`, where their questions now live with
+ * their ids (`faqHref` in `src/lib/nav/faq-href.ts` builds every link to a question). Their FAQs keep
+ * `topic: 'about-this-site' | 'privacy' | 'accessibility'` below, which `faqHref` maps to the new
+ * page. `Faq.topic` refers to these slugs or to one of those three. "Baggage" is labelled "Delayed or
+ * damaged bags" (D-18), so it is never confused with the guide "Packing and bags".
+ */
 export const HELP_TOPICS: HelpTopic[] = [
   { slug: 'terminals', title: lt('Terminals and finding your way', 'Terminal dan mencari arah'), summary: lt('Which terminal, which level, which gate.', 'Terminal, aras dan pintu yang betul.') },
   { slug: 'flights', title: lt('Flights and disruption', 'Penerbangan dan gangguan'), summary: lt('Flight status, delays and who to contact.', 'Status penerbangan, kelewatan dan pihak untuk dihubungi.') },
-  { slug: 'baggage', title: lt('Baggage', 'Bagasi'), summary: lt('Delayed, damaged or missing bags.', 'Bagasi lewat, rosak atau hilang.') },
+  { slug: 'baggage', title: lt('Delayed or damaged bags', 'Bagasi lewat atau rosak'), summary: lt('Delayed, damaged or missing bags, and what you may carry.', 'Bagasi lewat, rosak atau hilang, dan apa yang boleh dibawa.') },
   { slug: 'lost-property', title: lt('Lost property', 'Barang hilang'), summary: lt('Items lost in the terminal or on the aircraft.', 'Barang yang hilang di terminal atau dalam pesawat.') },
-  { slug: 'accessibility', title: lt('Assistance and accessibility', 'Bantuan dan kebolehcapaian'), summary: lt('Support for reduced mobility and hidden disabilities.', 'Sokongan untuk pergerakan terhad dan ketidakupayaan tersembunyi.') },
   { slug: 'parking-transport', title: lt('Parking and transport', 'Parkir dan pengangkutan'), summary: lt('Car parks, shuttles and getting to the airport.', 'Tempat letak kereta, bas ulang-alik dan cara ke lapangan terbang.') },
-  { slug: 'contact', title: lt('Contact Malaysia Airports', 'Hubungi Malaysia Airports'), summary: lt('Official phone, email and chat.', 'Telefon, e-mel dan sembang rasmi.') },
-  { slug: 'about-this-site', title: lt('About this prototype', 'Tentang prototaip ini'), summary: lt('What this site is, and what is simulated.', 'Apakah laman ini, dan apa yang disimulasikan.') },
+  { slug: 'contact', title: lt('Contact Malaysia Airports', 'Hubungi Malaysia Airports'), summary: lt('For bookings, flight times and bags, contact your airline first.', 'Untuk tempahan, waktu penerbangan dan bagasi, hubungi syarikat penerbangan anda dahulu.') },
   // Appended by the guides team (17 November 2026).
   { slug: 'feedback', title: lt('Feedback and complaints', 'Maklum balas dan aduan'), summary: lt('Tell the airport or your airline, and where to go next.', 'Beritahu lapangan terbang atau syarikat penerbangan, dan langkah seterusnya.') },
   { slug: 'scams', title: lt('Scam alerts', 'Amaran penipuan'), summary: lt('Fake job offers, fake sellers, touts and look-alike websites.', 'Tawaran kerja palsu, penjual palsu, ulat dan laman web tiruan.') },
-  { slug: 'privacy', title: lt('Privacy and your data', 'Privasi dan data anda'), summary: lt('What this site keeps, and how Malaysia Airports handles personal data.', 'Apa yang disimpan oleh laman ini, dan cara Malaysia Airports mengendalikan data peribadi.') },
 ];
 
 /** The FAQ seed. Every answer is traceable to its sources. */
