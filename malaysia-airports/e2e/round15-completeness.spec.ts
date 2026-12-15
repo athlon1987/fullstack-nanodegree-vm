@@ -254,6 +254,7 @@ const CANARIES: readonly { row: string; url: string; text: string }[] = [
   { row: 'V3-06 HC-NW4 baggage system', url: '/en/corporate/network', text: 'early bag store with 2,500 positions' },
   { row: 'V3-06 HC-GO4 registration caveat', url: '/en/corporate/about', text: 'The current 12-digit number was not captured.' },
   { row: 'V3-07 HC-SU sustainability official link', url: '/en/corporate/sustainability', text: 'Sustainability on the corporate website' },
+  { row: 'V3-07 shops official services directory (round 14 "At a glance")', url: '/en/kul/shop-dine', text: 'KLIA Terminal 1: services directory' },
 ];
 
 /**
@@ -459,6 +460,47 @@ test.describe('CM-T8 fact inventory', () => {
       if (!found) missing.push(`${record.kind} ${record.id} "${record.needles[0]}"${record.context ? ` with "${record.context[0]}"` : ''} (at HEAD on ${record.foundAtHead})`);
     }
     expect(missing, `CM-T8: ${missing.length} of ${records.length} records not on any page`).toEqual([]);
+  });
+});
+
+/* ---- HO-T5 across the site (round 15 verify, V3-08) ------------------------------------------- */
+
+/**
+ * HO-T5 (spec HO-4): a page that shows a provenance label in <main> has exactly one Sources and dates
+ * disclosure. Stream B's pages are checked one by one in `round15-sections`; this walks every sitemap
+ * page in both languages, plus the pages kept out of the sitemap (Offline access, the meeting pages),
+ * so a label added anywhere without its Sources and dates fails. About this prototype is the label
+ * legend itself (it shows every label to define it) and the design-system page shows them as
+ * specimens: neither is a page of facts.
+ */
+const HO_T5_LEGEND_PAGES = new Set(['/about-this-prototype', '/design-system']);
+
+test.describe('HO-T5 one Sources and dates on every page that shows a label', () => {
+  test.describe.configure({ timeout: 600_000 });
+  test('every sitemap page, Offline access and the meeting pages, in English and Malay', async ({ request }) => {
+    const sitemap = await (await request.get('/sitemap.xml', { headers: { 'x-e2e-client-ip': clientIp() } })).text();
+    const fromSitemap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+    const english = [...new Set([...fromSitemap.filter((path) => path.startsWith('/en')), '/en/offline', '/en/kul/meeting', '/en/pen/meeting', '/en/bki/meeting'])];
+    const paths = [...new Set([...english, ...english.map((path) => path.replace(/^\/en/, '/ms'))])];
+    expect(paths.length, 'pages to check').toBeGreaterThan(300);
+    const problems: string[] = [];
+    let tagged = 0;
+    await pool(paths, 6, async (path) => {
+      if (HO_T5_LEGEND_PAGES.has(path.replace(/^\/(en|ms)/, ''))) return;
+      const answer = await fetchHtml(request, path);
+      if (answer.status !== 200) return;
+      const start = answer.html.indexOf('<main');
+      const end = answer.html.indexOf('</main>');
+      if (start < 0 || end < 0) return;
+      const main = answer.html.slice(start, end);
+      const tags = (main.match(/data-provenance="/g) ?? []).length;
+      if (tags === 0) return;
+      tagged++;
+      const sources = (main.match(/data-sources=""/g) ?? []).length;
+      if (sources !== 1) problems.push(`${path}: ${tags} labels, ${sources} Sources and dates`);
+    });
+    expect(tagged, 'pages with a label').toBeGreaterThan(50);
+    expect(problems, `HO-T5: ${problems.length} pages`).toEqual([]);
   });
 });
 

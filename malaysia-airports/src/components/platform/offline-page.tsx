@@ -3,7 +3,6 @@ import type { Lang } from '@/content/types';
 import { getT } from '@/lib/i18n';
 import { nodeLabel } from '@/lib/nav/site-tree';
 import { AnswerList, AnswerRow } from '@/components/common/answer-row';
-import { ProvenanceTag } from '@/components/common/provenance-tag';
 import { UtilityTitle } from '@/components/shell/utility-title';
 import { Container } from '@/components/ui/container';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -55,12 +54,11 @@ export function OfflinePageContent({ lang }: { lang: Lang }) {
         </section>
 
         <section aria-labelledby="prepare-title" data-block="prepare" className="mt-10">
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <h2 id="prepare-title" className="type-display-sm text-ink">
-              {t('shellPages.offline.before')}
-            </h2>
-            <ProvenanceTag provenance="suggestion" />
-          </div>
+          {/* Round 15 verify (V3-08, HO-T5): no label here. The four rows are the site's own pages, not
+              a fact with a source, so the page has no Sources and dates and needs no tag. */}
+          <h2 id="prepare-title" className="type-display-sm mb-4 text-ink">
+            {t('shellPages.offline.before')}
+          </h2>
           <AnswerList labelledBy="prepare-title">
             {rows.map((row) => (
               <AnswerRow key={row.href} href={row.href} fact={row.label} />

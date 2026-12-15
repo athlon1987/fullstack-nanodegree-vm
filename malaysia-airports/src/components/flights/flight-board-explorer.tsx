@@ -45,13 +45,19 @@ import { useFlightDirection } from './flight-direction';
 import { FlightWatcher } from './flight-watcher';
 import { toSavedFlight } from './saved-flight';
 
-/** Rows added to the DOM per frame while a list catches up with a new page (see `painted`). */
-const ROW_CHUNK = 5;
+/**
+ * Rows added to the DOM per frame while a list catches up with a new page (see `painted`).
+ * Round 15 verify (L-7, F-T12): 3, was 5. Once the shared `:has()` rules were gone, a frame that adds
+ * rows cost style for the new rows (about 24 elements each) plus a layout of the list, 50 to 66 ms at
+ * 4x CPU with 5 rows (Long Animation Frame entries: style and layout, no script of note); 3 rows keep
+ * each frame under 50 ms. The page still arrives within a few frames, out of view or under the button.
+ */
+const ROW_CHUNK = 3;
 /**
  * Polish X1 (F-T12): rows per frame while the rows that ease in are being added ("Show 30 more":
- * the page's first 8), so each frame starts fewer rising rows' layers.
+ * the page's first 8), so each frame starts fewer rising rows' layers. Round 15 verify (L-7): 2, was 3.
  */
-const ANIMATED_CHUNK = 3;
+const ANIMATED_CHUNK = 2;
 
 /**
  * Round 6 (G8 item 9): the loading message and the empty board start at the left from sm up. When
@@ -359,7 +365,7 @@ function BoardView({ airport, params }: { airport: Airport; params: BoardParams 
   const updates = list && fresh ? listChanges(list.ids, fresh.ids) : 0;
 
   /*
-   * Rows added to a list (a page, the earlier flights, the next day) reach the DOM five at a time, a
+   * Rows added to a list (a page, the earlier flights, the next day) reach the DOM three at a time, a
    * frame apart, so no task lays out a whole page at once (spec 5.9 and F-T12: no long task over
    * 50 ms while a page is added; 30 rows in one commit measured 82 to 93 ms at 4x CPU). A new list
    * (the first answer, a filter) renders its first 30 rows at once, in the block the loading state

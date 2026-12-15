@@ -8,7 +8,7 @@ import { localAirport, airportSectionMetadata, loadAirportPage, sectionStaticPar
 import { SectionHead, SectionMain, sectionLabel } from '@/components/airport/section-frame';
 import { SourcesDisclosure } from '@/components/common/sources-disclosure';
 import { TranslationNotice } from '@/components/common/translation-notice';
-import { directoryAreas, directoryLevels, directoryViews, listingAsOf, listingCategoryLabels, needsTranslationNotice } from '@/components/commerce/commerce-view.server';
+import { directoryAreas, directoryLevels, directoryViews, listingAsOf, listingCategoryLabels, needsTranslationNotice, officialDirectorySourceIds } from '@/components/commerce/commerce-view.server';
 import { OutletDirectory } from '@/components/commerce/outlet-directory';
 import { sectionPath } from '@/components/shell/sections';
 import { I18nPageScope } from '@/lib/i18n/page-scope';
@@ -97,7 +97,7 @@ async function ShopDine({ params }: { params: AirportPageParams }) {
         <SourcesDisclosure
           t={t}
           airport={{ name: airportName(airport.slug, lang), gapsHref: gapsHref(airport.slug) }}
-          groups={[{ sources: resolveSources([...listingIds, ...content.outlets.flatMap((outlet) => outlet.sources)]), supports }]}
+          groups={[{ sources: resolveSources([...new Set([...listingIds, ...content.outlets.flatMap((outlet) => outlet.sources), ...officialDirectorySourceIds(airport.slug)])]), supports }]}
           // Round 15 verify (V3-08, V5-12; HO-4): the tiles' labels said once here, not in a line above the logo wall.
           notes={{ heading: t('commercePages.r15.labelsHeading'), id: 'shop-dine-labels-note', content: <p className="type-body-sm mt-1 text-ink-2">{t('commercePages.r15.labelsNote')}</p> }}
           id="shop-dine-sources"

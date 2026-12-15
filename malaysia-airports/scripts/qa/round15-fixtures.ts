@@ -193,6 +193,9 @@ function factDrafts(): Draft[] {
     for (const outlet of content.outlets) drafts.push({ kind: 'outlet', id: outlet.id, airport: slug, needles: [outlet.name], hints: at('/shop-dine', `/shop-dine/${outlet.slug}`) });
     for (const option of content.transport) drafts.push({ kind: 'transport', id: option.id, airport: slug, needles: [option.name.en], hints: at('/transport', '/transit', '') });
     for (const park of content.carParks) drafts.push({ kind: 'car-park', id: park.id, airport: slug, needles: [park.name.en], hints: at('/parking', '') });
+    // Round 15 verify (V3-01, S0-3): the fixture also holds `car-park-attribute` records (bays, features and
+    // announced rate bands, each with its car park's name as context), written by hand from the round-14 page
+    // text the verifiers recorded. Regenerating the fixture drops them: carry them over.
     for (const notice of content.notices) drafts.push({ kind: 'notice', id: notice.id, airport: slug, needles: [notice.title.en], hints: ['/en/notices', ...at('')] });
     for (const place of content.maps.length ? getPlaces(slug) : []) {
       // "Heinemann Duty Free (S5-1a-01a)": the directory names the brand and shows the lot apart.

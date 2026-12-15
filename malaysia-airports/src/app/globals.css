@@ -562,24 +562,15 @@
     --glass-dark-alpha: 72%;
     --scrim-text-alpha: 78%;
     --scrim-edge-alpha: 35%;
-    /* Redesign 1b: the feathered scrim under a hero's words, and the veil under the header over a
-       hero (lighter on phones, where the header holds only the logo and the airport pill on its
-       own ground; the text alpha from 768 px, where the navigation links sit on it). Polish 1b:
-       60 % on phones (was 52 %), because the home photograph now has white canopy rims under the
-       wordmark: 4.02:1 at 52 %, 5.2:1 at 60 % over pure white. */
+    /* Redesign 1b: the feathered scrim under a hero's words. (Round 15 verify, L-6: the veil under
+       the header over a hero, `--scrim-header-alpha`, left with the round-15 home.) */
     --scrim-feather-alpha: 70%;
-    --scrim-header-alpha: 60%;
     --glass-blur: 20px;
     /* Patterns are masks, so they take any token colour. */
     --pattern-tabur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M11 6.5 12.2 9.8 15.5 11 12.2 12.2 11 15.5 9.8 12.2 6.5 11 9.8 9.8zM33 28.5 34.2 31.8 37.5 33 34.2 34.2 33 37.5 31.8 34.2 28.5 33 31.8 31.8z'/%3E%3Ccircle cx='33' cy='11' r='1'/%3E%3Ccircle cx='11' cy='33' r='1'/%3E%3C/svg%3E");
     --pattern-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M0 3h12M0 9h12M15 0v12M21 0v12M3 12v12M9 12v12M12 15h12M12 21h12' fill='none' stroke='%23000'/%3E%3C/svg%3E");
     /* Round 14: the action link's trailing chevron (Lucide `chevron-right`), a mask over currentColor. */
     --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
-  }
-  @media (min-width: 48rem) {
-    :root {
-      --scrim-header-alpha: var(--scrim-text-alpha);
-    }
   }
 
   /* The board and media scopes share the dark values, so every component works on them unchanged. */
@@ -1702,15 +1693,6 @@
     transparent 100%
   );
 }
-@utility scrim-left {
-  background-image: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--color-scrim) var(--scrim-text-alpha), transparent) 0%,
-    color-mix(in srgb, var(--color-scrim) var(--scrim-text-alpha), transparent) 40%,
-    color-mix(in srgb, var(--color-scrim) var(--scrim-edge-alpha), transparent) 72%,
-    transparent 100%
-  );
-}
 @utility scrim-top {
   background-image: linear-gradient(
     to bottom,
@@ -1806,16 +1788,6 @@
       display: none;
     }
   }
-}
-/* The veil under the site header where a hero runs up beneath it: `--scrim-header-alpha` to the
-   bottom of the header, fading out 6rem below it. */
-@utility scrim-header {
-  background-image: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--color-scrim) var(--scrim-header-alpha), transparent) 0,
-    color-mix(in srgb, var(--color-scrim) var(--scrim-header-alpha), transparent) var(--spacing-header),
-    transparent calc(var(--spacing-header) + 6rem)
-  );
 }
 @utility scrim-full {
   background-color: color-mix(in srgb, var(--color-scrim) var(--scrim-edge-alpha), transparent);
@@ -2648,10 +2620,8 @@ html:where([data-motion='reduce'], [data-motion='reduced'])::view-transition-new
     border: 1px solid CanvasText;
   }
   .scrim-bottom,
-  .scrim-left,
   .scrim-top,
-  .scrim-full,
-  .scrim-header {
+  .scrim-full {
     display: none;
   }
 }
@@ -3432,6 +3402,8 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
 :is(.local-nav-name, .corp-nav-name) {
   display: inline-flex;
   min-height: 2.75rem;
+  /* Round 15 verify (V4-09): a short name ("KLIA", 42 px) still gives a 44 px wide target. */
+  min-width: 2.75rem;
   align-items: center;
   font-size: 1.1875rem;
   line-height: 1.26;

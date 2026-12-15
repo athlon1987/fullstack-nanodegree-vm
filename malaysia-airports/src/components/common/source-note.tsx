@@ -105,9 +105,10 @@ function SourceItems({ sources, citedBy }: Pick<SourceNoteProps, 'sources' | 'ci
               ) : (
                 t('provenance.publishedBy', { publisher })
               )}
-              {' · '}
+              {/* Round 15 verify (V5-05): a no-break space holds each "·" to the word before it. */}
+              {'\u00a0· '}
               {t('freshness.retrieved', { date: formatDate(source.retrieved, lang) })}
-              {source.asOf ? ` · ${t('freshness.asOf', { date: formatAsOf(source.asOf, lang) })}` : source.undated ? ` · ${pick(UNDATED_LABEL, lang)}` : null}
+              {source.asOf ? `\u00a0· ${t('freshness.asOf', { date: formatAsOf(source.asOf, lang) })}` : source.undated ? `\u00a0· ${pick(UNDATED_LABEL, lang)}` : null}
               {source.asOfNote ? ` (${pick(source.asOfNote, lang)})` : null}
             </span>
             {source.note ? <span className="block italic">{pick(source.note, lang)}</span> : null}

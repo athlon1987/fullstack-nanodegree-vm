@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/client';
 import { Icon, type IconName } from './icon';
@@ -73,6 +73,13 @@ export function SearchField({
   const ref = useRef<HTMLInputElement>(null);
   const s = SIZES[size];
 
+  // Whether the clear button shows: the controlled value, or for an uncontrolled field its own
+  // record of the text. State rather than a `group-has-[input:placeholder-shown]` rule, whose `:has()`
+  // under the unscoped `.group` made Chrome restyle most of the document on every DOM insertion
+  // (round 15 verify, L-7: board pages and the directory filters).
+  const [uncontrolledText, setUncontrolledText] = useState(Boolean(defaultValue));
+  const hasText = value !== undefined ? value !== '' : uncontrolledText;
+
   // Text typed before hydration stays in the DOM (React does not overwrite it while hydrating)
   // but not in the parent's state, so the next render would erase it. Hand it over once.
   const adopted = useRef(false);
@@ -80,13 +87,18 @@ export function SearchField({
     if (adopted.current) return;
     adopted.current = true;
     const input = ref.current;
-    if (input && value !== undefined && input.value !== value) onValueChange?.(input.value);
+    if (!input) return;
+    if (value !== undefined && input.value !== value) onValueChange?.(input.value);
+    else if (value === undefined && input.value !== '') setUncontrolledText(true);
   }, [value, onValueChange]);
 
   const clear = () => {
     const input = ref.current;
     if (!input) return;
-    if (value === undefined) input.value = '';
+    if (value === undefined) {
+      input.value = '';
+      setUncontrolledText(false);
+    }
     onValueChange?.('');
     onClear?.();
     input.focus();
@@ -116,7 +128,10 @@ export function SearchField({
             placeholder=" "
             aria-describedby={hint ? `${inputId}-hint` : undefined}
             {...(value !== undefined ? { value } : { defaultValue })}
-            onChange={(event) => onValueChange?.(event.target.value)}
+            onChange={(event) => {
+              if (value === undefined) setUncontrolledText(event.target.value !== '');
+              onValueChange?.(event.target.value);
+            }}
             className={cn(
               'peer block w-full min-w-0 appearance-none rounded-pill bg-transparent pr-2 text-ink outline-none',
               s.input,
@@ -149,7 +164,10 @@ export function SearchField({
           type="button"
           onClick={clear}
           aria-label={t('common.actions.clear')}
-          className="mr-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-fast group-has-[input:placeholder-shown]:hidden hover:bg-fill hover:text-ink touch:size-11"
+          className={cn(
+            'mr-1.5 size-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink touch:size-11',
+            hasText ? 'inline-flex' : 'hidden',
+          )}
         >
           <Icon name="x" size="sm" strokeWidth={2} />
         </button>

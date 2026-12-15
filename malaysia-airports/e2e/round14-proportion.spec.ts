@@ -39,7 +39,8 @@ interface Listed {
  * Round 15 (I2, spec 4 and 3.x): most round-14 listed grids left their pages with the calm redesign:
  * car-park, transit, transfer and facility cards became one card of rows (PG-T7, PG-T9, Transit,
  * PG-T11 in `round15-sections`), the help centre's, Company overview's, hubs' and Sections' grids are
- * S0's equal `TileGrid` (PG-T3, LG-T3 and the text-spacing tests of `round15-airport`, `round15-content`),
+ * S0's equal `TileGrid` (PG-T3; `round15-airport` "LG-T3 and WCAG 1.4.12 on the hubs and sections: text spacing
+ * and 125 % text" (round 15 verify, V1-06); `round15-content`),
  * the guides' and corporate cards are tiles and rows (`round15-content` "C1/C2 text spacing"), and the
  * lounges are tiles checked for equal heights in `round14-directory`. The grids that remain listed:
  */

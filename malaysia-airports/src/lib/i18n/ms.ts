@@ -258,7 +258,6 @@ export const ms: Dictionary = {
   provenance: {
     title: 'Cara membaca panduan ini',
     // Round 2 (A-14): one statement for a list whose items share a provenance; exceptions keep their tag.
-    unlessMarked: 'melainkan ditanda sebaliknya',
     official: {
       label: 'Rasmi',
       short: 'Rasmi',

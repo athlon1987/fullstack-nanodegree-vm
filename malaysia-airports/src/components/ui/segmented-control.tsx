@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Icon, type IconKey } from './icon';
 
@@ -57,6 +57,11 @@ export function SegmentedControl<T extends string = string>({
 }: SegmentedControlProps<T>) {
   const generated = useId();
   const group = name ?? generated;
+  // The checked option is styled from `data-checked` (the controlled value, or the uncontrolled
+  // field's own record), not a `has-[:checked]` rule: `:has()` utilities in the shared stylesheet made
+  // Chrome restyle most of the document on every DOM insertion (round 15 verify, L-7).
+  const [uncontrolled, setUncontrolled] = useState(defaultValue);
+  const current = value !== undefined ? value : uncontrolled;
   return (
     <fieldset className={cn('min-w-0', block && 'w-full', className)}>
       <legend className={cn(showLabel ? 'type-body-sm mb-1.5 font-semibold text-ink' : 'sr-only')}>{label}</legend>
@@ -78,12 +83,14 @@ export function SegmentedControl<T extends string = string>({
         {options.map((option) => (
           <label
             key={option.value}
+            data-checked={current === option.value ? '' : undefined}
             className={cn(
               'relative flex flex-1 items-center justify-center gap-2 rounded-[1.375rem] px-3.5 text-center font-semibold [overflow-wrap:normal] text-ink-2 transition-[background-color,color,box-shadow] duration-fast select-none',
               size === 'lg' ? 'min-h-13 text-base sm:px-5' : 'min-h-11 text-sm sm:text-base',
-              'hover:bg-fill-hover hover:text-ink has-[:checked]:bg-ink has-[:checked]:text-page has-[:checked]:shadow-sm',
-              'has-[:focus-visible]:focus-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:text-ink-3',
-              'forced-colors:has-[:checked]:forced-color-adjust-none forced-colors:has-[:checked]:bg-[Highlight] forced-colors:has-[:checked]:text-[HighlightText]',
+              'hover:bg-fill-hover hover:text-ink data-checked:bg-ink data-checked:text-page data-checked:shadow-sm',
+              'has-[:focus-visible]:focus-ring',
+              option.disabled && 'cursor-not-allowed text-ink-3',
+              'forced-colors:data-checked:forced-color-adjust-none forced-colors:data-checked:bg-[Highlight] forced-colors:data-checked:text-[HighlightText]',
             )}
           >
             <input
@@ -94,7 +101,13 @@ export function SegmentedControl<T extends string = string>({
               className="sr-only"
               {...(value !== undefined
                 ? { checked: value === option.value, onChange: () => onValueChange?.(option.value) }
-                : { defaultChecked: defaultValue === option.value, onChange: () => onValueChange?.(option.value) })}
+                : {
+                    defaultChecked: defaultValue === option.value,
+                    onChange: () => {
+                      setUncontrolled(option.value);
+                      onValueChange?.(option.value);
+                    },
+                  })}
             />
             {option.icon ? <Icon name={option.icon} size="sm" strokeWidth={1.75} /> : null}
             <span className="flex flex-col leading-tight">

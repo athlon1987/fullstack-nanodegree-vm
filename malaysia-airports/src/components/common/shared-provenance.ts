@@ -2,7 +2,7 @@ import type { Provenance } from '@/content/types';
 
 /**
  * The provenance most items of a list share, if it covers at least half of them (round 2, A-14).
- * Stated once with `ProvenanceDefault`; only the other items keep their own tag.
+ * Said once, in the page's Sources and dates (round 15, HO-4); only the other items keep their own tag.
  */
 export function sharedProvenance(items: readonly { provenance: Provenance }[]): Provenance | undefined {
   const counts = new Map<Provenance, number>();

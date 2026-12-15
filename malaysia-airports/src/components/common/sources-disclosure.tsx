@@ -142,11 +142,13 @@ function SourceEntry({ t, source, supports }: { t: Translator; source: Source; s
   const publisherForeign = sourcePublisherIsForeign(source, lang);
   const dates = [t('freshness.retrieved', { date: formatDate(source.retrieved, lang) }), source.asOf ? t('freshness.asOf', { date: formatAsOf(source.asOf, lang) }) : source.undated ? pick(UNDATED_LABEL, lang) : null]
     .filter(Boolean)
-    .join(' · ');
+    .join('\u00a0· ');
   const titleText = <span lang={titleForeign ? 'en' : undefined}>{title}</span>;
   return (
     <li className="type-body-sm py-1 text-ink-2">
-      {supports?.length ? <span className="text-ink">{formatList([...supports], lang)} · </span> : null}
+      {/* Round 15 verify (V5-05): each "·" is held to the word before it by a no-break space, so a
+          wrapped line starts with the next item, never with the separator. */}
+      {supports?.length ? <span className="text-ink">{formatList([...supports], lang)}{'\u00a0· '}</span> : null}
       {source.url.startsWith('/') ? (
         <LocaleLink href={source.url} className="link text-ink">
           {titleText}
@@ -156,9 +158,9 @@ function SourceEntry({ t, source, supports }: { t: Translator; source: Source; s
           {titleText}
         </ExternalLink>
       )}
-      {' · '}
+      {'\u00a0· '}
       <span lang={publisherForeign ? 'en' : undefined}>{publisher}</span>
-      {` · ${dates}`}
+      {`\u00a0· ${dates}`}
     </li>
   );
 }

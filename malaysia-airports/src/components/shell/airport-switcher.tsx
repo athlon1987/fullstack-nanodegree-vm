@@ -72,6 +72,12 @@ export function AirportSwitcherButton({ variant = 'header', then, className }: A
     for (const name of FIRST_PAINT_AIRPORT_ATTRIBUTES) document.documentElement.removeAttribute(name);
     document.documentElement.style.removeProperty('--chosen-airport-label');
   }, [settled]);
+  // The header row's `data-no-airport` (see `SiteHeader`) follows the stored choice once it is known.
+  const headerVariant = variant === 'header';
+  useEffect(() => {
+    if (!headerVariant || !hydrated) return;
+    buttonRef.current?.closest('[data-header-row]')?.toggleAttribute('data-no-airport', !choice);
+  }, [headerVariant, hydrated, choice]);
   const common = {
     type: 'button' as const,
     'aria-haspopup': 'dialog' as const,
@@ -143,8 +149,6 @@ export function AirportSwitcherButton({ variant = 'header', then, className }: A
         data-airport-switcher="header"
         data-airport-state={state}
         data-early-overlay={then || sections ? undefined : 'airport'}
-        // Lets the header make room for "Choose airport" on narrow screens (see `SiteHeader`).
-        data-no-airport={choice ? undefined : ''}
         className={cn(
           // The mockups' `.apt`: a 40 px pill, 14 px semibold, pin and chevron at 16 px; `.apt.quiet`
           // (Change): 36 px, white, a 1 px line, medium weight, no chevron.

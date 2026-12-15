@@ -558,6 +558,15 @@ const OFFICIAL_DIRECTORIES: Readonly<Record<string, readonly { key: OfficialLink
   ],
 };
 
+/**
+ * The airport's official directory pages as source ids (round 15 verify, V3-07): the Sources and dates of
+ * Shops and food lists them all, so Malaysia Airports' services directory (no outlet cites it) stays
+ * linked from the site as it was in round 14's "At a glance".
+ */
+export function officialDirectorySourceIds(slug: string): string[] {
+  return (OFFICIAL_DIRECTORIES[slug] ?? []).map((entry) => entry.source).filter((id) => Boolean(getSource(id)));
+}
+
 /** The airport's own page on the passenger website, from its sources or its gaps note. */
 export function officialAirportPage(content: AirportContent): string {
   const gaps = content.guidesNotes.find((note) => note.id === `${content.airport.slug}-content-gaps`);

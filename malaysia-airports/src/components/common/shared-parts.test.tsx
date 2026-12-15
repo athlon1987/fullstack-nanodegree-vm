@@ -152,7 +152,7 @@ describe('SourcesDisclosure (HO-4, HO-5)', () => {
     // Each source names what it supports, and links to itself.
     const items = [...details.querySelectorAll('ol > li')];
     expect(items).toHaveLength(sources.length);
-    expect(items[0].textContent).toMatch(/^KLIA Ekspres fares · /);
+    expect(items[0].textContent).toMatch(/^KLIA Ekspres fares\u00a0· /);
     expect(details.querySelector('ol')?.getAttribute('aria-labelledby')).toBe('sources-group-0');
   });
 

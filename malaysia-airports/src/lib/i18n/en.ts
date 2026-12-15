@@ -261,7 +261,6 @@ export const en = {
   provenance: {
     title: 'How to read this guidance',
     // Round 2 (A-14): one statement for a list whose items share a provenance; exceptions keep their tag.
-    unlessMarked: 'unless marked otherwise',
     official: {
       label: 'Official',
       short: 'Official',

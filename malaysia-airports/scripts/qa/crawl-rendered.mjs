@@ -121,7 +121,18 @@ for (const [target, frags] of byTarget) {
   await fragPage.goto(target, { waitUntil: 'load' });
   await fragPage.waitForTimeout(700);
   for (const frag of frags) {
-    const found = await fragPage.evaluate((id) => Boolean(document.getElementById(id)), frag);
+    // Round 15 verify (V3-11, FX-B's A-6): wait up to 3 s for the fragment's element (the board renders
+    // its end marker and its rows after hydration) instead of checking once 700 ms after load.
+    const wait = () => fragPage.waitForFunction((id) => Boolean(document.getElementById(id)), frag, { timeout: 3000 }).then(() => true, () => false);
+    let found = await wait();
+    // A board row is rendered when the address names it (the flight page links back to it), not on a
+    // load without the fragment: load the link itself before declaring it missing.
+    if (!found) {
+      await fragPage.goto('about:blank');
+      await fragPage.goto(`${target}#${frag}`, { waitUntil: 'load' });
+      found = await wait();
+      await fragPage.goto(target, { waitUntil: 'load' });
+    }
     if (!found) missingAnchors.push({ link: `${target}#${frag}`, from: [...(links.get(`${target}#${encodeURIComponent(frag)}`) ?? links.get(`${target}#${frag}`) ?? [])].slice(0, 3) });
   }
 }

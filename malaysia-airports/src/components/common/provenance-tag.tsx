@@ -2,7 +2,6 @@
 
 import type { HTMLAttributes } from 'react';
 import type { Provenance } from '@/content/types';
-import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n/client';
 import { ProvenanceTagView } from './provenance-tag-view';
 
@@ -25,16 +24,4 @@ export interface ProvenanceTagProps extends HTMLAttributes<HTMLSpanElement> {
 export function ProvenanceTag({ provenance, length = 'full', ...rest }: ProvenanceTagProps) {
   const t = useT();
   return <ProvenanceTagView provenance={provenance} label={t(`provenance.${provenance}.${length === 'short' ? 'short' : 'label'}`)} {...rest} />;
-}
-
-/** "[Official] unless marked otherwise": the shared provenance of a list, said once (round 2, A-14). */
-export function ProvenanceDefault({ provenance, className }: { provenance: Provenance; className?: string }) {
-  const t = useT();
-  return (
-    // 14 px ink (round 15, BU-6a): said once above a list, it is not small print.
-    <p data-provenance-default={provenance} className={cn('type-body-sm flex flex-wrap items-center gap-x-1.5 gap-y-1 text-ink', className)}>
-      <ProvenanceTag provenance={provenance} length="short" />
-      <span>{t('provenance.unlessMarked')}</span>
-    </p>
-  );
 }

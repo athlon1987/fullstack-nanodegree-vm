@@ -195,6 +195,22 @@ I2)" comment, or answered by a stream's named replacement.
 | `speed-round5.spec.ts:215` (second rewrite) | "Personalise these steps" opening while the chunks fail | the placeholder keeps `#needs-control` while they fail; once they load, the closed disclosure opens |
 | `site-tree.completeness.test.ts` (CM-T1) | the partial form | the full form (above) |
 
+## SU-T2 relaxations
+
+*Added by the verification (round15-verify.md V1-04, FX-B request I-1).* Spec SU-T2 allows only the relaxations
+it names (A-T6's demonstration line count, the round-14 alert tests run with `MA_DEMO_ALERT=on` or rewritten to
+the default, the P-T1 grid list, S-T7 measured after "Show all", F-T13 re-measured under the local nav). Round 15
+changed three more thresholds; one of them hid a real shrink of the phone map, which is now fixed instead.
+
+| Test | Threshold | Status | Reason |
+|---|---|---|---|
+| `e2e/layout-round4.spec.ts:83` | terminal map's share of the phone's first screen ≥ 60 % (relaxed to 50 % in round 15) | **restored to 60 %** | the page was fixed (the hint no longer wraps the controls on phones): KLIA plan 60.7 % at 390 × 844, EN and MS (V1-04) |
+| `e2e/layout-round4.spec.ts:83` | plan top y ≤ 300 → ≤ 300 + 48 | kept | the airport local nav (48 px) sits above every section page (spec 2.4, LN-1) |
+| `e2e/round14-motion.spec.ts:389` (M-T3) | reveals in the sitemap HTML > paths.length → > 40 | kept | spec 1.4: the pages are shorter and have fewer reveal blocks |
+| `e2e/round14-type.spec.ts:342` | Help centre h2 count > 5 → > 0 | kept | spec 3.13: Help is a short hub of tiles |
+
+Lead amendment L-7 keeps F-T12 and S-T7 at their thresholds (50 ms long tasks, 200 ms INP); neither is relaxed.
+
 ## Measurements
 
 - **Route table** (build `.next-r15i2` against S0.1's baseline build of HEAD `93494fd`): every old route keeps its
@@ -451,6 +467,12 @@ Governance 17 / 18 at 1440 and 13 / 15 at 390, no repeated path, in both languag
 **Worst CLS 0.0005** (most 0). The two tiny shifts left are horizontal, at load, on airport pages at 1440: the
 header button's label turns from "Choose airport" to "Change" once the page's path is read (0.0005), and the
 hub clock's placeholder ("UTC+8") is wider than the time that replaces it (0.0001).
+*Corrected by the verification (round15-verify.md V2-12, FX-B request I-2).* The two shifts happen at every
+width, not only at 1440: at 390 under 6× CPU the clock moved " airport time" by 0.00024 on every load and the
+button's swap added 0.00179 on some, enough to fail LN-T2 (CLS 0 while the Sections panel opens) under load.
+Both are fixed (L-9): the button is "Change" from the first paint on airport pages (the first-paint head
+script, `src/components/shell/first-paint-script.ts`) and the clock's placeholder is "--:--" in a slot sized by
+"00:00".
 
 **First-load JavaScript** (`scripts/qa/first-load-js.mjs`, gzip KB) against round 14 (X3, `round14.md`) and against
 HEAD `a5472a6` (the start of round 15, SU-T4's reference: at most +6 KB per route). The board is back within SU-T4

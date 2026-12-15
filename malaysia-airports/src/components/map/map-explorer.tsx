@@ -1019,7 +1019,8 @@ function MapWorkspace({
             column; on a phone they keep their rows (the list is the sheet over the plan). */}
         <div className="flex min-w-0 flex-col gap-6 max-lg:contents lg:col-start-1 lg:row-start-2">
           <div id="map-search" className="min-w-0 max-lg:col-start-1 max-lg:row-start-2">
-            <div role="search">
+            {/* Round 15 verify (V4-10): the landmark is named, as the site's other search landmarks are. */}
+            <div role="search" aria-label={t('mapPages.search.label')}>
               <SearchField
                 label={t('mapPages.search.label')}
                 value={search}

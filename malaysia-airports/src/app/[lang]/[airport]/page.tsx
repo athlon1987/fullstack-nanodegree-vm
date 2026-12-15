@@ -138,10 +138,14 @@ async function Hub({ params }: { params: AirportPageParams }) {
         name={airport.name}
         line={
           template === 'directory' ? (
-            `${pick(CLASSIFICATION_LABELS[airport.classification], lang)} · ${place}`
+            `${pick(CLASSIFICATION_LABELS[airport.classification], lang)}\u00a0· ${place}`
           ) : (
             <>
-              {place} <HubClock timeZone={airport.timezone} lead="· " />
+              {/* Round 15 verify (V5-05): the separator stays with the place (a no-break space before it),
+                  so a wrapped line starts with the time, never with "·". */}
+              {place}
+              {'\u00a0· '}
+              <HubClock timeZone={airport.timezone} />
             </>
           )
         }

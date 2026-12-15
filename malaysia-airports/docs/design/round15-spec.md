@@ -215,8 +215,8 @@ that was already tighter; Malay adds 7.5 %. A budget changes only by a spec chan
 
 At 1440: the home is at most **3,300 px**, every hub at most **2,600 px**, the footer at most
 **680 px**, and **no page shows more on desktop than on the phone**: a list closed on the phone is
-closed on desktop, and no page is more than 10 % taller at 1440 than at 390 (**lead amendment L-5,
-2026-12-14:** the terminal map is exempt from this ratio, BU-1r; the round-12 rule, the drawing is the
+closed on desktop, and no page is more than 10 % taller at 1440 than at 390 (**Lead amendment L-5
+(2026-12-14):** the terminal map is exempt from this ratio, BU-1r; the round-12 rule, the drawing is the
 page, full width, at least 72vh, `map.spec.ts:85`, wins) (today corporate About is
 10,945 px on desktop against 10,349 on the phone, because the desktop opens every list).
 
@@ -228,7 +228,7 @@ page, full width, at least 72vh, `map.spec.ts:85`, wins) (today corporate About 
 | Airport hub | 13 / 34 | **19** | **23** |
 | National picker, coming-soon page, directory-only hub | 10 / 20 | **15** | **18** |
 | Index hubs (Help, Travel guides, Company overview) | 11 to 12 / 22 to 27 | **21** | **25** |
-| Section page whose answer is a list (board, directory, map; **lead amendment L-3, 2026-12-14:** and Facilities, whose answer is a list of kinds) | 14 to 24 / 28 to 41 | **24** | **34** |
+| Section page whose answer is a list (board, directory, map; **Lead amendment L-3 (2026-12-14):** and Facilities, whose answer is a list of kinds) | 14 to 24 / 28 to 41 | **24** | **34** |
 | Other section pages, flight detail, outlet, meeting | 10 to 16 / 24 to 29 | **18** | **24** |
 | Documents, utility pages, `/airports` | 8 to 17 / 17 to 35 | **15** | **18** |
 
@@ -552,6 +552,10 @@ Phone 390
 - **LN-1d Pangkor-type airports** (no offered section) show the name only: no Sections button.
 - **LN-1e Index pages keep Sections.** On the airport hub and the company overview the Sections button
   stays: it is still useful once the grid has scrolled away. One rule for both local navs.
+- **Lead amendment L-8 (2026-12-14):** the local nav's Sections control has a server-rendered fallback
+  that works without JavaScript (a link to the hub's section grid, `#hub-everything`, in a `<noscript>`
+  in place of the button, which `@media (scripting: none)` hides); with JavaScript the button behaves
+  as above (polish2-round10:42).
 
 **LN-2 Sections panel.** It overlays under the local nav with the page dimmed; nothing moves.
 
@@ -2390,7 +2394,7 @@ article, `/en/about-this-prototype`, `/en/accessibility`, `/en/accessibility/sta
 
 | ID | Check |
 |---|---|
-| CLS-T1 | CLS ≤ 0.01 at 4× CPU on `/en`, `/ms`, `/en/kul`, `/en/kul/transport`, `/en/kul/shop-dine`, `/en/help`, `/en/corporate`, with KLIA chosen before load (so the menus', grid's and footer's airport swap happens after hydration) and with nothing chosen. **Lead amendment L-9 (2026-12-14):** no label change at hydration: on airport pages the header's airport button is "Change" from the first paint (a head script marks the page before the header is parsed; round 15 verify also gives the home's demonstration strip and a remembered airport's name the same treatment, V4-03, V4-08), and the hub clock's placeholder reserves the time's width |
+| CLS-T1 | CLS ≤ 0.01 at 4× CPU on `/en`, `/ms`, `/en/kul`, `/en/kul/transport`, `/en/kul/shop-dine`, `/en/help`, `/en/corporate`, with KLIA chosen before load (so the menus', grid's and footer's airport swap happens after hydration) and with nothing chosen. **Lead amendment L-9 (2026-12-14):** the two micro-shifts at hydration go, at every width (the round-15 verification found them at 390 as well as 1440): on airport pages the header's airport button reads "Change" from the first paint (the route knows the airport; a head script marks the page before the header is parsed, and round 15 verify gives the home's demonstration strip and a remembered airport's name the same treatment, V4-03, V4-08), and the hub clock's placeholder reserves the time's width (tabular digits, "--:--" in a slot sized by "00:00") |
 | CLS-T2 | Opening and closing each menu, the Sections panels and the chooser moves no page content (overlay; layout-shift entries 0 outside input) |
 | CLS-T3 | The header's hide and reveal on airport and corporate pages and the footer's two renderings cause no layout shift; "Show all 214" shifts nothing above the button |
 | CLS-T4 | Every existing CLS test passes at its current threshold (round-14 W-T3 list); `scripts/qa/layout-shift.mjs` max ≤ round 14's |
@@ -2413,7 +2417,7 @@ article, `/en/about-this-prototype`, `/en/accessibility`, `/en/accessibility/sta
 | ID | Check |
 |---|---|
 | SU-T1 | `tsc`, `eslint`, `vitest` pass with 0 errors; the full Playwright suite passes in both projects. **No spec file is deleted.** Every assertion removed because its block is gone is replaced by one that checks the block's new home or its absence on purpose; the mapping (old file:line → new file:line) is in the fix logs |
-| SU-T2 | No existing threshold is relaxed except those this spec changes on purpose (A-T6 demonstration line count; round-14 alert tests that assert the demonstration on every page, now run with `MA_DEMO_ALERT=on` or rewritten to the default; the round-14 P-T1 grid list; S-T7 measured after "Show all"; F-T13 re-measured under the local nav); each is listed in `round15.md` |
+| SU-T2 | No existing threshold is relaxed except those this spec changes on purpose (A-T6 demonstration line count; round-14 alert tests that assert the demonstration on every page, now run with `MA_DEMO_ALERT=on` or rewritten to the default; the round-14 P-T1 grid list; S-T7 measured after "Show all"; F-T13 re-measured under the local nav); each is listed in `round15.md`. **Lead amendment L-7 (2026-12-14):** F-T12 (board append, long tasks ≤ 50 ms) and S-T7 (directory filter INP ≤ 200 ms) keep their thresholds; their cause is found and fixed, or, where it cannot be, documented with measurements and cause |
 | SU-T3 | The `next build` route table shows every page route with the same marker as at HEAD; the three new routes are static (`○` or `●`); no route becomes dynamic; `shop-dine` stays `ensureStatic = 'navigation'` |
 | SU-T4 | First-load JS per route not above HEAD's + 6 KB gzip (the menus' client component, shared); routes that lose the concierge button and the mode tabs should fall; each crossing is listed. HEAD is `93494fd` (line 6). **Lead amendment L-6 (2026-12-14):** the Flights picker's +24.7 KB is fixed by loading its field lazily, as the home's hero search does; for the routes at +6.1 to +7.0 KB the shared cause is found and trimmed where reasonable, else documented with its numbers; dead CSS is removed and the first-load CSS figure reported |
 | SU-T5 | Lighthouse on the 6 `lighthouserc.json` URLs, 3 runs each: median performance and LCP not worse than round 14's report by more than 3 points / 150 ms; CLS ≤ 0.1; TBT ≤ 200 ms |

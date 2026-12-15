@@ -7,8 +7,9 @@
  *
  * Usage: node scripts/qa/layout-shift.mjs [BASE_URL] [runs=3] [verbose]
  * Environment: CPU=4 slows the CPU 4x; with it, NET=1 adds a slow network (150 ms, 1.6 Mbit/s down).
- * PATHS=/en/kul/parking,/en/kul/transport measures other pages (default /en,/ms); VIEWPORTS=desktop
- * (or a comma list of phone, pixel7, desktop) limits the viewports (default all three).
+ * PATHS=/en/kul/parking,/en/kul/transport measures other pages (default /en,/ms, plus the KLIA board on
+ * 412 and 430 px phones, round 15 verify V4-01); VIEWPORTS=desktop (or a comma list of phone, pixel7,
+ * phone430, desktop) limits the viewports (default phone, pixel7 and desktop; the board adds phone430).
  * Target: 0.1 or less (the brief); the home has measured 0 since round three.
  */
 import { chromium, devices } from '@playwright/test';
@@ -24,7 +25,15 @@ const cases = [];
 for (const path of PATHS) {
   if (VIEWPORTS.has('phone')) cases.push(['phone 390x844', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }, path]);
   if (VIEWPORTS.has('pixel7')) cases.push(['Pixel 7 412x839', { ...devices['Pixel 7'] }, path]);
+  if (VIEWPORTS.has('phone430')) cases.push(['phone 430x932', { ...devices['Pixel 7'], viewport: { width: 430, height: 932 } }, path]);
   if (VIEWPORTS.has('desktop')) cases.push(['desktop 1440x900', { viewport: { width: 1440, height: 900 } }, path]);
+}
+// Round 15 verify (V4-01, FX-B's A-7): the board's toolbar wrapped differently before and after
+// hydration between about 410 and 470 px (CLS 0.22), a width none of the other checks used. With the
+// default paths the KLIA board is measured on the Pixel 7 (412 x 839) and at 430 x 932 as well.
+if (!process.env.PATHS) {
+  if (!process.env.VIEWPORTS || VIEWPORTS.has('pixel7')) cases.push(['Pixel 7 412x839', { ...devices['Pixel 7'] }, '/en/kul/flights']);
+  if (!process.env.VIEWPORTS || VIEWPORTS.has('phone430')) cases.push(['phone 430x932', { ...devices['Pixel 7'], viewport: { width: 430, height: 932 } }, '/en/kul/flights']);
 }
 
 const browser = await chromium.launch();

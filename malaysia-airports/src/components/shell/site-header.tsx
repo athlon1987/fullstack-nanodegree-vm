@@ -69,15 +69,19 @@ export function SiteHeader({ lang }: { lang: Lang }) {
 
       <header data-print="hidden" data-site-header="" className="@container sticky top-0 z-40 isolate h-header border-b border-line text-ink dark:border-[rgb(255_255_255/0.1)]">
         <span aria-hidden="true" className={BAR_LAYER} />
-        <div className="group/hdr mx-auto h-full max-w-wide px-4 md:px-6">
+        {/* `data-no-airport`: no airport chosen (the server's state; the airport button keeps it in step once
+            it has read the stored choice). The narrow header reads it to show the logo's symbol alone,
+            an attribute on the row itself rather than a `:has()` rule, which made Chrome restyle the
+            whole document on every DOM insertion (round 15 verify, L-7). */}
+        <div data-header-row="" data-no-airport="" className="group/hdr mx-auto h-full max-w-wide px-4 md:px-6">
           <div className="flex h-full items-center">
             <LocaleLink href="/" aria-label={t('shell.homeLabel', { name: t('common.appName') })} data-logo-tab="" className={cn(MAHB_LOGO_TAB, LOGO_TAB_LIGHT)}>
               {/* Malaysia Airports' own logo, full colour on the link's white tab (round 10, 11). The
                   mockups' size: 30 px on phones, 32 px from 48rem. With no airport chosen, a narrow
                   header (320 px, or 125 % text) shows the tower and aircraft symbol alone, so "Choose
                   airport" fits (A-16). */}
-              <MahbLogo className="h-[1.875rem] md:h-8 @max-[21rem]:group-has-[[data-no-airport]]/hdr:hidden @max-[14rem]:hidden" />
-              <MahbLogo variant="symbol" lazy className="hidden h-[1.875rem] md:h-8 @max-[21rem]:group-has-[[data-no-airport]]/hdr:block @max-[14rem]:block" />
+              <MahbLogo className="h-[1.875rem] md:h-8 @max-[21rem]:group-data-[no-airport]/hdr:hidden @max-[14rem]:hidden" />
+              <MahbLogo variant="symbol" lazy className="hidden h-[1.875rem] md:h-8 @max-[21rem]:group-data-[no-airport]/hdr:block @max-[14rem]:block" />
             </LocaleLink>
             <HeaderMenus className="ml-6" />
             <div className="ml-auto flex min-w-0 items-center gap-1 md:gap-2">

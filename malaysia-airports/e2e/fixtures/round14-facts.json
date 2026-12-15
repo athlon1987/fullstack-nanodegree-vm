@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-13",
- "source": "HEAD 93494fd content layer, checked against its production build (English server HTML); scripts/qa/round15-fixtures.ts, step S0.1",
+ "source": "HEAD 93494fd content layer, checked against its production build (English server HTML); scripts/qa/round15-fixtures.ts, step S0.1; car-park-attribute records (bays, features, announced rate bands) added by the round 15 verification (V3-01, S0-3) from the round-14 page text the verifiers recorded",
  "counts": {
   "facility": 15,
   "facility-lounge": 9,
@@ -9,6 +9,7 @@
   "outlet": 8,
   "transport": 17,
   "car-park": 7,
+  "car-park-attribute": 11,
   "notice": 5,
   "place-facility": 103,
   "place-dine": 94,
@@ -4727,6 +4728,149 @@
     "Airport car park"
    ],
    "foundAtHead": "/en/bki/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-t1-car-park:bays",
+   "airport": "kul",
+   "needles": [
+    "Bays over 5,700"
+   ],
+   "context": [
+    "Terminal 1 Car Park"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-t1-preferred-parking:bays",
+   "airport": "kul",
+   "needles": [
+    "Bays over 300"
+   ],
+   "context": [
+    "Preferred Parking"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-long-term-car-park:bays",
+   "airport": "kul",
+   "needles": [
+    "Bays over 5,200"
+   ],
+   "context": [
+    "Long Term Car Park (LTCP)"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-t1-car-park:feature-cctv",
+   "airport": "kul",
+   "needles": [
+    "24/7 CCTV"
+   ],
+   "context": [
+    "Terminal 1 Car Park"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-t1-car-park:feature-lounge",
+   "airport": "kul",
+   "needles": [
+    "Air-conditioned waiting lounge"
+   ],
+   "context": [
+    "Terminal 1 Car Park"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-t1-car-park:feature-food",
+   "airport": "kul",
+   "needles": [
+    "Restaurants and cafes nearby"
+   ],
+   "context": [
+    "Terminal 1 Car Park"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-t1-car-park:feature-family-bays",
+   "airport": "kul",
+   "needles": [
+    "Dedicated bays for families and ladies"
+   ],
+   "context": [
+    "Terminal 1 Car Park"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "kul-long-term-car-park:feature-shuttle",
+   "airport": "kul",
+   "needles": [
+    "Complimentary shuttle to the terminals"
+   ],
+   "context": [
+    "Long Term Car Park (LTCP)"
+   ],
+   "foundAtHead": "/en/kul/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "pen-premium-parking:rate-1",
+   "airport": "pen",
+   "needles": [
+    "First 4 hours: RM6 an hour"
+   ],
+   "context": [
+    "Premium Parking"
+   ],
+   "foundAtHead": "/en/pen/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "pen-premium-parking:rate-2",
+   "airport": "pen",
+   "needles": [
+    "Hours 5 to 12: RM4 an hour"
+   ],
+   "context": [
+    "Premium Parking"
+   ],
+   "foundAtHead": "/en/pen/parking",
+   "via": "text"
+  },
+  {
+   "kind": "car-park-attribute",
+   "id": "pen-premium-parking:rate-3",
+   "airport": "pen",
+   "needles": [
+    "Hours 13 to 22: RM2 an hour"
+   ],
+   "context": [
+    "Premium Parking"
+   ],
+   "foundAtHead": "/en/pen/parking",
    "via": "text"
   },
   {
