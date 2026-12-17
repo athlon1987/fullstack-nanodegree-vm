@@ -1,4 +1,4 @@
-// 0:21 – 0:30  Beyond KLIA: a flat dot-matrix map of Malaysia, 21 airports as glowing pins.
+// 1:13 – 1:21  Beyond KLIA (after the take-off; opens close on KLIA): a flat dot-matrix map of Malaysia, 21 airports as glowing pins.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, toScreen, ease, ep, range, sstep, lerp, clamp, loadJSON, dust } from '../lib.js';
 import { layer, mk, setFade, revealWords, splitWords, place, callout } from '../ui.js';
@@ -80,7 +80,7 @@ export function bubbleMaterial(color, inner = '#ffffff') {
 }
 
 export default async function beyond(ctx) {
-  const start = 21.0, end = 29.8;
+  const start = 72.6, end = 81.8;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#071c44', '#01040b', '#1d5fd0', new THREE.Vector3(0, 0.5, -1), 0.5, 3));

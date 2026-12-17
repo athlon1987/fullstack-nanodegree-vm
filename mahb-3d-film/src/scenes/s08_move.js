@@ -10,7 +10,7 @@ import { person, crowdMember } from '../people.js';
 const SPLIT = 3.6; // seconds into the scene where we cut from outside the train to inside the car
 
 export default async function move(ctx) {
-  const start = 72.5, end = 79.5;
+  const start = 50.6, end = 57.6;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#061633', '#010309', '#ff7a3a', new THREE.Vector3(0, -0.03, -1), 0.4, 30));

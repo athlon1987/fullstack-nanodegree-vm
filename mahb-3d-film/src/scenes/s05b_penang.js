@@ -1,5 +1,6 @@
-// 0:35 – 0:42.5  Penang: the new terminal's centralised check-in hall, designed with integrated media positions.
-// Facts: capacity 6.5m -> 12m passengers a year; commercial area 10,595 m2 -> 18,124 m2; construction 2024-2028;
+// 1:28 – 1:35.6  Penang: the new terminal's centralised check-in hall, designed with integrated media positions.
+// Facts: terminal capacity 6.5m -> 12m passengers a year; 19,788 m2 commercial area, 13,641 m2 of it passenger-facing
+// (Volume 1 v1.0, Figure 1.4; no current figure, so no count-up); construction 2024-2028;
 // new main terminal building plus renovation of the existing terminal.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -53,7 +54,7 @@ function woodTexture() {
 }
 
 export default async function penang(ctx) {
-  const start = 35.0, end = 42.5;
+  const start = 87.0, end = 94.5;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.background = new THREE.Color('#1a1410');
@@ -147,8 +148,9 @@ export default async function penang(ctx) {
   mk(L, 'shade', '', { background: 'linear-gradient(0deg, rgba(10,8,14,.86) 0%, rgba(10,8,14,.55) 34%, rgba(10,8,14,0) 58%), linear-gradient(180deg, rgba(10,8,14,.55), rgba(10,8,14,0) 22%)' });
   const title = mk(L, 'title', 'Penang terminal expansion<small>New main terminal and a renovated existing terminal · construction 2024–2028</small>', { top: '70px' });
   const stats = [
-    { a: 6.5, b: 12, fmt: v => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + 'm', label: 'passengers a year' },
-    { a: 10595, b: 18124, fmt: v => Math.round(v).toLocaleString('en-US') + ' m²', label: 'commercial area' },
+    { a: 6.5, b: 12, fmt: v => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1)) + 'm', label: 'terminal capacity, passengers a year' },
+    // commercial area: a single planned figure (the RFP gives no current one), so no count-up and no arrow
+    { fixed: '19,788 m²', label: 'commercial area&nbsp;&nbsp;·&nbsp;&nbsp;<b style="font-weight:700;color:#ff8a3d">13,641 m²</b> passenger-facing' },
   ].map((s, i) => {
     const e = mk(L, '', `<div class="n" style="font:800 92px 'Inter Display';letter-spacing:-0.03em;line-height:1;white-space:nowrap;text-shadow:0 6px 36px rgba(0,0,0,.6)"></div><div style="font:500 32px Inter;color:#f1e6d8;margin-top:16px;text-shadow:0 2px 16px rgba(0,0,0,.9)">${s.label}</div>`,
       { left: `${i * 960}px`, width: '960px', textAlign: 'center', top: '640px' });
@@ -182,6 +184,7 @@ export default async function penang(ctx) {
       setFade(s.e, lt, tin, 3.8, { dy: 24, blur: 8 });
       const p = ease.inOutCubic(range(lt, tin + 0.5, tin + 1.9));
       const ar = clamp(range(lt, tin + 0.35, tin + 0.7));
+      if (s.fixed) { s.e.n.innerHTML = s.fixed; return; }
       s.e.n.innerHTML = `${s.fmt(s.a)} <span style="color:#ff8a3d;opacity:${ar.toFixed(3)}">→ ${s.fmt(lerp(s.a, s.b, p))}</span>`;
     });
     co.update(lt, 4.0, 7.3);

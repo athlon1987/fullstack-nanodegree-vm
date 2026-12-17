@@ -1,4 +1,4 @@
-// 0:29 – 0:35  Growing: glass capacity bars extend into orange; the music riser pushes the camera in.
+// 1:21 – 1:28  Growing: glass capacity bars extend into orange; the music riser pushes the camera in.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -14,7 +14,7 @@ const ROWS = [
 const LMAX = 9.6, X0 = -4.6, BH = 0.5;
 
 export default async function growing(ctx) {
-  const start = 29.2, end = 35.0;
+  const start = 81.2, end = 87.0;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#0a2452', '#01040c', '#2a6cff', new THREE.Vector3(0.3, 0.2, -1), 0.5, 4));

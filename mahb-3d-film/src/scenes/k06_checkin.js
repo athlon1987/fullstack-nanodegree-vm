@@ -26,7 +26,7 @@ function kioskUI() {
 }
 
 export default async function checkin(ctx) {
-  const start = 49.5, end = 57.0;
+  const start = 27.6, end = 35.1;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.fog = new THREE.Fog('#1c2a4a', 40, 140);

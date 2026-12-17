@@ -3,10 +3,9 @@
 # python3 tools/music.py soundtrack.wav [--stats]
 #
 # Bar = 1.875 s. Structure (bars):  0-3 opening (counter) | 4-7 sequencer enters (globe) |
-# 8-14 half-time pulse | 15-18 build | 19-26 drop A (bars 19-22 repeated once after bar 22 for Penang) | 27-33 drop B + motif
-# (bars 23-26 repeated once for Dwell zones; bars 27-30 played three more times for the Pier / Aerotrain / Satellite / Aerobridge journey) |
-# 34-39 breakdown + build | 40-41 finale | 42 final chord.
-# The film's cuts are mapped onto these bar lines in src/main.js (SYNC).
+# 8-14 half-time pulse | 15-18 build | 19-26 drop A | 27-33 drop B + motif | 34-39 breakdown + build | 40-41 finale | 42 final chord.
+# These sections are then spliced into the film's order (see "arrangement" below); the film's cuts are mapped onto the
+# output's bar lines in src/main.js (SYNC).
 import sys
 import numpy as np
 from scipy import signal
@@ -546,35 +545,74 @@ gap = (time > bt(18, 12)) & (time < bt(19) - 0.01)
 mix[gap] = rev[gap] * 0.4 + FX[gap] * 0.6
 mix = filt(mix, 'hp', 26)
 ref = mix[int(bt(19) * SR):int(bt(27) * SR)]
-mix *= 10 ** ((-13.5 - 20 * np.log10(np.sqrt((ref ** 2).mean()))) / 20)
+gnorm = 10 ** ((-13.5 - 20 * np.log10(np.sqrt((ref ** 2).mean()))) / 20)
+mix *= gnorm
+
+# ---------------------------------------------------------------- arrangement
+# The film's order: KLIA, then the passenger journey (kerbside to aerobridge), the take-off, Beyond KLIA, Growing capacity,
+# Penang, One network ... The source sections are spliced into that order (whole bars, so every seam is on a bar line):
+#   0-10.75 opening, globe and KLIA (pulse)  | the pre-drop breath beat | 19-22 kerbside (drop A) | 23-26 check-in | 23-26 dwell
+#   27-30 x4 pier, Aerotrain, satellite, aerobridge (drop B + motif) | 8-11 take-off into Beyond KLIA (pulse; impact + braam)
+#   15-18 Growing capacity (build) | 19-22 Penang (drop A) | 31-end One network to the close.
+ARR = [(0, bt(10, 12)), (bt(18, 12), bt(19)), (bt(19), bt(23)), (bt(23), bt(27)), (bt(23), bt(27))] + [(bt(27), bt(31))] * 4 + \
+      [(bt(8), bt(12)), (bt(15), bt(19)), (bt(19), bt(23)), (bt(31), N / SR)]
+xf = int(0.015 * SR)
+parts, pos, seams = [], 0, []
+for a, b in ARR:
+    ia, ib = int(round(a * SR)), min(N, int(round(b * SR)))
+    seg = mix[ia:ib].copy()
+    if parts:  # short crossfade with the end of the previous source section
+        prev = parts[-1]
+        ramp = np.linspace(0, 1, xf)[:, None]
+        tail = mix[prev_end:prev_end + xf] if prev_end + xf <= N else np.zeros((xf, 2))
+        seg[:xf] = seg[:xf] * ramp + tail * (1 - ramp)
+        seams.append(pos / SR)
+    parts.append(seg); pos += len(seg); prev_end = ib
+mix = np.concatenate(parts, 0)
+DUR_OUT = 117.5
+mix = mix[: int(DUR_OUT * SR)]
+NO = len(mix)
+OV = np.zeros((NO + SR * 8, 2))
+def ov(t, sig, gain=1.0):
+    i = int(round(t * SR))
+    if sig.ndim == 1:
+        sig = np.stack([sig, sig], 1)
+    OV[i:i + len(sig)] += sig * gain
+T_CUT, T_MAP = bt(11), bt(39)   # 20.625 s KLIA -> kerbside, 73.125 s take-off -> Beyond KLIA (output time)
+# a short riser into the new KLIA -> kerbside cut (the breath beat follows it)
+ov(T_CUT - BEAT - BAR, riser(BAR, 400, 7000, 0.22))
+# take-off: the engines spool up as the aircraft rolls, a roar as it lifts off and climbs away
+dur = 8.0
+n = int(dur * SR); tq = np.arange(n) / SR
+x = np.stack([noise(n), noise(n)], 1)
+t0 = bt(37, 8)   # 70.3125 s: the cut to the runway
+roar = sweep(x, 'lp', lambda q: 300 + 2600 * sstep(0.0, 2.2, q) * (1 - 0.65 * sstep(3.2, 7.5, q)), 0.8)
+whine = np.sin(2 * np.pi * np.cumsum(900 + 1400 * sstep(0, 2.0, tq)) / SR) * 0.05
+renv = sstep(-0.3, 1.6, tq) * (1 - sstep(2.6, 7.5, tq)) ** 1.5
+pan = np.clip((tq - 1.2) / 2.0, -0.7, 0.7)
+roar[:, 0] = (roar[:, 0] + whine) * renv * (1 - pan) * 0.5
+roar[:, 1] = (roar[:, 1] + whine) * renv * (1 + pan) * 0.5
+ov(t0, roar, 0.42)
+ov(t0, filt(noise(n), 'lp', 90) * renv * 0.5, 0.5)   # rumble
+# reverse swell into the map (the source swell before bar 8 is not in this arrangement)
+rs = fm_bell(74, 1.5, 2.0, 2.0, 1.5)[::-1] * np.linspace(0, 1, int(1.5 * SR)) ** 2
+ov(T_MAP - 1.5, rs, 0.18)
+rc = crash(1.4)[::-1]
+ov(T_MAP - len(rc) / SR, rc, 0.22)
+# let the take-off breathe: ease the music under the roar
+duck = 1 - 0.3 * np.interp(np.arange(NO) / SR, [t0 - 0.2, t0 + 0.4, T_MAP - 0.4, T_MAP], [0, 1, 1, 0])
+mix = mix * duck[:, None] + OV[:NO] * gnorm
 
 # master: gentle glue + limiter
 mix = np.tanh(mix * 0.8) / 0.8
 env = np.abs(mix).max(1)
 look = int(0.004 * SR)
-peak = np.lib.stride_tricks.sliding_window_view(np.pad(env, (0, look)), look + 1).max(1)[:N]
+peak = np.lib.stride_tricks.sliding_window_view(np.pad(env, (0, look)), look + 1).max(1)[:NO]
 ceil = 0.9
 gain = np.minimum(1, ceil / np.maximum(peak, 1e-6))
 gain = signal.lfilter([1 - 0.9995], [1, -0.9995], gain - 1) + 1
 gain = np.minimum(gain, ceil / np.maximum(peak, 1e-6))
 mix *= gain[:, None]
-# Inserts (repeats of whole 4-bar chord cycles, each placed right after the cycle it repeats so both seams are natural):
-#  - Penang: drop A bars 19-22 again (ARRIVE then lands on the repeated downbeat)
-#  - Dwell zones: drop A bars 23-26 again
-#  - Contact Pier / Aerotrain / Satellite / Aerobridge: drop B bars 27-30 three more times (heroic motif)
-xf = int(0.012 * SR)
-def repeat_after(m, a_bar, b_bar, times=1):
-    ia, ib = int(round(bt(a_bar) * SR)), int(round(bt(b_bar) * SR))
-    rep = m[ia:ib].copy()
-    ramp = np.linspace(0, 1, xf)[:, None]
-    rep[:xf] = rep[:xf] * ramp + m[ib:ib + xf] * (1 - ramp)
-    return np.concatenate([m[:ib]] + [rep] * times + [m[ib:]], 0)
-mix = repeat_after(mix, 27, 31, 3)   # later inserts first so earlier bar indices stay valid
-mix = repeat_after(mix, 23, 27, 1)
-mix = repeat_after(mix, 19, 23, 1)
-INSERT_BARS = 4 + 4 + 12
-DUR_OUT = DUR + INSERT_BARS * BAR
-mix = mix[: int(DUR_OUT * SR)]
 fade = np.ones(len(mix))
 fo = int(0.45 * SR)
 fade[-fo:] = np.linspace(1, 0, fo) ** 2
@@ -583,6 +621,6 @@ mix /= max(1e-6, np.abs(mix).max()) / 0.93
 
 from scipy.io import wavfile
 wavfile.write(sys.argv[1], SR, (mix * 32767).astype(np.int16))
-for name, a, b in (('open', 0, bt(8)), ('pulse', bt(8), bt(15)), ('build', bt(15), bt(19)), ('dropA', bt(19), bt(27)), ('dropB', bt(27), bt(34)), ('break', bt(34), bt(40)), ('finale', bt(40), 80)):
+for name, a, b in (('open', 0, 15), ('klia', 15, 20.625), ('kerb+in', 20.625, 43.125), ('pier-ab', 43.125, 70.3125), ('takeoff', 70.3125, 73.125), ('beyond', 73.125, 80.625), ('growing', 80.625, 88.125), ('penang', 88.125, 95.625), ('close', 95.625, 117.5)):
     seg = mix[int(a * SR):int(b * SR)]
     print(f'{name:7s} rms {20 * np.log10(np.sqrt((seg ** 2).mean()) + 1e-9):6.1f} dBFS')

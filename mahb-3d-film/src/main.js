@@ -104,16 +104,17 @@ async function loadFont(url) {
 // Cut accents: flashes and zoom-blur punches on music hits
 const ACCENTS = [
   { t: 15.0, flash: 0.9, zoom: 0.18, pre: 0.25, post: 0.55 },
-  { t: 35.0, flash: 1.5, zoom: 0.3, pre: 0.5, post: 0.6 },
-  { t: 42.5, flash: 0.9, zoom: 0.22, pre: 0.3, post: 0.55 },
-  { t: 49.5, flash: 0.45, zoom: 0.16, pre: 0.2, post: 0.45 },
-  { t: 57.0, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
-  { t: 65.0, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
-  { t: 72.5, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
-  { t: 76.1, flash: 0.3, zoom: 0.24, pre: 0.25, post: 0.4 },
-  { t: 79.5, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
-  { t: 87.0, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
-  { t: 90.0, flash: 0.3, zoom: 0.22, pre: 0.25, post: 0.4 },
+  { t: 20.6, flash: 0.8, zoom: 0.26, pre: 0.3, post: 0.5 },     // hard cut KLIA -> kerbside on the drop
+  { t: 27.6, flash: 0.45, zoom: 0.16, pre: 0.2, post: 0.45 },
+  { t: 35.1, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
+  { t: 43.1, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
+  { t: 50.6, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
+  { t: 54.2, flash: 0.3, zoom: 0.24, pre: 0.25, post: 0.4 },
+  { t: 57.6, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
+  { t: 65.1, flash: 0.35, zoom: 0.2, pre: 0.22, post: 0.45 },
+  { t: 66.975, flash: 0.3, zoom: 0.22, pre: 0.25, post: 0.4 },  // aerobridge: apron -> inside the bridge
+  { t: 69.7875, flash: 0.45, zoom: 0.2, pre: 0.25, post: 0.45 }, // aerobridge -> runway take-off
+  { t: 87.0, flash: 1.5, zoom: 0.3, pre: 0.5, post: 0.6 },     // Penang on the drop
   { t: 94.5, flash: 0.7, zoom: 0.14, pre: 0.2, post: 0.5 },
   { t: 100.5, flash: 0.2, zoom: 0.08, pre: 0.15, post: 0.5 },
   { t: 112.0, flash: 0.55, zoom: 0.12, pre: 0.25, post: 0.6 },
@@ -143,7 +144,7 @@ async function init() {
   const only0 = new URLSearchParams(location.search).get('only');
   if (!only0 || /k0[678]|s08|s10/.test(only0)) await loadPeople();
   const ctx = { renderer, envMap, fonts };
-  const names = ['s01_hero', 's02_globe', 's03_klia', 's04_beyond', 's05_growing', 's05b_penang', 's06_arrive', 'k06_checkin', 's07_dwell', 'k07_pier', 's08_move', 'k08_satellite', 's10_aerobridge', 's09_network', 's11_partner', 's12_build'];
+  const names = ['s01_hero', 's02_globe', 's03_klia', 's06_arrive', 'k06_checkin', 's07_dwell', 'k07_pier', 's08_move', 'k08_satellite', 's10_aerobridge', 's04_beyond', 's05_growing', 's05b_penang', 's09_network', 's11_partner', 's12_build'];
   const only = new URLSearchParams(location.search).get('only');
   scenes = [];
   for (const n of names) {
@@ -160,7 +161,7 @@ async function init() {
 
 // The soundtrack is 128 BPM (bar = 1.875 s). The film is authored in "film time"; this map nudges
 // it onto the music so every cut and accent lands on a bar line. Pairs are [film t, music t].
-const SYNC = [[0, 0], [15, 15], [35, 35.625], [42.5, 43.125], [49.5, 50.625], [57, 58.125], [65, 65.625], [72.5, 73.125], [76.1, 76.875], [79.5, 80.625], [87, 88.125], [90, 90.9375], [94.5, 95.625], [100.5, 101.25], [112, 112.5], [117.5, 117.5]];
+const SYNC = [[0, 0], [15, 15], [20.6, 20.625], [27.6, 28.125], [35.1, 35.625], [43.1, 43.125], [50.6, 50.625], [54.2, 54.375], [57.6, 58.125], [65.1, 65.625], [72.6, 73.125], [81.2, 80.625], [87, 88.125], [94.5, 95.625], [100.5, 101.25], [112, 112.5], [117.5, 117.5]];
 function filmTime(T) {
   if (T <= 0) return T;
   for (let i = 1; i < SYNC.length; i++) {

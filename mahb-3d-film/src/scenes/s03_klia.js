@@ -1,11 +1,11 @@
-// 0:15 – 0:21  KLIA: glide beneath the canopy at blue hour; audience stats on glass cards.
+// 0:15 – 0:20.6  KLIA (hard cut into the kerbside on the drop): glide beneath the canopy at blue hour; audience stats on glass cards.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust } from '../lib.js';
 import { layer, mk, setFade, revealWords, splitWords } from '../ui.js';
 import { buildCanopy, controlTower, tailFin } from '../klia.js';
 
 export default async function klia(ctx) {
-  const start = 15.0, end = 21.7;
+  const start = 15.0, end = 20.6;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.fog = new THREE.Fog('#2a3a66', 40, 210);
@@ -81,16 +81,16 @@ export default async function klia(ctx) {
     pp.forEach((p, i) => { o.position.set(p.x + p.v * lt, 0.77 * p.s, p.z); o.scale.setScalar(p.s); o.updateMatrix(); people.setMatrixAt(i, o.matrix); });
     people.instanceMatrix.needsUpdate = true;
 
-    setFade(title, lt, 0.2, 5.75, { dy: 16, blur: 8 });
+    setFade(title, lt, 0.2, 5.45, { dy: 16, blur: 8 });
     cards.forEach((c, i) => {
       const tin = 0.9 + i * 0.42;
-      setFade(c.card, lt, tin, 5.75, { dy: 40, blur: 0, scale: 0.04 });
-      setFade(c.n, lt, tin + 0.12, 5.75, { dy: 20, blur: 8 });
-      setFade(c.l, lt, tin + 0.22, 5.75, { dy: 14, blur: 6 });
+      setFade(c.card, lt, tin, 5.45, { dy: 40, blur: 0, scale: 0.04 });
+      setFade(c.n, lt, tin + 0.12, 5.45, { dy: 20, blur: 8 });
+      setFade(c.l, lt, tin + 0.22, 5.45, { dy: 14, blur: 6 });
       const p = ease.outCubic(range(lt, tin + 0.1, tin + 1.2));
       c.n.textContent = c.f(p);
     });
-    revealWords(line, lt, 3.0, 5.75);
+    revealWords(line, lt, 3.0, 5.45);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.5, 0.5, 0.95] };

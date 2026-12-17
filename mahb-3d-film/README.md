@@ -4,7 +4,7 @@ A 117.5-second, 1920×1080, 24 fps redesign of the *Malaysia Airports Advertisin
 Every figure is kept from the original film (source footnotes are no longer shown on screen), re-staged as real-time 3D (Three.js) and rendered frame
 by frame in headless Chromium with motion blur. The soundtrack is an original futuristic cinematic score
 (sequencer bass, FM-bell arpeggios, braams, half-time hybrid drums at 128 BPM), synthesised in code
-(`tools/music.py`); the film's cuts land on its bar lines.
+(`tools/music.py`); its sections are spliced into the film's order and the film's cuts land on its bar lines.
 
 ## Sequence
 
@@ -12,17 +12,17 @@ by frame in headless Chromium with motion blur. The soundtrack is an original fu
 |---|---|---|
 | 0:00 | 104.5m journeys / 135m by 2030 | Chrome odometer drums roll up over a runway at sunset; both figures shown at equal size |
 | 0:07 | Connecting Malaysia to the World | Dot-matrix globe; flight arcs from KLIA to 14 cities; aircraft flying the routes; ice-blue figures |
-| 0:15 | KLIA, Terminal 1 and Terminal 2 | Procedural KLIA canopy (hyperbolic roof umbrellas on conical columns) at blue hour; glass stat cards |
-| 0:21 | Beyond KLIA | Flat, top-down dot-matrix map of Malaysia with a glowing coastline; 21 airports as glowing pins; network arcs |
-| 0:29 | Growing capacity | Glass capacity bars extend into orange; the music riser pushes the camera in; c. RM10bn |
-| 0:35 | Penang terminal expansion | Centralised check-in hall with a curved "Welcome to Penang" LED ribbon; 6.5m → 12m passengers, 10,595 → 18,124 m² commercial area, 2024–2028; media positions light up |
-| 0:43 | KERBSIDE | Night approach road and kerbside: palms, light trails, LED gantry, roadside spectaculars, kerbside lightboxes |
-| 0:50.5 | CHECK-IN HALL | A business traveller walks into the KLIA check-in hall; an anamorphic 3D LED display above the islands launches a fragrance out of its screen; digital fascias, kiosks, queues |
-| 0:58 | DWELL ZONES | Departure hall, gate lounges and baggage reclaim photos float as glass cards in front of a songket-etched clock ring; digital screens pop out of each photo |
-| 1:05.5 | CONTACT PIER | Timber-slat pier, granite floor, glass wall onto the gates; the traveller rides the travelator past a continuous wall-length LED screen (synchronised digital corridor) showing a tropical-beach holiday campaign with rolling surf, its headline keeping pace with him; level 16:9 digital banners hang from the ceiling on cables |
-| 1:13 | AEROTRAIN | Tracking alongside an ad-wrapped Aerotrain past digital tunnel panels, then inside the car with the traveller and fellow passengers: in-car screens, an end-wall screen and the next-stop sign |
-| 1:20.5 | SATELLITE BUILDING | Rainforest atrium: an immersive LED halo over the trees (electric-supercar launch, airline and fragrance creatives), a 3D display launching an aircraft, an LED fascia ribbon; the traveller checks the content on his phone |
-| 1:28 | AEROBRIDGE | Exterior of the bridge docked to the aircraft at night with its full-length wrap, then over the traveller's shoulder down the bridge past digital panels to the aircraft door |
+| 0:15 | KLIA, Terminal 1 and Terminal 2 | Procedural KLIA canopy (hyperbolic roof umbrellas on conical columns) at blue hour; glass stat cards; hard cut on the drop |
+| 0:20.5 | KERBSIDE | Night approach road and kerbside: palms, light trails, LED gantry, roadside spectaculars, kerbside lightboxes |
+| 0:28 | CHECK-IN HALL | A business traveller walks into the KLIA check-in hall; an anamorphic 3D LED display above the islands launches a fragrance out of its screen; digital fascias, kiosks, queues |
+| 0:35.5 | DWELL ZONES | Departure hall, gate lounges and baggage reclaim photos float as glass cards in front of a songket-etched clock ring; digital screens pop out of each photo |
+| 0:43 | CONTACT PIER | Timber-slat pier, granite floor, glass wall onto the gates; the traveller rides the travelator past a continuous wall-length LED screen (synchronised digital corridor) showing a tropical-beach holiday campaign with rolling surf, its headline keeping pace with him; level 16:9 digital banners hang from the ceiling on cables |
+| 0:50.5 | AEROTRAIN | Tracking alongside an ad-wrapped Aerotrain past digital tunnel panels, then inside the car with the traveller and fellow passengers: in-car screens, an end-wall screen and the next-stop sign |
+| 0:58 | SATELLITE BUILDING | Rainforest atrium: an immersive LED halo over the trees (electric-supercar launch, airline and fragrance creatives), a 3D display launching an aircraft, an LED fascia ribbon; the traveller checks the content on his phone |
+| 1:05.5 | AEROBRIDGE | Exterior of the bridge docked to the aircraft at night with its full-length wrap, then over the traveller's shoulder down the bridge past digital panels; then the aircraft takes off at dusk and the camera cranes up until it looks straight down on the runway |
+| 1:13 | Beyond KLIA | The runway dissolves into a flat, top-down dot-matrix map of Malaysia, opening on KLIA where the aircraft was; 21 airports as glowing pins; network arcs |
+| 1:20.5 | Growing capacity | Glass capacity bars extend into orange; the music riser pushes the camera in; c. RM10bn |
+| 1:28 | Penang terminal expansion | Centralised check-in hall with a curved "Welcome to Penang" LED ribbon; terminal capacity 6.5m → 12m passengers a year; 19,788 m² commercial area · 13,641 m² passenger-facing; 2024–2028; media positions light up |
 | 1:35.5 | ONE NETWORK | Curved wall of 260 screens trading creatives programmatically; 21 airports on one platform, sold by audience in real time |
 | 1:41 | FEWER, BETTER: a more vibrant terminal that earns more | The wall clears to three premium screens under a wayfinding sign |
 | 1:46 | We want a long-term partner | Glass monoliths with Invest / Innovate / Measure / Share icons; songket-etched wall |

@@ -1,4 +1,4 @@
-// 0:58 – 1:05.5  DWELL ZONES: the three KLIA photos float as glass cards; digital screens pop out of them in 3D.
+// 0:35.6 – 0:43  DWELL ZONES: the three KLIA photos float as glass cards; digital screens pop out of them in 3D.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { backdrop, glowSprite, toScreen, ease, ep, range, sstep, lerp, clamp, loadTexture, dust, songketTexture } from '../lib.js';
@@ -13,7 +13,7 @@ const CARDS = [
 const CW = 5.6, CH = 4.0;
 
 export default async function dwell(ctx) {
-  const start = 57.0, end = 65.0;
+  const start = 35.1, end = 43.1;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.add(backdrop('#08214c', '#01040c', '#2f6fff', new THREE.Vector3(0, 0.25, -1), 0.1, 3));

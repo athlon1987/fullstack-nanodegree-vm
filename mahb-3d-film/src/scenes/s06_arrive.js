@@ -1,4 +1,4 @@
-// 0:35 – 0:42  KERBSIDE: night approach to the terminal. Light trails, palms, landmark LED formats.
+// 0:20.6 – 0:28  KERBSIDE: night approach to the terminal. Light trails, palms, landmark LED formats.
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, ease, ep, range, sstep, lerp, noiseTexture, dust, canvasTexture, toScreen } from '../lib.js';
 import { layer, mk, callout, setFade, place, formatPin, statusKey } from '../ui.js';
@@ -6,7 +6,7 @@ import { buildCanopy, controlTower } from '../klia.js';
 import { adScreen, palm, streetLamp } from '../props.js';
 
 export default async function arrive(ctx) {
-  const start = 42.5, end = 49.5;
+  const start = 20.6, end = 27.6;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
   scene.fog = new THREE.FogExp2('#070e22', 0.0052);

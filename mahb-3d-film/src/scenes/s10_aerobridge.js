@@ -1,5 +1,7 @@
 // AEROBRIDGE: the last step of the journey. Outside, a branded bridge docked to the aircraft at the gate;
 // inside, the business traveller walks the glass bridge past digital panels towards the bright aircraft door.
+// Then the aircraft takes off at dusk and the camera cranes up to look straight down on the runway, which
+// dissolves into the Beyond KLIA map (that scene opens close on KLIA).
 import * as THREE from 'three';
 import { backdrop, glowSprite, rng, ease, range, sstep, lerp, dust, songketTexture, toScreen } from '../lib.js';
 import { layer, mk, callout, setFade, place, formatPin, statusKey } from '../ui.js';
@@ -8,13 +10,14 @@ import { makeAd, screenMaterial } from '../ads.js';
 import { airliner } from '../klia.js';
 import { person, crowdMember } from '../people.js';
 
-const SPLIT = 3.0; // cut from the apron to inside the bridge
+const SPLIT = 1.875;   // cut from the apron to inside the bridge (one bar)
+const SPLIT2 = 4.6875; // cut to the runway: the aircraft takes off (two and a half bars)
 
 export default async function aerobridge(ctx) {
-  const start = 87.0, end = 94.5;
+  const start = 65.1, end = 73.2;
   const scene = new THREE.Scene();
   scene.environment = ctx.envMap;
-  scene.add(backdrop('#0a1c3d', '#010309', '#ff7a3a', new THREE.Vector3(0, -0.03, -1), 0.45, 30));
+  const sky = backdrop('#0a1c3d', '#010309', '#ff7a3a', new THREE.Vector3(0, -0.03, -1), 0.45, 30); scene.add(sky);
   scene.fog = new THREE.FogExp2('#071226', 0.008);
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 800);
   scene.add(new THREE.HemisphereLight('#8fb6ff', '#0a0a12', 0.55));
@@ -80,10 +83,41 @@ export default async function aerobridge(ctx) {
   const ap = [];
   for (let i = 0; i < 300; i++) ap.push(new THREE.Vector3((r() < 0.5 ? -1 : 1) * (8 + r() * 140), GROUND + 0.2 + r() * 3, 0 - r() * 220));
   scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(ap), new THREE.PointsMaterial({ color: '#ffc68a', size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: '#0a0e16', roughness: 0.6, metalness: 0.2 })); ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND; scene.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: '#0a0e16', roughness: 0.6, metalness: 0.2 })); ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND; scene.add(ground);
   // apron guide lines
   const lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc23a').multiplyScalar(0.7) });
   for (const x of [-13, 12]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 160), lineMat); l.rotation.x = -Math.PI / 2; l.position.set(x, GROUND + 0.01, -60); scene.add(l); }
+
+  // ---------- the runway, behind the gates: the same aircraft takes off at dusk
+  const RZ = -420;                  // runway centreline (runs along x; take-off towards +x)
+  const RW = new THREE.Group(); RW.position.set(0, GROUND, RZ); scene.add(RW);
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(1600, 46), new THREE.MeshStandardMaterial({ color: '#1a1e27', roughness: 0.75, metalness: 0.1 }));
+  strip.rotation.x = -Math.PI / 2; strip.position.set(300, 0.02, 0); RW.add(strip);
+  const markMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#d9dee8').multiplyScalar(0.55) });
+  const dashes = new THREE.InstancedMesh(new THREE.PlaneGeometry(30, 0.9), markMat, 30); const od = new THREE.Object3D();
+  for (let i = 0; i < 30; i++) { od.position.set(-480 + i * 55, 0.04, 0); od.rotation.x = -Math.PI / 2; od.updateMatrix(); dashes.setMatrixAt(i, od.matrix); }
+  RW.add(dashes);
+  for (const zz of [-21.5, 21.5]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(1600, 0.7), markMat); e.rotation.x = -Math.PI / 2; e.position.set(300, 0.04, zz); RW.add(e); }
+  for (let i = 0; i < 8; i++) for (const zz of [-1, 1]) { const piano = new THREE.Mesh(new THREE.PlaneGeometry(40, 1.6), markMat); piano.rotation.x = -Math.PI / 2; piano.position.set(-475, 0.04, zz * (3 + i * 2.4)); RW.add(piano); }
+  const lightPts = (pts, color, size, opacity = 1) => { const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), size, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending })); RW.add(m); return m; };
+  const edge = [], centre = [], taxi = [], field = [], ends = [];
+  for (let x = -500; x <= 1100; x += 24) { edge.push(new THREE.Vector3(x, 0.4, -24), new THREE.Vector3(x, 0.4, 24)); }
+  for (let x = -490; x <= 1100; x += 15) centre.push(new THREE.Vector3(x, 0.2, 0));
+  for (let x = -500; x <= 1100; x += 30) taxi.push(new THREE.Vector3(x, 0.3, 95));
+  for (let z = -22; z <= 22; z += 3) ends.push(new THREE.Vector3(-500, 0.4, z));
+  const rf = rng(17);
+  for (let i = 0; i < 1400; i++) field.push(new THREE.Vector3(-700 + rf() * 1900, 0.3 + rf() * 2, (rf() < 0.5 ? -1 : 1) * (60 + rf() * 380)));
+  for (let r0 = 0; r0 < 6; r0++) for (let x = -600; x <= 1100; x += 9) if (rf() < 0.75) field.push(new THREE.Vector3(x, 0.5, (r0 < 3 ? -1 : 1) * (130 + (r0 % 3) * 70)));
+  lightPts(edge, '#fff1d6', 1.8); lightPts(centre, '#dfefff', 0.9, 0.8); lightPts(taxi, '#3d7bff', 1.2); lightPts(ends, '#3dff8a', 1.6); lightPts(field, '#ffb468', 2.0, 0.8);
+  const tk = airliner({ tail: '#14306b', accent: '#ff7a2e', cabin: 0.55 }); tame(tk); tk.traverse(o => { if (o.isMesh && o.material && o.material.color && 'envMapIntensity' in o.material) { o.material.color.multiplyScalar(0.72); o.material.envMapIntensity *= 0.6; } }); RW.add(tk); planes.push(tk);
+  const land = glowSprite('#fff2dc', 6, 0.55); land.position.set(20.5, 1.4, 0); tk.add(land);
+  const strobes = [-1, 1].map(s => { const g = glowSprite('#ffffff', 5, 0); g.position.set(-9.0, 2.75, s * 18.1); tk.add(g); return g; });
+  const tkPos = u => {
+    const x = -95 + 62 * u + 2 * u * u;
+    const a = u < 1 ? 0 : u < 2.2 ? 6 * (u - 1) ** 2 : 8.64 + 14.4 * (u - 2.2);
+    return { x, a, pitch: 0.16 * sstep(0.65, 1.3, u) };
+  };
+  const m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), tgt = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(1, 0, 0);
 
   // ---------- people inside
   const hero = person({ bag: '#2b3038' });
@@ -108,9 +142,10 @@ export default async function aerobridge(ctx) {
     planes.forEach((p, i) => p.userData.beacons && p.userData.beacons.forEach((b, j) => (b.material.opacity = Math.pow(Math.max(0, Math.sin(t * 5.5 + i * 1.7 + j * 2.1)), 6))));
     // people keep walking through both shots
     const hz = 1.0 - lt * 1.3;
-    hero.position.set(0.35, 0, hz); hero.pose(lt * 1.3 / 1.5 * Math.PI * 2, { amt: 1, look: 0.35 * sstep(4.6, 5.4, lt) * (1 - sstep(6.4, 7.0, lt)), lookUp: 0.05, t: lt });
+    hero.position.set(0.35, 0, hz); hero.pose(lt * 1.3 / 1.5 * Math.PI * 2, { amt: 1, look: 0.35 * sstep(2.9, 3.5, lt) * (1 - sstep(4.1, 4.6, lt)), lookUp: 0.05, t: lt });
     walkers.forEach(w => { const d = w.v * lt; w.p.position.set(w.x, 0, w.z - d); w.p.pose(d / 1.5 * Math.PI * 2 + w.seed, { amt: 1, t: lt }); });
     camera.updateMatrixWorld();
+    tk.visible = lt >= SPLIT2;
     if (lt < SPLIT) {
       // on the apron beside the bridge, drifting towards the docked aircraft
       const k = ease.inOutSine(range(lt, 0, SPLIT));
@@ -119,7 +154,7 @@ export default async function aerobridge(ctx) {
       camera.lookAt(look);
       camera.fov = 44; camera.updateProjectionMatrix();
       scene.fog.density = 0.008;
-    } else {
+    } else if (lt < SPLIT2) {
       // inside, just behind the traveller's shoulder
       const lb = lt - SPLIT;
       camera.position.set(-0.45 + Math.sin(lb * 1.3) * 0.05, 1.72 + Math.sin(lb * 5.4) * 0.012, hz + 2.6);
@@ -127,14 +162,31 @@ export default async function aerobridge(ctx) {
       camera.lookAt(look);
       camera.fov = 50; camera.updateProjectionMatrix();
       scene.fog.density = 0.006;
+    } else {
+      // the runway at dusk: the aircraft rolls past and lifts off; the camera cranes up until it looks straight down
+      const u = lt - SPLIT2;
+      const P = tkPos(u);
+      tk.position.set(P.x, P.a, 0); tk.rotation.z = P.pitch;
+      strobes.forEach(g => (g.material.opacity = Math.pow(Math.max(0, Math.sin(u * 7.5)), 30)));
+      const k = ease.inOutCubic(range(u, 1.15, 3.35));
+      const camX = lerp(-12, P.x - 14, ease.inOutSine(range(u, 0.9, 3.35)));
+      camera.position.set(camX, GROUND + lerp(2.0, 285, k) + Math.sin(u * 9) * 0.03 * (1 - k), RZ + lerp(42, 8, ease.inOutSine(range(u, 1.0, 3.2))));
+      tgt.set(P.x + 6, GROUND + P.a + 3.8, RZ);
+      m4.lookAt(camera.position, tgt, UP); q1.setFromRotationMatrix(m4);
+      tgt.copy(camera.position); tgt.y -= 10;
+      m4.lookAt(camera.position, tgt, FWD); q2.setFromRotationMatrix(m4);
+      camera.quaternion.slerpQuaternions(q1, q2, ease.inOutSine(range(u, 1.3, 3.25)));
+      camera.fov = lerp(38, 44, k); camera.updateProjectionMatrix();
+      scene.fog.density = lerp(0.0028, 0.0012, k);
     }
+    sky.position.copy(camera.position);
     camera.updateMatrixWorld();
     const pw = toScreen(pv.set(2.46, -0.1, -55.5), camera); place(pinW, pw.x - 14, pw.y + 12, 'topleft');
-    setFade(pinW, lt, 0.7, SPLIT - 0.05, { dy: 10, blur: 6 });
+    setFade(pinW, lt, 0.45, SPLIT - 0.05, { dy: 10, blur: 6 });
     const pp = toScreen(pv.set(2.0, 2.85, -14.9), camera); place(pinP, pp.x - 20, pp.y - 10, 'right');
-    setFade(pinP, lt, SPLIT + 0.6, 6.2, { dy: 10, blur: 6 });
-    setFade(sKey, lt, 0.6, 7.25, { dy: 0, blur: 0 });
-    co.update(lt, 0.5, 4.8);
+    setFade(pinP, lt, SPLIT + 0.45, SPLIT2 - 0.3, { dy: 10, blur: 6 });
+    setFade(sKey, lt, 0.4, SPLIT2 - 0.3, { dy: 0, blur: 0 });
+    co.update(lt, 0.35, SPLIT2 - 0.3);
   }
 
   return { start, end, scene, camera, layer: L, update, bloom: [0.7, 0.5, 1.3] };
