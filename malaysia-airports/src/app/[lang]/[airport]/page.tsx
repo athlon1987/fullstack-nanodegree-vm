@@ -11,7 +11,6 @@ import { navData } from '@/lib/nav/site-tree.server';
 import { JsonLd, airportJsonLd } from '@/lib/seo';
 import { HubClock, HubStatusLine, type StatusNotice } from '@/components/airport/hub-live';
 import { hubFacts } from '@/components/airport/hub-facts';
-import { MeetingRow } from '@/components/airport/meeting-row';
 import { airportSectionMetadata, loadAirportPage, type AirportPageParams } from '@/components/airport/section-page';
 import { AnswerList, AnswerRow } from '@/components/common/answer-row';
 import { AddressText } from '@/components/common/address-text';
@@ -21,7 +20,6 @@ import { MissingPage } from '@/components/common/missing-page';
 import { PageCredits } from '@/components/common/page-credits';
 import { ProvenanceTagView } from '@/components/common/provenance-tag-view';
 import { SourcesDisclosure } from '@/components/common/sources-disclosure';
-import { Tile, TileGrid } from '@/components/common/tile-grid';
 import { DeparturesPreview } from '@/components/flights/departures-preview';
 import { Container } from '@/components/ui/container';
 import { Icon } from '@/components/ui/icon';
@@ -135,6 +133,7 @@ async function Hub({ params }: { params: AirportPageParams }) {
     <>
       <JsonLd data={airportJsonLd(airport, lang)} />
       <HubTitle
+        shortName={name}
         name={airport.name}
         line={
           template === 'directory' ? (
@@ -150,29 +149,13 @@ async function Hub({ params }: { params: AirportPageParams }) {
           )
         }
         still={still?.image}
-        status={status.notices.length > 0 ? <HubStatusLine notices={status.notices} initial={status.initial} href={`/notices#notices-${airport.slug}`} onPhoto={Boolean(still)} /> : null}
+        status={status.notices.length > 0 ? <HubStatusLine notices={status.notices} initial={status.initial} href={`/notices#notices-${airport.slug}`} onPhoto={false} /> : null}
+        chapters={template === 'directory' ? null : (
+          <ChapterNav t={t} name={name} sections={nav.sections} meeting={nav.meeting ? { href: nav.meeting.href, label: t(nav.meeting.labelKey, { airport: name }) } : undefined} />
+        )}
       />
 
-      {template === 'directory' ? (
-        <DirectoryOnly t={t} lang={lang} gaps={gaps} />
-      ) : (
-        <Container as="section" aria-labelledby="hub-everything" data-block="hub-grid" className="mt-4 md:mt-8">
-          <h2 id="hub-everything" className="sr-only">
-            {t('siteNav.localNav.everythingAt', { airport: name })}
-          </h2>
-          {/* `name={label}`: the tile's name is its visible text, soft hyphens included (screen readers
-              skip them); an `aria-label` without them fails axe's label-content-name-mismatch in Malay. */}
-          {/* Round 15 verify (V5-14): a hub with one or two sections (Flights, and Transit where offered)
-              fills its row with them, instead of one third-width tile beside two empty cells. */}
-          <TileGrid labelledBy="hub-everything" className={nav.sections.length <= 2 ? `hub-grid-few hub-grid-${nav.sections.length}` : undefined}>
-            {nav.sections.map((section) => {
-              const label = t(section.tileLabelKey);
-              return <Tile key={section.id} href={section.href} icon={section.icon} label={label} name={label} data-section={section.id} />;
-            })}
-          </TileGrid>
-          {nav.meeting ? <MeetingRow href={nav.meeting.href} label={t(nav.meeting.labelKey, { airport: name })} className="mt-2 md:mt-3" /> : null}
-        </Container>
-      )}
+      {template === 'directory' ? <DirectoryOnly t={t} lang={lang} gaps={gaps} /> : null}
 
       {hasFlights ? (
         <Container className={template === 'short' ? 'mt-6 md:mt-18' : 'mt-14 md:mt-18'}>
@@ -188,7 +171,7 @@ async function Hub({ params }: { params: AirportPageParams }) {
 
       {facts.length > 0 ? (
         <Container as="section" aria-labelledby="hub-good-to-know" data-block="good-to-know" className="mt-14 md:mt-18">
-          <h2 id="hub-good-to-know" className="type-display-sm mb-4 text-balance text-ink md:type-display-md md:mb-6">
+          <h2 id="hub-good-to-know" className="mb-6 text-[2rem] leading-[1.08] font-semibold tracking-[-0.025em] text-balance text-ink md:mb-8 md:text-5xl">
             {t('airportPages.hub.goodToKnow', { airport: name })}
           </h2>
           <AnswerList layout="columns" labelledBy="hub-good-to-know">
@@ -226,24 +209,65 @@ async function Hub({ params }: { params: AirportPageParams }) {
 }
 
 /** A 1 × 1 transparent GIF: what a phone's `<img>` shows, so the desktop photograph is never fetched there. */
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-
 /**
  * The hub's title (spec 3.3 block 2): the h1 (the place's full name, P11) and one line (place and
  * airport time; a directory-only airport's type and place). Phones: a plain block, no image. Desktop:
  * a full hub sits on its still photograph (400 px, the title over a scrim), fetched only from 48rem
  * (`<picture>`), never on a phone.
  */
-function HubTitle({ name, line, still, status }: { name: string; line: ReactNode; still?: MediaImage; status: ReactNode }) {
+/**
+ * Round 16 (the Apple-style mockups): the airport's name large and centred, its full name and place
+ * under it, then the row of its sections (the whole airport at a glance), then the photograph full
+ * width with nothing over it.
+ */
+function HubTitle({ shortName, name, line, still, status, chapters }: { shortName: string; name: string; line: ReactNode; still?: MediaImage; status: ReactNode; chapters: ReactNode }) {
   return (
-    <div data-block="hub-title" className={cn('relative', still && 'md:h-100 md:overflow-hidden md:bg-midnight')}>
-      {still ? <HubStill image={still} /> : null}
-      <Container className={cn('relative pt-5', still ? 'md:absolute md:inset-x-0 md:bottom-10 md:pt-0' : 'md:pt-14')}>
-        <h1 className={cn('type-display-md text-balance text-ink md:type-display-lg', still && 'md:text-on-midnight')}>{name}</h1>
-        <p className={cn('type-body mt-1.5 text-ink-2', still && 'md:mt-2.5 md:text-on-midnight-dim')}>{line}</p>
+    <div data-block="hub-title" className="relative">
+      <Container className="pt-10 text-center md:pt-16">
+        <h1 className="text-[3rem] leading-none font-semibold tracking-[-0.03em] text-balance text-ink md:text-[6rem]">{shortName}</h1>
+        {name !== shortName ? <p className="mt-3 text-[1.1875rem] leading-snug tracking-[-0.01em] text-balance text-ink md:mt-4 md:text-2xl">{name}</p> : null}
+        <p className="type-body mt-1 text-ink-3">{line}</p>
         {status}
       </Container>
+      {chapters}
+      {still ? (
+        <div className="relative mt-10 h-[17.5rem] overflow-hidden bg-page-subtle md:mt-14 md:h-[37.5rem]">
+          <HubStill image={still} />
+        </div>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * The airport's sections as Apple's chapter row: a thin icon over a short label, no boxes. It keeps
+ * the `hub-everything` anchor that the local nav's no-script Sections link points to (L-8).
+ */
+function ChapterNav({ t, name, sections, meeting }: { t: Translator; name: string; sections: AirportNav['sections']; meeting?: { href: string; label: string } }) {
+  return (
+    <Container as="section" aria-labelledby="hub-everything" data-block="hub-grid" className="mt-8 md:mt-12">
+      <h2 id="hub-everything" className="sr-only">
+        {t('siteNav.localNav.everythingAt', { airport: name })}
+      </h2>
+      <ul aria-labelledby="hub-everything" className="mx-auto flex max-w-[60rem] flex-wrap justify-center gap-x-1 gap-y-5 md:gap-x-4">
+        {sections.map((section) => (
+          <li key={section.id} data-section={section.id}>
+            <LocaleLink href={section.href} className="group flex w-[5.25rem] flex-col items-center gap-2 rounded-lg py-1 text-center text-ink md:w-24">
+              <Icon name={section.icon} size="xl" strokeWidth={1.25} className="text-ink transition-colors duration-fast group-hover:text-primary-ink" />
+              <span className="text-xs leading-tight tracking-[-0.01em] group-hover:text-primary-ink">{t(section.tileLabelKey)}</span>
+            </LocaleLink>
+          </li>
+        ))}
+      </ul>
+      {meeting ? (
+        <p className="mt-5 text-center">
+          <LocaleLink href={meeting.href} className="link-action">
+            {meeting.label}
+            <Icon name="chevron-right" size="xs" strokeWidth={2} />
+          </LocaleLink>
+        </p>
+      ) : null}
+    </Container>
   );
 }
 
@@ -251,13 +275,9 @@ function HubStill({ image }: { image: MediaImage }) {
   const attributes = photoAttributes(image.src, '100vw', { quality: 65 });
   const position = objectPosition(image.focal);
   return (
-    <div aria-hidden="true" className="absolute inset-0 max-md:hidden" style={blurBackground(image.blurDataURL, position)}>
-      <picture>
-        <source media="(min-width: 48rem)" srcSet={attributes.srcSet ?? attributes.src} sizes="100vw" />
-        {/* Art direction: below 48rem the transparent pixel, so a phone never fetches the photograph. */}
-        <img src={PIXEL} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 size-full object-cover" style={{ objectPosition: position }} />
-      </picture>
-      <div className="hub-still-scrim absolute inset-0" />
+    <div aria-hidden="true" className="absolute inset-0" style={blurBackground(image.blurDataURL, position)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the site's own srcset (`photoAttributes`), as before */}
+      <img src={attributes.src} srcSet={attributes.srcSet} sizes="100vw" alt="" fetchPriority="high" decoding="async" className="absolute inset-0 size-full object-cover" style={{ objectPosition: position }} />
     </div>
   );
 }

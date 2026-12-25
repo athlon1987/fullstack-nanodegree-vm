@@ -294,7 +294,7 @@ export function HeaderMenus({ className }: { className?: string }) {
 
   return (
     <nav ref={rootRef} aria-label={t('siteNav.menus.label')} data-site-menus="" data-swapping={swapping ? '' : undefined} onBlur={onBlurWithin} className={cn('h-full items-stretch', MENUS_AT[t.lang], className)}>
-      <div className="flex h-full items-stretch gap-7">
+      <div className="flex h-full items-stretch gap-9">
         {menus.map((menu) => {
           const expanded = open === menu.id;
           return (
@@ -313,11 +313,11 @@ export function HeaderMenus({ className }: { className?: string }) {
                 onPointerEnter={onPointerEnter(menu.id)}
                 onPointerLeave={onPointerLeave(menu.id)}
                 className={cn(
-                  'relative flex h-full items-center text-sm whitespace-nowrap text-ink-2 transition-colors duration-fast hover:text-ink',
+                  'relative flex h-full items-center text-xs tracking-[-0.01em] whitespace-nowrap text-ink-2 transition-colors duration-fast hover:text-ink',
                   // The open menu, and the current page's category while none is open: full ink and the
                   // round-14 current mark, a 2 px rule in ink on the header's lower edge, over its 1 px
                   // border (CanvasText in forced colours).
-                  'after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-pill after:bg-ink after:opacity-0 after:forced-color-adjust-none forced-colors:after:bg-[CanvasText]',
+                  'after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-ink after:opacity-0 after:forced-color-adjust-none forced-colors:after:bg-[CanvasText]',
                   'aria-expanded:text-ink aria-expanded:after:opacity-100',
                   open === null && 'aria-[current]:text-ink aria-[current]:after:opacity-100',
                 )}

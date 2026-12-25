@@ -30,19 +30,19 @@ export const NETWORK_NOTICES: Notice[] = [
  * Where the demonstration critical alert shows (round 15, spec HO-6, owner decision D-1). A build
  * variable, so the owner switches it without a code change: `next.config.ts` inlines `MA_DEMO_ALERT`.
  *
- * - `home` (the default, also when the variable is unset or has any other value): the strip shows the
- *   demonstration on the home pages and the notices pages only (`/en`, `/ms`, `/{lang}/notices`).
+ * - `off` (the default since round 16, also when the variable is unset or has any other value): no
+ *   demonstration anywhere, so the top of every page stays quiet; a real critical alert still shows.
+ * - `home`: the strip shows the demonstration on the home pages and the notices pages only.
  * - `on`: on every page, as in round 14.
- * - `off`: nowhere, and the notices page has no example panel.
  *
  * A real critical notice shows on every page in every setting and is never shortened.
  */
 export type DemoAlertMode = 'home' | 'on' | 'off';
 export const DEMO_ALERT_MODES: readonly DemoAlertMode[] = ['home', 'on', 'off'];
 
-/** `MA_DEMO_ALERT` as a mode: `on` and `off` as written, everything else (unset included) `home`. */
+/** `MA_DEMO_ALERT` as a mode: `on` and `home` as written, everything else (unset included) `off`. */
 export function demoAlertMode(value: string | undefined): DemoAlertMode {
-  return value === 'on' || value === 'off' ? value : 'home';
+  return value === 'on' || value === 'home' ? value : 'off';
 }
 
 /** This build's mode (`MA_DEMO_ALERT`, inlined by `next.config.ts`). */

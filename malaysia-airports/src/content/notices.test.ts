@@ -138,9 +138,10 @@ describe('the demonstration alert (spec 3.3, decision D-1)', () => {
     vi.resetModules();
   });
 
-  it('round 15 (D-1): the mode is home by default; on and off as written; anything else is home', () => {
+  it('round 16: the mode is off by default; home and on as written; anything else is off', () => {
+    // The test run sets MA_DEMO_ALERT=home (vitest.config.ts), so the module's mode is home here.
     expect(DEMO_ALERT_MODE).toBe('home');
-    expect([undefined, '', 'home', 'on', 'off', 'yes', 'ON'].map(demoAlertMode)).toEqual(['home', 'home', 'home', 'on', 'off', 'home', 'home']);
+    expect([undefined, '', 'home', 'on', 'off', 'yes', 'ON'].map(demoAlertMode)).toEqual(['off', 'off', 'home', 'on', 'off', 'off', 'off']);
   });
 
   it('is on by default: one critical demo notice, "Example only" first in both languages, no dates, and its phone line', () => {

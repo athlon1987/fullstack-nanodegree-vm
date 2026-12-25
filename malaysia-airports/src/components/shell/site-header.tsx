@@ -51,19 +51,19 @@ export function SiteHeader({ lang }: { lang: Lang }) {
   const t = getT(lang);
   return (
     <>
-      <div data-print="hidden" data-concept-banner="" className="on-media relative h-8 bg-midnight text-ink">
-        <div className="mx-auto flex h-8 max-w-wide items-center justify-between gap-4 px-4 md:px-6">
+      {/* Round 16 (Apple-style look): the concept notice as a thin grey ribbon, centred, the way
+          apple.com carries its one-line notices. The text is unchanged and stays 14 px. */}
+      <div data-print="hidden" data-concept-banner="" className="bg-page-subtle text-ink-2">
+        <div className="mx-auto flex min-h-9 max-w-wide items-center justify-center px-4 py-1.5 text-center">
           <LocaleLink
             href="/about-this-prototype"
-            // Round 14 (spec 1.2): honesty labels never shrink; the banner is `type-body-sm` (14 px,
-            // weight 500), with a trailing chevron as the link cue. The text is unchanged.
-            className="type-body-sm group inline-flex min-h-8 min-w-0 items-center gap-1 font-medium text-on-midnight transition-colors duration-fast"
+            className="type-body-sm group inline-flex min-h-6 min-w-0 items-center gap-1 text-ink-2 transition-colors duration-fast hover:text-ink"
           >
-            <span className="underline decoration-transparent underline-offset-4 group-hover:decoration-current md:hidden">{t('shell.prototypeMarkerShort')}</span>
-            <span className="underline decoration-transparent underline-offset-4 group-hover:decoration-current max-md:hidden">{t('shell.prototypeMarker')}</span>
-            <Icon name="chevron-right" size="xs" strokeWidth={2} className="shrink-0 transition-transform duration-fast motion-ok:group-hover:translate-x-0.5" />
+            <span className="md:hidden">{t('shell.prototypeMarkerShort')}</span>
+            <span className="max-md:hidden">{t('shell.prototypeMarker')}</span>
+            <span className="text-primary-ink group-hover:underline">{t('siteNav.labels.aboutPrototype')}</span>
+            <Icon name="chevron-right" size="xs" strokeWidth={2} className="shrink-0 text-primary-ink" />
           </LocaleLink>
-          <LanguageSwitch variant="banner" className="shrink-0" />
         </div>
       </div>
 
@@ -80,15 +80,16 @@ export function SiteHeader({ lang }: { lang: Lang }) {
                   mockups' size: 30 px on phones, 32 px from 48rem. With no airport chosen, a narrow
                   header (320 px, or 125 % text) shows the tower and aircraft symbol alone, so "Choose
                   airport" fits (A-16). */}
-              <MahbLogo className="h-[1.875rem] md:h-8 @max-[21rem]:group-data-[no-airport]/hdr:hidden @max-[14rem]:hidden" />
-              <MahbLogo variant="symbol" lazy className="hidden h-[1.875rem] md:h-8 @max-[21rem]:group-data-[no-airport]/hdr:block @max-[14rem]:block" />
+              <MahbLogo className="h-7 @max-[21rem]:group-data-[no-airport]/hdr:hidden @max-[14rem]:hidden" />
+              <MahbLogo variant="symbol" lazy className="hidden h-7 @max-[21rem]:group-data-[no-airport]/hdr:block @max-[14rem]:block" />
             </LocaleLink>
-            <HeaderMenus className="ml-6" />
+            <HeaderMenus className="mx-auto" />
             <div className="ml-auto flex min-w-0 items-center gap-1 md:gap-2">
-              <AirportSwitcherButton />
-              <SearchButton className="max-md:hidden" />
+              <AirportSwitcherButton className="max-md:hidden" />
+              <SearchButton />
               <JourneyLink className="max-md:hidden" />
-              <MenuButton className={cn('max-md:hidden', MENU_BUTTON_AT[lang])} />
+              <LanguageSwitch variant="banner" className="max-md:hidden" />
+              <MenuButton className={MENU_BUTTON_AT[lang]} />
             </div>
           </div>
         </div>

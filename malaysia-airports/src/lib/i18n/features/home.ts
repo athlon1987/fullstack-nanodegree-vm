@@ -10,6 +10,31 @@
  * enforces it). The Malay copy is a draft pending review by a native-speaking editor.
  */
 export const homePagesEn = {
+  // Round 16 (Apple-style look): the home's headline, photo panels and airport list.
+  apple: {
+    title: 'Check your flight.',
+    lead: 'Departures and arrivals for every Malaysia Airports airport.',
+    flightsLink: 'Flights at KLIA',
+    chooseLink: 'Choose an airport',
+    kliaLead: 'Kuala Lumpur International Airport.',
+    kliaExplore: 'Explore KLIA',
+    kliaMap: 'Terminal map',
+    transportTitle: 'Getting here',
+    transportLead: 'KL Sentral to KLIA in about 28 minutes.',
+    transportLink: 'Compare every way',
+    shopsTitle: 'Shops and dining',
+    shopsLead: '214 places to eat and shop at KLIA.',
+    shopsLink: 'Browse',
+    guidesTitle: 'Travel guides',
+    guidesLead: 'Baggage, visas, transit and more.',
+    guidesLink: 'Read the guides',
+    penangTitle: 'Penang',
+    penangLead: 'Gateway to the north.',
+    penangLink: 'Explore Penang',
+    airportsTitle: '39 airports. One place.',
+    airportsLead: 'Choose an airport to see its flights, map and services.',
+    airportsAll: 'See all 39 airports',
+  },
   hero: {
     // Desktop only (spec 3.2 block 1): one line under the h1.
     lead: 'Every Malaysia Airports airport, in one place.',
@@ -37,6 +62,30 @@ export const homePagesEn = {
 };
 
 export const homePagesMs: typeof homePagesEn = {
+  apple: {
+    title: 'Semak penerbangan anda.',
+    lead: 'Berlepas dan ketibaan bagi setiap lapangan terbang Malaysia Airports.',
+    flightsLink: 'Penerbangan di KLIA',
+    chooseLink: 'Pilih lapangan terbang',
+    kliaLead: 'Lapangan Terbang Antarabangsa Kuala Lumpur.',
+    kliaExplore: 'Terokai KLIA',
+    kliaMap: 'Peta terminal',
+    transportTitle: 'Ke lapangan terbang',
+    transportLead: 'KL Sentral ke KLIA dalam kira-kira 28 minit.',
+    transportLink: 'Bandingkan semua cara',
+    shopsTitle: 'Kedai dan makanan',
+    shopsLead: '214 tempat makan dan membeli-belah di KLIA.',
+    shopsLink: 'Lihat semua',
+    guidesTitle: 'Panduan perjalanan',
+    guidesLead: 'Bagasi, visa, transit dan banyak lagi.',
+    guidesLink: 'Baca panduan',
+    penangTitle: 'Pulau Pinang',
+    penangLead: 'Pintu masuk ke utara.',
+    penangLink: 'Terokai Pulau Pinang',
+    airportsTitle: '39 lapangan terbang. Satu tempat.',
+    airportsLead: 'Pilih lapangan terbang untuk melihat penerbangan, peta dan perkhidmatannya.',
+    airportsAll: 'Lihat semua 39 lapangan terbang',
+  },
   hero: {
     lead: 'Setiap lapangan terbang Malaysia Airports, di satu tempat.',
   },

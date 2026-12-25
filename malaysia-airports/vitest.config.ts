@@ -22,6 +22,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Round 16: the build's default is no demonstration alert (`MA_DEMO_ALERT=off`); the alert tests
+    // describe the demonstration itself, so they run in the round-15 `home` mode unless they stub it.
+    env: { MA_DEMO_ALERT: 'home' },
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     exclude: ['node_modules', '.next', 'e2e'],
   },

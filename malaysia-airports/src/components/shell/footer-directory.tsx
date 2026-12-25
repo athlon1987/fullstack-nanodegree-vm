@@ -62,10 +62,10 @@ export function FooterDirectory({ columns, label }: { columns: readonly FooterCo
         <div className="footer-columns grid">
           {columns.map((column) => (
             <div key={column.id} className="min-w-0">
-              <h2 id={`footer-column-${column.id}`} className="type-body-sm mb-2 font-semibold text-ink">
+              <h2 id={`footer-column-${column.id}`} className="mb-2.5 text-xs leading-4 font-semibold text-ink">
                 {column.title}
               </h2>
-              <ul aria-labelledby={`footer-column-${column.id}`} className="type-body-sm flex flex-col">
+              <ul aria-labelledby={`footer-column-${column.id}`} className="flex flex-col gap-1 text-xs leading-4 text-ink-2">
                 {column.items.map((link) => (
                   <FooterItem key={link.key} link={link} size={COLUMN_ROW} />
                 ))}

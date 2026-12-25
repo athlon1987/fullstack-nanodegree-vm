@@ -93,8 +93,9 @@ function Links({ variant, pathname, className }: LanguageSwitchProps & { pathnam
                     )
                   : cn(
                       // The mockups' banner switch: the current language a white pill, the other plain.
-                      'inline-flex h-6 min-w-8 items-center justify-center rounded-pill px-2 text-[0.8125rem] leading-none font-semibold transition-colors duration-fast',
-                      active ? 'bg-on-midnight text-midnight' : 'text-on-midnight hover:bg-[rgb(255_255_255/0.12)]',
+                      // Round 16: the header's switch, 12 px; the current language in ink, the other grey.
+                      'inline-flex h-8 min-w-7 items-center justify-center rounded-pill px-1.5 text-xs leading-none font-medium transition-colors duration-fast',
+                      active ? 'text-ink' : 'text-ink-3 hover:text-ink',
                       // Phones: only the language to switch to (spec 2.1, "BM").
                       variant === 'banner' && active && 'max-md:hidden',
                     )

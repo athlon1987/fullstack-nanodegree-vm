@@ -7,7 +7,6 @@ import { currentStripAlerts } from '@/components/alerts/alert-data.server';
 import { AlertStrip } from '@/components/alerts/alert-strip';
 import { SkipLink } from '@/components/common/skip-link';
 import { GlobalOverlays, MenuSheetSlot } from '@/components/shell/global-overlays';
-import { MobileBar } from '@/components/shell/mobile-bar';
 import { PlatformRuntimeLazy } from '@/components/platform/platform-runtime-lazy';
 import { sectionAvailability } from '@/components/shell/sections.server';
 import { ShellProvider } from '@/components/shell/shell-context';
@@ -50,8 +49,8 @@ export const viewport: Viewport = {
   colorScheme: 'light dark',
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f6f7f9' },
-    { media: '(prefers-color-scheme: dark)', color: '#060a18' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
   ],
 };
 
@@ -76,7 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   const alertStrip = currentStripAlerts().length > 0;
 
   return (
-    <html lang={lang} className={`${fontVariables} max-md:[scroll-padding-bottom:5.5rem]`} data-alert-strip-shown={alertStrip ? '' : undefined} suppressHydrationWarning>
+    <html lang={lang} className={fontVariables} data-alert-strip-shown={alertStrip ? '' : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFERENCES_INIT_SCRIPT }} />
         {/* The page facts the first paint needs (home or notices, an airport page, the remembered
@@ -106,7 +105,6 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
                   first load (`PlatformRuntimeLazy`). */}
               {/* Round 15 (spec 2.6): the Menu sheet, before the bottom bar that opens it. */}
               <MenuSheetSlot />
-              <MobileBar />
               <GlobalOverlays />
               <PlatformRuntimeLazy />
               {/* Tells the URL hooks in `use-url.ts` about client-side navigations (round 2). */}

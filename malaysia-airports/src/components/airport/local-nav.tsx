@@ -111,7 +111,6 @@ export function AirportLocalNav({ slug }: AirportLocalNavProps) {
           />
           {hasFlights ? (
             <LocaleLink href={board} aria-current={onBoard ? 'page' : undefined} className="local-nav-pill">
-              <Icon name="plane-takeoff" strokeWidth={1.75} className="size-4" />
               {t('siteNav.localNav.flights')}
             </LocaleLink>
           ) : null}

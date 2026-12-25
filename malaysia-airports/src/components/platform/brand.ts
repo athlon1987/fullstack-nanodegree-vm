@@ -5,15 +5,15 @@
  */
 export const BRAND_COLORS = {
   /** `--color-page`: splash screen and browser chrome. */
-  page: '#f6f7f9',
+  page: '#ffffff',
   /** `--color-primary`. */
-  primary: '#0b1640',
+  primary: '#0071e3',
   /** `--color-on-primary`. */
   onPrimary: '#ffffff',
   /** `--color-gold` (dark theme). */
-  goldOnDark: '#d6b46e',
+  goldOnDark: '#0071e3',
   /** `--color-page` (dark theme). */
-  pageDark: '#060a18',
+  pageDark: '#000000',
 } as const;
 
 /**

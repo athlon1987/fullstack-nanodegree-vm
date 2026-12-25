@@ -39,9 +39,8 @@ describe('the three stream layers', () => {
 describe('tokens (spec 7.3)', () => {
   const declared = (name: string, value: string) => new RegExp(`${name}:\\s*${value.replace(/[.()]/g, '\\$&')};`).test(rules);
 
-  it('chrome heights: header 3.5rem / 3.75rem, local nav 3rem / 3.25rem, and the sticky stack', () => {
-    expect(declared('--header-h', '3.5rem')).toBe(true);
-    expect(declared('--header-h', '3.75rem')).toBe(true);
+  it('chrome heights: header 3rem (round 16, phone and desktop), local nav 3rem / 3.25rem, and the sticky stack', () => {
+    expect(declared('--header-h', '3rem')).toBe(true);
     expect(declared('--local-nav-h', '3rem')).toBe(true);
     expect(declared('--local-nav-h', '3.25rem')).toBe(true);
     expect(declared('--spacing-header', 'var(--header-h)')).toBe(true);

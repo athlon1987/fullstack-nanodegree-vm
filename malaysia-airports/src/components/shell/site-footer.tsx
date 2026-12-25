@@ -31,14 +31,14 @@ export function SiteFooter({ lang }: { lang: Lang }) {
   const columns = footerModel({ t, nav: navData(), officialSiteUrl: getSource('mahb-airports-site')?.url });
 
   return (
-    <footer data-print="hidden" data-site-footer="" className="on-media relative mt-auto bg-midnight pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
+    <footer data-print="hidden" data-site-footer="" className="relative mt-auto bg-page-subtle pb-[env(safe-area-inset-bottom)] text-ink-3">
       <Container className="pt-2 pb-4 md:pt-8 md:pb-8">
         <Suspense fallback={null}>
           <FooterBreadcrumb />
         </Suspense>
         <FooterDirectory columns={columns} label={t('siteNav.footer.label')} />
 
-        <div className="type-body-sm mt-5 flex flex-col gap-x-8 gap-y-3 md:mt-6 md:flex-row md:flex-wrap md:items-center md:justify-between md:border-t md:border-[rgb(255_255_255/0.14)] md:pt-5">
+        <div className="mt-5 flex text-xs leading-4 flex-col gap-x-8 gap-y-3 md:mt-6 md:flex-row md:flex-wrap md:items-center md:justify-between md:border-t md:border-line md:pt-5">
           <ul aria-label={t('shell.footer.contactsTitle')} className="flex flex-col gap-y-1 md:flex-row md:flex-wrap md:gap-x-4">
             {contacts.map((contact) => (
               <li key={contact.value} className="flex min-w-0">
@@ -58,7 +58,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
 
         {/* Round 10: the trademark line names the owner of the logo shown; round 14 (spec 8.3): then the
             airline and shop logos' owners. Round 15: one paragraph with the concept line, 12 px. */}
-        <p data-legal="" className="type-caption mt-4 max-w-[62rem] text-ink-2 md:mt-4">
+        <p data-legal="" className="type-caption mt-4 max-w-[62rem] text-ink-3 md:mt-4">
           {t('footer.disclaimer')} {t('footer.trademark')} {t('footer.logoTrademarks')}
         </p>
       </Container>

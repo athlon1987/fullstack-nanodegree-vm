@@ -277,7 +277,7 @@ html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='heade
   padding: 0.25rem 0.25rem 0.25rem 1rem;
   border-radius: 9999px;
   background: #fff;
-  color: #0b1230;
+  color: #1d1d1f;
   box-shadow: 0 1px 2px rgb(5 9 24 / 0.2);
 }
 /* The ring sits on the photograph's dark scrim: white, 2 px clear of the pill. */
@@ -293,7 +293,7 @@ html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='heade
   width: 1.25rem;
   height: 1.25rem;
   flex: none;
-  color: #5a6178;
+  color: #6e6e73;
 }
 .home-field-box {
   position: relative;
@@ -309,7 +309,7 @@ html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='heade
   appearance: none;
   border: 0;
   background: transparent;
-  color: #0b1230;
+  color: #1d1d1f;
   font-size: 1.0625rem;
   letter-spacing: -0.012em;
   outline: none;
@@ -318,7 +318,7 @@ html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='heade
   appearance: none;
 }
 .home-field-input::placeholder {
-  color: #5a6178;
+  color: #6e6e73;
   opacity: 1;
 }
 .home-field-placeholder {
@@ -330,7 +330,7 @@ html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='heade
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: #5a6178;
+  color: #6e6e73;
   font-size: 1.0625rem;
   letter-spacing: -0.012em;
 }
@@ -361,10 +361,10 @@ html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='heade
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  color: #3d4560;
+  color: #424245;
 }
 .home-field-clear:hover {
-  background: #eef0f4;
+  background: #f5f5f7;
 }
 .home-field-go {
   display: inline-flex;
@@ -375,12 +375,12 @@ html[data-chosen-airport]:not([data-airport-path]) [data-airport-switcher='heade
   justify-content: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  background: #0b1640;
+  background: #0071e3;
   color: #fff;
   font-weight: 600;
 }
 .home-field-go:hover {
-  background: #1b2a63;
+  background: #0077ed;
 }
 .home-field-go-text {
   display: none;

@@ -54,7 +54,7 @@ const ROW_TEXT = 'text-[1.0625rem] leading-snug font-medium';
 /** "Close menu": a 44 px target, the phone's touch size (AX-T7 design target; V4-09). */
 function CloseButton({ label, onClose, className }: { label: string; onClose: () => void; className?: string }) {
   return (
-    <button type="button" aria-label={label} onClick={onClose} className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink transition-colors duration-fast hover:bg-fill-hover', className)}>
+    <button type="button" aria-label={label} onClick={onClose} className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-fast hover:bg-fill', className)}>
       <Icon name="x" size="md" />
     </button>
   );
@@ -268,7 +268,7 @@ export function MenuSheet() {
       onKeyDown={onKeyDown}
       className="menu-sheet fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-surface p-0 text-ink md:left-auto md:w-[min(28rem,100vw)] md:border-l md:border-line md:shadow-xl dark:bg-midnight"
     >
-      <div data-menu-level-1="" hidden={level !== null} className="flex h-full flex-col overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div data-menu-level-1="" hidden={level !== null} className="flex h-full flex-col overflow-y-auto overscroll-contain px-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex h-14 shrink-0 items-center justify-between">
           <MahbLogo plate="dark" lazy className="h-[1.875rem]" plateClassName="-ml-1.5 p-1.5 dark:ml-0" />
           <CloseButton label={closeLabel} onClose={closeSheet} />
@@ -282,16 +282,16 @@ export function MenuSheet() {
                 data-menu-level={group.id}
                 aria-controls={levelId(group.id)}
                 onClick={() => openLevel(group.id)}
-                className="grid w-full grid-cols-[minmax(0,1fr)_1.5rem] gap-x-2 py-2.5 text-left text-ink"
+                className="grid w-full grid-cols-[minmax(0,1fr)_1.5rem] gap-x-2 py-2 text-left text-ink"
               >
-                <span className="type-display-md">{group.label}</span>
-                <Icon name="chevron-right" strokeWidth={1.75} className="col-start-2 row-start-1 size-[1.375rem] self-center text-ink-3" />
-                <span className="type-body-sm col-start-1 mt-[0.1875rem] text-ink-2">{group.preview}</span>
+                <span className="text-[1.75rem] leading-[1.2] font-semibold tracking-[-0.02em]">{group.label}</span>
+                <Icon name="chevron-right" strokeWidth={1.5} className="col-start-2 row-start-1 size-5 self-center text-ink-3 opacity-60" />
+                <span className="sr-only">{group.preview}</span>
               </button>
             </li>
           ))}
         </ul>
-        <ul className="mt-3 border-t border-line pt-1.5">
+        <ul className="mt-8 pt-1.5">
           {moreGroups.map((group) => (
             <li key={group.id}>
               <button type="button" data-menu-level={group.id} aria-controls={levelId(group.id)} onClick={() => openLevel(group.id)} className={cn('flex h-12 w-full items-center text-left text-ink', ROW_TEXT)}>

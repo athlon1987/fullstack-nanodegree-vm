@@ -152,17 +152,12 @@ export function AirportSwitcherButton({ variant = 'header', then, className }: A
         className={cn(
           // The mockups' `.apt`: a 40 px pill, 14 px semibold, pin and chevron at 16 px; `.apt.quiet`
           // (Change): 36 px, white, a 1 px line, medium weight, no chevron.
-          'inline-flex max-w-full min-w-0 items-center gap-2 rounded-pill border pr-3.5 pl-3 text-left text-sm transition-colors duration-fast',
-          state === 'change'
-            ? 'min-h-9 border-line-strong bg-surface font-medium text-ink-2 hover:border-line-control hover:text-ink'
-            : unset
-              ? // Redesign round one (critique item 13, less gold): unset has a gold edge and a gold pin.
-                'min-h-10 border-[1.5px] border-gold bg-gold-soft font-semibold text-ink hover:border-gold-ink hover:bg-fill-hover'
-              : 'min-h-10 border-line-strong bg-surface font-semibold text-ink hover:border-line-control hover:bg-fill',
+          // Round 16 (Apple-style look): quiet 12 px text in the bar, no pill or gold.
+          'inline-flex min-h-8 max-w-full min-w-0 items-center gap-1.5 rounded-pill px-2.5 text-left text-xs font-medium text-ink-2 transition-colors duration-fast hover:bg-fill hover:text-ink',
           className,
         )}
       >
-        <Icon name="map-pin" size="sm" strokeWidth={2} data-airport-pin="" className={cn('shrink-0', state === 'change' ? 'text-ink-3' : unset ? 'text-gold-ink' : 'text-ink-2')} />
+        <Icon name="map-pin" size="sm" strokeWidth={2} data-airport-pin="" className="shrink-0 text-ink-3" />
         {/* All three labels are always in the HTML and CSS shows the state's one: before hydration the
             header cannot know the path, so on an airport page `r15-a.css` shows "Change" from the page
             type marker, and the first paint is already final (no swap, no shift). */}

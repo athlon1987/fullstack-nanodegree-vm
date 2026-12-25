@@ -64,7 +64,7 @@ const nextConfig: NextConfig = {
     // Round 15 (spec HO-6, decision D-1): where the demonstration critical alert shows. `home` (the
     // default): the home and notices pages; `on`: every page, as in round 14; `off`: nowhere
     // (`demoAlertMode` in src/content/notices.ts). Real critical alerts show on every page whatever it says.
-    MA_DEMO_ALERT: process.env.MA_DEMO_ALERT ?? 'home',
+    MA_DEMO_ALERT: process.env.MA_DEMO_ALERT ?? 'off',
   },
   compiler: {
     // The service worker is compiled in its own chunking context, where `process` cannot be

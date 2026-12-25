@@ -98,59 +98,59 @@
   --drop-shadow-*: initial;
 
   /* --- Colour: surfaces. A cool, airy page; white cards lift off it by shadow, not by outline. --- */
-  --color-page: #f6f7f9;
-  --color-page-subtle: #eceef3;
+  --color-page: #ffffff;
+  --color-page-subtle: #f5f5f7;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-surface-sunken: #eef0f4;
+  --color-surface-sunken: #f5f5f7;
   /* Warm ivory: an editorial band, used sparingly (one per page at most). */
-  --color-ivory: #faf7f0;
+  --color-ivory: #f5f5f7;
 
   /* --- Colour: ink (a deep navy-black, never pure black) --- */
-  --color-ink: #0b1230;
-  --color-ink-2: #3d4560;
-  --color-ink-3: #5a6178;
+  --color-ink: #1d1d1f;
+  --color-ink-2: #424245;
+  --color-ink-3: #6e6e73;
 
   /* --- Colour: lines. `line` and `line-strong` divide; `line-control` bounds form fields (3:1). --- */
-  --color-line: #e2e5ec;
-  --color-line-strong: #cdd2dc;
-  --color-line-control: #80879c;
+  --color-line: #d2d2d7;
+  --color-line-strong: #c7c7cc;
+  --color-line-control: #86868b;
 
   /* --- Colour: fills. Neutral tints for secondary buttons, tracks and hover states. --- */
-  --color-fill: #e9ecf2;
-  --color-fill-hover: #dfe3eb;
+  --color-fill: #f5f5f7;
+  --color-fill-hover: #e8e8ed;
 
   /* --- Colour: inverse surface (midnight bands, footer, tooltips) --- */
-  --color-inverse: #0b1230;
+  --color-inverse: #1d1d1f;
   --color-on-inverse: #ffffff;
-  --color-on-inverse-dim: #c3c9dc;
+  --color-on-inverse-dim: #d2d2d7;
 
   /* --- Colour: midnight, the brand base. The same in both themes: photo scrims, hero bands. --- */
-  --color-midnight: #070c22;
-  --color-midnight-2: #0f1a3d;
+  --color-midnight: #000000;
+  --color-midnight-2: #1d1d1f;
   --color-on-midnight: #ffffff;
-  --color-on-midnight-dim: #d6dbe9;
+  --color-on-midnight-dim: #d2d2d7;
   /* Round 11 (client request 3): the white ground the full-colour Malaysia Airports logo always
      sits on (the header's logo tab, the footer's and the menu's plates). The same in every theme
      and scope, because the official logo is drawn for white (its orange tower is 3.0:1 on white). */
   --color-logo-plate: #ffffff;
 
   /* --- Colour: brand primary, deep midnight navy. Never used as a status colour. --- */
-  --color-primary: #0b1640;
-  --color-primary-hover: #1b2a63;
+  --color-primary: #0071e3;
+  --color-primary-hover: #0077ed;
   --color-on-primary: #ffffff;
-  --color-primary-soft: #e7eaf5;
-  --color-primary-ink: #1f3080;
+  --color-primary-soft: #e8f1fb;
+  --color-primary-ink: #0066cc;
 
   /* --- Colour: gold. A refined warm accent used sparingly: one gold action or rule per view.
          Decoration and emphasis only, never a status. --- */
-  --color-gold: #c49a50;
-  --color-gold-hover: #d2ab64;
-  --color-on-gold: #0b1230;
-  --color-gold-ink: #7f5b16;
-  --color-gold-soft: #f6eddb;
+  --color-gold: #0071e3;
+  --color-gold-hover: #0077ed;
+  --color-on-gold: #ffffff;
+  --color-gold-ink: #0066cc;
+  --color-gold-soft: #f5f5f7;
   /* Gold on midnight and over photographs (large text, rules, icons). */
-  --color-gold-bright: #e8cb8c;
+  --color-gold-bright: #ffffff;
 
   /* --- Colour: leaf green, the secondary living accent for illustration. --- */
   --color-leaf: #1a6a48;
@@ -160,12 +160,12 @@
   --color-focus: #a6157f;
 
   /* --- Colour: the board. A neutral midnight data surface, the same in both themes. --- */
-  --color-board: #070b1c;
-  --color-board-raised: #0f1530;
-  --color-board-ink: #f4f6fb;
-  --color-board-dim: #aab1c8;
-  --color-board-line: #232a48;
-  --color-board-accent: #f3c96e;
+  --color-board: #ffffff;
+  --color-board-raised: #f5f5f7;
+  --color-board-ink: #1d1d1f;
+  --color-board-dim: #6e6e73;
+  --color-board-line: #d2d2d7;
+  --color-board-accent: #0066cc;
 
   /* --- Colour: status tones. Always paired with an icon and words. --- */
   --color-positive-fg: #0b6b3f;
@@ -216,9 +216,9 @@
 
   /* --- Colour: provenance tones (solid, outlined, soft, striped). Quiet, never removed. --- */
   --color-official-fg: #ffffff;
-  --color-official-bg: #0b1230;
-  --color-official-border: #0b1230;
-  --color-estimated-fg: #0b1230;
+  --color-official-bg: #1d1d1f;
+  --color-official-border: #1d1d1f;
+  --color-estimated-fg: #1d1d1f;
   --color-estimated-bg: #ffffff;
   --color-estimated-border: #5a6178;
   --color-suggestion-fg: #1f3080;
@@ -234,7 +234,7 @@
   --color-scrim: #050918;
 
   /* --- Shadow colour (used by the shadow tokens) --- */
-  --elevation-rgb: 11 18 48;
+  --elevation-rgb: 0 0 0;
   --elevation-alpha: 1;
 
   /* --- Type families (the variables come from next/font in src/fonts) ---
@@ -576,37 +576,36 @@
   /* The board and media scopes share the dark values, so every component works on them unchanged. */
   /* tokens:dark:start */
   html[data-theme='dark'],
-  .surface-board,
   .on-media {
     color-scheme: dark;
-    --color-page: #060a18;
-    --color-page-subtle: #0b1124;
-    --color-surface: #10172e;
-    --color-surface-raised: #172040;
-    --color-surface-sunken: #04060f;
+    --color-page: #000000;
+    --color-page-subtle: #161617;
+    --color-surface: #1d1d1f;
+    --color-surface-raised: #2c2c2e;
+    --color-surface-sunken: #000000;
     /* Polish (critique-redesign2 item 19): a raised navy, so the ivory band keeps its change of register in dark mode. */
-    --color-ivory: #141c3a;
-    --color-ink: #f4f6fb;
-    --color-ink-2: #c2c8db;
-    --color-ink-3: #9aa2ba;
-    --color-line: #1e2640;
-    --color-line-strong: #2f3858;
-    --color-line-control: #7a84a6;
-    --color-fill: #1c2547;
-    --color-fill-hover: #263058;
-    --color-inverse: #121a38;
+    --color-ivory: #1d1d1f;
+    --color-ink: #f5f5f7;
+    --color-ink-2: #d2d2d7;
+    --color-ink-3: #a1a1a6;
+    --color-line: #38383a;
+    --color-line-strong: #48484a;
+    --color-line-control: #86868b;
+    --color-fill: #2c2c2e;
+    --color-fill-hover: #3a3a3c;
+    --color-inverse: #1d1d1f;
     --color-on-inverse: #f4f6fb;
     --color-on-inverse-dim: #c2c8db;
-    --color-primary: #eef1fa;
-    --color-primary-hover: #ffffff;
-    --color-on-primary: #0b1230;
-    --color-primary-soft: #1a2550;
-    --color-primary-ink: #b4c2ff;
-    --color-gold: #d6b46e;
-    --color-gold-hover: #e3c382;
-    --color-on-gold: #0b1230;
-    --color-gold-ink: #e5c88a;
-    --color-gold-soft: #2a2416;
+    --color-primary: #0071e3;
+    --color-primary-hover: #0077ed;
+    --color-on-primary: #ffffff;
+    --color-primary-soft: #0a2540;
+    --color-primary-ink: #2997ff;
+    --color-gold: #0071e3;
+    --color-gold-hover: #0077ed;
+    --color-on-gold: #ffffff;
+    --color-gold-ink: #2997ff;
+    --color-gold-soft: #1d1d1f;
     --color-leaf: #8fd3ae;
     --color-leaf-soft: #12382b;
     --color-focus: #ff9fdc;
@@ -675,33 +674,33 @@
     /* tokens:dark-fallback:start */
     html:not([data-theme]) {
       color-scheme: dark;
-      --color-page: #060a18;
-      --color-page-subtle: #0b1124;
-      --color-surface: #10172e;
-      --color-surface-raised: #172040;
-      --color-surface-sunken: #04060f;
-      --color-ivory: #141c3a;
-      --color-ink: #f4f6fb;
-      --color-ink-2: #c2c8db;
-      --color-ink-3: #9aa2ba;
-      --color-line: #1e2640;
-      --color-line-strong: #2f3858;
-      --color-line-control: #7a84a6;
-      --color-fill: #1c2547;
-      --color-fill-hover: #263058;
-      --color-inverse: #121a38;
+      --color-page: #000000;
+      --color-page-subtle: #161617;
+      --color-surface: #1d1d1f;
+      --color-surface-raised: #2c2c2e;
+      --color-surface-sunken: #000000;
+      --color-ivory: #1d1d1f;
+      --color-ink: #f5f5f7;
+      --color-ink-2: #d2d2d7;
+      --color-ink-3: #a1a1a6;
+      --color-line: #38383a;
+      --color-line-strong: #48484a;
+      --color-line-control: #86868b;
+      --color-fill: #2c2c2e;
+      --color-fill-hover: #3a3a3c;
+      --color-inverse: #1d1d1f;
       --color-on-inverse: #f4f6fb;
       --color-on-inverse-dim: #c2c8db;
-      --color-primary: #eef1fa;
-      --color-primary-hover: #ffffff;
-      --color-on-primary: #0b1230;
-      --color-primary-soft: #1a2550;
-      --color-primary-ink: #b4c2ff;
-      --color-gold: #d6b46e;
-      --color-gold-hover: #e3c382;
-      --color-on-gold: #0b1230;
-      --color-gold-ink: #e5c88a;
-      --color-gold-soft: #2a2416;
+      --color-primary: #0071e3;
+      --color-primary-hover: #0077ed;
+      --color-on-primary: #ffffff;
+      --color-primary-soft: #0a2540;
+      --color-primary-ink: #2997ff;
+      --color-gold: #0071e3;
+      --color-gold-hover: #0077ed;
+      --color-on-gold: #ffffff;
+      --color-gold-ink: #2997ff;
+      --color-gold-soft: #1d1d1f;
       --color-leaf: #8fd3ae;
       --color-leaf-soft: #12382b;
       --color-focus: #ff9fdc;
@@ -768,7 +767,7 @@
 
   /* The board: dark values (above) with the surfaces remapped to the board set. */
   /* tokens:board:start */
-  .surface-board {
+  html[data-theme='dark'] .surface-board {
     --color-page: #070b1c;
     --color-page-subtle: #0f1530;
     --color-surface: #0f1530;
@@ -2877,7 +2876,7 @@ html[data-compact-chrome='true'] [data-mobile-bar] [data-bar-label] {
  * --------------------------------------------------------------------------------------- */
 :root {
   /* Chrome heights (spec 2.1, 2.4). In rem, so they follow the text-size setting. */
-  --header-h: 3.5rem;
+  --header-h: 3rem;
   --local-nav-h: 3rem;
   /* The shops directory's A to Z bar (a 44 px row and its 1 px rule), sticky under the stack. */
   --az-bar-h: 2.8125rem;
@@ -2922,7 +2921,7 @@ html[data-compact-chrome='true'] [data-mobile-bar] [data-bar-label] {
 }
 @media (width >= 48rem) {
   :root {
-    --header-h: 3.75rem;
+    --header-h: 3rem;
     --local-nav-h: 3.25rem;
     --tile-gap: 0.75rem;
     --tile-h: 7rem;
@@ -3405,10 +3404,11 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
   /* Round 15 verify (V4-09): a short name ("KLIA", 42 px) still gives a 44 px wide target. */
   min-width: 2.75rem;
   align-items: center;
-  font-size: 1.1875rem;
-  line-height: 1.26;
+  /* Round 16 (Apple-style look): the product-nav name, 21 px semibold. */
+  font-size: 1.3125rem;
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: var(--tracking-title-md);
+  letter-spacing: -0.02em;
   color: var(--color-ink);
   white-space: nowrap;
   text-decoration: none;
@@ -3434,11 +3434,11 @@ html:not([data-page]):not(:has([data-page-type='home'], [data-page-type='notices
   gap: 0.375rem;
   padding: 0 0.25rem;
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  line-height: 1.43;
-  font-weight: 600;
-  letter-spacing: var(--tracking-body-sm);
-  color: var(--color-ink);
+  font-size: 0.75rem;
+  line-height: 1.33;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--color-ink-2);
   white-space: nowrap;
   cursor: pointer;
 }

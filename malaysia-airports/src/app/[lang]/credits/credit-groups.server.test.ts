@@ -4,6 +4,7 @@ import { ALL_IMAGES, IMAGES } from '@/content/images';
 import { ALL_VIDEOS } from '@/content/videos';
 import { LEADERSHIP_PORTRAITS } from '@/content/leadership';
 import { creditAnchor, creditsGroupAnchor, needsCredit } from '@/components/common/credit-anchor';
+import { HOME_PANEL_IMAGES } from '@/components/home/home-media';
 import { airportsMediaIds, creditPageGroups, homeMediaIds, portraitSlug } from './credit-groups.server';
 
 /**
@@ -21,15 +22,14 @@ describe('credits page groups', () => {
     }
   });
 
-  it('the home group holds its hero clip, the photograph the clip fades into, and one photograph per featured airport', () => {
+  it('the home group credits every photograph of the home panels (round 16), in order', () => {
     const ids = homeMediaIds();
-    expect(ids[0]).toBe('klia-rimba');
+    expect(ids).toEqual([...HOME_PANEL_IMAGES]);
     const home = creditPageGroups().find((group) => group.page === 'home')!;
-    expect(home.entries[0]).toMatchObject({ id: 'klia-rimba', kind: 'video' });
-    // The clip's still (a library photograph) is credited with it.
-    expect(home.entries.some((entry) => entry.kind === 'photo' && ALL_VIDEOS.some((video) => video.still?.image === entry.id))).toBe(true);
-    // Every featured airport's photograph is its own place's, and not the hero's.
-    for (const id of ids.slice(1)) expect(IMAGES[id as keyof typeof IMAGES].place, id).toBeTruthy();
+    // An asset already credited under another page's group (KLIA's canopy) is listed there once.
+    expect(home.entries.length).toBeGreaterThan(0);
+    for (const entry of home.entries) expect(HOME_PANEL_IMAGES as readonly string[]).toContain(entry.id);
+    for (const id of ids) expect(IMAGES[id as keyof typeof IMAGES], id).toBeTruthy();
   });
 
   it('All 39 airports: one photograph per international airport that has one', () => {
